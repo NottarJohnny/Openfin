@@ -1,0 +1,46 @@
+name: playfin_workspace
+description: Playfin modular Flutter and Dart monorepo workspace.
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+workspace:
+  - packages/playfin_core
+  - apps/playfin_mobile
+
+dev_dependencies:
+  lints: ^6.0.0
+  melos: ^8.10.2
+
+melos:
+  scripts:
+    format:check:
+      description: Verify Dart formatting across the entire workspace.
+      run: dart format --output=none --set-exit-if-changed .
+
+    analyze:
+      description: Run strict static analysis across workspace tooling and all packages.
+      run: dart analyze --fatal-infos --fatal-warnings tool && melos exec -- dart analyze --fatal-infos --fatal-warnings
+
+    test:dart:
+      description: Run unit tests in all pure-Dart workspace packages.
+      exec: dart test
+      packageFilters:
+        flutter: false
+        dirExists: test
+
+    test:flutter:
+      description: Run unit and widget tests in all Flutter workspace packages.
+      exec: flutter test
+      packageFilters:
+        flutter: true
+        dirExists: test
+
+    test:
+      description: Run all Dart and Flutter automated tests across the workspace.
+      run: melos run test:dart && melos run test:flutter
+
+    verify:boundaries:
+      description: Enforce monorepo package dependency rules and forbid cross-package /src/ imports.
+      run: dart run tool/verify_dependency_boundaries.dart
