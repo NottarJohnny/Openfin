@@ -3,7 +3,7 @@ import 'package:test/test.dart';
 
 void main() {
   group('PlayfinColorValidatorTest', () {
-    // Context: Standard opaque 32-bit ARGB colors including black, white, and default Cobalt Blue are checked.
+    // Context: Standard opaque 32-bit ARGB colors including black, white, and default Playfin Crimson are checked.
     // Expected result: isValidOpaqueArgb returns true for all values in 0xFF000000..0xFFFFFFFF.
     test('isValidOpaqueArgb_opaqueColor_returnsTrue', () {
       expect(
@@ -56,7 +56,7 @@ void main() {
         PlayfinColorValidator.formatHexRgb(
           PlayfinAccentPalette.defaultPrimaryColorValue,
         ),
-        '#2563EB',
+        '#C81D25',
       );
     });
   });

@@ -106,15 +106,15 @@ void main() {
       },
     );
 
-    // Context: Mid-luminance gray (#7A7A7A), bright yellow (#FFF59D), deep Cobalt Blue (#2563EB), and a mid-luminance grayscale sweep are evaluated.
-    // Expected result: Falls back to pure black (#000000) on #7A7A7A, keeps midnight-slate (#0B1220) on bright fills, picks white (#FFFFFF) on dark fills, and guarantees >= 4.5:1 WCAG AA contrast across every step.
+    // Context: Mid-luminance gray (#7A7A7A), bright yellow (#FFF59D), Playfin Ruby Crimson (#C81D25), and a mid-luminance grayscale sweep are evaluated.
+    // Expected result: Falls back to pure black (#000000) on #7A7A7A, keeps midnight-slate (#0B1220) on bright fills, picks white (#FFFFFF) on Playfin Ruby Crimson, and guarantees >= 4.5:1 WCAG AA contrast across every step.
     test(
       'selectAccessibleForegroundColor_midLuminanceAndLightColors_satisfiesWcagAa',
       () {
         const double minimumWcagAaContrastRatio = 4.5;
         const Color midLuminanceGray = Color(0xFF7A7A7A);
         const Color brightYellowFill = Color(0xFFFFF59D);
-        const Color deepCobaltFill = Color(
+        const Color playfinCrimsonFill = Color(
           PlayfinAccentPalette.defaultPrimaryColorValue,
         );
 
@@ -144,15 +144,15 @@ void main() {
           greaterThanOrEqualTo(minimumWcagAaContrastRatio),
         );
 
-        final Color deepFillForeground =
+        final Color crimsonFillForeground =
             PlayfinMobileThemeBuilder.selectAccessibleForegroundColor(
-              deepCobaltFill,
+              playfinCrimsonFill,
             );
-        expect(deepFillForeground, const Color(0xFFFFFFFF));
+        expect(crimsonFillForeground, const Color(0xFFFFFFFF));
         expect(
           PlayfinMobileThemeBuilder.calculateContrastRatio(
-            deepCobaltFill,
-            deepFillForeground,
+            playfinCrimsonFill,
+            crimsonFillForeground,
           ),
           greaterThanOrEqualTo(minimumWcagAaContrastRatio),
         );

@@ -11,7 +11,7 @@ import '../support/failing_bootstrap_greeting_service.dart';
 void main() {
   group('PlayfinMobileAppTest', () {
     // Context: PlayfinMobileApp launches cold with the English locale (`en`).
-    // Expected result: Renders English Hello World greeting from playfin_core, System ThemeMode, and default 3-role accent colors.
+    // Expected result: Renders English Hello World greeting, Playfin app icon, Playfin Crimson preset, System ThemeMode, and Playfin Crimson 3-role default accent colors.
     testWidgets('coldStart_englishLocale_rendersHelloWorldAndDefaultTheme', (
       WidgetTester tester,
     ) async {
@@ -24,6 +24,7 @@ void main() {
       expect(find.text('Hello, Playfin!'), findsOneWidget);
       expect(find.text('Locale: EN'), findsOneWidget);
       expect(find.textContaining('playfin_core'), findsOneWidget);
+      expect(find.text('Playfin Crimson'), findsOneWidget);
       expect(
         find.text(
           'Your device language is not supported yet. Displaying English fallback.',
@@ -31,26 +32,36 @@ void main() {
         findsNothing,
       );
 
+      final Finder playfinIconFinder = find.byWidgetPredicate(
+        (Widget candidateWidget) =>
+            candidateWidget is Image &&
+            candidateWidget.image is AssetImage &&
+            (candidateWidget.image as AssetImage).assetName ==
+                'assets/icons/playfin_icon.png',
+      );
+      expect(playfinIconFinder, findsOneWidget);
+      expect(tester.widget<Image>(playfinIconFinder).semanticLabel, 'Playfin');
+
+      final ChoiceChip playfinCrimsonPresetChip = tester.widget<ChoiceChip>(
+        find.byKey(
+          const ValueKey<String>(
+            'accent_preset_${PlayfinAccentPalettePresets.playfinCrimsonId}',
+          ),
+        ),
+      );
+      expect(playfinCrimsonPresetChip.selected, isTrue);
+
       final MaterialApp materialApp = tester.widget<MaterialApp>(
         find.byType(MaterialApp),
       );
       expect(materialApp.themeMode, ThemeMode.system);
-      expect(
-        materialApp.theme?.colorScheme.primary,
-        const Color(PlayfinAccentPalette.defaultPrimaryColorValue),
-      );
-      expect(
-        materialApp.theme?.colorScheme.secondary,
-        const Color(PlayfinAccentPalette.defaultSecondaryColorValue),
-      );
-      expect(
-        materialApp.theme?.colorScheme.tertiary,
-        const Color(PlayfinAccentPalette.defaultTertiaryColorValue),
-      );
+      expect(materialApp.theme?.colorScheme.primary, const Color(0xFFC81D25));
+      expect(materialApp.theme?.colorScheme.secondary, const Color(0xFF8C1D40));
+      expect(materialApp.theme?.colorScheme.tertiary, const Color(0xFFE07A5F));
     });
 
     // Context: PlayfinMobileApp launches with the French locale (`fr`).
-    // Expected result: Renders complete French localized greeting, theme controls, and palette strings with zero fallback notice.
+    // Expected result: Renders complete French localized greeting, Playfin Carmin preset, app icon, theme controls, and palette strings with zero fallback notice.
     testWidgets('coldStart_frenchLocale_rendersFrenchLocalizedStrings', (
       WidgetTester tester,
     ) async {
@@ -66,7 +77,18 @@ void main() {
       expect(find.text('Clair'), findsOneWidget);
       expect(find.text('Sombre'), findsOneWidget);
       expect(find.text("Palette d'accents"), findsOneWidget);
+      expect(find.text('Playfin Carmin'), findsOneWidget);
       expect(find.text('Réinitialiser par défaut'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (Widget candidateWidget) =>
+              candidateWidget is Image &&
+              candidateWidget.image is AssetImage &&
+              (candidateWidget.image as AssetImage).assetName ==
+                  'assets/icons/playfin_icon.png',
+        ),
+        findsOneWidget,
+      );
       expect(
         find.text(
           "La langue de votre appareil n'est pas encore prise en charge. Affichage en anglais par défaut.",
@@ -135,7 +157,7 @@ void main() {
     });
 
     // Context: The user customizes Primary, Secondary, and Tertiary swatches individually, applies a curated preset, and resets to default.
-    // Expected result: Both light and dark MaterialApp ColorSchemes update live for every change and restore default Playfin Aurora colors on reset.
+    // Expected result: Both light and dark MaterialApp ColorSchemes update live for every change and restore default Playfin Crimson colors on reset.
     testWidgets(
       'accentPaletteControls_roleSelectionPresetAndReset_updatesLiveColorScheme',
       (WidgetTester tester) async {
@@ -228,18 +250,9 @@ void main() {
         final MaterialApp resetApp = tester.widget<MaterialApp>(
           find.byType(MaterialApp),
         );
-        expect(
-          resetApp.theme?.colorScheme.primary,
-          const Color(PlayfinAccentPalette.defaultPrimaryColorValue),
-        );
-        expect(
-          resetApp.theme?.colorScheme.secondary,
-          const Color(PlayfinAccentPalette.defaultSecondaryColorValue),
-        );
-        expect(
-          resetApp.theme?.colorScheme.tertiary,
-          const Color(PlayfinAccentPalette.defaultTertiaryColorValue),
-        );
+        expect(resetApp.theme?.colorScheme.primary, const Color(0xFFC81D25));
+        expect(resetApp.theme?.colorScheme.secondary, const Color(0xFF8C1D40));
+        expect(resetApp.theme?.colorScheme.tertiary, const Color(0xFFE07A5F));
 
         final OutlinedButton resetButton = tester.widget<OutlinedButton>(
           resetButtonFinder,

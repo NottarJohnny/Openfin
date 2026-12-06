@@ -3,6 +3,22 @@ import 'package:test/test.dart';
 
 void main() {
   group('PlayfinAccentPaletteTest', () {
+    // Context: PlayfinAccentPalette.defaultPalette and curated presets are inspected at startup.
+    // Expected result: Default palette matches Playfin Crimson (#C81D25, #8C1D40, #E07A5F) and leads the presets list.
+    test('defaultPalette_matchesPlayfinCrimsonDefaults', () {
+      expect(PlayfinAccentPalette.defaultPrimaryColorValue, 0xFFC81D25);
+      expect(PlayfinAccentPalette.defaultSecondaryColorValue, 0xFF8C1D40);
+      expect(PlayfinAccentPalette.defaultTertiaryColorValue, 0xFFE07A5F);
+      expect(
+        PlayfinAccentPalette.defaultPalette,
+        PlayfinAccentPalettePresets.playfinCrimson.palette,
+      );
+      expect(
+        PlayfinAccentPalettePresets.presets.first,
+        PlayfinAccentPalettePresets.playfinCrimson,
+      );
+    });
+
     // Context: A 3-role PlayfinAccentPalette is queried for each PlayfinAccentRole.
     // Expected result: colorValueForRole returns the exact ARGB integer assigned to each role.
     test('colorValueForRole_returnsMatchingRoleColor', () {
