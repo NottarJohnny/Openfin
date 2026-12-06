@@ -63,9 +63,13 @@
   "@accentPalettePresetsLabel": {
     "description": "Subheading above curated 3-role accent palette presets."
   },
+  "accentPresetPlayfinCrimson": "Playfin Crimson",
+  "@accentPresetPlayfinCrimson": {
+    "description": "Default ruby crimson curated accent palette preset name inspired by Playfin's brand icon."
+  },
   "accentPresetPlayfinAurora": "Playfin Aurora",
   "@accentPresetPlayfinAurora": {
-    "description": "Default curated accent palette preset name."
+    "description": "Cobalt blue and teal curated accent palette preset name."
   },
   "accentPresetCinemaViolet": "Cinema Violet",
   "@accentPresetCinemaViolet": {

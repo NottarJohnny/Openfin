@@ -10,6 +10,14 @@ Thin Android and iOS Flutter composition shell for Playfin.
 - Android (`apps/playfin_mobile/android`)
 - iOS (`apps/playfin_mobile/ios`)
 
+## Branding & Launcher Icons
+- Source brand icon: `assets/icons/playfin_icon.png` (also displayed in-app on the bootstrap greeting card).
+- Launcher icons for Android (including adaptive icon with `#240406` background) and iOS (alpha-flattened with `#240406`) are configured in `pubspec.yaml` under `flutter_launcher_icons:` and regenerated via the global CLI (keeping the Melos 8 workspace dependency graph free of `cli_util` conflicts):
+  ```bash
+  dart pub global activate flutter_launcher_icons
+  dart pub global run flutter_launcher_icons
+  ```
+
 ## Architecture & Invariants
 - **Composition Root**: Business rules and color validation remain strictly inside `playfin_core`; `playfin_mobile` only translates core preferences into Flutter `ThemeData` and declarative UI widgets.
 - **Temporary Bootstrap Shell**: Once `playfin_design_system` and `ModuleRegistry` are introduced in the next Phase 1 issue, centralized mobile theme tokens will migrate into `playfin_design_system` and `BootstrapHomePage` will be replaced by registered dock modules (`Catalogue`, `Movies`, `Series`, `Settings`).

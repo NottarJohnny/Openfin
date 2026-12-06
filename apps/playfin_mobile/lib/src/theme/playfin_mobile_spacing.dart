@@ -40,6 +40,9 @@ abstract final class PlayfinMobileSpacing {
   /// Leading status icon size (`24dp`) for error banners and card headers.
   static const double standardIconSize = 24.0;
 
+  /// Playfin brand icon size (`52dp` x `52dp`) rendered in the greeting header.
+  static const double brandIconSize = 52.0;
+
   /// Maximum readable content width (`760dp`) on medium and expanded viewports.
   static const double maximumContentWidth = 760.0;
 }

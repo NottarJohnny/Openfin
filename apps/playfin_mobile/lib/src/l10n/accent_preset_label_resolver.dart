@@ -11,6 +11,8 @@ abstract final class AccentPresetLabelResolver {
     required PlayfinAccentPalettePreset preset,
   }) {
     return switch (preset.localizationKey) {
+      PlayfinAccentPalettePresets.playfinCrimsonLocalizationKey =>
+        localizations.accentPresetPlayfinCrimson,
       PlayfinAccentPalettePresets.playfinAuroraLocalizationKey =>
         localizations.accentPresetPlayfinAurora,
       PlayfinAccentPalettePresets.cinemaVioletLocalizationKey =>
@@ -19,7 +21,7 @@ abstract final class AccentPresetLabelResolver {
         localizations.accentPresetEmeraldStudio,
       PlayfinAccentPalettePresets.sunsetAmberLocalizationKey =>
         localizations.accentPresetSunsetAmber,
-      _ => localizations.accentPresetPlayfinAurora,
+      _ => localizations.accentPresetPlayfinCrimson,
     };
   }
 

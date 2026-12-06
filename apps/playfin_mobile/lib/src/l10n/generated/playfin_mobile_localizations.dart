@@ -170,7 +170,13 @@ abstract class PlayfinMobileLocalizations {
   /// **'Curated Presets'**
   String get accentPalettePresetsLabel;
 
-  /// Default curated accent palette preset name.
+  /// Default ruby crimson curated accent palette preset name inspired by Playfin's brand icon.
+  ///
+  /// In en, this message translates to:
+  /// **'Playfin Crimson'**
+  String get accentPresetPlayfinCrimson;
+
+  /// Cobalt blue and teal curated accent palette preset name.
   ///
   /// In en, this message translates to:
   /// **'Playfin Aurora'**

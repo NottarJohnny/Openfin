@@ -53,6 +53,9 @@ class PlayfinMobileLocalizationsFr extends PlayfinMobileLocalizations {
   String get accentPalettePresetsLabel => 'Préréglages sélectionnés';
 
   @override
+  String get accentPresetPlayfinCrimson => 'Playfin Carmin';
+
+  @override
   String get accentPresetPlayfinAurora => 'Playfin Aurora';
 
   @override

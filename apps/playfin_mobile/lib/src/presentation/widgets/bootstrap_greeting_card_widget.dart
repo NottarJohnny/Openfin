@@ -18,6 +18,10 @@ final class BootstrapGreetingCardWidget extends StatelessWidget {
     super.key,
   });
 
+  /// Registered Flutter asset path for Playfin's official brand icon displayed
+  /// in the greeting header.
+  static const String _playfinIconAssetPath = 'assets/icons/playfin_icon.png';
+
   /// Active 3-role accent palette displayed in the preview row.
   final PlayfinAccentPalette accentPalette;
 
@@ -51,53 +55,79 @@ final class BootstrapGreetingCardWidget extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Wrap(
-              spacing: PlayfinMobileSpacing.small,
-              runSpacing: PlayfinMobileSpacing.small,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            Row(
               children: <Widget>[
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: colorScheme.primaryContainer,
-                    borderRadius: PlayfinMobileRadius.small,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: PlayfinMobileSpacing.medium,
-                      vertical: PlayfinMobileSpacing.extraSmall,
-                    ),
-                    child: Text(
-                      localizations.bootstrapGreetingLocaleBadge(
-                        resolvedLocaleCode.toUpperCase(),
-                      ),
-                      style: themeData.textTheme.labelMedium?.copyWith(
-                        color: colorScheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                ClipRRect(
+                  borderRadius: PlayfinMobileRadius.medium,
+                  child: Image.asset(
+                    _playfinIconAssetPath,
+                    width: PlayfinMobileSpacing.brandIconSize,
+                    height: PlayfinMobileSpacing.brandIconSize,
+                    fit: BoxFit.cover,
+                    semanticLabel: localizations.appTitle,
                   ),
                 ),
-                if (isLoading)
-                  SizedBox(
-                    width: PlayfinMobileSpacing.compactIconSize,
-                    height: PlayfinMobileSpacing.compactIconSize,
-                    child: CircularProgressIndicator(
-                      strokeWidth: PlayfinMobileSpacing.activeBorderWidth,
-                      semanticsLabel:
-                          localizations.bootstrapGreetingLoadingLabel,
-                    ),
+                const SizedBox(width: PlayfinMobileSpacing.medium),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Wrap(
+                        spacing: PlayfinMobileSpacing.small,
+                        runSpacing: PlayfinMobileSpacing.small,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colorScheme.primaryContainer,
+                              borderRadius: PlayfinMobileRadius.small,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: PlayfinMobileSpacing.medium,
+                                vertical: PlayfinMobileSpacing.extraSmall,
+                              ),
+                              child: Text(
+                                localizations.bootstrapGreetingLocaleBadge(
+                                  resolvedLocaleCode.toUpperCase(),
+                                ),
+                                style: themeData.textTheme.labelMedium
+                                    ?.copyWith(
+                                      color: colorScheme.onPrimaryContainer,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                            ),
+                          ),
+                          if (isLoading)
+                            SizedBox(
+                              width: PlayfinMobileSpacing.compactIconSize,
+                              height: PlayfinMobileSpacing.compactIconSize,
+                              child: CircularProgressIndicator(
+                                strokeWidth:
+                                    PlayfinMobileSpacing.activeBorderWidth,
+                                semanticsLabel:
+                                    localizations.bootstrapGreetingLoadingLabel,
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: PlayfinMobileSpacing.small),
+                      Text(
+                        localizations.bootstrapGreetingHeadline(
+                          applicationName,
+                        ),
+                        style: themeData.textTheme.headlineMedium?.copyWith(
+                          color: colorScheme.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
+                ),
               ],
             ),
             const SizedBox(height: PlayfinMobileSpacing.medium),
-            Text(
-              localizations.bootstrapGreetingHeadline(applicationName),
-              style: themeData.textTheme.headlineMedium?.copyWith(
-                color: colorScheme.onSurface,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: PlayfinMobileSpacing.small),
             Text(
               localizations.bootstrapGreetingSubtitle(corePackageName),
               style: themeData.textTheme.bodyLarge?.copyWith(
