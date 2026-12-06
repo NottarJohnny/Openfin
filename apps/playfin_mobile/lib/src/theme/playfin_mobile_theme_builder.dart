@@ -11,11 +11,19 @@ import 'playfin_mobile_spacing.dart';
 /// across all three configurable accent color roles (**Primary**, **Secondary**,
 /// **Tertiary**).
 abstract final class PlayfinMobileThemeBuilder {
-  /// High-contrast dark ink candidate used on luminous accent fills.
+  /// High-contrast midnight-slate dark ink candidate preferred on luminous
+  /// accent fills whenever it satisfies WCAG AA (`>= 4.5:1`).
   static const Color _darkInkForeground = Color(0xFF0B1220);
+
+  /// Pure black ink fallback used for mid-luminance accent fills where neither
+  /// pure white nor midnight-slate reaches the WCAG AA `4.5:1` threshold.
+  static const Color _pureBlackInkForeground = Color(0xFF000000);
 
   /// Pure white ink candidate used on deeper saturated accent fills.
   static const Color _lightInkForeground = Color(0xFFFFFFFF);
+
+  /// Minimum WCAG 2.1 AA contrast ratio required for normal body/label text.
+  static const double _wcagAaMinimumContrastRatio = 4.5;
 
   /// Blend factor mixing each accent color into light-mode tonal containers so
   /// chips and badges remain airy while echoing the user's chosen accent.
@@ -159,10 +167,17 @@ abstract final class PlayfinMobileThemeBuilder {
     );
   }
 
-  /// Selects either high-contrast dark ink or pure white foreground ink for
-  /// [backgroundColor] by picking whichever achieves the higher WCAG 2.1
-  /// contrast ratio (mathematically guaranteed `>= 4.5:1` for every opaque
-  /// RGB color).
+  /// Selects an accessible foreground ink color for [backgroundColor] using a
+  /// 3-step WCAG 2.1 AA (`>= 4.5:1`) contrast invariant:
+  ///
+  /// 1. Compare pure white ([_lightInkForeground]) and Playfin's midnight-slate
+  ///    dark ink ([_darkInkForeground]) and pick the higher-contrast option.
+  /// 2. Return that preferred brand ink whenever its contrast ratio meets or
+  ///    exceeds `4.5:1`.
+  /// 3. For narrow mid-luminance backgrounds (for example, `#7A7A7A`) where
+  ///    neither pure white nor midnight-slate reaches `4.5:1`, fall back to
+  ///    pure black ([_pureBlackInkForeground]), which mathematically guarantees
+  ///    `>= sqrt(21) ≈ 4.58:1` against every opaque RGB color.
   static Color selectAccessibleForegroundColor(Color backgroundColor) {
     final double darkContrast = calculateContrastRatio(
       backgroundColor,
@@ -172,9 +187,20 @@ abstract final class PlayfinMobileThemeBuilder {
       backgroundColor,
       _lightInkForeground,
     );
-    return lightContrast >= darkContrast
+
+    final Color preferredForeground = lightContrast >= darkContrast
         ? _lightInkForeground
         : _darkInkForeground;
+    final double preferredContrast = math.max(lightContrast, darkContrast);
+
+    if (preferredContrast >= _wcagAaMinimumContrastRatio) {
+      return preferredForeground;
+    }
+
+    // Mid-luminance edge zone: neither pure white (L = 1.0) nor midnight-slate
+    // (L ≈ 0.0061) reaches 4.5:1, so fall back to pure black (L = 0.0), which
+    // guarantees > 4.66:1 across the entire gap above L ≈ 0.1833.
+    return _pureBlackInkForeground;
   }
 
   /// Calculates the WCAG 2.1 relative-luminance contrast ratio between

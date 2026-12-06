@@ -44,8 +44,19 @@ final class BootstrapHomePage extends ConsumerWidget {
     );
 
     final PlayfinError? greetingError = greetingAsyncValue.when(
-      data: (ObjectResult<BootstrapGreeting> result) =>
-          result.isFailure ? result.error : null,
+      data: (ObjectResult<BootstrapGreeting> result) {
+        if (!result.isFailure) {
+          return null;
+        }
+        return result.error ??
+            const PlayfinError(
+              code: PlayfinErrorCodes.unexpected,
+              localizationKey: PlayfinErrorLocalizationKeys.unexpected,
+              technicalMessage:
+                  'BootstrapGreetingService returned a failed result without a '
+                  'structured PlayfinError payload.',
+            );
+      },
       loading: () => null,
       error: (Object error, StackTrace stackTrace) => PlayfinError(
         code: PlayfinErrorCodes.unexpected,

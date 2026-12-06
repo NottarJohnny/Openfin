@@ -40,7 +40,13 @@ final class BootstrapErrorBannerWidget extends StatelessWidget {
         decoration: BoxDecoration(
           color: colorScheme.errorContainer,
           borderRadius: PlayfinMobileRadius.medium,
-          border: Border.all(color: colorScheme.error),
+          border: Border.all(
+            color: colorScheme.error,
+            // Explicitly reference the centralized hairline token instead of
+            // relying on Border.all's implicit default width.
+            // ignore: avoid_redundant_argument_values
+            width: PlayfinMobileSpacing.hairlineBorderWidth,
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(PlayfinMobileSpacing.regular),

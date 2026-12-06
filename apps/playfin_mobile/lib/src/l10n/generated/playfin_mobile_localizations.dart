@@ -218,7 +218,7 @@ abstract class PlayfinMobileLocalizations {
   /// **'{roleLabel} accent swatch {hexCode}'**
   String accentSwatchSemantics(String roleLabel, String hexCode);
 
-  /// Button label restoring default theme mode and 3-role accent palette.
+  /// Button label restoring the default 3-role accent palette.
   ///
   /// In en, this message translates to:
   /// **'Reset to default'**

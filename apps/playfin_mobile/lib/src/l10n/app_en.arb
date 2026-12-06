@@ -105,7 +105,7 @@
   },
   "accentPaletteResetButton": "Reset to default",
   "@accentPaletteResetButton": {
-    "description": "Button label restoring default theme mode and 3-role accent palette."
+    "description": "Button label restoring the default 3-role accent palette."
   },
   "errorBannerTitle": "Unable to complete action",
   "@errorBannerTitle": {
