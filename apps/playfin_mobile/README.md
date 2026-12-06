@@ -11,7 +11,7 @@ Thin Android and iOS Flutter composition shell for Playfin.
 - iOS (`apps/playfin_mobile/ios`)
 
 ## Branding & Launcher Icons
-- Source brand icon: `assets/icons/playfin_icon.png` (also displayed in-app on the bootstrap greeting card).
+- Platform-specific mobile icon: `assets/icons/playfin_icon.png` (sourced from root `assets/branding/playfin_icon_mobile.png`, also displayed in-app on the bootstrap greeting card).
 - Launcher icons for Android (including adaptive icon with `#240406` background) and iOS (alpha-flattened with `#240406`) are configured in `pubspec.yaml` under `flutter_launcher_icons:` and regenerated via the global CLI (keeping the Melos 8 workspace dependency graph free of `cli_util` conflicts):
   ```bash
   dart pub global activate flutter_launcher_icons

@@ -13,6 +13,7 @@ playfin/
 ├── analysis_options.yaml               # Shared strict analyzer rules
 ├── AGENTS.md                           # Global orchestration & rules index
 ├── .agents/                            # Workspace rules and multi-agent skills
+├── assets/branding/                    # Multi-platform source brand icon masters (mobile, tv, desktop, web)
 ├── docs/                               # VISION.md, ROADMAP.md, and docs/adr/
 ├── packages/
 │   ├── playfin_core/                   # Shared domain contracts, Request/Result, ModuleRegistry, FeatureFlags, EventBus, Storage contracts
@@ -36,6 +37,11 @@ playfin/
 - Playfin communicates **directly** with the user's Jellyfin and Seerr servers from the client packages.
 - Do **not** introduce a mandatory intermediate Playfin backend server.
 - All server communication lives strictly inside `playfin_connector_*` packages.
+
+### Assets Organization
+- **Shared runtime assets** (illustrations, fonts, shared icons, and cross-platform brand marks) **MUST** be centralized in `packages/playfin_design_system/assets/` and consumed via `package: 'playfin_design_system'`.
+- **Multi-platform branding masters** (canonical source artwork per platform such as `playfin_icon_mobile.png`, `playfin_icon_tv.png`, `playfin_icon_desktop.png`, `playfin_icon_web.png`) live in root `assets/branding/`.
+- **Platform-specific assets** (launcher icons, splash screens, and OS-specific graphics) live inside each platform shell under `apps/playfin_<platform>/assets/`.
 
 ---
 
