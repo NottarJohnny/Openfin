@@ -13,7 +13,8 @@ themePreferencesProvider =
     );
 
 /// Riverpod notifier orchestrating live theme mode switches, 3-role accent
-/// color updates, curated presets, defaults reset, and non-blocking error state.
+/// color updates, curated presets, Reduced Transparency toggles, defaults
+/// reset, and non-blocking error state.
 final class ThemePreferencesNotifier
     extends Notifier<ThemePreferencesViewState> {
   @override
@@ -101,11 +102,28 @@ final class ThemePreferencesNotifier
     _applyPreferencesResult(result);
   }
 
-  /// Restores default theme mode and/or default 3-role accent palette via
+  /// Enables or disables global user-level Reduced Transparency via
   /// [ThemePreferencesService].
+  Future<void> updateReducedTransparency(bool reducedTransparency) async {
+    state = state.copyWith(isUpdating: true);
+    final ThemePreferencesService preferencesService = ref.read(
+      themePreferencesServiceProvider,
+    );
+    final ObjectResult<OpenfinThemePreferences> result =
+        await preferencesService.updateReducedTransparency(
+          UpdateReducedTransparencyRequest(
+            reducedTransparency: reducedTransparency,
+          ),
+        );
+    _applyPreferencesResult(result);
+  }
+
+  /// Restores default theme mode, default 3-role accent palette, and/or
+  /// default Reduced Transparency via [ThemePreferencesService].
   Future<void> resetToDefaults({
     bool resetThemeMode = true,
     bool resetAccentPalette = true,
+    bool resetReducedTransparency = true,
   }) async {
     state = state.copyWith(isUpdating: true);
     final ThemePreferencesService preferencesService = ref.read(
@@ -116,6 +134,7 @@ final class ThemePreferencesNotifier
           ResetThemePreferencesRequest(
             resetThemeMode: resetThemeMode,
             resetAccentPalette: resetAccentPalette,
+            resetReducedTransparency: resetReducedTransparency,
           ),
         );
     _applyPreferencesResult(result);

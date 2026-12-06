@@ -3,16 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 
 import '../l10n/generated/openfin_mobile_localizations.dart';
-import '../presentation/pages/bootstrap_home_page.dart';
+import '../presentation/pages/openfin_showcase_shell_page.dart';
 import '../presentation/providers/theme_preferences_notifier.dart';
 import '../presentation/state/theme_preferences_view_state.dart';
-import '../theme/openfin_mobile_theme_builder.dart';
+import '../theme/openfin_mobile_theme_mapper.dart';
 
-/// Root Flutter widget composing `MaterialApp`, dynamic Light/Dark Material 3
-/// themes, reactive [ThemeMode], and EN + FR localization with automatic
-/// English fallback.
+/// Root Flutter widget composing `MaterialApp`, dynamic Light Pearlescent &
+/// Dark Cinema Liquid Glass themes from `openfin_design_system`, reactive
+/// [ThemeMode], and EN + FR localization with automatic English fallback.
 final class OpenfinMobileApp extends ConsumerWidget {
-  /// Creates a [OpenfinMobileApp].
+  /// Creates an [OpenfinMobileApp].
   ///
   /// Supplying [locale] overrides the operating system locale (useful in tests
   /// and future manual language selection).
@@ -32,16 +32,18 @@ final class OpenfinMobileApp extends ConsumerWidget {
     );
     final OpenfinThemePreferences activePreferences = themeState.preferences;
 
-    final ThemeData lightTheme = OpenfinMobileThemeBuilder.buildThemeData(
+    final ThemeData lightTheme = OpenfinMobileThemeMapper.buildThemeData(
       preferences: activePreferences,
       brightness: Brightness.light,
     );
-    final ThemeData darkTheme = OpenfinMobileThemeBuilder.buildThemeData(
+    final ThemeData darkTheme = OpenfinMobileThemeMapper.buildThemeData(
       preferences: activePreferences,
       brightness: Brightness.dark,
     );
     final ThemeMode resolvedThemeMode =
-        OpenfinMobileThemeBuilder.resolveThemeMode(activePreferences.themeMode);
+        OpenfinMobileThemeMapper.toFlutterThemeMode(
+          activePreferences.themeMode,
+        );
 
     // Capture the originally requested locale tag before MaterialApp's
     // localeResolutionCallback normalizes unsupported locales to English so
@@ -63,7 +65,7 @@ final class OpenfinMobileApp extends ConsumerWidget {
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: resolvedThemeMode,
-      home: BootstrapHomePage(requestedLocaleTag: requestedLocaleTag),
+      home: OpenfinShowcaseShellPage(requestedLocaleTag: requestedLocaleTag),
     );
   }
 
