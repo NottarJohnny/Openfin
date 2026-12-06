@@ -1,6 +1,6 @@
-# Playfin — Project Governance & Orchestrator Guide
+# Openfin — Project Governance & Orchestrator Guide
 
-Playfin is a modern, modular **Jellyfin + Seerr** media client built with **Flutter (Dart)** in a **Melos monorepo** (Client-Direct architecture, mobile-first, scaling to Android TV, Desktop, and Web).
+Openfin is a modern, modular **Jellyfin + Seerr** media client built with **Flutter (Dart)** in a **Melos monorepo** (Client-Direct architecture, mobile-first, scaling to Android TV, Desktop, and Web).
 
 Its defining pillars are:
 - **Modern Glassmorphism UI** with an **Adaptive Master-Detail** layout and a **floating bottom glass dock** (`Catalogue`, `Movies`, `Series`, `Settings`).
@@ -17,7 +17,7 @@ All contributors (human and AI) **MUST** follow the detailed rules in `.agents/r
 | :--- | :--- |
 | [architecture.md](./.agents/rules/architecture.md) | Melos monorepo structure, strict dependency graph, internal package layers, `BaseRequest` & `BaseResult` contracts |
 | [code-quality-and-docs.md](./.agents/rules/code-quality-and-docs.md) | **One class per file**, explicit naming, mandatory documentation everywhere, strict Dart/Riverpod/Freezed standards |
-| [plugins-and-feature-flags.md](./.agents/rules/plugins-and-feature-flags.md) | `PlayfinModule` & `PlayfinSection` contracts, `ModuleRegistry`, UI slots, hot-toggleable flags, `ModuleErrorBoundary` |
+| [plugins-and-feature-flags.md](./.agents/rules/plugins-and-feature-flags.md) | `OpenfinModule` & `OpenfinSection` contracts, `ModuleRegistry`, UI slots, hot-toggleable flags, `ModuleErrorBoundary` |
 | [design-system-glass.md](./.agents/rules/design-system-glass.md) | Glassmorphism tokens, `BackdropFilter` performance budget, Adaptive Master-Detail, floating dock, EN + FR `l10n` |
 | [testing-and-review.md](./.agents/rules/testing-and-review.md) | Pragmatic targeted testing policy, Definition of Done, blocking Code Review checklist |
 
@@ -30,19 +30,19 @@ Project context documents:
 
 ## 2. Multi-Agent Development Pipeline (Orchestrator Role)
 
-The primary agent acts as the **Orchestrator**. For every new feature or significant change, the Orchestrator **MUST** activate the [`playfin-feature-orchestrator`](./.agents/skills/playfin-feature-orchestrator/SKILL.md) skill and coordinate the following specialized subagents:
+The primary agent acts as the **Orchestrator**. For every new feature or significant change, the Orchestrator **MUST** activate the [`openfin-feature-orchestrator`](./.agents/skills/openfin-feature-orchestrator/SKILL.md) skill and coordinate the following specialized subagents:
 
 1. **Brainstorm & Alignment** (Orchestrator + User): clarify goals, scope, edge cases, and feature flags.
 2. **Upstream Tracking & Isolation** (Orchestrator — **before detailed analysis**):
    - Create a GitHub **Issue** (`gh issue create`).
-   - Create a dedicated **Git Worktree** in the sibling directory `../playfin-worktrees/<branch-slug>` on branch `feat/<issue-id>-<slug>` (or `fix/...`, `chore/...`).
+   - Create a dedicated **Git Worktree** in the sibling directory `../openfin-worktrees/<branch-slug>` on branch `feat/<issue-id>-<slug>` (or `fix/...`, `chore/...`).
    - Push the branch and open a linked **Draft Pull Request** (`Closes #<issue-id>`).
-3. **Subagent 1 — Functional Analysis** ([`playfin-functional-analysis`](./.agents/skills/playfin-functional-analysis/SKILL.md)): writes the detailed functional specification and acceptance criteria based on the brainstorm and updates the GitHub Issue.
-4. **Subagent 2 — Implementation Plan** ([`playfin-implementation-plan`](./.agents/skills/playfin-implementation-plan/SKILL.md)): designs the exact package, layer, file, class (1 class/file), Request/Result, feature-flag, and test plan.
+3. **Subagent 1 — Functional Analysis** ([`openfin-functional-analysis`](./.agents/skills/openfin-functional-analysis/SKILL.md)): writes the detailed functional specification and acceptance criteria based on the brainstorm and updates the GitHub Issue.
+4. **Subagent 2 — Implementation Plan** ([`openfin-implementation-plan`](./.agents/skills/openfin-implementation-plan/SKILL.md)): designs the exact package, layer, file, class (1 class/file), Request/Result, feature-flag, and test plan.
 5. **Human Approval Gate (Mandatory)**: the Orchestrator presents the Implementation Plan to the user and **waits for explicit approval** before writing code.
-6. **Subagent 3 — Implementation** ([`playfin-implement-code`](./.agents/skills/playfin-implement-code/SKILL.md)): implements the approved plan inside the feature worktree while strictly enforcing all repository rules.
-7. **Subagent 4 — Tests & Quality** ([`playfin-write-tests`](./.agents/skills/playfin-write-tests/SKILL.md)): writes and runs targeted tests, formatting, static analysis, and dependency-boundary checks.
-8. **Subagent 5 — Code Review** ([`playfin-code-review`](./.agents/skills/playfin-code-review/SKILL.md)): audits the full diff against the Issue, Plan, and every rule file. Loops back to Implementation/Tests until verdict is `APPROVED`.
+6. **Subagent 3 — Implementation** ([`openfin-implement-code`](./.agents/skills/openfin-implement-code/SKILL.md)): implements the approved plan inside the feature worktree while strictly enforcing all repository rules.
+7. **Subagent 4 — Tests & Quality** ([`openfin-write-tests`](./.agents/skills/openfin-write-tests/SKILL.md)): writes and runs targeted tests, formatting, static analysis, and dependency-boundary checks.
+8. **Subagent 5 — Code Review** ([`openfin-code-review`](./.agents/skills/openfin-code-review/SKILL.md)): audits the full diff against the Issue, Plan, and every rule file. Loops back to Implementation/Tests until verdict is `APPROVED`.
 9. **Handoff** (Orchestrator): pushes final commits, posts the verification summary on the PR, marks the PR **Ready for Review**, and never auto-merges without explicit user confirmation.
 
 ---
@@ -53,7 +53,7 @@ The primary agent acts as the **Orchestrator**. For every new feature or signifi
 - **User interface (`l10n`)**: **Multilingual from day one (English + French)**; zero hardcoded user-facing text.
 - **Commits**: Conventional Commits (`feat(movies): ...`, `fix(seerr): ...`, `refactor(core): ...`, `docs(adr): ...`, `test(core): ...`, `chore(rules): ...`).
 - **Branches**: `<type>/<issue-id>-<kebab-slug>` (e.g., `feat/12-floating-glass-dock`).
-- **Worktrees**: Always created in `../playfin-worktrees/<branch-slug>` (never inside the main repository tree).
+- **Worktrees**: Always created in `../openfin-worktrees/<branch-slug>` (never inside the main repository tree).
 
 ---
 

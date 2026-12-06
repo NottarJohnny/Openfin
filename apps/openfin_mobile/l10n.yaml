@@ -1,0 +1,6 @@
+arb-dir: lib/src/l10n
+template-arb-file: app_en.arb
+output-localization-file: openfin_mobile_localizations.dart
+output-class: OpenfinMobileLocalizations
+output-dir: lib/src/l10n/generated
+nullable-getter: false

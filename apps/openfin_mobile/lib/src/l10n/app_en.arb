@@ -1,0 +1,138 @@
+{
+  "@@locale": "en",
+  "appTitle": "Openfin",
+  "@appTitle": {
+    "description": "Application display title shown in OS switchers and app bars."
+  },
+  "bootstrapGreetingHeadline": "Hello, {applicationName}!",
+  "@bootstrapGreetingHeadline": {
+    "description": "Primary localized Hello World greeting headline powered by openfin_core.",
+    "placeholders": {
+      "applicationName": {
+        "type": "String"
+      }
+    }
+  },
+  "bootstrapGreetingSubtitle": "Connected locally to {corePackage}. Customize theme mode and all three accent roles in real time.",
+  "@bootstrapGreetingSubtitle": {
+    "description": "Subtitle confirming offline connection to the shared core package.",
+    "placeholders": {
+      "corePackage": {
+        "type": "String"
+      }
+    }
+  },
+  "bootstrapGreetingLocaleBadge": "Locale: {localeCode}",
+  "@bootstrapGreetingLocaleBadge": {
+    "description": "Badge displaying the active normalized language code resolved by openfin_core.",
+    "placeholders": {
+      "localeCode": {
+        "type": "String"
+      }
+    }
+  },
+  "bootstrapGreetingFallbackNotice": "Your device language is not supported yet. Displaying English fallback.",
+  "@bootstrapGreetingFallbackNotice": {
+    "description": "Informational notice shown when openfin_core falls back to English for an unsupported device locale."
+  },
+  "bootstrapGreetingLoadingLabel": "Loading Openfin greeting",
+  "@bootstrapGreetingLoadingLabel": {
+    "description": "Accessibility label announced while resolving the bootstrap greeting from openfin_core."
+  },
+  "themeModeSectionTitle": "Theme Mode",
+  "@themeModeSectionTitle": {
+    "description": "Section title for the System / Light / Dark theme mode selector."
+  },
+  "themeModeSystem": "System",
+  "@themeModeSystem": {
+    "description": "Theme mode option following operating system brightness."
+  },
+  "themeModeLight": "Light",
+  "@themeModeLight": {
+    "description": "Theme mode option forcing light appearance."
+  },
+  "themeModeDark": "Dark",
+  "@themeModeDark": {
+    "description": "Theme mode option forcing dark appearance."
+  },
+  "accentPaletteSectionTitle": "Accent Palette",
+  "@accentPaletteSectionTitle": {
+    "description": "Section title for the 3-role configurable accent palette controls."
+  },
+  "accentPalettePresetsLabel": "Curated Presets",
+  "@accentPalettePresetsLabel": {
+    "description": "Subheading above curated 3-role accent palette presets."
+  },
+  "accentPresetOpenfinCrimson": "Openfin Crimson",
+  "@accentPresetOpenfinCrimson": {
+    "description": "Default ruby crimson curated accent palette preset name inspired by Openfin's brand icon."
+  },
+  "accentPresetOpenfinAurora": "Openfin Aurora",
+  "@accentPresetOpenfinAurora": {
+    "description": "Cobalt blue and teal curated accent palette preset name."
+  },
+  "accentPresetCinemaViolet": "Cinema Violet",
+  "@accentPresetCinemaViolet": {
+    "description": "Violet home-theater curated accent palette preset name."
+  },
+  "accentPresetEmeraldStudio": "Emerald Studio",
+  "@accentPresetEmeraldStudio": {
+    "description": "Emerald and cyan curated accent palette preset name."
+  },
+  "accentPresetSunsetAmber": "Sunset Amber",
+  "@accentPresetSunsetAmber": {
+    "description": "Warm amber and rose curated accent palette preset name."
+  },
+  "accentRolePrimary": "Primary",
+  "@accentRolePrimary": {
+    "description": "Label for the Primary semantic accent color role."
+  },
+  "accentRoleSecondary": "Secondary",
+  "@accentRoleSecondary": {
+    "description": "Label for the Secondary semantic accent color role."
+  },
+  "accentRoleTertiary": "Tertiary",
+  "@accentRoleTertiary": {
+    "description": "Label for the Tertiary semantic accent color role."
+  },
+  "accentSwatchSemantics": "{roleLabel} accent swatch {hexCode}",
+  "@accentSwatchSemantics": {
+    "description": "Accessibility label for an individual accent color swatch button.",
+    "placeholders": {
+      "roleLabel": {
+        "type": "String"
+      },
+      "hexCode": {
+        "type": "String"
+      }
+    }
+  },
+  "accentPaletteResetButton": "Reset to default",
+  "@accentPaletteResetButton": {
+    "description": "Button label restoring the default 3-role accent palette."
+  },
+  "errorBannerTitle": "Unable to complete action",
+  "@errorBannerTitle": {
+    "description": "Heading displayed on the non-blocking bootstrap error banner."
+  },
+  "errorBannerDismissButton": "Dismiss",
+  "@errorBannerDismissButton": {
+    "description": "Action label dismissing the bootstrap error banner."
+  },
+  "errorInvalidLocaleCode": "The requested language tag is invalid.",
+  "@errorInvalidLocaleCode": {
+    "description": "Localized error message when openfin_core rejects a blank or malformed locale tag."
+  },
+  "errorEmptyThemePreferencesUpdate": "No appearance changes were provided.",
+  "@errorEmptyThemePreferencesUpdate": {
+    "description": "Localized error message when an empty theme preference update request is submitted."
+  },
+  "errorInvalidAccentColor": "Selected accent color is invalid. Previous appearance was preserved.",
+  "@errorInvalidAccentColor": {
+    "description": "Localized error message when openfin_core rejects an invalid or non-opaque accent color."
+  },
+  "errorUnexpected": "An unexpected error occurred. Default appearance remains active.",
+  "@errorUnexpected": {
+    "description": "Fallback localized error message for unclassified Openfin errors."
+  }
+}

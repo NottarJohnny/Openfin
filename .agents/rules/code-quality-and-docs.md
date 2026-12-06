@@ -1,6 +1,6 @@
-# Playfin — Code Quality, Structure & Documentation Rules
+# Openfin — Code Quality, Structure & Documentation Rules
 
-These rules are designed so that every file in Playfin is immediately understandable, safe to modify, and uniformly structured for **both humans and AI agents**.
+These rules are designed so that every file in Openfin is immediately understandable, safe to modify, and uniformly structured for **both humans and AI agents**.
 
 ---
 
@@ -44,7 +44,7 @@ Every identifier (package, file, class, method, variable) MUST explicitly reveal
 
 ## 3. Omnipresent Documentation (Mandatory)
 
-Playfin prioritizes clarity over terseness. Documentation is a first-class deliverable, not an afterthought.
+Openfin prioritizes clarity over terseness. Documentation is a first-class deliverable, not an afterthought.
 
 ### 3.1 Package-Level `README.md`
 Every package under `packages/` and `apps/` MUST contain a concise `README.md` (10–25 lines) stating:
@@ -87,6 +87,6 @@ Whenever code implements non-trivial logic, you **MUST** write detailed explanat
   - Use **Riverpod** exclusively across the entire monorepo (no Provider, BLoC, GetX, or ad-hoc singletons).
   - Keep widgets pure and declarative; move async orchestration and side effects into Riverpod notifiers/use cases.
 - **No silent errors**:
-  - Never write empty `catch (_) {}` blocks. Convert low-level exceptions (Dio, parsing, storage) into structured `PlayfinError` instances wrapped in `BaseResult` subclasses (`ObjectResult.failure`, `CollectionResult.failure`, `ActionResult.failure`).
+  - Never write empty `catch (_) {}` blocks. Convert low-level exceptions (Dio, parsing, storage) into structured `OpenfinError` instances wrapped in `BaseResult` subclasses (`ObjectResult.failure`, `CollectionResult.failure`, `ActionResult.failure`).
 - **No magic strings or numbers**:
   - Feature flag IDs, route paths, UI slot keys, storage keys, and animation/spacing constants MUST be declared as typed constants or enums.

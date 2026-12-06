@@ -1,6 +1,6 @@
-# Playfin — Testing Policy, Definition of Done & Code Review Rules
+# Openfin — Testing Policy, Definition of Done & Code Review Rules
 
-Playfin uses a **pragmatic and targeted testing strategy** combined with a **strict, automated + agentic Code Review gate**.
+Openfin uses a **pragmatic and targeted testing strategy** combined with a **strict, automated + agentic Code Review gate**.
 
 ---
 
@@ -9,17 +9,17 @@ Playfin uses a **pragmatic and targeted testing strategy** combined with a **str
 Tests are mandatory where regressions are most costly, without forcing brittle boilerplate tests on purely cosmetic layouts:
 
 ### Mandatory Unit Tests
-1. **`playfin_core`**:
+1. **`openfin_core`**:
    - `BaseRequest` / `BaseResult` / `ObjectResult<T>` / `CollectionResult<T>` behavior and status/error helpers.
    - `ModuleRegistry` registration, dependency resolution, dock ordering, and slot lookup.
    - `FeatureFlagService` live toggling, parent-child flag cascading, persistence, and `isCoreRequired` protection.
-2. **`playfin_connector_jellyfin` & `playfin_connector_seerr`**:
+2. **`openfin_connector_jellyfin` & `openfin_connector_seerr`**:
    - Request building, DTO → domain mapping, auth flows (credentials, Quick Connect, API key), pagination, and error mapping into `BaseResult` failures (using mocked/stubbed HTTP responses — zero live network calls in unit tests).
 3. **Domain Use Cases & Mappers in `feature_*`**:
    - Non-trivial business logic (e.g., Jellyfin ↔ Seerr TMDB/IMDB cross-matching, state reducers, filters).
 
 ### Mandatory Widget Tests
-1. **`playfin_design_system`**:
+1. **`openfin_design_system`**:
    - `FloatingGlassDockWidget` (dynamic items, active selection, zero-crash on item removal).
    - `AdaptiveMasterDetailScaffold` across `compact`, `medium`, and `expanded` viewport widths.
    - `GlassSurfaceWidget` normal mode vs Reduced Transparency mode.
@@ -58,7 +58,7 @@ A feature branch is **NOT ready for review** until ALL of the following pass cle
 1. **Formatting**: `dart format --output=none --set-exit-if-changed .` passes with 0 diffs.
 2. **Static Analysis**: `melos run analyze` passes with **0 errors and 0 warnings**.
 3. **Tests**: `melos run test` passes with **100% green tests** and includes the required targeted tests for all new/modified modules.
-4. **Dependency Boundaries**: No `feature_*` depends on another `feature_*`, no external `/src/` imports exist, and `playfin_core` has zero internal Playfin dependencies.
+4. **Dependency Boundaries**: No `feature_*` depends on another `feature_*`, no external `/src/` imports exist, and `openfin_core` has zero internal Openfin dependencies.
 5. **Documentation**: Every touched package has an up-to-date `README.md`, public APIs have Dartdoc `///`, complex logic has detailed inline comments, and ADRs exist for structural changes.
 6. **Localization**: All new user-facing strings are present in both `en` and `fr`.
 

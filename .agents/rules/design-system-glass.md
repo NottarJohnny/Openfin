@@ -1,14 +1,14 @@
-# Playfin — Glass Design System, Master-Detail & Localization Rules
+# Openfin — Glass Design System, Master-Detail & Localization Rules
 
-All visual components live in `packages/playfin_design_system`. Feature packages assemble UI using design-system primitives and **never invent ad-hoc styling**.
+All visual components live in `packages/openfin_design_system`. Feature packages assemble UI using design-system primitives and **never invent ad-hoc styling**.
 
 ---
 
 ## 1. Glassmorphism Design Tokens & Styling Variables (Avoid Hardcoded Values)
 
 - **Maximize centralized variables/tokens across all styling layers**:
-  - In **Flutter (`playfin_design_system`)**: every reusable visual value MUST live in centralized tokens exposed via `PlayfinTheme` / `ThemeExtension` (colors, glass tints, opacities, blur sigmas, 1px luminous border colors/widths, inner highlights, elevation shadows, spacing scale `PlayfinSpacing`, corner radii `PlayfinRadius`, typography `PlayfinTypography`, animation durations/curves, breakpoints, and `GlassSurfaceLevel.subtle | regular | elevated | dock`).
-  - In **CSS (Web shell / HTML / stylesheet layers)**: store the maximum number of values in centralized CSS custom properties (`:root { --playfin-color-...; --playfin-blur-...; --playfin-spacing-...; --playfin-radius-...; --playfin-duration-...; }`) aligned with the design system tokens.
+  - In **Flutter (`openfin_design_system`)**: every reusable visual value MUST live in centralized tokens exposed via `OpenfinTheme` / `ThemeExtension` (colors, glass tints, opacities, blur sigmas, 1px luminous border colors/widths, inner highlights, elevation shadows, spacing scale `OpenfinSpacing`, corner radii `OpenfinRadius`, typography `OpenfinTypography`, animation durations/curves, breakpoints, and `GlassSurfaceLevel.subtle | regular | elevated | dock`).
+  - In **CSS (Web shell / HTML / stylesheet layers)**: store the maximum number of values in centralized CSS custom properties (`:root { --openfin-color-...; --openfin-blur-...; --openfin-spacing-...; --openfin-radius-...; --openfin-duration-...; }`) aligned with the design system tokens.
 - **Strictly avoid hardcoded values outside the design system**:
   - Do **not** scatter raw `Color(0x...)`, raw opacity literals, arbitrary `BorderRadius`, custom `ImageFilter.blur(...)`, raw `TextStyle`, or raw CSS hex/pixel values inside `packages/features/*` or component stylesheets.
 - **Pragmatic single-occurrence exception**:
@@ -39,20 +39,20 @@ All visual components live in `packages/playfin_design_system`. Feature packages
 - Scrollable content beneath the dock MUST apply bottom inset padding provided by the shell so the last items are never occluded.
 
 ### 3.2 Adaptive Master-Detail (`AdaptiveMasterDetailScaffold`)
-All content pages (`Catalogue`, `Movies`, `Series`, `Settings`) use a single unified layout component from `playfin_design_system` driven by centralized breakpoints:
+All content pages (`Catalogue`, `Movies`, `Series`, `Settings`) use a single unified layout component from `openfin_design_system` driven by centralized breakpoints:
 - **`compact` (< 600dp — Smartphones portrait)**:
   - Displays the Master view full-screen; selecting an item transitions smoothly to the Detail view (full screen or interactive Glass detail sheet with back navigation), preserving Master scroll position.
 - **`medium` (600dp – 1024dp — Foldables / Tablets / Landscape phones)**:
   - Split Master-Detail layout with a compact Master pane and a rich Glass Detail pane side by side.
 - **`expanded` (>= 1024dp — Large Tablets / Desktop / TV)**:
   - Generous split Master-Detail layout with persistent backdrop ambiance and rich metadata/episodes panel on the Detail side.
-- Feature code MUST NOT invent custom `MediaQuery.of(context).size.width > ...` checks; always read breakpoints from `PlayfinBreakpoint`.
+- Feature code MUST NOT invent custom `MediaQuery.of(context).size.width > ...` checks; always read breakpoints from `OpenfinBreakpoint`.
 
 ---
 
 ## 4. Mandatory Localization (`l10n` — English + French)
 
-- **Zero hardcoded user-facing strings** anywhere in `packages/features/*`, `packages/playfin_design_system`, or `apps/*`.
+- **Zero hardcoded user-facing strings** anywhere in `packages/features/*`, `packages/openfin_design_system`, or `apps/*`.
 - **Supported locales from day one**: English (`en`, template locale) and French (`fr`).
 - Every PR adding or modifying UI text MUST update **both** `en` and `fr` ARB/translation files in the same commit.
 - Translation keys MUST be descriptive and namespaced by module (e.g., `moviesEmptyServerNotConfiguredTitle`, `settingsFeatureFlagsSectionHeader`).

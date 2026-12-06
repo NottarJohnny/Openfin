@@ -1,6 +1,6 @@
-# Playfin — Product Vision
+# Openfin — Product Vision
 
-Playfin is a unified, client-direct **Jellyfin + Seerr** media client designed to bring media discovery, requesting, library browsing, and high-quality playback together inside one cohesive, modern **Glassmorphism** application.
+Openfin is a unified, client-direct **Jellyfin + Seerr** media client designed to bring media discovery, requesting, library browsing, and high-quality playback together inside one cohesive, modern **Glassmorphism** application.
 
 ---
 
@@ -39,14 +39,14 @@ Navigation is anchored by a floating, translucent glass dock at the bottom of th
 
 - **Every UI page and UI section is an independent module** registered through `ModuleRegistry` and controlled by typed `FeatureFlag` definitions.
 - Toggling any flag immediately updates the Floating Dock, active UI slots, and router state.
-- Modules are physically isolated into separate packages with zero horizontal coupling and wrapped in `ModuleErrorBoundaryWidget` so a single module or offline server never breaks the rest of Playfin.
+- Modules are physically isolated into separate packages with zero horizontal coupling and wrapped in `ModuleErrorBoundaryWidget` so a single module or offline server never breaks the rest of Openfin.
 - This internal plugin contract is designed to support future external plugins without architectural refactoring.
 
 ---
 
 ## 4. Target Platforms (Incremental Rollout)
 
-1. **Mobile First**: Android & iOS (`apps/playfin_mobile`).
-2. **Living Room**: Android TV with D-Pad / 10-foot UI (`apps/playfin_tv`).
-3. **Desktop**: Windows, macOS, Linux (`apps/playfin_desktop`).
-4. **Web**: Browser client (`apps/playfin_web`).
+1. **Mobile First**: Android & iOS (`apps/openfin_mobile`).
+2. **Living Room**: Android TV with D-Pad / 10-foot UI (`apps/openfin_tv`).
+3. **Desktop**: Windows, macOS, Linux (`apps/openfin_desktop`).
+4. **Web**: Browser client (`apps/openfin_web`).
