@@ -397,6 +397,18 @@ class OpenfinMobileLocalizationsEn extends OpenfinMobileLocalizations {
       'Preview all four surface tiers and atomic components. Nested gallery cards keep blur disabled to honor the <= 2 blur budget.';
 
   @override
+  String get glassTierSubtleBadge => 'Subtle';
+
+  @override
+  String get glassTierRegularBadge => 'Regular';
+
+  @override
+  String get glassTierElevatedBadge => 'Elevated';
+
+  @override
+  String get glassTierDockBadge => 'Dock';
+
+  @override
   String get glassTierSubtleTitle => 'Subtle Tier';
 
   @override

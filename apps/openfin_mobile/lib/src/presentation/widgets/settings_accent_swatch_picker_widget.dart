@@ -19,6 +19,10 @@ final class SettingsAccentSwatchPickerWidget extends StatelessWidget {
   /// Single-occurrence circular visual diameter nested inside the 48dp hit box.
   static const double _swatchVisualDiameter = 34.0;
 
+  /// Subtle rim opacity framing unselected circular swatches so light or dark
+  /// colors remain cleanly defined against frosted backgrounds.
+  static const double _unselectedSwatchBorderAlpha = 0.45;
+
   /// Localized semantic role heading (`Primary`, `Secondary`, or `Tertiary`).
   final String roleLabel;
 
@@ -109,7 +113,9 @@ final class SettingsAccentSwatchPickerWidget extends StatelessWidget {
                     border: Border.all(
                       color: isSelected
                           ? colorScheme.onSurface
-                          : swatchColor.withValues(alpha: 0.45),
+                          : swatchColor.withValues(
+                              alpha: _unselectedSwatchBorderAlpha,
+                            ),
                       width: isSelected
                           ? OpenfinSpacing.selectedBorderWidth
                           : OpenfinSpacing.glassBorderWidth,

@@ -806,6 +806,30 @@ abstract class OpenfinMobileLocalizations {
   /// **'Preview all four surface tiers and atomic components. Nested gallery cards keep blur disabled to honor the <= 2 blur budget.'**
   String get glassGallerySectionSubtitle;
 
+  /// Localized short badge label for GlassSurfaceLevel.subtle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtle'**
+  String get glassTierSubtleBadge;
+
+  /// Localized short badge label for GlassSurfaceLevel.regular.
+  ///
+  /// In en, this message translates to:
+  /// **'Regular'**
+  String get glassTierRegularBadge;
+
+  /// Localized short badge label for GlassSurfaceLevel.elevated.
+  ///
+  /// In en, this message translates to:
+  /// **'Elevated'**
+  String get glassTierElevatedBadge;
+
+  /// Localized short badge label for GlassSurfaceLevel.dock.
+  ///
+  /// In en, this message translates to:
+  /// **'Dock'**
+  String get glassTierDockBadge;
+
   /// Gallery label for GlassSurfaceLevel.subtle.
   ///
   /// In en, this message translates to:

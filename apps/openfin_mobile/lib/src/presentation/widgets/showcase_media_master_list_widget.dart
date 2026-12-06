@@ -4,6 +4,7 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 import '../../l10n/generated/openfin_mobile_localizations.dart';
 import '../../showcase/showcase_media_item.dart';
 import '../../showcase/showcase_media_status.dart';
+import '../../showcase/showcase_media_status_resolver.dart';
 
 /// Scrollable Master list of zero-blur [GlassCardWidget] media entries with an
 /// offline-preview informational header and automatic Floating Glass Dock
@@ -95,11 +96,14 @@ final class ShowcaseMediaMasterListWidget extends StatelessWidget {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final TextTheme textTheme = Theme.of(context).textTheme;
     final bool isSelected = mediaItem.id == selectedItemId;
-    final ShowcaseMediaStatus effectiveStatus = _resolveEffectiveStatus(
-      mediaItem,
-    );
+    final ShowcaseMediaStatus effectiveStatus =
+        ShowcaseMediaStatusResolver.resolveEffectiveStatus(
+          mediaItem: mediaItem,
+          isCatalogueTab: isCatalogueTab,
+          isCatalogueItemRequested: requestedItemIds.contains(mediaItem.id),
+        );
     final ({String label, GlassStatusTone tone}) statusBadge =
-        _resolveStatusBadge(
+        ShowcaseMediaStatusResolver.resolveStatusBadge(
           localizations: localizations,
           status: effectiveStatus,
         );
@@ -192,46 +196,5 @@ final class ShowcaseMediaMasterListWidget extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  ShowcaseMediaStatus _resolveEffectiveStatus(ShowcaseMediaItem mediaItem) {
-    if (!isCatalogueTab || mediaItem.status == ShowcaseMediaStatus.available) {
-      return mediaItem.status;
-    }
-    return requestedItemIds.contains(mediaItem.id)
-        ? ShowcaseMediaStatus.requested
-        : ShowcaseMediaStatus.notRequested;
-  }
-
-  ({String label, GlassStatusTone tone}) _resolveStatusBadge({
-    required OpenfinMobileLocalizations localizations,
-    required ShowcaseMediaStatus status,
-  }) {
-    return switch (status) {
-      ShowcaseMediaStatus.available => (
-        label: localizations.showcaseStatusAvailable,
-        tone: GlassStatusTone.positive,
-      ),
-      ShowcaseMediaStatus.requested => (
-        label: localizations.showcaseStatusRequested,
-        tone: GlassStatusTone.warning,
-      ),
-      ShowcaseMediaStatus.notRequested => (
-        label: localizations.showcaseStatusNotRequested,
-        tone: GlassStatusTone.neutral,
-      ),
-      ShowcaseMediaStatus.continueWatching => (
-        label: localizations.showcaseStatusContinueWatching,
-        tone: GlassStatusTone.primary,
-      ),
-      ShowcaseMediaStatus.watched => (
-        label: localizations.showcaseStatusWatched,
-        tone: GlassStatusTone.positive,
-      ),
-      ShowcaseMediaStatus.inProgress => (
-        label: localizations.showcaseStatusInProgress,
-        tone: GlassStatusTone.info,
-      ),
-    };
   }
 }

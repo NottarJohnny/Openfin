@@ -510,6 +510,22 @@
   "@glassGallerySectionSubtitle": {
     "description": "Subtitle explaining the Glass surface gallery and GPU blur discipline."
   },
+  "glassTierSubtleBadge": "Subtle",
+  "@glassTierSubtleBadge": {
+    "description": "Localized short badge label for GlassSurfaceLevel.subtle."
+  },
+  "glassTierRegularBadge": "Regular",
+  "@glassTierRegularBadge": {
+    "description": "Localized short badge label for GlassSurfaceLevel.regular."
+  },
+  "glassTierElevatedBadge": "Elevated",
+  "@glassTierElevatedBadge": {
+    "description": "Localized short badge label for GlassSurfaceLevel.elevated."
+  },
+  "glassTierDockBadge": "Dock",
+  "@glassTierDockBadge": {
+    "description": "Localized short badge label for GlassSurfaceLevel.dock."
+  },
   "glassTierSubtleTitle": "Subtle Tier",
   "@glassTierSubtleTitle": {
     "description": "Gallery label for GlassSurfaceLevel.subtle."

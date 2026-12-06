@@ -15,7 +15,7 @@ Exported exclusively through `package:openfin_core/openfin_core.dart`:
 - **Services**: `BootstrapGreetingService`, `LocalBootstrapGreetingService`, `ThemePreferencesService`, `InMemoryThemePreferencesService`.
 
 ## Modules & Feature Flags
-- None registered directly by `openfin_core` in Issue #1 (module and feature-flag contracts will be introduced in subsequent Phase 1 issues).
+- None registered directly by `openfin_core` yet (module and feature-flag contracts will be introduced in subsequent Phase 1 issues).
 
 ## Allowed Dependencies & Invariants
 - **Allowed internal Openfin dependencies**: None.

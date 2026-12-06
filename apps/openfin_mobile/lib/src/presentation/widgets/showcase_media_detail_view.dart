@@ -5,6 +5,7 @@ import '../../l10n/generated/openfin_mobile_localizations.dart';
 import '../../showcase/showcase_episode_item.dart';
 import '../../showcase/showcase_media_item.dart';
 import '../../showcase/showcase_media_status.dart';
+import '../../showcase/showcase_media_status_resolver.dart';
 import 'showcase_episode_list_widget.dart';
 
 /// Glass Detail pane displaying a tinted cinema hero header protected by
@@ -54,7 +55,12 @@ final class ShowcaseMediaDetailView extends StatelessWidget {
     final OpenfinMobileLocalizations localizations =
         OpenfinMobileLocalizations.of(context);
     final double bottomDockInset = context.openfinDockBottomInset;
-    final ShowcaseMediaStatus effectiveStatus = _resolveEffectiveStatus();
+    final ShowcaseMediaStatus effectiveStatus =
+        ShowcaseMediaStatusResolver.resolveEffectiveStatus(
+          mediaItem: mediaItem,
+          isCatalogueTab: isCatalogueTab,
+          isCatalogueItemRequested: isCatalogueItemRequested,
+        );
 
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -121,7 +127,7 @@ final class ShowcaseMediaDetailView extends StatelessWidget {
   }) {
     final TextTheme textTheme = Theme.of(context).textTheme;
     final ({String label, GlassStatusTone tone}) statusBadge =
-        _resolveStatusBadge(
+        ShowcaseMediaStatusResolver.resolveStatusBadge(
           localizations: localizations,
           status: effectiveStatus,
         );
@@ -259,46 +265,5 @@ final class ShowcaseMediaDetailView extends StatelessWidget {
       isExpanded: true,
       onPressed: () => onTriggerPlaybackPreview(mediaItem.title),
     );
-  }
-
-  ShowcaseMediaStatus _resolveEffectiveStatus() {
-    if (!isCatalogueTab || mediaItem.status == ShowcaseMediaStatus.available) {
-      return mediaItem.status;
-    }
-    return isCatalogueItemRequested
-        ? ShowcaseMediaStatus.requested
-        : ShowcaseMediaStatus.notRequested;
-  }
-
-  ({String label, GlassStatusTone tone}) _resolveStatusBadge({
-    required OpenfinMobileLocalizations localizations,
-    required ShowcaseMediaStatus status,
-  }) {
-    return switch (status) {
-      ShowcaseMediaStatus.available => (
-        label: localizations.showcaseStatusAvailable,
-        tone: GlassStatusTone.positive,
-      ),
-      ShowcaseMediaStatus.requested => (
-        label: localizations.showcaseStatusRequested,
-        tone: GlassStatusTone.warning,
-      ),
-      ShowcaseMediaStatus.notRequested => (
-        label: localizations.showcaseStatusNotRequested,
-        tone: GlassStatusTone.neutral,
-      ),
-      ShowcaseMediaStatus.continueWatching => (
-        label: localizations.showcaseStatusContinueWatching,
-        tone: GlassStatusTone.primary,
-      ),
-      ShowcaseMediaStatus.watched => (
-        label: localizations.showcaseStatusWatched,
-        tone: GlassStatusTone.positive,
-      ),
-      ShowcaseMediaStatus.inProgress => (
-        label: localizations.showcaseStatusInProgress,
-        tone: GlassStatusTone.info,
-      ),
-    };
   }
 }

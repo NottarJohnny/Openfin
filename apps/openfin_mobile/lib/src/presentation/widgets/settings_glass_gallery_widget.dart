@@ -35,6 +35,7 @@ final class SettingsGlassGalleryWidget extends StatelessWidget {
           level: GlassSurfaceLevel.subtle,
           title: localizations.glassTierSubtleTitle,
           description: localizations.glassTierSubtleDescription,
+          badgeLabel: localizations.glassTierSubtleBadge,
           tone: GlassStatusTone.neutral,
         ),
         const SizedBox(height: OpenfinSpacing.small),
@@ -43,6 +44,7 @@ final class SettingsGlassGalleryWidget extends StatelessWidget {
           level: GlassSurfaceLevel.regular,
           title: localizations.glassTierRegularTitle,
           description: localizations.glassTierRegularDescription,
+          badgeLabel: localizations.glassTierRegularBadge,
           tone: GlassStatusTone.info,
         ),
         const SizedBox(height: OpenfinSpacing.small),
@@ -51,6 +53,7 @@ final class SettingsGlassGalleryWidget extends StatelessWidget {
           level: GlassSurfaceLevel.elevated,
           title: localizations.glassTierElevatedTitle,
           description: localizations.glassTierElevatedDescription,
+          badgeLabel: localizations.glassTierElevatedBadge,
           tone: GlassStatusTone.secondary,
         ),
         const SizedBox(height: OpenfinSpacing.small),
@@ -59,6 +62,7 @@ final class SettingsGlassGalleryWidget extends StatelessWidget {
           level: GlassSurfaceLevel.dock,
           title: localizations.glassTierDockTitle,
           description: localizations.glassTierDockDescription,
+          badgeLabel: localizations.glassTierDockBadge,
           tone: GlassStatusTone.primary,
         ),
         const SizedBox(height: OpenfinSpacing.medium),
@@ -109,6 +113,7 @@ final class SettingsGlassGalleryWidget extends StatelessWidget {
     required GlassSurfaceLevel level,
     required String title,
     required String description,
+    required String badgeLabel,
     required GlassStatusTone tone,
   }) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
@@ -146,7 +151,7 @@ final class SettingsGlassGalleryWidget extends StatelessWidget {
             ),
           ),
           const SizedBox(width: OpenfinSpacing.extraSmall),
-          GlassStatusBadgeWidget(label: level.name.toUpperCase(), tone: tone),
+          GlassStatusBadgeWidget(label: badgeLabel, tone: tone),
         ],
       ),
     );

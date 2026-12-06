@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../showcase/showcase_catalog_resolver.dart';
 import '../../showcase/showcase_destination_id.dart';
 import '../../showcase/showcase_settings_category_id.dart';
 
@@ -37,7 +38,7 @@ final class ShowcaseShellState {
       ),
       selectedSettingsCategory: ShowcaseSettingsCategoryId.appearance,
       requestedCatalogueItemIds: Set<String>.unmodifiable(const <String>{
-        'catalogue_starfall_protocol',
+        ShowcaseCatalogResolver.defaultRequestedCatalogueItemId,
       }),
     );
   }

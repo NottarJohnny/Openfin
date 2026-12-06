@@ -45,6 +45,14 @@ final class _OpenfinShowcaseShellPageState
   /// with a selected media item's artwork palette.
   static const double _lightMediaGlowAlpha = 0.16;
 
+  /// Attenuation factor scaling the secondary artwork glow below the primary
+  /// media glow so ambient lighting retains directional hierarchy.
+  static const double _secondaryMediaGlowScale = 0.85;
+
+  /// Attenuation factor scaling the tertiary lower-dock artwork glow for
+  /// balanced cinematic depth.
+  static const double _tertiaryMediaGlowScale = 0.75;
+
   OpenfinBreakpoint? _lastObservedBreakpoint;
   bool _isGreetingErrorDismissed = false;
 
@@ -129,27 +137,10 @@ final class _OpenfinShowcaseShellPageState
               Column(
                 children: <Widget>[
                   if (activeError != null)
-                    SafeArea(
-                      bottom: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          OpenfinSpacing.medium,
-                          OpenfinSpacing.extraSmall,
-                          OpenfinSpacing.medium,
-                          0,
-                        ),
-                        child: GlassNoticeBannerWidget(
-                          title: localizations.errorBannerTitle,
-                          message: OpenfinErrorMessageResolver.resolve(
-                            localizations: localizations,
-                            error: activeError,
-                          ),
-                          tone: GlassStatusTone.danger,
-                          icon: Icons.error_outline_rounded,
-                          dismissLabel: localizations.errorBannerDismissButton,
-                          onDismiss: () => _dismissActiveError(themeState),
-                        ),
-                      ),
+                    _buildActiveErrorBanner(
+                      localizations: localizations,
+                      activeError: activeError,
+                      themeState: themeState,
                     ),
                   Expanded(
                     child: IndexedStack(
@@ -300,10 +291,39 @@ final class _OpenfinShowcaseShellPageState
         alpha: glowAlpha,
       ),
       secondaryGlowColor: selectedItem.secondaryArtworkColor.withValues(
-        alpha: glowAlpha * 0.85,
+        alpha: glowAlpha * _secondaryMediaGlowScale,
       ),
       tertiaryGlowColor: selectedItem.tertiaryArtworkColor.withValues(
-        alpha: glowAlpha * 0.75,
+        alpha: glowAlpha * _tertiaryMediaGlowScale,
+      ),
+    );
+  }
+
+  Widget _buildActiveErrorBanner({
+    required OpenfinMobileLocalizations localizations,
+    required OpenfinError activeError,
+    required ThemePreferencesViewState themeState,
+  }) {
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          OpenfinSpacing.medium,
+          OpenfinSpacing.extraSmall,
+          OpenfinSpacing.medium,
+          0,
+        ),
+        child: GlassNoticeBannerWidget(
+          title: localizations.errorBannerTitle,
+          message: OpenfinErrorMessageResolver.resolve(
+            localizations: localizations,
+            error: activeError,
+          ),
+          tone: GlassStatusTone.danger,
+          icon: Icons.error_outline_rounded,
+          dismissLabel: localizations.errorBannerDismissButton,
+          onDismiss: () => _dismissActiveError(themeState),
+        ),
       ),
     );
   }

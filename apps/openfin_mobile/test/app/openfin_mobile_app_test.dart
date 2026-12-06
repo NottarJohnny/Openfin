@@ -34,8 +34,8 @@ void main() {
       expect(materialApp.theme?.colorScheme.tertiary, const Color(0xFFE07A5F));
     });
 
-    // Context: OpenfinMobileApp launches with the French locale (`fr`) and navigates through dock destinations to Settings.
-    // Expected result: Renders natural French UI strings across the Floating Glass Dock tabs and Settings categories.
+    // Context: OpenfinMobileApp launches with the French locale (`fr`) and navigates through dock destinations to Settings -> Glass & Accessibility.
+    // Expected result: Renders natural French UI strings across the Floating Glass Dock tabs, Settings categories, and Glass surface tier badges without raw English enum labels.
     testWidgets('coldStart_frenchLocale_rendersFrenchLocalizedShowcase', (
       WidgetTester tester,
     ) async {
@@ -85,6 +85,20 @@ void main() {
       expect(find.text('Apparence'), findsOneWidget);
       expect(find.text('Verre et accessibilité'), findsOneWidget);
       expect(find.text('À propos et diagnostics'), findsOneWidget);
+
+      await tester.tap(find.text('Verre et accessibilité'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Niveau Dock'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Subtil'), findsOneWidget);
+      expect(find.text('Régulier'), findsOneWidget);
+      expect(find.text('Élevé'), findsOneWidget);
+      expect(find.text('Dock'), findsOneWidget);
+      expect(find.text('SUBTLE'), findsNothing);
+      expect(find.text('REGULAR'), findsNothing);
+      expect(find.text('ELEVATED'), findsNothing);
     });
 
     // Context: OpenfinMobileApp launches with an unsupported device locale (`de`) and opens Settings -> About & Diagnostics.

@@ -399,6 +399,18 @@ class OpenfinMobileLocalizationsFr extends OpenfinMobileLocalizations {
       'Aperçu des quatre niveaux de verre et des composants atomiques. Les cartes imbriquées désactivent le flou pour respecter le budget <= 2 couches.';
 
   @override
+  String get glassTierSubtleBadge => 'Subtil';
+
+  @override
+  String get glassTierRegularBadge => 'Régulier';
+
+  @override
+  String get glassTierElevatedBadge => 'Élevé';
+
+  @override
+  String get glassTierDockBadge => 'Dock';
+
+  @override
   String get glassTierSubtleTitle => 'Niveau Subtil';
 
   @override

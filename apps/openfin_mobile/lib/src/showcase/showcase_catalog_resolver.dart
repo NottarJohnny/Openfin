@@ -16,6 +16,11 @@ abstract final class ShowcaseCatalogResolver {
   /// Default first Catalogue showcase item ID.
   static const String defaultCatalogueItemId = 'catalogue_eclipse_horizon';
 
+  /// Curated Catalogue showcase item ID pre-seeded as requested in offline
+  /// preview mode.
+  static const String defaultRequestedCatalogueItemId =
+      'catalogue_starfall_protocol';
+
   /// Default first Movie showcase item ID.
   static const String defaultMovieItemId = 'movie_neon_meridian';
 
@@ -100,7 +105,7 @@ abstract final class ShowcaseCatalogResolver {
         icon: Icons.auto_awesome_rounded,
       ),
       ShowcaseMediaItem(
-        id: 'catalogue_starfall_protocol',
+        id: defaultRequestedCatalogueItemId,
         title: localizations.showcaseCatalogueItem2Title,
         metadataLine: localizations.showcaseCatalogueItem2Meta,
         synopsis: localizations.showcaseCatalogueItem2Synopsis,
