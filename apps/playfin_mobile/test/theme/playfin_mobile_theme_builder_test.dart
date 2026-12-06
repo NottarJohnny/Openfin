@@ -22,6 +22,11 @@ void main() {
             secondaryColorValue: 0xFFE11D48,
             tertiaryColorValue: 0xFF059669,
           ),
+          PlayfinAccentPalette(
+            primaryColorValue: 0xFF7A7A7A,
+            secondaryColorValue: 0xFF767676,
+            tertiaryColorValue: 0xFF808080,
+          ),
         ];
 
         const double minimumWcagAaContrastRatio = 4.5;
@@ -97,6 +102,79 @@ void main() {
               greaterThanOrEqualTo(minimumWcagAaContrastRatio),
             );
           }
+        }
+      },
+    );
+
+    // Context: Mid-luminance gray (#7A7A7A), bright yellow (#FFF59D), deep Cobalt Blue (#2563EB), and a mid-luminance grayscale sweep are evaluated.
+    // Expected result: Falls back to pure black (#000000) on #7A7A7A, keeps midnight-slate (#0B1220) on bright fills, picks white (#FFFFFF) on dark fills, and guarantees >= 4.5:1 WCAG AA contrast across every step.
+    test(
+      'selectAccessibleForegroundColor_midLuminanceAndLightColors_satisfiesWcagAa',
+      () {
+        const double minimumWcagAaContrastRatio = 4.5;
+        const Color midLuminanceGray = Color(0xFF7A7A7A);
+        const Color brightYellowFill = Color(0xFFFFF59D);
+        const Color deepCobaltFill = Color(
+          PlayfinAccentPalette.defaultPrimaryColorValue,
+        );
+
+        final Color midLuminanceForeground =
+            PlayfinMobileThemeBuilder.selectAccessibleForegroundColor(
+              midLuminanceGray,
+            );
+        expect(midLuminanceForeground, const Color(0xFF000000));
+        expect(
+          PlayfinMobileThemeBuilder.calculateContrastRatio(
+            midLuminanceGray,
+            midLuminanceForeground,
+          ),
+          greaterThanOrEqualTo(minimumWcagAaContrastRatio),
+        );
+
+        final Color brightFillForeground =
+            PlayfinMobileThemeBuilder.selectAccessibleForegroundColor(
+              brightYellowFill,
+            );
+        expect(brightFillForeground, const Color(0xFF0B1220));
+        expect(
+          PlayfinMobileThemeBuilder.calculateContrastRatio(
+            brightYellowFill,
+            brightFillForeground,
+          ),
+          greaterThanOrEqualTo(minimumWcagAaContrastRatio),
+        );
+
+        final Color deepFillForeground =
+            PlayfinMobileThemeBuilder.selectAccessibleForegroundColor(
+              deepCobaltFill,
+            );
+        expect(deepFillForeground, const Color(0xFFFFFFFF));
+        expect(
+          PlayfinMobileThemeBuilder.calculateContrastRatio(
+            deepCobaltFill,
+            deepFillForeground,
+          ),
+          greaterThanOrEqualTo(minimumWcagAaContrastRatio),
+        );
+
+        for (int channelLevel = 0; channelLevel <= 255; channelLevel++) {
+          final Color grayscaleColor = Color.fromARGB(
+            255,
+            channelLevel,
+            channelLevel,
+            channelLevel,
+          );
+          final Color selectedForeground =
+              PlayfinMobileThemeBuilder.selectAccessibleForegroundColor(
+                grayscaleColor,
+              );
+          expect(
+            PlayfinMobileThemeBuilder.calculateContrastRatio(
+              grayscaleColor,
+              selectedForeground,
+            ),
+            greaterThanOrEqualTo(minimumWcagAaContrastRatio),
+          );
         }
       },
     );

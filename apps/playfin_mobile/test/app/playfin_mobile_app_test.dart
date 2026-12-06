@@ -318,5 +318,51 @@ void main() {
         expect(find.text('Accent Palette'), findsOneWidget);
       },
     );
+
+    // Context: PlayfinMobileApp renders in Dark mode across compact landscape (640x360) and expanded (1200x800) viewports with 1.5x scaled text.
+    // Expected result: Switching to Dark mode and resizing across landscape and expanded breakpoints renders cleanly with zero layout overflow exceptions.
+    testWidgets(
+      'responsiveLayout_landscapeExpandedAndDarkMode_rendersWithoutOverflow',
+      (WidgetTester tester) async {
+        tester.view.devicePixelRatio = 1.0;
+        tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+          tester.platformDispatcher.clearTextScaleFactorTestValue();
+        });
+
+        tester.view.physicalSize = const Size(640, 360);
+        await tester.pumpWidget(
+          const ProviderScope(child: PlayfinMobileApp(locale: Locale('en'))),
+        );
+        await tester.pumpAndSettle();
+
+        final Finder darkModeButtonFinder = find.text('Dark');
+        await tester.ensureVisible(darkModeButtonFinder);
+        await tester.tap(darkModeButtonFinder);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+          ThemeMode.dark,
+        );
+        expect(find.text('Hello, Playfin!'), findsOneWidget);
+        expect(find.text('Accent Palette'), findsOneWidget);
+
+        tester.view.physicalSize = const Size(1200, 800);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+          ThemeMode.dark,
+        );
+        expect(find.text('Hello, Playfin!'), findsOneWidget);
+        expect(find.text('Theme Mode'), findsOneWidget);
+        expect(find.text('Accent Palette'), findsOneWidget);
+      },
+    );
   });
 }
