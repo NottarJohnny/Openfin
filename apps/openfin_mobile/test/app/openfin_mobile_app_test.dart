@@ -34,8 +34,8 @@ void main() {
       expect(materialApp.theme?.colorScheme.tertiary, const Color(0xFFE07A5F));
     });
 
-    // Context: OpenfinMobileApp launches with the French locale (`fr`) and navigates to Settings -> Diagnostics.
-    // Expected result: Renders natural French UI strings across the dock, curated showcase items, and diagnostics greeting.
+    // Context: OpenfinMobileApp launches with the French locale (`fr`) and navigates through dock destinations to Settings.
+    // Expected result: Renders natural French UI strings across the Floating Glass Dock tabs and Settings categories.
     testWidgets('coldStart_frenchLocale_rendersFrenchLocalizedShowcase', (
       WidgetTester tester,
     ) async {
@@ -47,20 +47,351 @@ void main() {
       expect(find.text('Aperçu hors ligne'), findsOneWidget);
 
       await tester.tap(
+        find.byKey(const ValueKey<String>('floating_dock_item_movies')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(FloatingGlassDockWidget),
+          matching: find.text('Films'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('floating_dock_item_series')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(FloatingGlassDockWidget),
+          matching: find.text('Séries'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(
         find.byKey(const ValueKey<String>('floating_dock_item_settings')),
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Paramètres'), findsWidgets);
+      expect(
+        find.descendant(
+          of: find.byType(FloatingGlassDockWidget),
+          matching: find.text('Paramètres'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Apparence'), findsOneWidget);
       expect(find.text('Verre et accessibilité'), findsOneWidget);
       expect(find.text('À propos et diagnostics'), findsOneWidget);
     });
 
-    // Context: BootstrapGreetingService returns a failed ObjectResult with invalidLocaleCode.
-    // Expected result: Displays a non-blocking GlassNoticeBannerWidget with localized error copy while keeping the Glass shell usable.
+    // Context: OpenfinMobileApp launches with an unsupported device locale (`de`) and opens Settings -> About & Diagnostics.
+    // Expected result: Falls back cleanly to English UI strings and displays the localized Language Fallback Active notice in Diagnostics.
     testWidgets(
-      'greetingFailure_serviceReturnsError_displaysLocalizedErrorBanner',
+      'coldStart_unsupportedLocale_fallsBackToEnglishAndShowsDiagnosticsNotice',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(900, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          const ProviderScope(child: OpenfinMobileApp(locale: Locale('de'))),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Offline Preview'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('floating_dock_item_settings')),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('About & Diagnostics'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Hello, Openfin!'), findsOneWidget);
+        expect(find.text('Language Fallback Active'), findsOneWidget);
+        expect(
+          find.text(
+            'Your device language is not supported yet. Displaying English fallback.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    // Context: User switches across all 4 Floating Glass Dock destinations (`Catalogue`, `Movies`, `Series`, `Settings`).
+    // Expected result: Only the active dock destination shows its expanded text label while each tab renders its curated showcase content.
+    testWidgets(
+      'floatingGlassDock_switchingFourTabs_expandsOnlyActiveTabLabel',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          const ProviderScope(child: OpenfinMobileApp(locale: Locale('en'))),
+        );
+        await tester.pumpAndSettle();
+
+        final Finder dockFinder = find.byType(FloatingGlassDockWidget);
+        expect(
+          find.descendant(of: dockFinder, matching: find.text('Catalogue')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: dockFinder, matching: find.text('Movies')),
+          findsNothing,
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('floating_dock_item_movies')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: dockFinder, matching: find.text('Movies')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: dockFinder, matching: find.text('Catalogue')),
+          findsNothing,
+        );
+        expect(find.text('Neon Meridian'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('floating_dock_item_series')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: dockFinder, matching: find.text('Series')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: dockFinder, matching: find.text('Movies')),
+          findsNothing,
+        );
+        expect(find.text('Chronicle of Glass'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('floating_dock_item_settings')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: dockFinder, matching: find.text('Settings')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: dockFinder, matching: find.text('Series')),
+          findsNothing,
+        );
+        expect(find.text('Appearance'), findsOneWidget);
+      },
+    );
+
+    // Context: User opens Starfall Protocol Detail on compact (390dp), rotates to medium (840dp), then shrinks back to compact (390dp).
+    // Expected result: Rotating preserves Starfall Protocol in the split Detail pane without a Back button; shrinking back lands cleanly on Master with selection preserved.
+    testWidgets(
+      'viewportResize_compactToMediumAndBack_preservesSelectionAndClosesCompactDetail',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          const ProviderScope(child: OpenfinMobileApp(locale: Locale('en'))),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Starfall Protocol'));
+        await tester.pumpAndSettle();
+        expect(find.text('Back'), findsOneWidget);
+        expect(find.text('Cancel Preview Request'), findsOneWidget);
+
+        tester.view.physicalSize = const Size(840, 900);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Back'), findsNothing);
+        expect(find.text('Cancel Preview Request'), findsOneWidget);
+        expect(find.text('Eclipse Horizon'), findsOneWidget);
+
+        tester.view.physicalSize = const Size(390, 844);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Back'), findsNothing);
+        expect(find.text('Eclipse Horizon'), findsOneWidget);
+        expect(find.text('Starfall Protocol'), findsOneWidget);
+      },
+    );
+
+    // Context: User opens Settings on a medium viewport and updates Theme Mode, Accent Palette preset, Reduced Transparency, and then taps Reset to default.
+    // Expected result: Live shell theme mode, 3-role accent colors, and BackdropFilter visibility update immediately and reset cleanly to Openfin defaults.
+    testWidgets(
+      'settingsControls_liveThemeAccentTransparencyAndReset_updatesShellImmediately',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(960, 1000);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          const ProviderScope(child: OpenfinMobileApp(locale: Locale('en'))),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('floating_dock_item_settings')),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Dark'));
+        await tester.pumpAndSettle();
+        MaterialApp materialApp = tester.widget<MaterialApp>(
+          find.byType(MaterialApp),
+        );
+        expect(materialApp.themeMode, ThemeMode.dark);
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('accent_preset_cinema_violet')),
+        );
+        await tester.pumpAndSettle();
+        materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
+        expect(
+          materialApp.darkTheme?.colorScheme.primary,
+          const Color(OpenfinAccentPalettePresets.royalVioletSwatch),
+        );
+        expect(
+          materialApp.darkTheme?.colorScheme.secondary,
+          const Color(OpenfinAccentPalettePresets.magentaPulseSwatch),
+        );
+
+        await tester.tap(find.text('Glass & Accessibility'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(BackdropFilter), findsWidgets);
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+
+        materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
+        expect(
+          materialApp.darkTheme
+              ?.extension<OpenfinGlassThemeExtension>()
+              ?.isReducedTransparencyEnabled,
+          isTrue,
+        );
+        expect(find.byType(BackdropFilter), findsNothing);
+
+        await tester.tap(find.text('Appearance'));
+        await tester.pumpAndSettle();
+
+        final Finder resetButtonFinder = find.byKey(
+          const ValueKey<String>('reset_appearance_button'),
+        );
+        await tester.scrollUntilVisible(
+          resetButtonFinder,
+          200.0,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(resetButtonFinder);
+        await tester.pumpAndSettle();
+
+        materialApp = tester.widget<MaterialApp>(find.byType(MaterialApp));
+        expect(materialApp.themeMode, ThemeMode.system);
+        expect(materialApp.theme?.colorScheme.primary, const Color(0xFFC81D25));
+        expect(
+          materialApp.theme
+              ?.extension<OpenfinGlassThemeExtension>()
+              ?.isReducedTransparencyEnabled,
+          isFalse,
+        );
+      },
+    );
+
+    // Context: Host operating system enables highContrast accessibility mode while user Reduced Transparency remains OFF.
+    // Expected result: Disables every BackdropFilter across the entire shell and surfaces the OS High Contrast Active banner in Settings.
+    testWidgets(
+      'osHighContrast_enabled_disablesAllBackdropFiltersAcrossShell',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(900, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          const MediaQuery(
+            data: MediaQueryData(size: Size(900, 900), highContrast: true),
+            child: ProviderScope(child: OpenfinMobileApp(locale: Locale('en'))),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(BackdropFilter), findsNothing);
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('floating_dock_item_settings')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Glass & Accessibility'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(BackdropFilter), findsNothing);
+        expect(find.text('OS High Contrast Active'), findsOneWidget);
+      },
+    );
+
+    // Context: OpenfinMobileApp runs in standard Liquid Glass mode across compact Catalogue Master and Series Detail (with episode cards).
+    // Expected result: Zero GlassCardWidget scrolling items contain BackdropFilter, and active onscreen BackdropFilter count stays <= 2.
+    testWidgets(
+      'gpuBlurBudget_normalMode_zeroBlurOnCardsAndAtMostTwoActiveLayers',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          const ProviderScope(child: OpenfinMobileApp(locale: Locale('en'))),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(GlassCardWidget), findsWidgets);
+        expect(
+          find.descendant(
+            of: find.byType(GlassCardWidget),
+            matching: find.byType(BackdropFilter),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.byType(BackdropFilter).evaluate().length,
+          lessThanOrEqualTo(2),
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('floating_dock_item_series')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Chronicle of Glass'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.descendant(
+            of: find.byType(GlassCardWidget),
+            matching: find.byType(BackdropFilter),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.byType(BackdropFilter).evaluate().length,
+          lessThanOrEqualTo(2),
+        );
+      },
+    );
+
+    // Context: BootstrapGreetingService returns a failed ObjectResult with invalidLocaleCode and the user dismisses the error banner.
+    // Expected result: Displays a non-blocking GlassNoticeBannerWidget with localized copy, keeps the shell usable, and dismisses cleanly on tap.
+    testWidgets(
+      'greetingFailure_serviceReturnsError_displaysDismissibleLocalizedErrorBanner',
       (WidgetTester tester) async {
         const FailingBootstrapGreetingService failingGreetingService =
             FailingBootstrapGreetingService(
@@ -91,6 +422,46 @@ void main() {
           findsOneWidget,
         );
         expect(find.byType(FloatingGlassDockWidget), findsOneWidget);
+
+        await tester.tap(find.text('Dismiss'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(GlassNoticeBannerWidget), findsNothing);
+      },
+    );
+
+    // Context: OpenfinMobileApp renders across compact (360dp), medium (768dp), and expanded (1280dp) viewports at 1.35x accessibility text scaling.
+    // Expected result: Every responsive tier renders cleanly with zero layout overflow errors.
+    testWidgets(
+      'responsiveLayout_compactMediumExpandedWithLargeTextScale_rendersWithoutOverflow',
+      (WidgetTester tester) async {
+        const List<Size> viewportSizes = <Size>[
+          Size(360, 800),
+          Size(768, 1024),
+          Size(1280, 800),
+        ];
+
+        for (final Size viewportSize in viewportSizes) {
+          tester.view.physicalSize = viewportSize;
+          tester.view.devicePixelRatio = 1.0;
+
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(
+                size: viewportSize,
+                textScaler: const TextScaler.linear(1.35),
+              ),
+              child: const ProviderScope(
+                child: OpenfinMobileApp(locale: Locale('en')),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byType(FloatingGlassDockWidget), findsOneWidget);
+        }
+
+        addTearDown(tester.view.reset);
       },
     );
   });

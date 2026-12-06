@@ -178,5 +178,148 @@ void main() {
         expect(fullResetResult.data?.isDefault, isTrue);
       },
     );
+
+    // Context: updateReducedTransparency is called to enable and then disable Reduced Transparency.
+    // Expected result: Returns success with updated reducedTransparency persisted in memory and restores isDefault when turned off.
+    test(
+      'updateReducedTransparency_toggleOnAndOff_persistsStateAndUpdatesDefaultFlag',
+      () async {
+        final InMemoryThemePreferencesService preferencesService =
+            InMemoryThemePreferencesService();
+
+        final ObjectResult<OpenfinThemePreferences> enabledResult =
+            await preferencesService.updateReducedTransparency(
+              const UpdateReducedTransparencyRequest(reducedTransparency: true),
+            );
+
+        expect(enabledResult.isSuccess, isTrue);
+        expect(enabledResult.actionType, ResultActionType.update);
+        expect(enabledResult.data?.reducedTransparency, isTrue);
+        expect(enabledResult.data?.isDefault, isFalse);
+
+        final ObjectResult<OpenfinThemePreferences> persistedEnabledResult =
+            await preferencesService.getThemePreferences(
+              const GetThemePreferencesRequest(),
+            );
+        expect(persistedEnabledResult.data?.reducedTransparency, isTrue);
+
+        final ObjectResult<OpenfinThemePreferences> disabledResult =
+            await preferencesService.updateReducedTransparency(
+              const UpdateReducedTransparencyRequest(
+                reducedTransparency: false,
+              ),
+            );
+
+        expect(disabledResult.isSuccess, isTrue);
+        expect(disabledResult.data?.reducedTransparency, isFalse);
+        expect(disabledResult.data?.isDefault, isTrue);
+      },
+    );
+
+    // Context: updateThemePreferences receives only reducedTransparency with no mode or color fields.
+    // Expected result: Accepts the single-field update and returns success with reducedTransparency set to true.
+    test(
+      'updateThemePreferences_onlyReducedTransparency_returnsUpdatedPreferences',
+      () async {
+        final InMemoryThemePreferencesService preferencesService =
+            InMemoryThemePreferencesService();
+
+        final ObjectResult<OpenfinThemePreferences> updateResult =
+            await preferencesService.updateThemePreferences(
+              const UpdateThemePreferencesRequest(reducedTransparency: true),
+            );
+
+        expect(updateResult.isSuccess, isTrue);
+        expect(updateResult.data?.reducedTransparency, isTrue);
+        expect(updateResult.data?.themeMode, OpenfinThemeMode.system);
+        expect(
+          updateResult.data?.accentPalette,
+          OpenfinAccentPalette.defaultPalette,
+        );
+      },
+    );
+
+    // Context: updateThemePreferences receives reducedTransparency true alongside an invalid non-opaque tertiary color.
+    // Expected result: Fails atomically with invalidAccentColor and keeps reducedTransparency unchanged at false.
+    test(
+      'updateThemePreferences_reducedTransparencyWithInvalidColor_rollsBackAllFields',
+      () async {
+        final InMemoryThemePreferencesService preferencesService =
+            InMemoryThemePreferencesService();
+
+        final ObjectResult<OpenfinThemePreferences> failedResult =
+            await preferencesService.updateThemePreferences(
+              const UpdateThemePreferencesRequest(
+                reducedTransparency: true,
+                tertiaryColorValue: 0x00123456,
+              ),
+            );
+
+        expect(failedResult.isFailure, isTrue);
+        expect(failedResult.status, ResultStatus.validationError);
+        expect(failedResult.error?.code, OpenfinErrorCodes.invalidAccentColor);
+
+        final ObjectResult<OpenfinThemePreferences> preservedResult =
+            await preferencesService.getThemePreferences(
+              const GetThemePreferencesRequest(),
+            );
+        expect(preservedResult.data?.reducedTransparency, isFalse);
+        expect(
+          preservedResult.data,
+          OpenfinThemePreferences.defaultPreferences,
+        );
+      },
+    );
+
+    // Context: Reduced Transparency is enabled alongside custom mode/palette, then reset with preserveReducedTransparency and full default reset.
+    // Expected result: Partial reset preserves reducedTransparency true while resetting mode/palette; full reset restores reducedTransparency false.
+    test(
+      'resetThemePreferences_reducedTransparencyEnabled_supportsPreserveAndFullReset',
+      () async {
+        final InMemoryThemePreferencesService preferencesService =
+            InMemoryThemePreferencesService();
+
+        await preferencesService.updateThemePreferences(
+          const UpdateThemePreferencesRequest(
+            themeMode: OpenfinThemeMode.dark,
+            primaryColorValue: OpenfinAccentPalettePresets.cobaltBlueSwatch,
+            reducedTransparency: true,
+          ),
+        );
+
+        final ObjectResult<OpenfinThemePreferences>
+        preservedTransparencyResult = await preferencesService
+            .resetThemePreferences(
+              const ResetThemePreferencesRequest(
+                resetReducedTransparency: false,
+              ),
+            );
+
+        expect(preservedTransparencyResult.isSuccess, isTrue);
+        expect(
+          preservedTransparencyResult.data?.themeMode,
+          OpenfinThemeMode.system,
+        );
+        expect(
+          preservedTransparencyResult.data?.accentPalette,
+          OpenfinAccentPalette.defaultPalette,
+        );
+        expect(preservedTransparencyResult.data?.reducedTransparency, isTrue);
+        expect(preservedTransparencyResult.data?.isDefault, isFalse);
+
+        final ObjectResult<OpenfinThemePreferences> fullResetResult =
+            await preferencesService.resetThemePreferences(
+              const ResetThemePreferencesRequest(),
+            );
+
+        expect(fullResetResult.isSuccess, isTrue);
+        expect(fullResetResult.data?.reducedTransparency, isFalse);
+        expect(
+          fullResetResult.data,
+          OpenfinThemePreferences.defaultPreferences,
+        );
+        expect(fullResetResult.data?.isDefault, isTrue);
+      },
+    );
   });
 }

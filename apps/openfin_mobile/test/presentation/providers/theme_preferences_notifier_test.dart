@@ -148,5 +148,90 @@ void main() {
       expect(restoredState.lastError, isNull);
       expect(restoredState.isUpdating, isFalse);
     });
+
+    // Context: After an invalid color error is active, updateReducedTransparency toggles true and then false.
+    // Expected result: Updates reducedTransparency live, clears lastError, and updates isDefault accurately.
+    test(
+      'updateReducedTransparency_toggleOnAndOff_updatesStateAndClearsError',
+      () async {
+        final ProviderContainer providerContainer = ProviderContainer();
+        addTearDown(providerContainer.dispose);
+
+        final ThemePreferencesNotifier themeNotifier = providerContainer.read(
+          themePreferencesProvider.notifier,
+        );
+
+        await themeNotifier.updateAccentRoleColor(
+          role: OpenfinAccentRole.primary,
+          colorValue: 0x10FF0000,
+        );
+        expect(
+          providerContainer.read(themePreferencesProvider).lastError,
+          isNotNull,
+        );
+
+        await themeNotifier.updateReducedTransparency(true);
+        final ThemePreferencesViewState enabledState = providerContainer.read(
+          themePreferencesProvider,
+        );
+        expect(enabledState.preferences.reducedTransparency, isTrue);
+        expect(enabledState.preferences.isDefault, isFalse);
+        expect(enabledState.lastError, isNull);
+        expect(enabledState.isUpdating, isFalse);
+
+        await themeNotifier.updateReducedTransparency(false);
+        final ThemePreferencesViewState disabledState = providerContainer.read(
+          themePreferencesProvider,
+        );
+        expect(disabledState.preferences.reducedTransparency, isFalse);
+        expect(disabledState.preferences.isDefault, isTrue);
+        expect(disabledState.isUpdating, isFalse);
+      },
+    );
+
+    // Context: Theme mode, accent palette, and Reduced Transparency are customized, then resetToDefaults is invoked with resetReducedTransparency false and then true.
+    // Expected result: Partial reset preserves reducedTransparency true; full reset restores all defaults including reducedTransparency false.
+    test(
+      'resetToDefaults_withReducedTransparencyEnabled_supportsPartialAndFullReset',
+      () async {
+        final ProviderContainer providerContainer = ProviderContainer();
+        addTearDown(providerContainer.dispose);
+
+        final ThemePreferencesNotifier themeNotifier = providerContainer.read(
+          themePreferencesProvider.notifier,
+        );
+
+        await themeNotifier.updateThemeMode(OpenfinThemeMode.light);
+        await themeNotifier.applyAccentPalettePreset(
+          OpenfinAccentPalettePresets.emeraldStudio,
+        );
+        await themeNotifier.updateReducedTransparency(true);
+
+        await themeNotifier.resetToDefaults(resetReducedTransparency: false);
+        final ThemePreferencesViewState partialResetState = providerContainer
+            .read(themePreferencesProvider);
+        expect(
+          partialResetState.preferences.themeMode,
+          OpenfinThemeMode.system,
+        );
+        expect(
+          partialResetState.preferences.accentPalette,
+          OpenfinAccentPalette.defaultPalette,
+        );
+        expect(partialResetState.preferences.reducedTransparency, isTrue);
+        expect(partialResetState.preferences.isDefault, isFalse);
+
+        await themeNotifier.resetToDefaults();
+        final ThemePreferencesViewState fullResetState = providerContainer.read(
+          themePreferencesProvider,
+        );
+        expect(
+          fullResetState.preferences,
+          OpenfinThemePreferences.defaultPreferences,
+        );
+        expect(fullResetState.preferences.reducedTransparency, isFalse);
+        expect(fullResetState.preferences.isDefault, isTrue);
+      },
+    );
   });
 }
