@@ -13,7 +13,7 @@ final class PlayfinThemePreferences {
     required this.accentPalette,
   });
 
-  /// Default Playfin appearance preferences (**System** mode + Playfin Aurora
+  /// Default Playfin appearance preferences (**System** mode + Playfin Crimson
   /// 3-role accent palette).
   static const PlayfinThemePreferences defaultPreferences =
       PlayfinThemePreferences(

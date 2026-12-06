@@ -17,16 +17,18 @@ final class PlayfinAccentPalette {
     required this.tertiaryColorValue,
   });
 
-  /// Default Playfin Aurora primary accent color (Cobalt Blue `#2563EB`).
-  static const int defaultPrimaryColorValue = 0xFF2563EB;
+  /// Default Playfin Crimson primary accent color (Playfin Ruby Crimson
+  /// `#C81D25`).
+  static const int defaultPrimaryColorValue = 0xFFC81D25;
 
-  /// Default Playfin Aurora secondary accent color (Deep Teal `#0D9488`).
-  static const int defaultSecondaryColorValue = 0xFF0D9488;
+  /// Default Playfin Crimson secondary accent color (Deep Wine `#8C1D40`).
+  static const int defaultSecondaryColorValue = 0xFF8C1D40;
 
-  /// Default Playfin Aurora tertiary accent color (Royal Violet `#7C3AED`).
-  static const int defaultTertiaryColorValue = 0xFF7C3AED;
+  /// Default Playfin Crimson tertiary accent color (Warm Coral Ember
+  /// `#E07A5F`).
+  static const int defaultTertiaryColorValue = 0xFFE07A5F;
 
-  /// Playfin's default out-of-the-box 3-role accent palette (Playfin Aurora).
+  /// Playfin's default out-of-the-box 3-role accent palette (Playfin Crimson).
   static const PlayfinAccentPalette defaultPalette = PlayfinAccentPalette(
     primaryColorValue: defaultPrimaryColorValue,
     secondaryColorValue: defaultSecondaryColorValue,
