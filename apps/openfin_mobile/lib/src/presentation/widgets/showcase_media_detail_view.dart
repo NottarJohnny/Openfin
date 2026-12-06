@@ -23,9 +23,10 @@ final class ShowcaseMediaDetailView extends StatelessWidget {
     super.key,
   });
 
-  /// Single-occurrence hero artwork banner height tuned for readable titles and
-  /// metadata over the readability scrim.
-  static const double _heroHeaderHeight = 196.0;
+  /// Single-occurrence minimum hero artwork banner height tuned for readable
+  /// titles and metadata over the readability scrim while allowing vertical
+  /// expansion under large accessibility text scaling.
+  static const double _heroHeaderMinHeight = 196.0;
 
   /// Selected showcase item rendered inside this Detail pane.
   final ShowcaseMediaItem mediaItem;
@@ -127,8 +128,8 @@ final class ShowcaseMediaDetailView extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: OpenfinRadius.extraLarge,
-      child: SizedBox(
-        height: _heroHeaderHeight,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _heroHeaderMinHeight),
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -146,6 +147,7 @@ final class ShowcaseMediaDetailView extends StatelessWidget {
             padding: const EdgeInsets.all(OpenfinSpacing.medium),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
                 Wrap(
@@ -160,6 +162,7 @@ final class ShowcaseMediaDetailView extends StatelessWidget {
                       GlassStatusBadgeWidget(label: specBadge),
                   ],
                 ),
+                const SizedBox(height: OpenfinSpacing.medium),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
