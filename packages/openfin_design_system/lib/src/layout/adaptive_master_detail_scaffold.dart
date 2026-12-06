@@ -12,17 +12,19 @@ import '../tokens/openfin_spacing.dart';
 /// destinations (`Catalogue`, `Movies`, `Series`, `Settings`) across phones,
 /// foldables, tablets, desktop, and TV viewports.
 ///
-/// ### Breakpoint & GPU Blur Behavior
-/// - **`compact` (`< 600dp`)**: renders the Master pane full-width. Selecting
-///   an item (`isDetailOpenOnCompact == true`) presents the full-screen Glass
-///   Detail pane with a prominent Glass Back bar while keeping the Master
-///   subtree mounted inside `Offstage` + `TickerMode(enabled: false)` so its
-///   exact scroll offset is preserved AND it paints **0** `BackdropFilter`
-///   layers while hidden.
-/// - **`medium` (`600dp – 1024dp`) & `expanded` (`>= 1024dp`)**: renders two
-///   floating Glass panes (`GlassSurfaceLevel.regular`, `Layer 1` of the GPU
-///   blur budget) side-by-side at a `38%` Master / `62%` Detail ratio over the
-///   ambient backdrop, with extra outer breathing room and max-width capping on
+/// ### Breakpoint, Orientation & GPU Blur Behavior
+/// - **Portrait viewports (phones & portrait tablets) and `compact` widths
+///   (`< 600dp`)**: renders the Master pane full-width. Selecting an item
+///   (`isDetailOpenOnCompact == true`) presents the full-screen Glass Detail
+///   pane with a prominent Glass Back bar while keeping the Master subtree
+///   mounted inside `Offstage` + `TickerMode(enabled: false)` so its exact
+///   scroll offset is preserved AND it paints **0** `BackdropFilter` layers
+///   while hidden.
+/// - **Landscape `medium` (`600dp – 1024dp`, `width > height`) & landscape
+///   `expanded` (`>= 1024dp`, `width > height`)**: renders two floating Glass
+///   panes (`GlassSurfaceLevel.regular`, `Layer 1` of the GPU blur budget)
+///   side-by-side at a `38%` Master / `62%` Detail ratio over the ambient
+///   backdrop, with extra outer breathing room and max-width capping on
 ///   `expanded`.
 final class AdaptiveMasterDetailScaffold extends StatelessWidget {
   /// Creates an [AdaptiveMasterDetailScaffold].
@@ -74,8 +76,15 @@ final class AdaptiveMasterDetailScaffold extends StatelessWidget {
         final OpenfinBreakpoint activeBreakpoint = OpenfinBreakpoint.fromWidth(
           constraints.maxWidth,
         );
+        // Side-by-side Master-Detail is strictly exclusive to landscape
+        // viewports (`width > height`) of at least `medium` width (`>= 600dp`)
+        // so portrait tablets always remain in comfortable single-pane mode.
+        final bool isSplitLayout = OpenfinBreakpoint.isSplitLayoutForViewport(
+          viewportWidth: constraints.maxWidth,
+          viewportHeight: constraints.maxHeight,
+        );
 
-        if (activeBreakpoint.isSplitLayout) {
+        if (isSplitLayout) {
           return _buildSplitLayout(
             context: layoutContext,
             breakpoint: activeBreakpoint,

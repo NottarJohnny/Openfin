@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../showcase/showcase_catalog_resolver.dart';
 import '../../showcase/showcase_destination_id.dart';
@@ -15,8 +14,8 @@ showcaseShellProvider =
     );
 
 /// Riverpod notifier orchestrating 4-tab Floating Glass Dock navigation,
-/// per-tab Master-Detail selection, active-tab compact Back popping, adaptive
-/// viewport resize transitions, and offline preview interactions.
+/// per-tab Master-Detail selection, active-tab single-pane Back popping,
+/// adaptive orientation/layout transitions, and offline preview interactions.
 final class ShowcaseShellNotifier extends Notifier<ShowcaseShellState> {
   @override
   ShowcaseShellState build() {
@@ -26,15 +25,14 @@ final class ShowcaseShellNotifier extends Notifier<ShowcaseShellState> {
   /// Selects a Floating Glass Dock [destination].
   ///
   /// If the user taps the **already-active** destination while inside a
-  /// `compact` Detail view, pops cleanly back to that destination's Master root
-  /// view instead of performing a no-op.
+  /// single-pane Detail view (`isSplitLayout == false`), pops cleanly back to
+  /// that destination's Master root view instead of performing a no-op.
   void selectDestination({
     required ShowcaseDestinationId destination,
-    required OpenfinBreakpoint activeBreakpoint,
+    required bool isSplitLayout,
   }) {
     if (state.activeDestination == destination) {
-      if (!activeBreakpoint.isSplitLayout &&
-          state.isCompactDetailOpen(destination)) {
+      if (!isSplitLayout && state.isCompactDetailOpen(destination)) {
         closeCompactDetail(destination);
       }
       return;
@@ -43,10 +41,10 @@ final class ShowcaseShellNotifier extends Notifier<ShowcaseShellState> {
     final Map<ShowcaseDestinationId, String?> updatedSelectedItems =
         Map<ShowcaseDestinationId, String?>.of(state.selectedItemIds);
 
-    // When switching into a media tab on a split (`medium`/`expanded`) layout
-    // without an explicit prior selection, auto-select its first curated item
-    // so the right-hand Detail pane is immediately populated and meaningful.
-    if (activeBreakpoint.isSplitLayout &&
+    // When switching into a media tab on a landscape split layout without an
+    // explicit prior selection, auto-select its first curated item so the
+    // right-hand Detail pane is immediately populated and meaningful.
+    if (isSplitLayout &&
         destination != ShowcaseDestinationId.settings &&
         updatedSelectedItems[destination] == null) {
       updatedSelectedItems[destination] =
@@ -61,7 +59,7 @@ final class ShowcaseShellNotifier extends Notifier<ShowcaseShellState> {
   }
 
   /// Selects a curated media item [itemId] inside [destination] and opens its
-  /// Detail view on `compact` viewports.
+  /// Detail view on single-pane viewports (phones and portrait tablets).
   void selectMediaItem({
     required ShowcaseDestinationId destination,
     required String itemId,
@@ -85,7 +83,7 @@ final class ShowcaseShellNotifier extends Notifier<ShowcaseShellState> {
   }
 
   /// Selects a Settings Master [category] and opens its Detail pane on
-  /// `compact` viewports.
+  /// single-pane viewports (phones and portrait tablets).
   void selectSettingsCategory({
     required ShowcaseSettingsCategoryId category,
     required bool openCompactDetail,
@@ -102,8 +100,8 @@ final class ShowcaseShellNotifier extends Notifier<ShowcaseShellState> {
     );
   }
 
-  /// Closes the compact Detail view for [destination], revealing the preserved
-  /// Master list beneath it.
+  /// Closes the single-pane Detail view for [destination], revealing the
+  /// preserved Master list beneath it.
   void closeCompactDetail(ShowcaseDestinationId destination) {
     final Map<ShowcaseDestinationId, bool> updatedCompactOpenMap =
         Map<ShowcaseDestinationId, bool>.of(state.compactDetailOpenByTab)
@@ -115,24 +113,21 @@ final class ShowcaseShellNotifier extends Notifier<ShowcaseShellState> {
     );
   }
 
-  /// Synchronizes Master-Detail state whenever the viewport crosses between
-  /// `compact` and `medium` / `expanded` breakpoints (for example, rotating a
-  /// tablet or resizing a foldable window).
+  /// Synchronizes Master-Detail state whenever the viewport transitions
+  /// between single-pane mode (`compact` or portrait tablet) and landscape
+  /// split mode (`width >= 600dp && width > height`).
   ///
-  /// - **`compact` -> split (`medium`/`expanded`)**: preserves any already
-  ///   selected item in the Detail pane, or auto-selects the first curated item
-  ///   of the active media tab if none was selected yet.
-  /// - **split (`medium`/`expanded`) -> `compact`**: preserves the active tab
-  ///   and highlighted item while clearing compact detail overlays so the user
+  /// - **single-pane -> landscape split**: preserves any already selected item
+  ///   in the Detail pane, or auto-selects the first curated item of the active
+  ///   media tab if none was selected yet.
+  /// - **landscape split -> single-pane**: preserves the active tab and
+  ///   highlighted item while clearing single-pane detail overlays so the user
   ///   lands cleanly on the Master list and is never trapped on an unexpected
   ///   screen.
-  void handleBreakpointTransition({
-    required OpenfinBreakpoint previousBreakpoint,
-    required OpenfinBreakpoint nextBreakpoint,
+  void handleLayoutModeTransition({
+    required bool wasSplitLayout,
+    required bool isNowSplitLayout,
   }) {
-    final bool wasSplitLayout = previousBreakpoint.isSplitLayout;
-    final bool isNowSplitLayout = nextBreakpoint.isSplitLayout;
-
     if (!wasSplitLayout && isNowSplitLayout) {
       final ShowcaseDestinationId activeTab = state.activeDestination;
       if (activeTab != ShowcaseDestinationId.settings &&
@@ -161,9 +156,9 @@ final class ShowcaseShellNotifier extends Notifier<ShowcaseShellState> {
   }
 
   /// Ensures the active media tab has a default item selected when first
-  /// mounted directly on a `medium` or `expanded` split viewport.
-  void ensureDefaultSelectionForSplitViewport(OpenfinBreakpoint breakpoint) {
-    if (!breakpoint.isSplitLayout) {
+  /// mounted directly on a landscape split viewport.
+  void ensureDefaultSelectionForSplitViewport({required bool isSplitLayout}) {
+    if (!isSplitLayout) {
       return;
     }
     final ShowcaseDestinationId activeTab = state.activeDestination;

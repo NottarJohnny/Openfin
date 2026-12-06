@@ -39,14 +39,13 @@ All visual components live in `packages/openfin_design_system`. Feature packages
 - Scrollable content beneath the dock MUST apply bottom inset padding provided by the shell so the last items are never occluded.
 
 ### 3.2 Adaptive Master-Detail (`AdaptiveMasterDetailScaffold`)
-All content pages (`Catalogue`, `Movies`, `Series`, `Settings`) use a single unified layout component from `openfin_design_system` driven by centralized breakpoints:
-- **`compact` (< 600dp — Smartphones portrait)**:
-  - Displays the Master view full-screen; selecting an item transitions smoothly to the Detail view (full screen or interactive Glass detail sheet with back navigation), preserving Master scroll position.
-- **`medium` (600dp – 1024dp — Foldables / Tablets / Landscape phones)**:
-  - Split Master-Detail layout with a compact Master pane and a rich Glass Detail pane side by side.
-- **`expanded` (>= 1024dp — Large Tablets / Desktop / TV)**:
-  - Generous split Master-Detail layout with persistent backdrop ambiance and rich metadata/episodes panel on the Detail side.
-- Feature code MUST NOT invent custom `MediaQuery.of(context).size.width > ...` checks; always read breakpoints from `OpenfinBreakpoint`.
+All content pages (`Catalogue`, `Movies`, `Series`, `Settings`) use a single unified layout component from `openfin_design_system` driven by centralized breakpoints and orientation (`OpenfinBreakpoint.isSplitLayoutForViewport`):
+- **Single-Pane Stacked Layout (`compact` `< 600dp` OR any portrait viewport `width <= height`, including portrait tablets)**:
+  - Displays the Master view full-screen; selecting an item transitions smoothly to the Detail view (full screen Glass pane with back navigation), preserving Master scroll position.
+- **Side-by-Side Split Layout (exclusive to landscape viewports `width >= 600dp` AND `width > height`)**:
+  - **`medium` landscape (`600dp – 1024dp`, `width > height` — Foldables / Tablets / Landscape phones)**: Split Master-Detail layout (`38% / 62%`) with two floating Glass panes side by side.
+  - **`expanded` landscape (`>= 1024dp`, `width > height` — Large Tablets / Desktop / TV)**: Generous split Master-Detail layout (`38% / 62%`) with persistent backdrop ambiance and rich metadata/episodes panel on the Detail side.
+- Feature code MUST NOT invent custom `MediaQuery.of(context).size.width > ...` checks; always read breakpoints and split-layout eligibility from `OpenfinBreakpoint` / `context.isOpenfinSplitLayout`.
 
 ---
 

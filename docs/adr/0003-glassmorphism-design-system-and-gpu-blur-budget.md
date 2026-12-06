@@ -30,7 +30,7 @@ Without a dedicated design-system package, temporary styling tokens (`OpenfinMob
 
 4. **Modularity-Ready Generic Layout Primitives**:
    - `FloatingGlassDockWidget` accepts a generic `List<GlassDockDestination>` (with empty-list and index-clamping resilience) rather than hardcoding Openfin tabs, preparing for dynamic runtime `ModuleRegistry` integration in the next Phase 1 feature.
-   - `AdaptiveMasterDetailScaffold` accepts generic `master`, `detail`, and `emptyDetail` widget slots so upcoming `OpenfinModule` screens and `ModuleErrorBoundaryWidget` wrappers mount without refactoring.
+   - `AdaptiveMasterDetailScaffold` accepts generic `master`, `detail`, and `emptyDetail` widget slots so upcoming `OpenfinModule` screens and `ModuleErrorBoundaryWidget` wrappers mount without refactoring. Side-by-side `38% / 62%` split panes are strictly exclusive to landscape viewports (`viewportWidth > viewportHeight && viewportWidth >= 600dp`), keeping portrait tablets in comfortable single-pane Master -> Detail navigation with Back controls.
 
 ## Consequences
 

@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:openfin_design_system/openfin_design_system.dart';
 import 'package:openfin_mobile/src/presentation/providers/showcase_shell_notifier.dart';
 import 'package:openfin_mobile/src/presentation/state/showcase_shell_state.dart';
 import 'package:openfin_mobile/src/showcase/showcase_catalog_resolver.dart';
@@ -9,7 +8,7 @@ import 'package:openfin_mobile/src/showcase/showcase_destination_id.dart';
 void main() {
   group('ShowcaseShellNotifierTest', () {
     // Context: User selects distinct media items on Catalogue and Movies while switching back and forth between tabs.
-    // Expected result: Active destination updates cleanly while preserving independent item selections per tab and auto-selecting defaults on split viewports.
+    // Expected result: Active destination updates cleanly while preserving independent item selections per tab and auto-selecting defaults on landscape split viewports.
     test('selectDestination_switchingTabs_preservesIndependentSelections', () {
       final ProviderContainer providerContainer = ProviderContainer();
       addTearDown(providerContainer.dispose);
@@ -20,13 +19,13 @@ void main() {
 
       shellNotifier.selectMediaItem(
         destination: ShowcaseDestinationId.catalogue,
-        itemId: 'catalogue_starfall_protocol',
+        itemId: ShowcaseCatalogResolver.defaultRequestedCatalogueItemId,
         openCompactDetail: true,
       );
 
       shellNotifier.selectDestination(
         destination: ShowcaseDestinationId.movies,
-        activeBreakpoint: OpenfinBreakpoint.medium,
+        isSplitLayout: true,
       );
 
       final ShowcaseShellState moviesState = providerContainer.read(
@@ -39,7 +38,7 @@ void main() {
       );
       expect(
         moviesState.selectedItemIdFor(ShowcaseDestinationId.catalogue),
-        'catalogue_starfall_protocol',
+        ShowcaseCatalogResolver.defaultRequestedCatalogueItemId,
       );
 
       shellNotifier.selectMediaItem(
@@ -50,7 +49,7 @@ void main() {
 
       shellNotifier.selectDestination(
         destination: ShowcaseDestinationId.catalogue,
-        activeBreakpoint: OpenfinBreakpoint.compact,
+        isSplitLayout: false,
       );
 
       final ShowcaseShellState restoredCatalogueState = providerContainer.read(
@@ -64,7 +63,7 @@ void main() {
         restoredCatalogueState.selectedItemIdFor(
           ShowcaseDestinationId.catalogue,
         ),
-        'catalogue_starfall_protocol',
+        ShowcaseCatalogResolver.defaultRequestedCatalogueItemId,
       );
       expect(
         restoredCatalogueState.selectedItemIdFor(ShowcaseDestinationId.movies),
@@ -72,8 +71,8 @@ void main() {
       );
     });
 
-    // Context: User opens a compact Detail view on Catalogue and then taps the already-active Catalogue dock destination.
-    // Expected result: Pops the compact Detail view back to Master while keeping the selected item ID intact.
+    // Context: User opens a single-pane Detail view on Catalogue and then taps the already-active Catalogue dock destination.
+    // Expected result: Pops the single-pane Detail view back to Master while keeping the selected item ID intact.
     test(
       'selectDestination_tappingActiveTabWhileCompactDetailOpen_popsToMaster',
       () {
@@ -98,7 +97,7 @@ void main() {
 
         shellNotifier.selectDestination(
           destination: ShowcaseDestinationId.catalogue,
-          activeBreakpoint: OpenfinBreakpoint.compact,
+          isSplitLayout: false,
         );
 
         final ShowcaseShellState poppedState = providerContainer.read(
@@ -115,10 +114,10 @@ void main() {
       },
     );
 
-    // Context: Viewport transitions from compact to medium (auto-selecting when empty) and later shrinks from medium back to compact while compact detail flags were true.
-    // Expected result: Expanding selects the default item when none is chosen; shrinking closes all compact detail overlays while preserving selected item IDs.
+    // Context: Viewport transitions from single-pane portrait to landscape split (auto-selecting when empty) and later rotates back to portrait while compact detail flags were true.
+    // Expected result: Entering split selects the default item when none is chosen; returning to single-pane closes all detail overlays while preserving selected item IDs.
     test(
-      'handleBreakpointTransition_expandAndShrink_syncsSelectionAndClosesCompactDetail',
+      'handleLayoutModeTransition_portraitToLandscapeAndBack_syncsSelectionAndClosesCompactDetail',
       () {
         final ProviderContainer providerContainer = ProviderContainer();
         addTearDown(providerContainer.dispose);
@@ -127,9 +126,9 @@ void main() {
           showcaseShellProvider.notifier,
         );
 
-        shellNotifier.handleBreakpointTransition(
-          previousBreakpoint: OpenfinBreakpoint.compact,
-          nextBreakpoint: OpenfinBreakpoint.medium,
+        shellNotifier.handleLayoutModeTransition(
+          wasSplitLayout: false,
+          isNowSplitLayout: true,
         );
         expect(
           providerContainer
@@ -140,7 +139,7 @@ void main() {
 
         shellNotifier.selectMediaItem(
           destination: ShowcaseDestinationId.catalogue,
-          itemId: 'catalogue_starfall_protocol',
+          itemId: ShowcaseCatalogResolver.defaultRequestedCatalogueItemId,
           openCompactDetail: true,
         );
         expect(
@@ -150,21 +149,21 @@ void main() {
           isTrue,
         );
 
-        shellNotifier.handleBreakpointTransition(
-          previousBreakpoint: OpenfinBreakpoint.medium,
-          nextBreakpoint: OpenfinBreakpoint.compact,
+        shellNotifier.handleLayoutModeTransition(
+          wasSplitLayout: true,
+          isNowSplitLayout: false,
         );
 
-        final ShowcaseShellState shrunkState = providerContainer.read(
+        final ShowcaseShellState portraitState = providerContainer.read(
           showcaseShellProvider,
         );
         expect(
-          shrunkState.isCompactDetailOpen(ShowcaseDestinationId.catalogue),
+          portraitState.isCompactDetailOpen(ShowcaseDestinationId.catalogue),
           isFalse,
         );
         expect(
-          shrunkState.selectedItemIdFor(ShowcaseDestinationId.catalogue),
-          'catalogue_starfall_protocol',
+          portraitState.selectedItemIdFor(ShowcaseDestinationId.catalogue),
+          ShowcaseCatalogResolver.defaultRequestedCatalogueItemId,
         );
       },
     );
@@ -184,7 +183,9 @@ void main() {
         expect(
           providerContainer
               .read(showcaseShellProvider)
-              .isCatalogueItemRequested('catalogue_starfall_protocol'),
+              .isCatalogueItemRequested(
+                ShowcaseCatalogResolver.defaultRequestedCatalogueItemId,
+              ),
           isTrue,
         );
         expect(
@@ -216,7 +217,9 @@ void main() {
         expect(
           providerContainer
               .read(showcaseShellProvider)
-              .isCatalogueItemRequested('catalogue_starfall_protocol'),
+              .isCatalogueItemRequested(
+                ShowcaseCatalogResolver.defaultRequestedCatalogueItemId,
+              ),
           isTrue,
         );
       },

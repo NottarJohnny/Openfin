@@ -33,7 +33,7 @@ final class ShowcaseSettingsTabView extends ConsumerWidget {
     final ShowcaseShellNotifier shellNotifier = ref.read(
       showcaseShellProvider.notifier,
     );
-    final OpenfinBreakpoint activeBreakpoint = context.openfinBreakpoint;
+    final bool isSplitLayout = context.isOpenfinSplitLayout;
     final List<ShowcaseSettingsCategoryItem> categories =
         ShowcaseCatalogResolver.resolveSettingsCategories(localizations);
     final ShowcaseSettingsCategoryId selectedCategory =
@@ -68,7 +68,7 @@ final class ShowcaseSettingsTabView extends ConsumerWidget {
         onCategorySelected: (ShowcaseSettingsCategoryId category) {
           shellNotifier.selectSettingsCategory(
             category: category,
-            openCompactDetail: !activeBreakpoint.isSplitLayout,
+            openCompactDetail: !isSplitLayout,
           );
         },
       ),

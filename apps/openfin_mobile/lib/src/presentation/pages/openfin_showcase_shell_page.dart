@@ -53,43 +53,45 @@ final class _OpenfinShowcaseShellPageState
   /// balanced cinematic depth.
   static const double _tertiaryMediaGlowScale = 0.75;
 
-  OpenfinBreakpoint? _lastObservedBreakpoint;
+  bool? _lastObservedIsSplitLayout;
   bool _isGreetingErrorDismissed = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final OpenfinBreakpoint currentBreakpoint = context.openfinBreakpoint;
-    final OpenfinBreakpoint? previousBreakpoint = _lastObservedBreakpoint;
-    _lastObservedBreakpoint = currentBreakpoint;
+    final bool isCurrentSplitLayout = context.isOpenfinSplitLayout;
+    final bool? wasPreviousSplitLayout = _lastObservedIsSplitLayout;
+    _lastObservedIsSplitLayout = isCurrentSplitLayout;
 
     // Schedule Riverpod state synchronization after the current frame so
-    // rotating or resizing across `compact` <-> `medium`/`expanded` never
-    // mutates providers during widget build/layout.
-    if (previousBreakpoint == null) {
-      if (currentBreakpoint.isSplitLayout) {
+    // rotating a tablet between portrait (single-pane) and landscape (split)
+    // never mutates providers during widget build/layout.
+    if (wasPreviousSplitLayout == null) {
+      if (isCurrentSplitLayout) {
         WidgetsBinding.instance.addPostFrameCallback((Duration _) {
           if (!mounted) {
             return;
           }
           ref
               .read(showcaseShellProvider.notifier)
-              .ensureDefaultSelectionForSplitViewport(currentBreakpoint);
+              .ensureDefaultSelectionForSplitViewport(
+                isSplitLayout: isCurrentSplitLayout,
+              );
         });
       }
       return;
     }
 
-    if (previousBreakpoint != currentBreakpoint) {
+    if (wasPreviousSplitLayout != isCurrentSplitLayout) {
       WidgetsBinding.instance.addPostFrameCallback((Duration _) {
         if (!mounted) {
           return;
         }
         ref
             .read(showcaseShellProvider.notifier)
-            .handleBreakpointTransition(
-              previousBreakpoint: previousBreakpoint,
-              nextBreakpoint: currentBreakpoint,
+            .handleLayoutModeTransition(
+              wasSplitLayout: wasPreviousSplitLayout,
+              isNowSplitLayout: isCurrentSplitLayout,
             );
       });
     }
@@ -106,7 +108,7 @@ final class _OpenfinShowcaseShellPageState
     final AsyncValue<ObjectResult<BootstrapGreeting>> greetingAsync = ref.watch(
       bootstrapGreetingProvider(widget.requestedLocaleTag),
     );
-    final OpenfinBreakpoint activeBreakpoint = context.openfinBreakpoint;
+    final bool isSplitLayout = context.isOpenfinSplitLayout;
     final double reservedDockHeight =
         FloatingGlassDockWidget.totalReservedHeight(context);
 
@@ -119,7 +121,7 @@ final class _OpenfinShowcaseShellPageState
           context: context,
           localizations: localizations,
           shellState: shellState,
-          activeBreakpoint: activeBreakpoint,
+          isSplitLayout: isSplitLayout,
         );
 
     final List<GlassDockDestination> dockDestinations = _buildDockDestinations(
@@ -183,7 +185,7 @@ final class _OpenfinShowcaseShellPageState
                         .read(showcaseShellProvider.notifier)
                         .selectDestination(
                           destination: selectedDestination,
-                          activeBreakpoint: activeBreakpoint,
+                          isSplitLayout: isSplitLayout,
                         );
                   },
                 ),
@@ -245,7 +247,7 @@ final class _OpenfinShowcaseShellPageState
     required BuildContext context,
     required OpenfinMobileLocalizations localizations,
     required ShowcaseShellState shellState,
-    required OpenfinBreakpoint activeBreakpoint,
+    required bool isSplitLayout,
   }) {
     final ShowcaseDestinationId activeTab = shellState.activeDestination;
     if (activeTab == ShowcaseDestinationId.settings) {
@@ -253,8 +255,7 @@ final class _OpenfinShowcaseShellPageState
     }
 
     final bool isDetailShowing =
-        activeBreakpoint.isSplitLayout ||
-        shellState.isCompactDetailOpen(activeTab);
+        isSplitLayout || shellState.isCompactDetailOpen(activeTab);
     if (!isDetailShowing) {
       return null;
     }

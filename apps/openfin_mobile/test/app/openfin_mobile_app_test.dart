@@ -101,12 +101,12 @@ void main() {
       expect(find.text('ELEVATED'), findsNothing);
     });
 
-    // Context: OpenfinMobileApp launches with an unsupported device locale (`de`) and opens Settings -> About & Diagnostics.
+    // Context: OpenfinMobileApp launches with an unsupported device locale (`de`) on a landscape tablet (1024x768) and opens Settings -> About & Diagnostics.
     // Expected result: Falls back cleanly to English UI strings and displays the localized Language Fallback Active notice in Diagnostics.
     testWidgets(
       'coldStart_unsupportedLocale_fallsBackToEnglishAndShowsDiagnosticsNotice',
       (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(900, 900);
+        tester.view.physicalSize = const Size(1024, 768);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
 
@@ -204,12 +204,12 @@ void main() {
       },
     );
 
-    // Context: User opens Starfall Protocol Detail on compact (390dp), rotates to medium (840dp), then shrinks back to compact (390dp).
-    // Expected result: Rotating preserves Starfall Protocol in the split Detail pane without a Back button; shrinking back lands cleanly on Master with selection preserved.
+    // Context: User opens Starfall Protocol Detail on a portrait tablet (768x1024), rotates to landscape tablet (1024x768), then rotates back to portrait tablet (768x1024).
+    // Expected result: Portrait tablet uses single-pane Master -> Detail with Back button; rotating to landscape preserves Starfall Protocol in the side-by-side Detail pane without Back; rotating back to portrait returns cleanly to Master with selection preserved.
     testWidgets(
-      'viewportResize_compactToMediumAndBack_preservesSelectionAndClosesCompactDetail',
+      'viewportRotation_portraitTabletToLandscapeAndBack_switchesSinglePaneAndSplitCleanly',
       (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(390, 844);
+        tester.view.physicalSize = const Size(768, 1024);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
 
@@ -218,33 +218,40 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        // Portrait tablet starts in single-pane Master mode (Detail not split).
+        expect(find.text('Cancel Preview Request'), findsNothing);
+        expect(find.text('Back'), findsNothing);
+
         await tester.tap(find.text('Starfall Protocol'));
         await tester.pumpAndSettle();
         expect(find.text('Back'), findsOneWidget);
         expect(find.text('Cancel Preview Request'), findsOneWidget);
 
-        tester.view.physicalSize = const Size(840, 900);
+        // Rotate to landscape tablet: side-by-side split preserves Starfall Protocol.
+        tester.view.physicalSize = const Size(1024, 768);
         await tester.pumpAndSettle();
 
         expect(find.text('Back'), findsNothing);
         expect(find.text('Cancel Preview Request'), findsOneWidget);
         expect(find.text('Eclipse Horizon'), findsOneWidget);
 
-        tester.view.physicalSize = const Size(390, 844);
+        // Rotate back to portrait tablet: lands cleanly on single-pane Master.
+        tester.view.physicalSize = const Size(768, 1024);
         await tester.pumpAndSettle();
 
         expect(find.text('Back'), findsNothing);
+        expect(find.text('Cancel Preview Request'), findsNothing);
         expect(find.text('Eclipse Horizon'), findsOneWidget);
         expect(find.text('Starfall Protocol'), findsOneWidget);
       },
     );
 
-    // Context: User opens Settings on a medium viewport and updates Theme Mode, Accent Palette preset, Reduced Transparency, and then taps Reset to default.
+    // Context: User opens Settings on a landscape split viewport (1024x768) and updates Theme Mode, Accent Palette preset, Reduced Transparency, and then taps Reset to default.
     // Expected result: Live shell theme mode, 3-role accent colors, and BackdropFilter visibility update immediately and reset cleanly to Openfin defaults.
     testWidgets(
       'settingsControls_liveThemeAccentTransparencyAndReset_updatesShellImmediately',
       (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(960, 1000);
+        tester.view.physicalSize = const Size(1024, 768);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
 
@@ -323,18 +330,18 @@ void main() {
       },
     );
 
-    // Context: Host operating system enables highContrast accessibility mode while user Reduced Transparency remains OFF.
+    // Context: Host operating system enables highContrast accessibility mode on a landscape tablet (1024x768) while user Reduced Transparency remains OFF.
     // Expected result: Disables every BackdropFilter across the entire shell and surfaces the OS High Contrast Active banner in Settings.
     testWidgets(
       'osHighContrast_enabled_disablesAllBackdropFiltersAcrossShell',
       (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(900, 900);
+        tester.view.physicalSize = const Size(1024, 768);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
 
         await tester.pumpWidget(
           const MediaQuery(
-            data: MediaQueryData(size: Size(900, 900), highContrast: true),
+            data: MediaQueryData(size: Size(1024, 768), highContrast: true),
             child: ProviderScope(child: OpenfinMobileApp(locale: Locale('en'))),
           ),
         );

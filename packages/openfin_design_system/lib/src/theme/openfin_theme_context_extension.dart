@@ -32,6 +32,16 @@ extension OpenfinThemeContextExtension on BuildContext {
     return OpenfinBreakpoint.fromWidth(viewportWidth);
   }
 
+  /// Returns `true` when the active viewport qualifies for side-by-side
+  /// Master-Detail panes (landscape orientation with width `>= 600dp`).
+  bool get isOpenfinSplitLayout {
+    final Size viewportSize = MediaQuery.sizeOf(this);
+    return OpenfinBreakpoint.isSplitLayoutForViewport(
+      viewportWidth: viewportSize.width,
+      viewportHeight: viewportSize.height,
+    );
+  }
+
   /// Returns `true` when the host OS high-contrast / reduced-transparency
   /// accessibility setting is enabled.
   bool get isOsHighContrastActive => MediaQuery.highContrastOf(this);

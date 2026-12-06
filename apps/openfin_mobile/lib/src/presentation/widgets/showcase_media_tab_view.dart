@@ -39,7 +39,7 @@ final class ShowcaseMediaTabView extends ConsumerWidget {
     final ShowcaseShellNotifier shellNotifier = ref.read(
       showcaseShellProvider.notifier,
     );
-    final OpenfinBreakpoint activeBreakpoint = context.openfinBreakpoint;
+    final bool isSplitLayout = context.isOpenfinSplitLayout;
 
     final List<ShowcaseMediaItem> mediaItems =
         ShowcaseCatalogResolver.resolveMediaItems(
@@ -50,13 +50,12 @@ final class ShowcaseMediaTabView extends ConsumerWidget {
     final String? explicitSelectedId = shellState.selectedItemIdFor(
       destination,
     );
-    // On split viewports (`medium`/`expanded`), default cleanly to the first
-    // curated item whenever no explicit selection has been made yet.
+    // On landscape split viewports (`width >= 600dp && width > height`),
+    // default cleanly to the first curated item whenever no explicit selection
+    // has been made yet.
     final String? effectiveSelectedId =
         explicitSelectedId ??
-        (activeBreakpoint.isSplitLayout && mediaItems.isNotEmpty
-            ? mediaItems.first.id
-            : null);
+        (isSplitLayout && mediaItems.isNotEmpty ? mediaItems.first.id : null);
 
     final ShowcaseMediaItem? selectedMediaItem = _findItemById(
       items: mediaItems,
@@ -82,7 +81,7 @@ final class ShowcaseMediaTabView extends ConsumerWidget {
           shellNotifier.selectMediaItem(
             destination: destination,
             itemId: selectedItem.id,
-            openCompactDetail: !activeBreakpoint.isSplitLayout,
+            openCompactDetail: !isSplitLayout,
           );
         },
       ),

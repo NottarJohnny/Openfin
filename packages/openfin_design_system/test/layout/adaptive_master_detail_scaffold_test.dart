@@ -90,10 +90,82 @@ void main() {
       },
     );
 
-    // Context: AdaptiveMasterDetailScaffold renders at medium (800dp) and expanded (1280dp) widths.
+    // Context: AdaptiveMasterDetailScaffold renders on a portrait tablet viewport (768x1024, medium width but portrait orientation).
+    // Expected result: Uses single-pane stacked Master -> Detail with Back navigation rather than side-by-side split panes.
+    testWidgets(
+      'build_portraitTabletViewport_usesSinglePaneStackedMasterDetailWithBackButton',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(768, 1024);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
+          configuration: const OpenfinThemeConfiguration(),
+          brightness: Brightness.dark,
+        );
+        bool isDetailOpen = false;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: darkTheme,
+            home: StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) {
+                return Scaffold(
+                  body: AdaptiveMasterDetailScaffold(
+                    isDetailOpenOnCompact: isDetailOpen,
+                    compactBackLabel: 'Back',
+                    compactBackTooltip: 'Return to list',
+                    compactDetailTitle: 'Tablet Detail',
+                    onCompactDetailClosed: () {
+                      setState(() {
+                        isDetailOpen = false;
+                      });
+                    },
+                    master: Center(
+                      child: GlassCardWidget(
+                        onTap: () {
+                          setState(() {
+                            isDetailOpen = true;
+                          });
+                        },
+                        child: const Text('Portrait Master Item'),
+                      ),
+                    ),
+                    detail: const Center(child: Text('Portrait Detail Pane')),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Initially only Master is visible in portrait tablet mode.
+        expect(find.text('Portrait Master Item'), findsOneWidget);
+        expect(find.text('Portrait Detail Pane'), findsNothing);
+        expect(find.text('Back'), findsNothing);
+
+        // Selecting an item opens the full-width Detail pane with Back button.
+        await tester.tap(find.text('Portrait Master Item'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Portrait Detail Pane'), findsOneWidget);
+        expect(find.text('Back'), findsOneWidget);
+        expect(find.text('Portrait Master Item'), findsNothing);
+
+        // Tapping Back returns cleanly to the Master pane.
+        await tester.tap(find.text('Back'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Portrait Master Item'), findsOneWidget);
+        expect(find.text('Portrait Detail Pane'), findsNothing);
+      },
+    );
+
+    // Context: AdaptiveMasterDetailScaffold renders at landscape medium (900x600) and landscape expanded (1280x800) viewports.
     // Expected result: Displays Master and Detail side by side in a 38/62 split without a compact Back button.
     testWidgets(
-      'build_mediumAndExpandedViewports_rendersSideBySideSplitWithoutBackButton',
+      'build_landscapeMediumAndExpandedViewports_rendersSideBySideSplitWithoutBackButton',
       (WidgetTester tester) async {
         final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
           configuration: const OpenfinThemeConfiguration(),
@@ -101,8 +173,8 @@ void main() {
         );
 
         const List<Size> splitViewportSizes = <Size>[
-          Size(800, 900),
-          Size(1280, 900),
+          Size(900, 600),
+          Size(1280, 800),
         ];
 
         for (final Size viewportSize in splitViewportSizes) {
@@ -157,12 +229,12 @@ void main() {
       },
     );
 
-    // Context: AdaptiveMasterDetailScaffold renders on a medium split viewport with detail set to null and an emptyDetail fallback supplied.
+    // Context: AdaptiveMasterDetailScaffold renders on a landscape medium split viewport (900x600) with detail set to null and an emptyDetail fallback supplied.
     // Expected result: Renders the emptyDetail fallback inside the right-hand Detail pane.
     testWidgets(
       'build_splitViewportWithNullDetail_rendersEmptyDetailFallback',
       (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(840, 900);
+        tester.view.physicalSize = const Size(900, 600);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.reset);
 

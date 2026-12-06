@@ -17,4 +17,5 @@ Exported exclusively through `package:openfin_design_system/openfin_design_syste
 ## Allowed Dependencies & Invariants
 - **Allowed internal Openfin dependencies**: None (pure Flutter/UI package; strictly decoupled from `openfin_core`, connectors, features, and apps).
 - **GPU blur budget**: Maximum `<= 2` active `BackdropFilter` layers simultaneously; zero blur on scrolling list cards; zero blur globally when user `reducedTransparency` or OS `MediaQuery.highContrastOf(context)` is active.
+- **Landscape-exclusive split Master-Detail**: Side-by-side `38% / 62%` panes render exclusively in landscape viewports of at least `medium` width (`viewportWidth > viewportHeight && viewportWidth >= 600dp`); phones and portrait tablets use single-pane stacked Master -> Detail navigation.
 - **Zero hardcoded strings**: All user-facing labels and tooltips are provided by localized callers.
