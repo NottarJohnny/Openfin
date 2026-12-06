@@ -1,6 +1,7 @@
 import '../models/openfin_theme_preferences.dart';
 import '../requests/get_theme_preferences_request.dart';
 import '../requests/reset_theme_preferences_request.dart';
+import '../requests/update_reduced_transparency_request.dart';
 import '../requests/update_theme_preferences_request.dart';
 import '../results/object_result.dart';
 
@@ -21,8 +22,14 @@ abstract interface class ThemePreferencesService {
     UpdateThemePreferencesRequest request,
   );
 
-  /// Restores the theme mode and/or 3-role accent palette back to Openfin's
-  /// defaults according to [request].
+  /// Updates the global Reduced Transparency accessibility preference described
+  /// by [request] while preserving the active theme mode and accent palette.
+  Future<ObjectResult<OpenfinThemePreferences>> updateReducedTransparency(
+    UpdateReducedTransparencyRequest request,
+  );
+
+  /// Restores the theme mode, 3-role accent palette, and/or Reduced
+  /// Transparency preference back to Openfin's defaults according to [request].
   Future<ObjectResult<OpenfinThemePreferences>> resetThemePreferences(
     ResetThemePreferencesRequest request,
   );

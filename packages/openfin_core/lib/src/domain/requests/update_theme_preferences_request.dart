@@ -4,13 +4,13 @@ import '../models/openfin_theme_mode.dart';
 import '../results/result_action_type.dart';
 import 'base_request.dart';
 
-/// Request contract used to update the active [OpenfinThemeMode] and/or any
-/// subset of the 3-role opaque ARGB accent palette (**Primary**, **Secondary**,
-/// **Tertiary**).
+/// Request contract used to update the active [OpenfinThemeMode], any subset of
+/// the 3-role opaque ARGB accent palette (**Primary**, **Secondary**,
+/// **Tertiary**), and/or [reducedTransparency].
 ///
 /// At least one field among [themeMode], [primaryColorValue],
-/// [secondaryColorValue], and [tertiaryColorValue] must be non-null; otherwise
-/// `ThemePreferencesService` rejects the request with
+/// [secondaryColorValue], [tertiaryColorValue], and [reducedTransparency] must
+/// be non-null; otherwise `ThemePreferencesService` rejects the request with
 /// `ResultStatus.validationError`.
 @immutable
 final class UpdateThemePreferencesRequest extends BaseRequest {
@@ -21,6 +21,7 @@ final class UpdateThemePreferencesRequest extends BaseRequest {
     this.primaryColorValue,
     this.secondaryColorValue,
     this.tertiaryColorValue,
+    this.reducedTransparency,
     super.correlationId,
   }) : super(actionType: ResultActionType.update);
 
@@ -36,12 +37,16 @@ final class UpdateThemePreferencesRequest extends BaseRequest {
   /// Optional new 32-bit opaque ARGB value for the tertiary accent role.
   final int? tertiaryColorValue;
 
+  /// Optional new Reduced Transparency accessibility preference value.
+  final bool? reducedTransparency;
+
   /// Returns `true` when at least one preference field is supplied for update.
   bool get hasAnyChange =>
       themeMode != null ||
       primaryColorValue != null ||
       secondaryColorValue != null ||
-      tertiaryColorValue != null;
+      tertiaryColorValue != null ||
+      reducedTransparency != null;
 
   @override
   bool operator ==(Object other) {
@@ -53,6 +58,7 @@ final class UpdateThemePreferencesRequest extends BaseRequest {
         other.primaryColorValue == primaryColorValue &&
         other.secondaryColorValue == secondaryColorValue &&
         other.tertiaryColorValue == tertiaryColorValue &&
+        other.reducedTransparency == reducedTransparency &&
         other.correlationId == correlationId &&
         other.serverId == serverId;
   }
@@ -63,6 +69,7 @@ final class UpdateThemePreferencesRequest extends BaseRequest {
     primaryColorValue,
     secondaryColorValue,
     tertiaryColorValue,
+    reducedTransparency,
     correlationId,
     serverId,
   );
@@ -73,7 +80,8 @@ final class UpdateThemePreferencesRequest extends BaseRequest {
         'themeMode: $themeMode, '
         'primaryColorValue: $primaryColorValue, '
         'secondaryColorValue: $secondaryColorValue, '
-        'tertiaryColorValue: $tertiaryColorValue'
+        'tertiaryColorValue: $tertiaryColorValue, '
+        'reducedTransparency: $reducedTransparency'
         ')';
   }
 }

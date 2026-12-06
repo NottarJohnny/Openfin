@@ -5,6 +5,7 @@ import '../../domain/models/openfin_color_validator.dart';
 import '../../domain/models/openfin_theme_preferences.dart';
 import '../../domain/requests/get_theme_preferences_request.dart';
 import '../../domain/requests/reset_theme_preferences_request.dart';
+import '../../domain/requests/update_reduced_transparency_request.dart';
 import '../../domain/requests/update_theme_preferences_request.dart';
 import '../../domain/results/object_result.dart';
 import '../../domain/results/openfin_error.dart';
@@ -42,7 +43,8 @@ final class InMemoryThemePreferencesService implements ThemePreferencesService {
     UpdateThemePreferencesRequest request,
   ) async {
     // Reject no-op updates explicitly so caller bugs (forgetting to pass a
-    // theme mode or accent color role) surface immediately as validation errors.
+    // theme mode, accent color role, or reduced transparency toggle) surface
+    // immediately as validation errors.
     if (!request.hasAnyChange) {
       return ObjectResult<OpenfinThemePreferences>.failure(
         actionType: request.actionType,
@@ -60,8 +62,8 @@ final class InMemoryThemePreferencesService implements ThemePreferencesService {
 
     // Validate every supplied accent color BEFORE mutating `_currentPreferences`
     // so multi-field updates are strictly atomic: if any single role fails
-    // opaque 32-bit ARGB validation, none of the fields are applied and the
-    // previous valid theme remains intact.
+    // opaque 32-bit ARGB validation, none of the fields (including themeMode or
+    // reducedTransparency) are applied and the previous valid theme stays intact.
     final Map<String, int?> candidateRoleColors = <String, int?>{
       'primaryColorValue': request.primaryColorValue,
       'secondaryColorValue': request.secondaryColorValue,
@@ -100,6 +102,21 @@ final class InMemoryThemePreferencesService implements ThemePreferencesService {
     _currentPreferences = _currentPreferences.copyWith(
       themeMode: request.themeMode,
       accentPalette: updatedAccentPalette,
+      reducedTransparency: request.reducedTransparency,
+    );
+
+    return ObjectResult<OpenfinThemePreferences>.success(
+      actionType: request.actionType,
+      data: _currentPreferences,
+    );
+  }
+
+  @override
+  Future<ObjectResult<OpenfinThemePreferences>> updateReducedTransparency(
+    UpdateReducedTransparencyRequest request,
+  ) async {
+    _currentPreferences = _currentPreferences.copyWith(
+      reducedTransparency: request.reducedTransparency,
     );
 
     return ObjectResult<OpenfinThemePreferences>.success(
@@ -122,6 +139,9 @@ final class InMemoryThemePreferencesService implements ThemePreferencesService {
       accentPalette: request.resetAccentPalette
           ? defaultPreferences.accentPalette
           : _currentPreferences.accentPalette,
+      reducedTransparency: request.resetReducedTransparency
+          ? defaultPreferences.reducedTransparency
+          : _currentPreferences.reducedTransparency,
     );
 
     return ObjectResult<OpenfinThemePreferences>.success(

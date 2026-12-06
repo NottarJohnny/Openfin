@@ -23,6 +23,7 @@ export 'src/domain/requests/get_theme_preferences_request.dart';
 export 'src/domain/requests/paginated_request.dart';
 export 'src/domain/requests/reset_theme_preferences_request.dart';
 export 'src/domain/requests/sort_order.dart';
+export 'src/domain/requests/update_reduced_transparency_request.dart';
 export 'src/domain/requests/update_theme_preferences_request.dart';
 export 'src/domain/results/action_result.dart';
 export 'src/domain/results/base_result.dart';
