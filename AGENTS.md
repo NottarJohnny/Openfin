@@ -1,0 +1,68 @@
+# Playfin — Project Governance & Orchestrator Guide
+
+Playfin is a modern, modular **Jellyfin + Seerr** media client built with **Flutter (Dart)** in a **Melos monorepo** (Client-Direct architecture, mobile-first, scaling to Android TV, Desktop, and Web).
+
+Its defining pillars are:
+- **Modern Glassmorphism UI** with an **Adaptive Master-Detail** layout and a **floating bottom glass dock** (`Catalogue`, `Movies`, `Series`, `Settings`).
+- **Plugin & Feature-Flag Architecture**: every UI page and UI section is an independent, hot-toggleable module registered dynamically at runtime.
+- **Strict Maintainability (Human + AI)**: uniform layered packages, **one class per file**, responsibility-driven naming, omnipresent documentation, and typed `BaseRequest` / `BaseResult` contracts.
+
+---
+
+## 1. Modular Rules Index
+
+All contributors (human and AI) **MUST** follow the detailed rules in `.agents/rules/`:
+
+| Rule File | Scope |
+| :--- | :--- |
+| [architecture.md](./.agents/rules/architecture.md) | Melos monorepo structure, strict dependency graph, internal package layers, `BaseRequest` & `BaseResult` contracts |
+| [code-quality-and-docs.md](./.agents/rules/code-quality-and-docs.md) | **One class per file**, explicit naming, mandatory documentation everywhere, strict Dart/Riverpod/Freezed standards |
+| [plugins-and-feature-flags.md](./.agents/rules/plugins-and-feature-flags.md) | `PlayfinModule` & `PlayfinSection` contracts, `ModuleRegistry`, UI slots, hot-toggleable flags, `ModuleErrorBoundary` |
+| [design-system-glass.md](./.agents/rules/design-system-glass.md) | Glassmorphism tokens, `BackdropFilter` performance budget, Adaptive Master-Detail, floating dock, EN + FR `l10n` |
+| [testing-and-review.md](./.agents/rules/testing-and-review.md) | Pragmatic targeted testing policy, Definition of Done, blocking Code Review checklist |
+
+Project context documents:
+- [docs/VISION.md](./docs/VISION.md) — Product vision and UX principles
+- [docs/ROADMAP.md](./docs/ROADMAP.md) — Phased implementation roadmap
+- [docs/adr/](./docs/adr/) — Architecture Decision Records
+
+---
+
+## 2. Multi-Agent Development Pipeline (Orchestrator Role)
+
+The primary agent acts as the **Orchestrator**. For every new feature or significant change, the Orchestrator **MUST** activate the [`playfin-feature-orchestrator`](./.agents/skills/playfin-feature-orchestrator/SKILL.md) skill and coordinate the following specialized subagents:
+
+1. **Brainstorm & Alignment** (Orchestrator + User): clarify goals, scope, edge cases, and feature flags.
+2. **Upstream Tracking & Isolation** (Orchestrator — **before detailed analysis**):
+   - Create a GitHub **Issue** (`gh issue create`).
+   - Create a dedicated **Git Worktree** in the sibling directory `../playfin-worktrees/<branch-slug>` on branch `feat/<issue-id>-<slug>` (or `fix/...`, `chore/...`).
+   - Push the branch and open a linked **Draft Pull Request** (`Closes #<issue-id>`).
+3. **Subagent 1 — Functional Analysis** ([`playfin-functional-analysis`](./.agents/skills/playfin-functional-analysis/SKILL.md)): writes the detailed functional specification and acceptance criteria based on the brainstorm and updates the GitHub Issue.
+4. **Subagent 2 — Implementation Plan** ([`playfin-implementation-plan`](./.agents/skills/playfin-implementation-plan/SKILL.md)): designs the exact package, layer, file, class (1 class/file), Request/Result, feature-flag, and test plan.
+5. **Human Approval Gate (Mandatory)**: the Orchestrator presents the Implementation Plan to the user and **waits for explicit approval** before writing code.
+6. **Subagent 3 — Implementation** ([`playfin-implement-code`](./.agents/skills/playfin-implement-code/SKILL.md)): implements the approved plan inside the feature worktree while strictly enforcing all repository rules.
+7. **Subagent 4 — Tests & Quality** ([`playfin-write-tests`](./.agents/skills/playfin-write-tests/SKILL.md)): writes and runs targeted tests, formatting, static analysis, and dependency-boundary checks.
+8. **Subagent 5 — Code Review** ([`playfin-code-review`](./.agents/skills/playfin-code-review/SKILL.md)): audits the full diff against the Issue, Plan, and every rule file. Loops back to Implementation/Tests until verdict is `APPROVED`.
+9. **Handoff** (Orchestrator): pushes final commits, posts the verification summary on the PR, marks the PR **Ready for Review**, and never auto-merges without explicit user confirmation.
+
+---
+
+## 3. Language & Git Conventions
+
+- **Code, file names, identifiers, Dartdoc, technical docs, and commit messages**: **English**.
+- **User interface (`l10n`)**: **Multilingual from day one (English + French)**; zero hardcoded user-facing text.
+- **Commits**: Conventional Commits (`feat(movies): ...`, `fix(seerr): ...`, `refactor(core): ...`, `docs(adr): ...`, `test(core): ...`, `chore(rules): ...`).
+- **Branches**: `<type>/<issue-id>-<kebab-slug>` (e.g., `feat/12-floating-glass-dock`).
+- **Worktrees**: Always created in `../playfin-worktrees/<branch-slug>` (never inside the main repository tree).
+
+---
+
+## 4. Standard Workspace Commands (Once Melos Is Bootstrapped)
+
+```bash
+melos bootstrap                                   # Link packages and fetch dependencies
+melos run format:check                            # Verify dart format across all packages
+melos run analyze                                 # Run dart analyze (0 warnings, 0 errors required)
+melos run test                                    # Execute unit and widget tests
+melos run build_runner                            # Run Freezed / JSON / Riverpod code generation
+```

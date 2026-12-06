@@ -1,0 +1,52 @@
+# Playfin — Product Vision
+
+Playfin is a unified, client-direct **Jellyfin + Seerr** media client designed to bring media discovery, requesting, library browsing, and high-quality playback together inside one cohesive, modern **Glassmorphism** application.
+
+---
+
+## 1. Core Experience
+
+### Four Primary Destinations (Floating Bottom Glass Dock)
+Navigation is anchored by a floating, translucent glass dock at the bottom of the screen, dynamically populated from active modules:
+
+1. **Catalogue** *(Seerr Integration)*:
+   - Discover trending, popular, and upcoming movies and series.
+   - Search the global catalog, inspect details, submit requests, and view request statuses.
+   - Cross-reference with Jellyfin (via TMDB/IMDB IDs) so items already available on Jellyfin can be launched directly.
+2. **Movies** *(Jellyfin Integration)*:
+   - Browse the user's Jellyfin movie libraries with sorting, filtering, search, and Continue Watching.
+   - Rich Master-Detail view with backdrop ambiance, synopsis, cast, media specs, and direct playback.
+3. **Series** *(Jellyfin Integration)*:
+   - Browse TV shows with season/episode navigation, next-up tracking, and watch-state synchronization.
+4. **Settings** *(Core Module)*:
+   - Configure and test **Jellyfin** (credentials + Quick Connect) and **Seerr** (Jellyfin auth, local account, or API key) connections independently.
+   - Manage **Modules & Feature Flags live at runtime** (enable/disable pages and individual UI sections without restarting).
+   - Configure appearance (Reduced Transparency, language EN/FR) and playback preferences.
+
+---
+
+## 2. Design & UX Principles
+
+- **Modern Glassmorphism**: layered translucent surfaces, crisp 1px luminous borders, ambient color bleed extracted from the active media backdrop, and strict GPU performance discipline (`BackdropFilter` layer budget + Reduced Transparency toggle).
+- **Adaptive Master-Detail Navigation**:
+  - **Compact (Smartphones portrait)**: Master list/grid with fluid transition to a rich Detail screen/sheet preserving scroll position.
+  - **Medium & Expanded (Tablets / Landscape / Desktop / TV)**: Side-by-side split Master-Detail layout with persistent detail richness.
+- **Multilingual by Default**: Full English (`en`) and French (`fr`) localization from day one.
+
+---
+
+## 3. Modularity & Extensibility
+
+- **Every UI page and UI section is an independent module** registered through `ModuleRegistry` and controlled by typed `FeatureFlag` definitions.
+- Toggling any flag immediately updates the Floating Dock, active UI slots, and router state.
+- Modules are physically isolated into separate packages with zero horizontal coupling and wrapped in `ModuleErrorBoundaryWidget` so a single module or offline server never breaks the rest of Playfin.
+- This internal plugin contract is designed to support future external plugins without architectural refactoring.
+
+---
+
+## 4. Target Platforms (Incremental Rollout)
+
+1. **Mobile First**: Android & iOS (`apps/playfin_mobile`).
+2. **Living Room**: Android TV with D-Pad / 10-foot UI (`apps/playfin_tv`).
+3. **Desktop**: Windows, macOS, Linux (`apps/playfin_desktop`).
+4. **Web**: Browser client (`apps/playfin_web`).
