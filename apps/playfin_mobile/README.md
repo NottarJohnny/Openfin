@@ -17,6 +17,7 @@ Thin Android and iOS Flutter composition shell for Playfin.
   dart pub global activate flutter_launcher_icons
   dart pub global run flutter_launcher_icons
   ```
+- After regenerating icons, verify `git diff ios/Runner.xcodeproj/project.pbxproj` to ensure `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` remains `YES`.
 
 ## Architecture & Invariants
 - **Composition Root**: Business rules and color validation remain strictly inside `playfin_core`; `playfin_mobile` only translates core preferences into Flutter `ThemeData` and declarative UI widgets.
