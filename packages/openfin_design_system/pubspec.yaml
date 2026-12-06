@@ -1,0 +1,19 @@
+name: openfin_design_system
+description: Shared Dark Cinema Liquid Glass design tokens, WCAG AA theme builder, Floating Glass Dock, Adaptive Master-Detail scaffold, and atomic Glass UI primitives for Openfin.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

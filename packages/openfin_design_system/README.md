@@ -1,0 +1,20 @@
+# `openfin_design_system`
+
+Shared Flutter UI design system delivering Openfin's **Dark Cinema + Liquid Glass** visual tokens, WCAG 2.1 AA theme builder, adaptive layout primitives, and atomic Glass components.
+
+## Responsibility
+- Centralizes all reusable visual tokens (`OpenfinBreakpoint`, `OpenfinSpacing`, `OpenfinRadius`, `OpenfinMotion`, `OpenfinTypography`, `GlassSurfaceLevel`, `GlassButtonVariant`, `GlassStatusTone`).
+- Builds calibrated Light Pearlescent and Dark Cinema `ThemeData` with `OpenfinGlassThemeExtension` and guaranteed WCAG 2.1 AA (`>= 4.5:1`) foreground contrast via `OpenfinContrastResolver`.
+- Provides GPU-budgeted layout primitives (`GlassAmbientBackdropWidget`, `FloatingGlassDockWidget`, `GlassDockInsetScope`, `AdaptiveMasterDetailScaffold`) and zero-blur scrolling atomic Glass components.
+
+## Public API Surface
+Exported exclusively through `package:openfin_design_system/openfin_design_system.dart`:
+- **Tokens**: `OpenfinBreakpoint`, `OpenfinSpacing`, `OpenfinRadius`, `OpenfinMotion`, `OpenfinTypography`, `GlassSurfaceLevel`, `GlassButtonVariant`, `GlassStatusTone`.
+- **Theme**: `OpenfinAccentColors`, `OpenfinThemeConfiguration`, `OpenfinContrastResolver`, `GlassSurfaceStyle`, `OpenfinGlassThemeExtension`, `OpenfinThemeBuilder`, `OpenfinThemeContextExtension`.
+- **Layout**: `GlassAmbientPalette`, `GlassAmbientBackdropWidget`, `GlassDockDestination`, `GlassDockInsetScope`, `FloatingGlassDockWidget`, `AdaptiveMasterDetailScaffold`.
+- **Components**: `GlassSurfaceWidget`, `GlassCardWidget`, `GlassActionButtonWidget`, `GlassChipWidget`, `GlassStatusBadgeWidget`, `GlassSectionHeaderWidget`, `GlassNoticeBannerWidget`, `GlassSegmentedOption`, `GlassSegmentedControlWidget`, `GlassSwitchTileWidget`, `GlassReadabilityScrimWidget`, `GlassEmptyStateWidget`, `GlassProgressBarWidget`.
+
+## Allowed Dependencies & Invariants
+- **Allowed internal Openfin dependencies**: None (pure Flutter/UI package; strictly decoupled from `openfin_core`, connectors, features, and apps).
+- **GPU blur budget**: Maximum `<= 2` active `BackdropFilter` layers simultaneously; zero blur on scrolling list cards; zero blur globally when user `reducedTransparency` or OS `MediaQuery.highContrastOf(context)` is active.
+- **Zero hardcoded strings**: All user-facing labels and tooltips are provided by localized callers.
