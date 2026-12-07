@@ -1,0 +1,26 @@
+/// Typed GoRouter route path constants for Openfin's top-level modules and
+/// deep-linked sub-routes.
+abstract final class OpenfinRoutePaths {
+  /// Root route path for the Catalogue (Seerr) module.
+  static const String catalogue = '/catalogue';
+
+  /// Root route path for the Movies (Jellyfin) module.
+  static const String movies = '/movies';
+
+  /// Root route path for the Series (Jellyfin) module.
+  static const String series = '/series';
+
+  /// Root route path for the Settings module.
+  static const String settings = '/settings';
+
+  /// Parameterized route pattern for deep-linking directly to a Settings
+  /// category (for example, `/settings/integrations`).
+  static const String settingsCategoryPattern = '/settings/:categoryId';
+
+  /// Direct deep-link path to Settings → Integrations.
+  static const String settingsIntegrations = '/settings/integrations';
+
+  /// Builds a concrete deep-link route path targeting [categoryId] inside the
+  /// Settings module.
+  static String settingsCategory(String categoryId) => '/settings/$categoryId';
+}

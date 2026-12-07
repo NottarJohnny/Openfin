@@ -1,21 +1,22 @@
 # `openfin_core`
 
-Pure-Dart foundational contract and domain layer shared across all Openfin packages and application shells.
+Pure-Dart foundational contract, modular runtime registry, and domain service layer shared across all Openfin packages and application shells.
 
 ## Responsibility
 - Defines standardized Request (`BaseRequest`, `PaginatedRequest`) and Result (`BaseResult`, `ActionResult`, `ObjectResult<T>`, `CollectionResult<T>`, `OpenfinError`) contracts used across all core services, connectors, and feature use cases.
-- Provides pure-Dart domain models and services for bootstrap greeting resolution (`BootstrapGreetingService`) and live appearance preferences (`ThemePreferencesService`) supporting System/Light/Dark modes, a 3-role opaque ARGB accent palette (**Primary**, **Secondary**, **Tertiary**), and the global **Reduced Transparency** accessibility preference (`reducedTransparency`).
+- Hosts Openfin's pure-Dart two-level modular runtime metadata (`OpenfinModuleDescriptor`, `OpenfinSectionDescriptor`, `DockDestinationDescriptor`), typed identifiers (`ModuleIds`, `FeatureFlagIds`, `UiSlotIds`, `OpenfinRoutePaths`, `OpenfinSettingsCategoryIds`, `OpenfinStorageKeys`), and central `ModuleRegistry`.
+- Provides persistent and in-memory domain services for live feature flags (`FeatureFlagService`, `PersistentFeatureFlagService`), language preferences (`LanguagePreferenceService`, `PersistentLanguagePreferenceService`), theme & Reduced Transparency preferences (`ThemePreferencesService`, `PersistentThemePreferencesService`, `InMemoryThemePreferencesService`), and bootstrap greeting resolution (`BootstrapGreetingService`).
 
 ## Public API Surface
 Exported exclusively through `package:openfin_core/openfin_core.dart`:
 - **Results**: `BaseResult`, `ActionResult`, `ObjectResult<T>`, `CollectionResult<T>`, `ResultStatus`, `ResultActionType`, `OpenfinError`.
-- **Requests**: `BaseRequest`, `PaginatedRequest`, `SortOrder`, `GetBootstrapGreetingRequest`, `GetThemePreferencesRequest`, `UpdateReducedTransparencyRequest`, `UpdateThemePreferencesRequest`, `ResetThemePreferencesRequest`.
-- **Constants**: `OpenfinErrorCodes`, `OpenfinErrorLocalizationKeys`.
-- **Models & Validation**: `BootstrapGreeting`, `OpenfinThemeMode`, `OpenfinAccentRole`, `OpenfinColorValidator`, `OpenfinAccentPalette`, `OpenfinAccentPalettePreset`, `OpenfinAccentPalettePresets`, `OpenfinThemePreferences`.
-- **Services**: `BootstrapGreetingService`, `LocalBootstrapGreetingService`, `ThemePreferencesService`, `InMemoryThemePreferencesService`.
+- **Requests**: `BaseRequest`, `PaginatedRequest`, `SortOrder`, `GetBootstrapGreetingRequest`, `GetThemePreferencesRequest`, `UpdateReducedTransparencyRequest`, `UpdateThemePreferencesRequest`, `ResetThemePreferencesRequest`, `GetFeatureFlagsRequest`, `SetFeatureFlagRequest`, `ResetFeatureFlagsRequest`, `GetLanguagePreferenceRequest`, `UpdateLanguagePreferenceRequest`, `ResetLanguagePreferenceRequest`.
+- **Constants**: `OpenfinErrorCodes`, `OpenfinErrorLocalizationKeys`, `ModuleIds`, `FeatureFlagIds`, `UiSlotIds`, `OpenfinRoutePaths`, `OpenfinSettingsCategoryIds`, `OpenfinStorageKeys`.
+- **Modular Registry & Models**: `ModuleRegistry`, `OpenfinModuleDescriptor`, `OpenfinSectionDescriptor`, `DockDestinationDescriptor`, `IntegrationType`, `FeatureFlagScope`, `FeatureFlagLifecycle`, `FeatureFlagDefinition`, `FeatureFlagState`, `OpenfinLanguagePreference`, `BootstrapGreeting`, `OpenfinThemeMode`, `OpenfinAccentRole`, `OpenfinColorValidator`, `OpenfinAccentPalette`, `OpenfinAccentPalettePreset`, `OpenfinAccentPalettePresets`, `OpenfinThemePreferences`.
+- **Services**: `LocalKeyValueStore`, `InMemoryKeyValueStore`, `FeatureFlagService`, `PersistentFeatureFlagService`, `LanguagePreferenceService`, `PersistentLanguagePreferenceService`, `BootstrapGreetingService`, `LocalBootstrapGreetingService`, `ThemePreferencesService`, `InMemoryThemePreferencesService`, `PersistentThemePreferencesService`.
 
 ## Modules & Feature Flags
-- None registered directly by `openfin_core` yet (module and feature-flag contracts will be introduced in subsequent Phase 1 issues).
+- Defines typed modular descriptors and flag contracts consumed by `feature_*` packages and app shells; does not register UI widgets directly.
 
 ## Allowed Dependencies & Invariants
 - **Allowed internal Openfin dependencies**: None.

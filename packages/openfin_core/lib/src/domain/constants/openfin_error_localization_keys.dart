@@ -13,6 +13,21 @@ abstract final class OpenfinErrorLocalizationKeys {
   /// Localization key for invalid or non-opaque accent color values.
   static const String invalidAccentColor = 'errorInvalidAccentColor';
 
+  /// Localization key for attempts to disable a core-required module flag.
+  static const String coreModuleCannotBeDisabled =
+      'errorCoreModuleCannotBeDisabled';
+
+  /// Localization key for unknown or unregistered feature flag lookups.
+  static const String featureFlagNotFound = 'errorFeatureFlagNotFound';
+
+  /// Localization key for corrupted local preferences recovered with defaults.
+  static const String preferencesStorageCorrupted =
+      'errorPreferencesStorageCorrupted';
+
+  /// Localization key for failed local preference writes.
+  static const String preferencesStorageWriteFailed =
+      'errorPreferencesStorageWriteFailed';
+
   /// Localization key for unexpected fallback errors.
   static const String unexpected = 'errorUnexpected';
 }
