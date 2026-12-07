@@ -3,9 +3,9 @@ name: playfin-implementation-plan
 description: >-
   Designs a detailed, rule-compliant technical implementation plan for a Playfin
   feature, including package boundaries, internal layers, one-class-per-file
-  inventory, BaseRequest/BaseResult contracts, feature flags, and targeted tests.
-  Use this skill when acting as the Implementation Planner subagent prior to
-  human plan approval.
+  inventory, reusable UI component extraction, BaseRequest/BaseResult contracts,
+  feature flags, and targeted tests. Use this skill when acting as the
+  Implementation Planner subagent prior to human plan approval.
 ---
 
 # Playfin Implementation Plan
@@ -39,7 +39,9 @@ Verify your plan against every single constraint below before returning:
    - Every core/domain service, use case, and repository method takes a dedicated `BaseRequest` subclass (never long raw parameter lists) and returns `ActionResult`, `ObjectResult<T>`, or `CollectionResult<T>` derived from `BaseResult`.
 5. **Plugins, Slots & Feature Flags**:
    - Specify exact `ModuleId`, `FeatureFlagId`, `UiSlotId`, `ModuleErrorBoundaryWidget` placement, and hot-toggle wiring via Riverpod + GoRouter.
-6. **Glass Design System & Localization**:
+6. **Glass Design System, Reusable UI Components & Localization**:
+   - Audit every planned UI element: any component that **is not inherently unique** in the application (even at 1 occurrence) OR any visual structure repeated **`>= 3` times** (starting at the 3rd occurrence) MUST be planned as a standalone `Widget` class in its own file (zero `Widget _build...()` helper methods).
+   - Place domain-agnostic / cross-feature visual components in `packages/playfin_design_system`, and single-feature domain widgets in `packages/features/feature_<name>/lib/src/presentation/widgets/`.
    - Identify exact `playfin_design_system` tokens/components to reuse or add, verify `BackdropFilter` layer budget (<= 2), Reduced Transparency support, and list new `en` + `fr` l10n keys.
 7. **Documentation & ADR Plan**:
    - List package `README.md` updates, complex algorithms requiring detailed inline comments, and whether a new `docs/adr/NNNN-*.md` is required.
@@ -76,8 +78,9 @@ Verify your plan against every single constraint below before returning:
 - **UI Slots Used / Exposed:** ...
 - **Error Boundary & Offline Handling:** ...
 
-## 5. Glass Design System & Localization (EN + FR)
-- **Design System Primitives:** ...
+## 5. Glass Design System, Reusable Components & Localization (EN + FR)
+- **Design System Primitives Reused:** ...
+- **New Reusable Widgets Extracted (`>= 3` or Non-Unique Vocation):** (specify `playfin_design_system` vs `feature_<name>/presentation/widgets/`)
 - **Blur Budget Check:** ...
 - **New l10n Keys (EN + FR):** ...
 

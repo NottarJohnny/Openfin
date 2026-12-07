@@ -53,7 +53,8 @@ Inspect the full diff inside the feature worktree (`git diff origin/main...HEAD`
 8. **Plugins, Feature Flags & Resilience**:
    - UI pages/sections registered in `ModuleRegistry` with typed `FeatureFlagDefinition`.
    - Hot-toggleable ON/OFF cleanly, handles missing/offline server, wrapped in `ModuleErrorBoundaryWidget`.
-9. **Glass Design System, Styling Variables & Localization**:
+9. **Glass Design System, Reusable UI Components, Styling Variables & Localization**:
+   - **Reusable UI Component Extraction (Blocking)**: Every UI element that **is not inherently unique** in the application (even at 1 occurrence) OR any visual structure repeated **`>= 3` times** (3rd occurrence onwards) MUST be extracted into a standalone `Widget` class in its own dedicated file. Flag any inline non-unique component, `>= 3` UI duplication, `Widget _build...()` helper method, or domain-agnostic visual component misplaced outside `packages/playfin_design_system` as a blocking violation.
    - Styling values are maximized in `playfin_design_system` tokens (and `--playfin-*` CSS custom properties wherever CSS is used); any rare single-occurrence value outside the design system is a clearly named local constant with justification.
    - Blur budget respected (<= 2 stacked `BackdropFilter` layers; no per-card blur in scrolling lists); Reduced Transparency respected.
    - Adaptive Master-Detail breakpoints used consistently.
@@ -82,6 +83,7 @@ Return **only** a clear, actionable review report ending with an explicit verdic
 | Architecture, Layers & Isolation | PASS / FAIL | ... |
 | Request/Result Contracts | PASS / FAIL | ... |
 | Plugins, Feature Flags & Resilience | PASS / FAIL | ... |
+| Reusable UI Components (`>= 3` / Non-Unique) | PASS / FAIL | ... |
 | Glass Design System & l10n (EN+FR) | PASS / FAIL | ... |
 | Tests & Quality Gates | PASS / FAIL | ... |
 

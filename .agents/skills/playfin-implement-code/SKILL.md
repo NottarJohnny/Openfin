@@ -3,9 +3,10 @@ name: playfin-implement-code
 description: >-
   Guides the Implementation subagent to write production Flutter/Dart code inside
   a Playfin feature worktree while strictly enforcing one-class-per-file, layered
-  packages, BaseRequest/BaseResult contracts, omnipresent documentation, Glass
-  design tokens, feature flags, and EN+FR localization. Use this skill whenever
-  implementing approved feature code or fixing review findings.
+  packages, BaseRequest/BaseResult contracts, omnipresent documentation, reusable
+  UI component extraction, Glass design tokens, feature flags, and EN+FR
+  localization. Use this skill whenever implementing approved feature code or
+  fixing review findings.
 ---
 
 # Playfin Strict Implementation Skill
@@ -56,7 +57,11 @@ You are the **Feature Implementer** subagent for Playfin. You operate inside the
 - Handle missing/offline Jellyfin or Seerr integrations gracefully.
 - Wrap every module/section UI root in `ModuleErrorBoundaryWidget`.
 
-### 6. Glass Design System, Styling Variables & Localization
+### 6. Glass Design System, Reusable UI Components, Styling Variables & Localization
+- **Extract every reusable UI component into its own `Widget` class & file**:
+  - Extract immediately whenever a component **is not inherently unique** in the application (cards, badges/pills, banners, chips, media tiles, settings rows, empty/recovery panels — even on 1st occurrence) **OR** whenever a visual pattern is repeated **`>= 3` times** (starting at the 3rd occurrence).
+  - Put domain-agnostic / cross-feature visual components in `packages/playfin_design_system` (exported via its barrel) and single-feature domain widgets in `packages/features/feature_<name>/lib/src/presentation/widgets/`.
+  - **Never** write private helper methods or functions returning a `Widget` (`Widget _buildXxx(...)` is forbidden); always create a dedicated `Widget` class (`const` constructor whenever possible) in its own file.
 - Maximize centralized design-system tokens (`playfin_design_system`) and CSS custom properties (`--playfin-*` wherever CSS exists) so hardcoded visual values are avoided outside the design system.
 - Only genuine single-occurrence visual values may sit outside the design system, and they MUST be declared as clearly named local constants with an explanatory comment (never inline magic values).
 - Respect the `BackdropFilter` budget (<= 2 stacked blur layers; no per-card blur in scrolling grids) and Reduced Transparency mode.
@@ -70,6 +75,7 @@ Before committing and handing off to the Test subagent:
 2. Run `dart format .` and `melos run analyze` (fix all warnings and errors).
 3. Audit every file you touched:
    - 1 class per file?
+   - Every non-unique UI component or `>= 3`-repeated UI pattern extracted into its own dedicated `Widget` class/file (zero `Widget _build...()` helper methods, domain-agnostic components in `playfin_design_system`)?
    - Public Dartdoc + detailed inline comments on complex logic?
    - Package `README.md` updated?
    - EN + FR l10n complete?

@@ -68,11 +68,15 @@ Whenever code implements non-trivial logic, you **MUST** write detailed explanat
 
 ---
 
-## 4. File & Widget Size Guidelines (Strong Recommendation)
+## 4. File Size, Widget Decomposition & Reusable UI Components
 
 - **Target file size**: keep files concise, ideally **under 250–300 lines**.
 - **Target `build()` method size**: decompose a widget into dedicated child widget classes (each in its own file!) as soon as `build()` approaches **~80–100 lines** or mixes layout and presentation concerns.
-- Code Review will flag oversized files/widgets and request clean decomposition unless there is a documented reason.
+- **Mandatory reusable component extraction (Strict Rule — see `design-system-glass.md` §2)**:
+  - Extract any UI element into a standalone `Widget` class in its own file as soon as it **is not inherently unique** in the application (even on its 1st occurrence) **OR** is repeated **3 or more times (`>= 3`, starting at the 3rd occurrence)**.
+  - Place domain-agnostic / cross-feature visual components in `packages/playfin_design_system`, and single-feature domain widgets in `packages/features/feature_<name>/lib/src/presentation/widgets/`.
+  - **No `Widget _buildXxx(...)` helper methods**: never use private methods or functions returning `Widget` as a substitute for a dedicated `Widget` class (`const` constructor preferred).
+- Code Review will reject (`CHANGES_REQUESTED`) unextracted non-unique components, repeated UI structures (`>= 3`), widget-returning helper methods, and oversized files/widgets.
 
 ---
 

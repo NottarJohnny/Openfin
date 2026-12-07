@@ -1,6 +1,6 @@
 # Playfin — Glass Design System, Master-Detail & Localization Rules
 
-All visual components live in `packages/playfin_design_system`. Feature packages assemble UI using design-system primitives and **never invent ad-hoc styling**.
+All shared visual components live in `packages/playfin_design_system`. Feature packages assemble UI using design-system primitives, extract every reusable visual element into a dedicated `Widget` component, and **never invent ad-hoc styling**.
 
 ---
 
@@ -19,7 +19,31 @@ All visual components live in `packages/playfin_design_system`. Feature packages
 
 ---
 
-## 2. Performance & Accessibility Budget for Glass UI
+## 2. Reusable UI Components & Extraction Rule (Mandatory)
+
+Every reusable graphical element in Playfin MUST be implemented as an **independent, self-contained `Widget` component** in its own dedicated file (strictly obeying **One Class Per File**).
+
+### 2.1 Mandatory Extraction Triggers
+You **MUST** extract a UI element into a distinct `Widget` class as soon as **either** condition is true:
+1. **Non-Unique Vocation (Extract Immediately — Even on 1st Occurrence)**:
+   - Any component whose visual or functional role is not inherently unique to a single place in the application (e.g., titled section cards, badges/pills, status or error banners, styled buttons/chips, media poster or backdrop cards, settings control rows, empty/offline recovery panels) MUST be built immediately as a standalone, parameterized `Widget` component rather than inlined inside a page or parent widget.
+2. **Rule of Three (`>= 3` Occurrences)**:
+   - Any graphical composition, layout structure, or styled element repeated **3 or more times** (`>= 3`, starting at the **3rd occurrence**) within a widget, across a feature, or across the application MUST be extracted into a distinct reusable `Widget` component.
+
+### 2.2 Strict Component Placement (Respecting Package Boundaries)
+- **Domain-Agnostic & Cross-Feature Components → `packages/playfin_design_system`**:
+  - Any visual component that is independent of a single feature's business models—or intended to be reused across multiple features or app shells—MUST live in `packages/playfin_design_system` and be exported through `package:playfin_design_system/playfin_design_system.dart`.
+- **Single-Feature Domain Components → `packages/features/feature_<name>/lib/src/presentation/widgets/`**:
+  - Reusable components bound exclusively to a single feature's domain entities live in dedicated files under that feature's `presentation/widgets/` directory.
+  - Because `feature_*` → `feature_*` imports are strictly forbidden, as soon as a second feature needs the same visual pattern, generalize its API (primitives, slots, and callbacks instead of feature-specific domain types) and promote it to `packages/playfin_design_system`.
+
+### 2.3 Dedicated `Widget` Classes Only (No Widget Helper Methods)
+- **Never** factor reusable or repeated UI into private helper methods or functions returning a `Widget` (e.g., `Widget _buildStatusBadge(...)` or `Widget _buildSectionCard(...)` is forbidden).
+- Always extract a dedicated `StatelessWidget`, `StatefulWidget`, or `ConsumerWidget` class (with a `const` constructor whenever possible) in its own `snake_case.dart` file so Flutter can short-circuit element rebuilds, Widget Inspector trees stay readable, and components can be widget-tested in isolation.
+
+---
+
+## 3. Performance & Accessibility Budget for Glass UI
 
 `BackdropFilter` is GPU-expensive when abused on mobile and TV hardware. Every contributor MUST respect this budget:
 
@@ -31,14 +55,14 @@ All visual components live in `packages/playfin_design_system`. Feature packages
 
 ---
 
-## 3. Adaptive Master-Detail & Floating Glass Dock
+## 4. Adaptive Master-Detail & Floating Glass Dock
 
-### 3.1 Floating Bottom Glass Dock
+### 4.1 Floating Bottom Glass Dock
 - Driven **100% dynamically** from active `ModuleRegistry` destinations (`Catalogue`, `Movies`, `Series`, `Settings` by default).
 - Floats above content with safe-area padding, translucent glass pill styling, crisp luminous border, smooth active-indicator transition, and haptic feedback on mobile.
 - Scrollable content beneath the dock MUST apply bottom inset padding provided by the shell so the last items are never occluded.
 
-### 3.2 Adaptive Master-Detail (`AdaptiveMasterDetailScaffold`)
+### 4.2 Adaptive Master-Detail (`AdaptiveMasterDetailScaffold`)
 All content pages (`Catalogue`, `Movies`, `Series`, `Settings`) use a single unified layout component from `playfin_design_system` driven by centralized breakpoints:
 - **`compact` (< 600dp — Smartphones portrait)**:
   - Displays the Master view full-screen; selecting an item transitions smoothly to the Detail view (full screen or interactive Glass detail sheet with back navigation), preserving Master scroll position.
@@ -50,7 +74,7 @@ All content pages (`Catalogue`, `Movies`, `Series`, `Settings`) use a single uni
 
 ---
 
-## 4. Mandatory Localization (`l10n` — English + French)
+## 5. Mandatory Localization (`l10n` — English + French)
 
 - **Zero hardcoded user-facing strings** anywhere in `packages/features/*`, `packages/playfin_design_system`, or `apps/*`.
 - **Supported locales from day one**: English (`en`, template locale) and French (`fr`).

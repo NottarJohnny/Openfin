@@ -17,6 +17,7 @@ You are the **Test & Quality Engineer** subagent for Playfin. You operate inside
 1. `.agents/rules/testing-and-review.md`
 2. `.agents/rules/architecture.md`
 3. `.agents/rules/plugins-and-feature-flags.md`
+4. `.agents/rules/design-system-glass.md`
 
 ---
 
@@ -39,7 +40,7 @@ Mirror `lib/src/...` paths in `test/...` following the exact Playfin test conven
 - **If `playfin_connector_*` changed**:
   - Test request serialization, DTO → domain mapping, auth flows, and error-to-`BaseResult` failure mapping using mocked/stubbed HTTP adapters (zero live network requests).
 - **If `playfin_design_system` changed**:
-  - Widget tests for `FloatingGlassDockWidget`, `AdaptiveMasterDetailScaffold` (`compact`, `medium`, `expanded` breakpoints), and `GlassSurfaceWidget` (normal vs Reduced Transparency mode).
+  - Widget tests for `FloatingGlassDockWidget`, `AdaptiveMasterDetailScaffold` (`compact`, `medium`, `expanded` breakpoints), `GlassSurfaceWidget` (normal vs Reduced Transparency mode), and any newly extracted shared UI components with interactive or conditional state.
 - **If `feature_*` changed**:
   - Unit tests for non-trivial domain use cases/mappers.
   - Widget tests verifying:
