@@ -1,0 +1,424 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'feature_settings_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for French (`fr`).
+class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
+  FeatureSettingsLocalizationsFr([String locale = 'fr']) : super(locale);
+
+  @override
+  String get settingsHeaderTitle => 'Paramètres';
+
+  @override
+  String get settingsHeaderSubtitle =>
+      'Apparence, modules, intégrations et diagnostics';
+
+  @override
+  String get settingsCategoryAppearanceTitle => 'Apparence et langue';
+
+  @override
+  String get settingsCategoryAppearanceSubtitle =>
+      'Langue, thème, accents à 3 rôles et transparence réduite';
+
+  @override
+  String get settingsCategoryModulesTitle => 'Modules et drapeaux';
+
+  @override
+  String get settingsCategoryModulesSubtitle =>
+      'Activer ou désactiver pages et sections en direct';
+
+  @override
+  String get settingsCategoryIntegrationsTitle => 'Intégrations';
+
+  @override
+  String get settingsCategoryIntegrationsSubtitle =>
+      'Connexions aux serveurs Jellyfin et Seerr';
+
+  @override
+  String get settingsCategoryComponentsTitle => 'Composants UI';
+
+  @override
+  String get settingsCategoryComponentsSubtitle =>
+      'Extensions d\'interface dynamiques et composants';
+
+  @override
+  String get settingsCategoryDiagnosticsTitle => 'À propos et diagnostics';
+
+  @override
+  String get settingsCategoryDiagnosticsSubtitle =>
+      'État du noyau, langue de secours et breakpoint';
+
+  @override
+  String get compactDetailBackLabel => 'Retour';
+
+  @override
+  String get compactDetailBackTooltip => 'Revenir aux catégories de paramètres';
+
+  @override
+  String get emptyDetailFallbackTitle => 'Sélectionnez une catégorie';
+
+  @override
+  String get emptyDetailFallbackMessage =>
+      'Choisissez une catégorie de paramètres dans la liste pour configurer Openfin.';
+
+  @override
+  String get languageSectionTitle => 'Langue';
+
+  @override
+  String get languageSectionSubtitle =>
+      'Choisissez la langue de l\'interface Openfin en direct sans redémarrer.';
+
+  @override
+  String get languageOptionSystem => 'Système';
+
+  @override
+  String get languageOptionEnglish => 'English';
+
+  @override
+  String get languageOptionFrench => 'Français';
+
+  @override
+  String get themeModeSectionTitle => 'Mode de thème';
+
+  @override
+  String get themeModeSectionSubtitle =>
+      'Basculez en direct entre Dark Cinema et Light Pearlescent Glass.';
+
+  @override
+  String get themeModeSystem => 'Système';
+
+  @override
+  String get themeModeLight => 'Clair';
+
+  @override
+  String get themeModeDark => 'Sombre';
+
+  @override
+  String get accentPaletteSectionTitle => 'Palette d\'accents';
+
+  @override
+  String get accentPaletteSectionSubtitle =>
+      'Personnalisez les rôles Primaire, Secondaire et Tertiaire avec contraste WCAG AA automatique.';
+
+  @override
+  String get accentPalettePresetsLabel => 'Préréglages';
+
+  @override
+  String get accentPaletteLiveContrastLabel => 'Aperçu WCAG AA en direct';
+
+  @override
+  String get accentPresetOpenfinCrimson => 'Openfin Crimson';
+
+  @override
+  String get accentPresetOpenfinAurora => 'Openfin Aurora';
+
+  @override
+  String get accentPresetCinemaViolet => 'Cinema Violet';
+
+  @override
+  String get accentPresetEmeraldStudio => 'Emerald Studio';
+
+  @override
+  String get accentPresetSunsetAmber => 'Sunset Amber';
+
+  @override
+  String get accentRolePrimary => 'Primaire';
+
+  @override
+  String get accentRoleSecondary => 'Secondaire';
+
+  @override
+  String get accentRoleTertiary => 'Tertiaire';
+
+  @override
+  String accentSwatchSemantics(String roleLabel, String hexCode) {
+    return 'Nuance d\'accent $roleLabel $hexCode';
+  }
+
+  @override
+  String get accentPaletteResetButton =>
+      'Réinitialiser l\'apparence par défaut';
+
+  @override
+  String get reducedTransparencySectionTitle => 'Glass et accessibilité';
+
+  @override
+  String get reducedTransparencySwitchTitle => 'Transparence réduite';
+
+  @override
+  String get reducedTransparencySwitchSubtitle =>
+      'Désactive globalement le flou Glass et bascule panneaux, cartes et dock vers des surfaces opaques à contraste élevé.';
+
+  @override
+  String get osHighContrastBannerTitle => 'Contraste élevé du système actif';
+
+  @override
+  String get osHighContrastBannerMessage =>
+      'Votre système d\'exploitation demande un contraste élevé / une transparence réduite. Openfin applique automatiquement des surfaces opaques sans flou.';
+
+  @override
+  String get modulesSectionHeaderTitle => 'Modules de page (Dock)';
+
+  @override
+  String get modulesSectionHeaderSubtitle =>
+      'Activez ou désactivez les destinations principales dans le Dock flottant.';
+
+  @override
+  String get sectionsSectionHeaderTitle => 'Sections UI (Emplacements)';
+
+  @override
+  String get sectionsSectionHeaderSubtitle =>
+      'Activez ou désactivez les sections UI indépendantes dans les écrans.';
+
+  @override
+  String get featureFlagBadgeCore => 'Noyau';
+
+  @override
+  String get featureFlagBadgePermanent => 'Permanent';
+
+  @override
+  String get featureFlagBadgeExperimental => 'Expérimental';
+
+  @override
+  String get featureFlagCoreLockedHint =>
+      'Noyau — Toujours activé afin de pouvoir gérer serveurs et réactiver les modules.';
+
+  @override
+  String get featureFlagDependencyLockedHint =>
+      'Inactif car un module parent requis est désactivé.';
+
+  @override
+  String get featureFlagsResetButton => 'Réinitialiser par défaut';
+
+  @override
+  String get flagModuleCatalogueTitle => 'Catalogue';
+
+  @override
+  String get flagModuleCatalogueDescription =>
+      'Destination de découverte et de demandes Seerr dans le Dock flottant.';
+
+  @override
+  String get flagModuleMoviesTitle => 'Films';
+
+  @override
+  String get flagModuleMoviesDescription =>
+      'Destination de la vidéothèque de films Jellyfin dans le Dock flottant.';
+
+  @override
+  String get flagModuleSeriesTitle => 'Séries';
+
+  @override
+  String get flagModuleSeriesDescription =>
+      'Destination de la vidéothèque de séries Jellyfin dans le Dock flottant.';
+
+  @override
+  String get flagModuleSettingsTitle => 'Paramètres';
+
+  @override
+  String get flagModuleSettingsDescription =>
+      'Configuration centrale, intégrations serveur et drapeaux de fonctionnalités.';
+
+  @override
+  String get flagSectionSettingsDiagnosticsTitle => 'Diagnostics d\'exécution';
+
+  @override
+  String get flagSectionSettingsDiagnosticsDescription =>
+      'Affiche l\'accueil openfin_core, la langue active, le breakpoint et le mode Glass dans À propos et diagnostics.';
+
+  @override
+  String get flagSectionSettingsGlassGalleryTitle =>
+      'Galerie des surfaces Glass';
+
+  @override
+  String get flagSectionSettingsGlassGalleryDescription =>
+      'Ajoute un aperçu interactif des quatre niveaux Liquid Glass et composants atomiques dans Apparence.';
+
+  @override
+  String get integrationsEmptyTitle => 'Aucune intégration installée';
+
+  @override
+  String get integrationsEmptyMessage =>
+      'Les connecteurs Jellyfin et Seerr apparaîtront dans cet emplacement dès que les modules seront ajoutés.';
+
+  @override
+  String get componentsEmptyTitle => 'Aucune extension UI installée';
+
+  @override
+  String get componentsEmptyMessage =>
+      'Les injecteurs dynamiques de composants et extensions d\'interface apparaîtront ici une fois enregistrés.';
+
+  @override
+  String get diagnosticsEmptyTitle => 'Sections de diagnostics désactivées';
+
+  @override
+  String get diagnosticsEmptyMessage =>
+      'Les sections de diagnostics sont actuellement désactivées dans Modules et drapeaux.';
+
+  @override
+  String get diagnosticsEmptyAction => 'Ouvrir Modules et drapeaux';
+
+  @override
+  String bootstrapGreetingHeadline(String applicationName) {
+    return 'Bonjour, $applicationName !';
+  }
+
+  @override
+  String bootstrapGreetingSubtitle(String corePackage) {
+    return 'Connecté localement à $corePackage. Moteur modulaire Liquid Glass actif.';
+  }
+
+  @override
+  String bootstrapGreetingLocaleBadge(String localeCode) {
+    return 'Langue : $localeCode';
+  }
+
+  @override
+  String get bootstrapGreetingFallbackNotice =>
+      'La langue de votre appareil n\'est pas encore prise en charge. Affichage en anglais par défaut.';
+
+  @override
+  String get bootstrapGreetingFallbackTitle => 'Langue de secours active';
+
+  @override
+  String get bootstrapGreetingLoadingLabel =>
+      'Chargement des diagnostics Openfin';
+
+  @override
+  String get diagnosticsRuntimeSectionTitle => 'Mise en page et état Glass';
+
+  @override
+  String diagnosticsBreakpointLabel(String breakpointName) {
+    return 'Breakpoint : $breakpointName';
+  }
+
+  @override
+  String get diagnosticsBreakpointCompact => 'Compact (< 600dp)';
+
+  @override
+  String get diagnosticsBreakpointMedium => 'Moyen (600–1024dp)';
+
+  @override
+  String get diagnosticsBreakpointExpanded => 'Étendu (>= 1024dp)';
+
+  @override
+  String get diagnosticsTransparencyLiquidGlass => 'Mode : Liquid Glass';
+
+  @override
+  String get diagnosticsTransparencyReducedUser =>
+      'Mode : Transparence réduite (Utilisateur)';
+
+  @override
+  String get diagnosticsTransparencyReducedOs =>
+      'Mode : Transparence réduite (Système)';
+
+  @override
+  String get glassGallerySectionTitle => 'Niveaux Liquid Glass et composants';
+
+  @override
+  String get glassGallerySectionSubtitle =>
+      'Aperçu des quatre niveaux de surface et composants atomiques. Les cartes imbriquées désactivent le flou pour respecter la limite <= 2.';
+
+  @override
+  String get glassTierSubtleBadge => 'Subtil';
+
+  @override
+  String get glassTierRegularBadge => 'Régulier';
+
+  @override
+  String get glassTierElevatedBadge => 'Élevé';
+
+  @override
+  String get glassTierDockBadge => 'Dock';
+
+  @override
+  String get glassTierSubtleTitle => 'Niveau Subtil';
+
+  @override
+  String get glassTierSubtleDescription =>
+      'Flou 0 • Cartes défilantes et éléments en ligne';
+
+  @override
+  String get glassTierRegularTitle => 'Niveau Régulier';
+
+  @override
+  String get glassTierRegularDescription =>
+      'Flou 16 • Panneaux Master et Detail flottants';
+
+  @override
+  String get glassTierElevatedTitle => 'Niveau Élevé';
+
+  @override
+  String get glassTierElevatedDescription =>
+      'Flou 22 • Modales, feuilles et superpositions HUD';
+
+  @override
+  String get glassTierDockTitle => 'Niveau Dock';
+
+  @override
+  String get glassTierDockDescription =>
+      'Flou 26 • Pilule de navigation flottante';
+
+  @override
+  String get glassGallerySamplePrimaryButton => 'Action principale';
+
+  @override
+  String get glassGallerySampleSecondaryButton => 'Glass secondaire';
+
+  @override
+  String get glassGallerySampleChipLabel => 'Puce sélectionnée';
+
+  @override
+  String glassGallerySampleProgressLabel(int percent) {
+    return '$percent % regardé';
+  }
+
+  @override
+  String get moduleErrorFallbackTitle => 'Section indisponible';
+
+  @override
+  String get moduleErrorFallbackMessage =>
+      'Cette section a rencontré une erreur inattendue et a été isolée en toute sécurité.';
+
+  @override
+  String get moduleErrorRetryButton => 'Réessayer';
+
+  @override
+  String get errorBannerTitle => 'Impossible d\'effectuer l\'action';
+
+  @override
+  String get errorBannerDismissButton => 'Fermer';
+
+  @override
+  String get errorInvalidLocaleCode =>
+      'Le code de langue demandé est invalide.';
+
+  @override
+  String get errorEmptyThemePreferencesUpdate =>
+      'Aucune modification d\'apparence n\'a été fournie.';
+
+  @override
+  String get errorInvalidAccentColor =>
+      'La couleur d\'accent sélectionnée est invalide. L\'apparence précédente a été conservée.';
+
+  @override
+  String get errorCoreModuleCannotBeDisabled =>
+      'Paramètres est un module noyau et ne peut pas être désactivé.';
+
+  @override
+  String get errorFeatureFlagNotFound =>
+      'Le drapeau de fonctionnalité demandé est introuvable.';
+
+  @override
+  String get errorPreferencesStorageCorrupted =>
+      'Certaines préférences locales enregistrées étaient corrompues et ont été restaurées par défaut.';
+
+  @override
+  String get errorPreferencesStorageWriteFailed =>
+      'Impossible d\'enregistrer votre préférence localement. Le réglage précédent reste actif.';
+
+  @override
+  String get errorUnexpected =>
+      'Une erreur inattendue s\'est produite. Les paramètres sûrs restent actifs.';
+}

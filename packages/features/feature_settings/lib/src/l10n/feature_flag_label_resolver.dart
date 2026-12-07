@@ -1,0 +1,60 @@
+import 'package:openfin_core/openfin_core.dart';
+
+import 'generated/feature_settings_localizations.dart';
+
+/// Resolves localized titles, descriptions, and lifecycle badge labels for
+/// registered `FeatureFlagDefinition`s displayed in Settings → Modules &
+/// Feature Flags.
+abstract final class FeatureFlagLabelResolver {
+  /// Returns the localized title for [definition].
+  static String resolveTitle({
+    required FeatureSettingsLocalizations localizations,
+    required FeatureFlagDefinition definition,
+  }) {
+    return switch (definition.titleKey) {
+      'flagModuleCatalogueTitle' => localizations.flagModuleCatalogueTitle,
+      'flagModuleMoviesTitle' => localizations.flagModuleMoviesTitle,
+      'flagModuleSeriesTitle' => localizations.flagModuleSeriesTitle,
+      'flagModuleSettingsTitle' => localizations.flagModuleSettingsTitle,
+      'flagSectionSettingsDiagnosticsTitle' =>
+        localizations.flagSectionSettingsDiagnosticsTitle,
+      'flagSectionSettingsGlassGalleryTitle' =>
+        localizations.flagSectionSettingsGlassGalleryTitle,
+      _ => definition.id,
+    };
+  }
+
+  /// Returns the localized description for [definition].
+  static String resolveDescription({
+    required FeatureSettingsLocalizations localizations,
+    required FeatureFlagDefinition definition,
+  }) {
+    return switch (definition.descriptionKey) {
+      'flagModuleCatalogueDescription' =>
+        localizations.flagModuleCatalogueDescription,
+      'flagModuleMoviesDescription' =>
+        localizations.flagModuleMoviesDescription,
+      'flagModuleSeriesDescription' =>
+        localizations.flagModuleSeriesDescription,
+      'flagModuleSettingsDescription' =>
+        localizations.flagModuleSettingsDescription,
+      'flagSectionSettingsDiagnosticsDescription' =>
+        localizations.flagSectionSettingsDiagnosticsDescription,
+      'flagSectionSettingsGlassGalleryDescription' =>
+        localizations.flagSectionSettingsGlassGalleryDescription,
+      _ => definition.descriptionKey,
+    };
+  }
+
+  /// Returns the localized lifecycle badge label for [lifecycle].
+  static String resolveLifecycleBadge({
+    required FeatureSettingsLocalizations localizations,
+    required FeatureFlagLifecycle lifecycle,
+  }) {
+    return switch (lifecycle) {
+      FeatureFlagLifecycle.permanent => localizations.featureFlagBadgePermanent,
+      FeatureFlagLifecycle.experimental =>
+        localizations.featureFlagBadgeExperimental,
+    };
+  }
+}

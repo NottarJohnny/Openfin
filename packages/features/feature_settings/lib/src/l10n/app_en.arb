@@ -1,0 +1,512 @@
+{
+  "@@locale": "en",
+  "settingsHeaderTitle": "Settings",
+  "@settingsHeaderTitle": {
+    "description": "Primary title at the top of the Settings Master category list."
+  },
+  "settingsHeaderSubtitle": "Appearance, modules, integrations & diagnostics",
+  "@settingsHeaderSubtitle": {
+    "description": "Subtitle under the Settings Master header."
+  },
+  "settingsCategoryAppearanceTitle": "Appearance & Language",
+  "@settingsCategoryAppearanceTitle": {
+    "description": "Settings category title for Language, Theme Mode, Accent Palette, and Reduced Transparency."
+  },
+  "settingsCategoryAppearanceSubtitle": "Language, theme mode, 3-role accents & Reduced Transparency",
+  "@settingsCategoryAppearanceSubtitle": {
+    "description": "Settings category subtitle for Appearance & Language."
+  },
+  "settingsCategoryModulesTitle": "Modules & Feature Flags",
+  "@settingsCategoryModulesTitle": {
+    "description": "Settings category title for live module and UI section toggles."
+  },
+  "settingsCategoryModulesSubtitle": "Enable or disable pages and UI sections live",
+  "@settingsCategoryModulesSubtitle": {
+    "description": "Settings category subtitle for Modules & Feature Flags."
+  },
+  "settingsCategoryIntegrationsTitle": "Integrations",
+  "@settingsCategoryIntegrationsTitle": {
+    "description": "Settings category title for Jellyfin & Seerr server connectors."
+  },
+  "settingsCategoryIntegrationsSubtitle": "Jellyfin & Seerr server connections",
+  "@settingsCategoryIntegrationsSubtitle": {
+    "description": "Settings category subtitle for Integrations."
+  },
+  "settingsCategoryComponentsTitle": "UI Components",
+  "@settingsCategoryComponentsTitle": {
+    "description": "Settings category title for dynamic UI component injection."
+  },
+  "settingsCategoryComponentsSubtitle": "Dynamic interface extensions and layout components",
+  "@settingsCategoryComponentsSubtitle": {
+    "description": "Settings category subtitle for UI Components."
+  },
+  "settingsCategoryDiagnosticsTitle": "About & Diagnostics",
+  "@settingsCategoryDiagnosticsTitle": {
+    "description": "Settings category title for runtime diagnostics and core status."
+  },
+  "settingsCategoryDiagnosticsSubtitle": "Core status, locale fallback & viewport breakpoint",
+  "@settingsCategoryDiagnosticsSubtitle": {
+    "description": "Settings category subtitle for About & Diagnostics."
+  },
+  "compactDetailBackLabel": "Back",
+  "@compactDetailBackLabel": {
+    "description": "Compact viewport Back button label returning from Settings detail to categories."
+  },
+  "compactDetailBackTooltip": "Return to settings categories",
+  "@compactDetailBackTooltip": {
+    "description": "Accessibility tooltip for the compact Settings Back button."
+  },
+  "emptyDetailFallbackTitle": "Select a Category",
+  "@emptyDetailFallbackTitle": {
+    "description": "Fallback title displayed in a split Detail pane when no category is selected."
+  },
+  "emptyDetailFallbackMessage": "Choose a Settings category from the list to configure Openfin.",
+  "@emptyDetailFallbackMessage": {
+    "description": "Fallback message displayed in a split Detail pane when no category is selected."
+  },
+  "languageSectionTitle": "Language",
+  "@languageSectionTitle": {
+    "description": "Section title for the live application language selector."
+  },
+  "languageSectionSubtitle": "Choose Openfin's interface language live without restarting.",
+  "@languageSectionSubtitle": {
+    "description": "Subtitle describing the live language selector."
+  },
+  "languageOptionSystem": "System",
+  "@languageOptionSystem": {
+    "description": "Language option following the host operating system locale."
+  },
+  "languageOptionEnglish": "English",
+  "@languageOptionEnglish": {
+    "description": "Language option forcing English."
+  },
+  "languageOptionFrench": "Français",
+  "@languageOptionFrench": {
+    "description": "Language option forcing French."
+  },
+  "themeModeSectionTitle": "Theme Mode",
+  "@themeModeSectionTitle": {
+    "description": "Section title for the System / Light / Dark theme mode selector."
+  },
+  "themeModeSectionSubtitle": "Switch live between Dark Cinema and Light Pearlescent Glass themes.",
+  "@themeModeSectionSubtitle": {
+    "description": "Subtitle describing the Theme Mode selector."
+  },
+  "themeModeSystem": "System",
+  "@themeModeSystem": {
+    "description": "Theme mode option following operating system brightness."
+  },
+  "themeModeLight": "Light",
+  "@themeModeLight": {
+    "description": "Theme mode option forcing light appearance."
+  },
+  "themeModeDark": "Dark",
+  "@themeModeDark": {
+    "description": "Theme mode option forcing dark appearance."
+  },
+  "accentPaletteSectionTitle": "Accent Palette",
+  "@accentPaletteSectionTitle": {
+    "description": "Section title for the 3-role configurable accent palette controls."
+  },
+  "accentPaletteSectionSubtitle": "Customize Primary, Secondary, and Tertiary glows with automatic WCAG AA contrast.",
+  "@accentPaletteSectionSubtitle": {
+    "description": "Subtitle describing the 3-role accent palette controls."
+  },
+  "accentPalettePresetsLabel": "Curated Presets",
+  "@accentPalettePresetsLabel": {
+    "description": "Subheading above curated 3-role accent palette presets."
+  },
+  "accentPaletteLiveContrastLabel": "Live WCAG AA Role Preview",
+  "@accentPaletteLiveContrastLabel": {
+    "description": "Subheading above live Primary/Secondary/Tertiary contrast preview badges."
+  },
+  "accentPresetOpenfinCrimson": "Openfin Crimson",
+  "@accentPresetOpenfinCrimson": {
+    "description": "Default ruby crimson curated accent palette preset name."
+  },
+  "accentPresetOpenfinAurora": "Openfin Aurora",
+  "@accentPresetOpenfinAurora": {
+    "description": "Cobalt blue and teal curated accent palette preset name."
+  },
+  "accentPresetCinemaViolet": "Cinema Violet",
+  "@accentPresetCinemaViolet": {
+    "description": "Violet home-theater curated accent palette preset name."
+  },
+  "accentPresetEmeraldStudio": "Emerald Studio",
+  "@accentPresetEmeraldStudio": {
+    "description": "Emerald and cyan curated accent palette preset name."
+  },
+  "accentPresetSunsetAmber": "Sunset Amber",
+  "@accentPresetSunsetAmber": {
+    "description": "Warm amber and rose curated accent palette preset name."
+  },
+  "accentRolePrimary": "Primary",
+  "@accentRolePrimary": {
+    "description": "Label for the Primary semantic accent color role."
+  },
+  "accentRoleSecondary": "Secondary",
+  "@accentRoleSecondary": {
+    "description": "Label for the Secondary semantic accent color role."
+  },
+  "accentRoleTertiary": "Tertiary",
+  "@accentRoleTertiary": {
+    "description": "Label for the Tertiary semantic accent color role."
+  },
+  "accentSwatchSemantics": "{roleLabel} accent swatch {hexCode}",
+  "@accentSwatchSemantics": {
+    "description": "Accessibility label for an individual accent color swatch button.",
+    "placeholders": {
+      "roleLabel": {
+        "type": "String"
+      },
+      "hexCode": {
+        "type": "String"
+      }
+    }
+  },
+  "accentPaletteResetButton": "Reset Appearance to Default",
+  "@accentPaletteResetButton": {
+    "description": "Button label restoring default theme mode, 3-role accent palette, and transparency preferences."
+  },
+  "reducedTransparencySectionTitle": "Glass & Accessibility",
+  "@reducedTransparencySectionTitle": {
+    "description": "Section title above Reduced Transparency controls."
+  },
+  "reducedTransparencySwitchTitle": "Reduced Transparency",
+  "@reducedTransparencySwitchTitle": {
+    "description": "Title of the live Reduced Transparency accessibility toggle."
+  },
+  "reducedTransparencySwitchSubtitle": "Disables Glass backdrop blur globally and switches all panes, cards, and the dock to high-contrast opaque surfaces.",
+  "@reducedTransparencySwitchSubtitle": {
+    "description": "Description explaining the effect of Reduced Transparency mode."
+  },
+  "osHighContrastBannerTitle": "OS High Contrast Active",
+  "@osHighContrastBannerTitle": {
+    "description": "Notice banner title shown when host OS high-contrast accessibility overrides Glass blur."
+  },
+  "osHighContrastBannerMessage": "Your operating system requests high-contrast / reduced transparency. Openfin automatically enforces 0-blur opaque surfaces.",
+  "@osHighContrastBannerMessage": {
+    "description": "Notice banner body explaining automatic OS accessibility override."
+  },
+  "modulesSectionHeaderTitle": "Page Modules (Dock)",
+  "@modulesSectionHeaderTitle": {
+    "description": "Header above Level-1 page module feature flags."
+  },
+  "modulesSectionHeaderSubtitle": "Toggle primary destinations live in the Floating Glass Dock.",
+  "@modulesSectionHeaderSubtitle": {
+    "description": "Subtitle under Level-1 page module feature flags header."
+  },
+  "sectionsSectionHeaderTitle": "UI Sections (Slots)",
+  "@sectionsSectionHeaderTitle": {
+    "description": "Header above Level-2 UI section feature flags."
+  },
+  "sectionsSectionHeaderSubtitle": "Toggle independent UI sections rendered inside screen slots.",
+  "@sectionsSectionHeaderSubtitle": {
+    "description": "Subtitle under Level-2 UI section feature flags header."
+  },
+  "featureFlagBadgeCore": "Core",
+  "@featureFlagBadgeCore": {
+    "description": "Badge shown on core-required modules that cannot be disabled."
+  },
+  "featureFlagBadgePermanent": "Permanent",
+  "@featureFlagBadgePermanent": {
+    "description": "Lifecycle badge for permanent user-configurable flags."
+  },
+  "featureFlagBadgeExperimental": "Experimental",
+  "@featureFlagBadgeExperimental": {
+    "description": "Lifecycle badge for opt-in experimental flags."
+  },
+  "featureFlagCoreLockedHint": "Core — Always enabled so you can manage servers and re-enable modules.",
+  "@featureFlagCoreLockedHint": {
+    "description": "Hint explaining why Settings cannot be toggled off."
+  },
+  "featureFlagDependencyLockedHint": "Inactive because a required parent module is turned off.",
+  "@featureFlagDependencyLockedHint": {
+    "description": "Hint shown when a child section is locked by a disabled parent module."
+  },
+  "featureFlagsResetButton": "Reset to Defaults",
+  "@featureFlagsResetButton": {
+    "description": "Button label resetting all feature flags to their default values."
+  },
+  "flagModuleCatalogueTitle": "Catalogue",
+  "@flagModuleCatalogueTitle": {
+    "description": "Display title for the module.catalogue feature flag."
+  },
+  "flagModuleCatalogueDescription": "Seerr discovery and media request destination in the Floating Glass Dock.",
+  "@flagModuleCatalogueDescription": {
+    "description": "Description for the module.catalogue feature flag."
+  },
+  "flagModuleMoviesTitle": "Movies",
+  "@flagModuleMoviesTitle": {
+    "description": "Display title for the module.movies feature flag."
+  },
+  "flagModuleMoviesDescription": "Jellyfin movies library destination in the Floating Glass Dock.",
+  "@flagModuleMoviesDescription": {
+    "description": "Description for the module.movies feature flag."
+  },
+  "flagModuleSeriesTitle": "Series",
+  "@flagModuleSeriesTitle": {
+    "description": "Display title for the module.series feature flag."
+  },
+  "flagModuleSeriesDescription": "Jellyfin TV series library destination in the Floating Glass Dock.",
+  "@flagModuleSeriesDescription": {
+    "description": "Description for the module.series feature flag."
+  },
+  "flagModuleSettingsTitle": "Settings",
+  "@flagModuleSettingsTitle": {
+    "description": "Display title for the module.settings feature flag."
+  },
+  "flagModuleSettingsDescription": "Core application configuration, server integrations, and feature flags.",
+  "@flagModuleSettingsDescription": {
+    "description": "Description for the module.settings feature flag."
+  },
+  "flagSectionSettingsDiagnosticsTitle": "Runtime Diagnostics",
+  "@flagSectionSettingsDiagnosticsTitle": {
+    "description": "Display title for the section.settings.diagnostics feature flag."
+  },
+  "flagSectionSettingsDiagnosticsDescription": "Shows openfin_core greeting, active locale, breakpoint, and Glass mode in About & Diagnostics.",
+  "@flagSectionSettingsDiagnosticsDescription": {
+    "description": "Description for the section.settings.diagnostics feature flag."
+  },
+  "flagSectionSettingsGlassGalleryTitle": "Glass Surface Gallery",
+  "@flagSectionSettingsGlassGalleryTitle": {
+    "description": "Display title for the section.settings.glass_gallery feature flag."
+  },
+  "flagSectionSettingsGlassGalleryDescription": "Appends an interactive preview of all four Liquid Glass surface tiers and atomic components in Appearance.",
+  "@flagSectionSettingsGlassGalleryDescription": {
+    "description": "Description for the section.settings.glass_gallery feature flag."
+  },
+  "integrationsEmptyTitle": "No Integrations Installed Yet",
+  "@integrationsEmptyTitle": {
+    "description": "Empty-state heading when settings.integrations slot has zero active sections."
+  },
+  "integrationsEmptyMessage": "Jellyfin and Seerr server connectors will appear in this slot once connector modules are added.",
+  "@integrationsEmptyMessage": {
+    "description": "Empty-state explanation for settings.integrations slot."
+  },
+  "componentsEmptyTitle": "No UI Component Extensions Yet",
+  "@componentsEmptyTitle": {
+    "description": "Empty-state heading when settings.components slot has zero active sections."
+  },
+  "componentsEmptyMessage": "Dynamic UI component injectors and layout extensions will appear here when registered.",
+  "@componentsEmptyMessage": {
+    "description": "Empty-state explanation for settings.components slot."
+  },
+  "diagnosticsEmptyTitle": "Diagnostics Sections Disabled",
+  "@diagnosticsEmptyTitle": {
+    "description": "Notice title shown in About & Diagnostics when all diagnostic sections are toggled off."
+  },
+  "diagnosticsEmptyMessage": "Runtime diagnostics sections are currently turned off in Modules & Feature Flags.",
+  "@diagnosticsEmptyMessage": {
+    "description": "Notice explanation shown when all diagnostic sections are disabled."
+  },
+  "diagnosticsEmptyAction": "Open Modules & Flags",
+  "@diagnosticsEmptyAction": {
+    "description": "Shortcut button opening Modules & Feature Flags from About & Diagnostics."
+  },
+  "bootstrapGreetingHeadline": "Hello, {applicationName}!",
+  "@bootstrapGreetingHeadline": {
+    "description": "Primary localized greeting headline powered by openfin_core.",
+    "placeholders": {
+      "applicationName": {
+        "type": "String"
+      }
+    }
+  },
+  "bootstrapGreetingSubtitle": "Connected locally to {corePackage}. Modular Liquid Glass runtime active.",
+  "@bootstrapGreetingSubtitle": {
+    "description": "Subtitle confirming offline connection to openfin_core.",
+    "placeholders": {
+      "corePackage": {
+        "type": "String"
+      }
+    }
+  },
+  "bootstrapGreetingLocaleBadge": "Locale: {localeCode}",
+  "@bootstrapGreetingLocaleBadge": {
+    "description": "Badge displaying the active normalized language code resolved by openfin_core.",
+    "placeholders": {
+      "localeCode": {
+        "type": "String"
+      }
+    }
+  },
+  "bootstrapGreetingFallbackNotice": "Your device language is not supported yet. Displaying English fallback.",
+  "@bootstrapGreetingFallbackNotice": {
+    "description": "Notice shown when openfin_core falls back to English for an unsupported device locale."
+  },
+  "bootstrapGreetingFallbackTitle": "Language Fallback Active",
+  "@bootstrapGreetingFallbackTitle": {
+    "description": "Banner heading above the unsupported device locale fallback notice."
+  },
+  "bootstrapGreetingLoadingLabel": "Loading Openfin diagnostics",
+  "@bootstrapGreetingLoadingLabel": {
+    "description": "Accessibility label announced while resolving local diagnostics from openfin_core."
+  },
+  "diagnosticsRuntimeSectionTitle": "Runtime Layout & Glass Status",
+  "@diagnosticsRuntimeSectionTitle": {
+    "description": "Heading above viewport breakpoint and transparency mode readouts in Diagnostics."
+  },
+  "diagnosticsBreakpointLabel": "Breakpoint: {breakpointName}",
+  "@diagnosticsBreakpointLabel": {
+    "description": "Diagnostic badge reporting the active OpenfinBreakpoint.",
+    "placeholders": {
+      "breakpointName": {
+        "type": "String"
+      }
+    }
+  },
+  "diagnosticsBreakpointCompact": "Compact (< 600dp)",
+  "@diagnosticsBreakpointCompact": {
+    "description": "Display label for OpenfinBreakpoint.compact."
+  },
+  "diagnosticsBreakpointMedium": "Medium (600–1024dp)",
+  "@diagnosticsBreakpointMedium": {
+    "description": "Display label for OpenfinBreakpoint.medium."
+  },
+  "diagnosticsBreakpointExpanded": "Expanded (>= 1024dp)",
+  "@diagnosticsBreakpointExpanded": {
+    "description": "Display label for OpenfinBreakpoint.expanded."
+  },
+  "diagnosticsTransparencyLiquidGlass": "Mode: Liquid Glass",
+  "@diagnosticsTransparencyLiquidGlass": {
+    "description": "Diagnostic badge when full Liquid Glass translucency is active."
+  },
+  "diagnosticsTransparencyReducedUser": "Mode: Reduced Transparency (User)",
+  "@diagnosticsTransparencyReducedUser": {
+    "description": "Diagnostic badge when user Reduced Transparency preference is active."
+  },
+  "diagnosticsTransparencyReducedOs": "Mode: Reduced Transparency (OS)",
+  "@diagnosticsTransparencyReducedOs": {
+    "description": "Diagnostic badge when OS high-contrast accessibility forces Reduced Transparency."
+  },
+  "glassGallerySectionTitle": "Liquid Glass Tiers & Components",
+  "@glassGallerySectionTitle": {
+    "description": "Heading above the interactive Glass surface tier and atomic component gallery."
+  },
+  "glassGallerySectionSubtitle": "Preview all four surface tiers and atomic components. Nested gallery cards keep blur disabled to honor the <= 2 blur budget.",
+  "@glassGallerySectionSubtitle": {
+    "description": "Subtitle explaining the Glass surface gallery and GPU blur discipline."
+  },
+  "glassTierSubtleBadge": "Subtle",
+  "@glassTierSubtleBadge": {
+    "description": "Localized short badge label for GlassSurfaceLevel.subtle."
+  },
+  "glassTierRegularBadge": "Regular",
+  "@glassTierRegularBadge": {
+    "description": "Localized short badge label for GlassSurfaceLevel.regular."
+  },
+  "glassTierElevatedBadge": "Elevated",
+  "@glassTierElevatedBadge": {
+    "description": "Localized short badge label for GlassSurfaceLevel.elevated."
+  },
+  "glassTierDockBadge": "Dock",
+  "@glassTierDockBadge": {
+    "description": "Localized short badge label for GlassSurfaceLevel.dock."
+  },
+  "glassTierSubtleTitle": "Subtle Tier",
+  "@glassTierSubtleTitle": {
+    "description": "Gallery label for GlassSurfaceLevel.subtle."
+  },
+  "glassTierSubtleDescription": "0 blur • Scrolling cards & inline items",
+  "@glassTierSubtleDescription": {
+    "description": "Gallery description for GlassSurfaceLevel.subtle."
+  },
+  "glassTierRegularTitle": "Regular Tier",
+  "@glassTierRegularTitle": {
+    "description": "Gallery label for GlassSurfaceLevel.regular."
+  },
+  "glassTierRegularDescription": "Blur 16 • Floating Master & Detail panes",
+  "@glassTierRegularDescription": {
+    "description": "Gallery description for GlassSurfaceLevel.regular."
+  },
+  "glassTierElevatedTitle": "Elevated Tier",
+  "@glassTierElevatedTitle": {
+    "description": "Gallery label for GlassSurfaceLevel.elevated."
+  },
+  "glassTierElevatedDescription": "Blur 22 • Modals, sheets & HUD overlays",
+  "@glassTierElevatedDescription": {
+    "description": "Gallery description for GlassSurfaceLevel.elevated."
+  },
+  "glassTierDockTitle": "Dock Tier",
+  "@glassTierDockTitle": {
+    "description": "Gallery label for GlassSurfaceLevel.dock."
+  },
+  "glassTierDockDescription": "Blur 26 • Floating bottom navigation pill",
+  "@glassTierDockDescription": {
+    "description": "Gallery description for GlassSurfaceLevel.dock."
+  },
+  "glassGallerySamplePrimaryButton": "Primary Action",
+  "@glassGallerySamplePrimaryButton": {
+    "description": "Sample primary button label in the Glass component gallery."
+  },
+  "glassGallerySampleSecondaryButton": "Secondary Glass",
+  "@glassGallerySampleSecondaryButton": {
+    "description": "Sample secondary button label in the Glass component gallery."
+  },
+  "glassGallerySampleChipLabel": "Selected Chip",
+  "@glassGallerySampleChipLabel": {
+    "description": "Sample chip label in the Glass component gallery."
+  },
+  "glassGallerySampleProgressLabel": "{percent}% watched",
+  "@glassGallerySampleProgressLabel": {
+    "description": "Sample watch-progress accessibility label in the Glass surface gallery.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "moduleErrorFallbackTitle": "Section unavailable",
+  "@moduleErrorFallbackTitle": {
+    "description": "Fallback heading shown when ModuleErrorBoundaryWidget isolates a section failure."
+  },
+  "moduleErrorFallbackMessage": "This section encountered an unexpected error and was safely isolated.",
+  "@moduleErrorFallbackMessage": {
+    "description": "Fallback explanation shown when ModuleErrorBoundaryWidget isolates a section failure."
+  },
+  "moduleErrorRetryButton": "Retry",
+  "@moduleErrorRetryButton": {
+    "description": "Retry CTA button label inside ModuleErrorBoundaryWidget."
+  },
+  "errorBannerTitle": "Unable to complete action",
+  "@errorBannerTitle": {
+    "description": "Heading displayed on non-blocking Glass error banners."
+  },
+  "errorBannerDismissButton": "Dismiss",
+  "@errorBannerDismissButton": {
+    "description": "Action label dismissing a non-blocking Glass banner."
+  },
+  "errorInvalidLocaleCode": "The requested language tag is invalid.",
+  "@errorInvalidLocaleCode": {
+    "description": "Localized error message when openfin_core rejects a blank or malformed locale tag."
+  },
+  "errorEmptyThemePreferencesUpdate": "No appearance changes were provided.",
+  "@errorEmptyThemePreferencesUpdate": {
+    "description": "Localized error message when an empty theme preference update request is submitted."
+  },
+  "errorInvalidAccentColor": "Selected accent color is invalid. Previous appearance was preserved.",
+  "@errorInvalidAccentColor": {
+    "description": "Localized error message when openfin_core rejects an invalid or non-opaque accent color."
+  },
+  "errorCoreModuleCannotBeDisabled": "Settings is a core module and cannot be disabled.",
+  "@errorCoreModuleCannotBeDisabled": {
+    "description": "Localized error message when attempting to disable a core-required module flag."
+  },
+  "errorFeatureFlagNotFound": "The requested feature flag could not be found.",
+  "@errorFeatureFlagNotFound": {
+    "description": "Localized error message when toggling an unknown feature flag."
+  },
+  "errorPreferencesStorageCorrupted": "Some saved local preferences were corrupted and have been restored to safe defaults.",
+  "@errorPreferencesStorageCorrupted": {
+    "description": "Localized notice when corrupted local preferences are safely recovered."
+  },
+  "errorPreferencesStorageWriteFailed": "Unable to save your preference locally. Your previous setting remains active.",
+  "@errorPreferencesStorageWriteFailed": {
+    "description": "Localized error message when persisting preferences fails."
+  },
+  "errorUnexpected": "An unexpected error occurred. Safe defaults remain active.",
+  "@errorUnexpected": {
+    "description": "Fallback localized error message for unclassified Openfin errors."
+  }
+}
