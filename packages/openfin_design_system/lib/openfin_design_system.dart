@@ -1,0 +1,43 @@
+/// Public barrel exporting Openfin's shared Dark Cinema + Liquid Glass design
+/// tokens, WCAG 2.1 AA theme builder, adaptive layout primitives, and atomic
+/// Glass UI components.
+///
+/// External packages must import only
+/// `package:openfin_design_system/openfin_design_system.dart` and never import
+/// `package:openfin_design_system/src/...` directly.
+library;
+
+export 'src/components/glass_action_button_widget.dart';
+export 'src/components/glass_card_widget.dart';
+export 'src/components/glass_chip_widget.dart';
+export 'src/components/glass_empty_state_widget.dart';
+export 'src/components/glass_notice_banner_widget.dart';
+export 'src/components/glass_progress_bar_widget.dart';
+export 'src/components/glass_readability_scrim_widget.dart';
+export 'src/components/glass_section_header_widget.dart';
+export 'src/components/glass_segmented_control_widget.dart';
+export 'src/components/glass_segmented_option.dart';
+export 'src/components/glass_status_badge_widget.dart';
+export 'src/components/glass_surface_widget.dart';
+export 'src/components/glass_switch_tile_widget.dart';
+export 'src/layout/adaptive_master_detail_scaffold.dart';
+export 'src/layout/floating_glass_dock_widget.dart';
+export 'src/layout/glass_ambient_backdrop_widget.dart';
+export 'src/layout/glass_ambient_palette.dart';
+export 'src/layout/glass_dock_destination.dart';
+export 'src/layout/glass_dock_inset_scope.dart';
+export 'src/theme/glass_surface_style.dart';
+export 'src/theme/openfin_accent_colors.dart';
+export 'src/theme/openfin_contrast_resolver.dart';
+export 'src/theme/openfin_glass_theme_extension.dart';
+export 'src/theme/openfin_theme_builder.dart';
+export 'src/theme/openfin_theme_configuration.dart';
+export 'src/theme/openfin_theme_context_extension.dart';
+export 'src/tokens/glass_button_variant.dart';
+export 'src/tokens/glass_status_tone.dart';
+export 'src/tokens/glass_surface_level.dart';
+export 'src/tokens/openfin_breakpoint.dart';
+export 'src/tokens/openfin_motion.dart';
+export 'src/tokens/openfin_radius.dart';
+export 'src/tokens/openfin_spacing.dart';
+export 'src/tokens/openfin_typography.dart';

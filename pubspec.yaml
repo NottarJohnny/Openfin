@@ -1,13 +1,14 @@
-name: playfin_workspace
-description: Playfin modular Flutter and Dart monorepo workspace.
+name: openfin_workspace
+description: Openfin modular Flutter and Dart monorepo workspace.
 publish_to: none
 
 environment:
   sdk: ^3.10.0
 
 workspace:
-  - packages/playfin_core
-  - apps/playfin_mobile
+  - packages/openfin_core
+  - packages/openfin_design_system
+  - apps/openfin_mobile
 
 dev_dependencies:
   lints: ^6.0.0

@@ -1,14 +1,14 @@
-# Playfin — Glass Design System, Master-Detail & Localization Rules
+# Openfin — Glass Design System, Master-Detail & Localization Rules
 
-All shared visual components live in `packages/playfin_design_system`. Feature packages assemble UI using design-system primitives, extract every reusable visual element into a dedicated `Widget` component, and **never invent ad-hoc styling**.
+All shared visual components live in `packages/openfin_design_system`. Feature packages assemble UI using design-system primitives, extract every reusable visual element into a dedicated `Widget` component, and **never invent ad-hoc styling**.
 
 ---
 
 ## 1. Glassmorphism Design Tokens & Styling Variables (Avoid Hardcoded Values)
 
 - **Maximize centralized variables/tokens across all styling layers**:
-  - In **Flutter (`playfin_design_system`)**: every reusable visual value MUST live in centralized tokens exposed via `PlayfinTheme` / `ThemeExtension` (colors, glass tints, opacities, blur sigmas, 1px luminous border colors/widths, inner highlights, elevation shadows, spacing scale `PlayfinSpacing`, corner radii `PlayfinRadius`, typography `PlayfinTypography`, animation durations/curves, breakpoints, and `GlassSurfaceLevel.subtle | regular | elevated | dock`).
-  - In **CSS (Web shell / HTML / stylesheet layers)**: store the maximum number of values in centralized CSS custom properties (`:root { --playfin-color-...; --playfin-blur-...; --playfin-spacing-...; --playfin-radius-...; --playfin-duration-...; }`) aligned with the design system tokens.
+  - In **Flutter (`openfin_design_system`)**: every reusable visual value MUST live in centralized tokens exposed via `OpenfinTheme` / `ThemeExtension` (colors, glass tints, opacities, blur sigmas, 1px luminous border colors/widths, inner highlights, elevation shadows, spacing scale `OpenfinSpacing`, corner radii `OpenfinRadius`, typography `OpenfinTypography`, animation durations/curves, breakpoints, and `GlassSurfaceLevel.subtle | regular | elevated | dock`).
+  - In **CSS (Web shell / HTML / stylesheet layers)**: store the maximum number of values in centralized CSS custom properties (`:root { --openfin-color-...; --openfin-blur-...; --openfin-spacing-...; --openfin-radius-...; --openfin-duration-...; }`) aligned with the design system tokens.
 - **Strictly avoid hardcoded values outside the design system**:
   - Do **not** scatter raw `Color(0x...)`, raw opacity literals, arbitrary `BorderRadius`, custom `ImageFilter.blur(...)`, raw `TextStyle`, or raw CSS hex/pixel values inside `packages/features/*` or component stylesheets.
 - **Pragmatic single-occurrence exception**:
@@ -21,7 +21,7 @@ All shared visual components live in `packages/playfin_design_system`. Feature p
 
 ## 2. Reusable UI Components & Extraction Rule (Mandatory)
 
-Every reusable graphical element in Playfin MUST be implemented as an **independent, self-contained `Widget` component** in its own dedicated file (strictly obeying **One Class Per File**).
+Every reusable graphical element in Openfin MUST be implemented as an **independent, self-contained `Widget` component** in its own dedicated file (strictly obeying **One Class Per File**).
 
 ### 2.1 Mandatory Extraction Triggers
 You **MUST** extract a UI element into a distinct `Widget` class as soon as **either** condition is true:
@@ -31,11 +31,11 @@ You **MUST** extract a UI element into a distinct `Widget` class as soon as **ei
    - Any graphical composition, layout structure, or styled element repeated **3 or more times** (`>= 3`, starting at the **3rd occurrence**) within a widget, across a feature, or across the application MUST be extracted into a distinct reusable `Widget` component.
 
 ### 2.2 Strict Component Placement (Respecting Package Boundaries)
-- **Domain-Agnostic & Cross-Feature Components → `packages/playfin_design_system`**:
-  - Any visual component that is independent of a single feature's business models—or intended to be reused across multiple features or app shells—MUST live in `packages/playfin_design_system` and be exported through `package:playfin_design_system/playfin_design_system.dart`.
+- **Domain-Agnostic & Cross-Feature Components → `packages/openfin_design_system`**:
+  - Any visual component that is independent of a single feature's business models—or intended to be reused across multiple features or app shells—MUST live in `packages/openfin_design_system` and be exported through `package:openfin_design_system/openfin_design_system.dart`.
 - **Single-Feature Domain Components → `packages/features/feature_<name>/lib/src/presentation/widgets/`**:
   - Reusable components bound exclusively to a single feature's domain entities live in dedicated files under that feature's `presentation/widgets/` directory.
-  - Because `feature_*` → `feature_*` imports are strictly forbidden, as soon as a second feature needs the same visual pattern, generalize its API (primitives, slots, and callbacks instead of feature-specific domain types) and promote it to `packages/playfin_design_system`.
+  - Because `feature_*` → `feature_*` imports are strictly forbidden, as soon as a second feature needs the same visual pattern, generalize its API (primitives, slots, and callbacks instead of feature-specific domain types) and promote it to `packages/openfin_design_system`.
 
 ### 2.3 Dedicated `Widget` Classes Only (No Widget Helper Methods)
 - **Never** factor reusable or repeated UI into private helper methods or functions returning a `Widget` (e.g., `Widget _buildStatusBadge(...)` or `Widget _buildSectionCard(...)` is forbidden).
@@ -63,20 +63,19 @@ You **MUST** extract a UI element into a distinct `Widget` class as soon as **ei
 - Scrollable content beneath the dock MUST apply bottom inset padding provided by the shell so the last items are never occluded.
 
 ### 4.2 Adaptive Master-Detail (`AdaptiveMasterDetailScaffold`)
-All content pages (`Catalogue`, `Movies`, `Series`, `Settings`) use a single unified layout component from `playfin_design_system` driven by centralized breakpoints:
-- **`compact` (< 600dp — Smartphones portrait)**:
-  - Displays the Master view full-screen; selecting an item transitions smoothly to the Detail view (full screen or interactive Glass detail sheet with back navigation), preserving Master scroll position.
-- **`medium` (600dp – 1024dp — Foldables / Tablets / Landscape phones)**:
-  - Split Master-Detail layout with a compact Master pane and a rich Glass Detail pane side by side.
-- **`expanded` (>= 1024dp — Large Tablets / Desktop / TV)**:
-  - Generous split Master-Detail layout with persistent backdrop ambiance and rich metadata/episodes panel on the Detail side.
-- Feature code MUST NOT invent custom `MediaQuery.of(context).size.width > ...` checks; always read breakpoints from `PlayfinBreakpoint`.
+All content pages (`Catalogue`, `Movies`, `Series`, `Settings`) use a single unified layout component from `openfin_design_system` driven by centralized breakpoints and orientation (`OpenfinBreakpoint.isSplitLayoutForViewport`):
+- **Single-Pane Stacked Layout (`compact` `< 600dp` OR any portrait viewport `width <= height`, including portrait tablets)**:
+  - Displays the Master view full-screen; selecting an item transitions smoothly to the Detail view (full screen Glass pane with back navigation), preserving Master scroll position.
+- **Side-by-Side Split Layout (exclusive to landscape viewports `width >= 600dp` AND `width > height`)**:
+  - **`medium` landscape (`600dp – 1024dp`, `width > height` — Foldables / Tablets / Landscape phones)**: Split Master-Detail layout (`38% / 62%`) with two floating Glass panes side by side.
+  - **`expanded` landscape (`>= 1024dp`, `width > height` — Large Tablets / Desktop / TV)**: Generous split Master-Detail layout (`38% / 62%`) with persistent backdrop ambiance and rich metadata/episodes panel on the Detail side.
+- Feature code MUST NOT invent custom `MediaQuery.of(context).size.width > ...` checks; always read breakpoints and split-layout eligibility from `OpenfinBreakpoint` / `context.isOpenfinSplitLayout`.
 
 ---
 
 ## 5. Mandatory Localization (`l10n` — English + French)
 
-- **Zero hardcoded user-facing strings** anywhere in `packages/features/*`, `packages/playfin_design_system`, or `apps/*`.
+- **Zero hardcoded user-facing strings** anywhere in `packages/features/*`, `packages/openfin_design_system`, or `apps/*`.
 - **Supported locales from day one**: English (`en`, template locale) and French (`fr`).
 - Every PR adding or modifying UI text MUST update **both** `en` and `fr` ARB/translation files in the same commit.
 - Translation keys MUST be descriptive and namespaced by module (e.g., `moviesEmptyServerNotConfiguredTitle`, `settingsFeatureFlagsSectionHeader`).

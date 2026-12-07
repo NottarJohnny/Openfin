@@ -1,13 +1,13 @@
-# Playfin — Plugins, Modular UI & Feature Flags Rules
+# Openfin — Plugins, Modular UI & Feature Flags Rules
 
-Playfin is engineered so that **every page and every UI section is an independent module** that can be enabled or disabled **live at runtime** via feature flags, while laying clean foundations for future external plugins.
+Openfin is engineered so that **every page and every UI section is an independent module** that can be enabled or disabled **live at runtime** via feature flags, while laying clean foundations for future external plugins.
 
 ---
 
 ## 1. Two-Level Modularity Model
 
 ### Level 1 — Page Modules (Dock Destinations)
-Each primary destination (`catalogue`, `movies`, `series`, `settings`) is a self-contained `PlayfinModule` registered in the `ModuleRegistry`:
+Each primary destination (`catalogue`, `movies`, `series`, `settings`) is a self-contained `OpenfinModule` registered in the `ModuleRegistry`:
 - `id`: unique typed `ModuleId` (e.g., `ModuleIds.catalogue`).
 - `version`: semantic version string.
 - `featureFlagId`: the `FeatureFlagId` controlling whether the module is active.
@@ -15,11 +15,11 @@ Each primary destination (`catalogue`, `movies`, `series`, `settings`) is a self
 - `requiredIntegrations`: set of `IntegrationType` (`jellyfin`, `seerr`, or empty).
 - `dockDestination`: optional `DockDestinationDefinition` (icon, selected icon, localized label key, display order).
 - `routes`: GoRouter routes contributed by the module.
-- `sections`: list of Level-2 `PlayfinSection` definitions contributed by the module.
+- `sections`: list of Level-2 `OpenfinSection` definitions contributed by the module.
 
 ### Level 2 — Independent UI Sections & Slots
 Every screen exposes named **UI Slots** (`UiSlotId`, e.g., `movies.home.sections`, `media.detail.actions`, `catalogue.discovery.sections`, `settings.integrations`).
-- Any functional block (e.g., *Continue Watching*, *Recently Added Movies*, *Seerr Trending*, *Request on Seerr Button*, *Available on Jellyfin Badge*) MUST be implemented as an independent `PlayfinSection` bound to:
+- Any functional block (e.g., *Continue Watching*, *Recently Added Movies*, *Seerr Trending*, *Request on Seerr Button*, *Available on Jellyfin Badge*) MUST be implemented as an independent `OpenfinSection` bound to:
   - its own `FeatureFlagId`,
   - a target `UiSlotId`,
   - a display priority/order,
@@ -65,4 +65,4 @@ Every registered module and section MUST handle three runtime states cleanly:
 
 ## 4. Future External Plugin Readiness
 
-Keep the `PlayfinModule` and `PlayfinSection` interfaces strictly serializable in metadata (`id`, `version`, `requiredIntegrations`, `featureFlagId`, `slotId`) and decoupled from static `switch` statements in the app shell. Adding dynamic/external plugin registration later should only require feeding additional module descriptors into `ModuleRegistry`.
+Keep the `OpenfinModule` and `OpenfinSection` interfaces strictly serializable in metadata (`id`, `version`, `requiredIntegrations`, `featureFlagId`, `slotId`) and decoupled from static `switch` statements in the app shell. Adding dynamic/external plugin registration later should only require feeding additional module descriptors into `ModuleRegistry`.

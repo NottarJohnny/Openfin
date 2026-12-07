@@ -1,19 +1,19 @@
 import 'dart:io';
 
-/// Enforces Playfin's unidirectional monorepo dependency graph and package
+/// Enforces Openfin's unidirectional monorepo dependency graph and package
 /// isolation rules across all discovered packages under `packages/` and `apps/`.
 ///
 /// Checked invariants:
-/// 1. `playfin_core` has zero internal Playfin dependencies and zero Flutter /
+/// 1. `openfin_core` has zero internal Openfin dependencies and zero Flutter /
 ///    `dart:ui` coupling.
-/// 2. `playfin_design_system` has zero internal Playfin dependencies.
-/// 3. `playfin_connector_*` and `playfin_player` may depend only on `playfin_core`.
-/// 4. `feature_*` packages may depend only on `playfin_core` and
-///    `playfin_design_system` (never horizontally on another `feature_*` or on
+/// 2. `openfin_design_system` has zero internal Openfin dependencies.
+/// 3. `openfin_connector_*` and `openfin_player` may depend only on `openfin_core`.
+/// 4. `feature_*` packages may depend only on `openfin_core` and
+///    `openfin_design_system` (never horizontally on another `feature_*` or on
 ///    concrete connectors).
 /// 5. `apps/*` packages are composition roots and must not depend on other
 ///    `apps/*` packages.
-/// 6. No package may import or export `package:<other_playfin_package>/src/...`.
+/// 6. No package may import or export `package:<other_openfin_package>/src/...`.
 void main() {
   final Directory workspaceRoot = Directory.current;
   final List<Directory> packageDirectories = _discoverPackageDirectories(
@@ -23,14 +23,14 @@ void main() {
   if (packageDirectories.isEmpty) {
     stderr.writeln(
       'No workspace packages found under packages/ or apps/. '
-      'Run this script from the Playfin repository root.',
+      'Run this script from the Openfin repository root.',
     );
     exitCode = 1;
     return;
   }
 
   // First pass: parse every package manifest so we know the complete set of
-  // internal Playfin package names and app names before validating edges.
+  // internal Openfin package names and app names before validating edges.
   final Map<
     String,
     ({String relativePath, Set<String> dependencies, bool isApp})
@@ -96,7 +96,7 @@ void main() {
   }
 
   // Third pass: scan all Dart files for forbidden cross-package `/src/`
-  // imports/exports and ensure `playfin_core` remains 100% pure Dart.
+  // imports/exports and ensure `openfin_core` remains 100% pure Dart.
   int scannedDartFileCount = 0;
   for (final Directory packageDirectory in packageDirectories) {
     final File pubspecFile = File('${packageDirectory.path}/pubspec.yaml');
@@ -177,7 +177,7 @@ List<Directory> _discoverPackageDirectories(Directory workspaceRoot) {
   return discoveredDirectories;
 }
 
-/// Validates a single package's declared dependencies against the Playfin
+/// Validates a single package's declared dependencies against the Openfin
 /// unidirectional architecture matrix.
 void _validateLayerDependencies({
   required String packageName,
@@ -192,12 +192,12 @@ void _validateLayerDependencies({
     internalPackageNames,
   );
 
-  // Rule 1: `playfin_core` must have zero internal Playfin dependencies and
+  // Rule 1: `openfin_core` must have zero internal Openfin dependencies and
   // zero Flutter SDK dependencies so it stays portable pure Dart.
-  if (packageName == 'playfin_core') {
+  if (packageName == 'openfin_core') {
     for (final String forbiddenDependency in internalDependencies) {
       violations.add(
-        '[$relativePath] `playfin_core` must not depend on internal package '
+        '[$relativePath] `openfin_core` must not depend on internal package '
         '`$forbiddenDependency`.',
       );
     }
@@ -212,7 +212,7 @@ void _validateLayerDependencies({
     for (final String dependency in declaredDependencies) {
       if (forbiddenFlutterPackages.contains(dependency)) {
         violations.add(
-          '[$relativePath] `playfin_core` must remain pure Dart and cannot '
+          '[$relativePath] `openfin_core` must remain pure Dart and cannot '
           'depend on Flutter package `$dependency`.',
         );
       }
@@ -220,26 +220,26 @@ void _validateLayerDependencies({
     return;
   }
 
-  // Rule 2: `playfin_design_system` must remain independent of all other
-  // Playfin packages.
-  if (packageName == 'playfin_design_system') {
+  // Rule 2: `openfin_design_system` must remain independent of all other
+  // Openfin packages.
+  if (packageName == 'openfin_design_system') {
     for (final String forbiddenDependency in internalDependencies) {
       violations.add(
-        '[$relativePath] `playfin_design_system` must not depend on internal '
+        '[$relativePath] `openfin_design_system` must not depend on internal '
         'package `$forbiddenDependency`.',
       );
     }
     return;
   }
 
-  // Rule 3: Connectors and the player abstraction may depend only on `playfin_core`.
-  if (packageName.startsWith('playfin_connector_') ||
-      packageName == 'playfin_player') {
-    const Set<String> allowedDependencies = <String>{'playfin_core'};
+  // Rule 3: Connectors and the player abstraction may depend only on `openfin_core`.
+  if (packageName.startsWith('openfin_connector_') ||
+      packageName == 'openfin_player') {
+    const Set<String> allowedDependencies = <String>{'openfin_core'};
     for (final String dependency in internalDependencies) {
       if (!allowedDependencies.contains(dependency)) {
         violations.add(
-          '[$relativePath] `$packageName` may depend only on `playfin_core`, '
+          '[$relativePath] `$packageName` may depend only on `openfin_core`, '
           'found forbidden internal dependency `$dependency`.',
         );
       }
@@ -247,18 +247,18 @@ void _validateLayerDependencies({
     return;
   }
 
-  // Rule 4: Feature packages may depend only on `playfin_core` and
-  // `playfin_design_system` (never horizontally on other features or connectors).
+  // Rule 4: Feature packages may depend only on `openfin_core` and
+  // `openfin_design_system` (never horizontally on other features or connectors).
   if (packageName.startsWith('feature_')) {
     const Set<String> allowedDependencies = <String>{
-      'playfin_core',
-      'playfin_design_system',
+      'openfin_core',
+      'openfin_design_system',
     };
     for (final String dependency in internalDependencies) {
       if (!allowedDependencies.contains(dependency)) {
         violations.add(
           '[$relativePath] Feature package `$packageName` cannot depend on '
-          '`$dependency`. Only `playfin_core` and `playfin_design_system` are allowed.',
+          '`$dependency`. Only `openfin_core` and `openfin_design_system` are allowed.',
         );
       }
     }
@@ -280,7 +280,7 @@ void _validateLayerDependencies({
 }
 
 /// Scans `lib/` and `test/` Dart files in [packageDirectory] for forbidden
-/// cross-package `/src/` directives and Flutter imports inside `playfin_core`.
+/// cross-package `/src/` directives and Flutter imports inside `openfin_core`.
 int _scanPackageDartFiles({
   required Directory workspaceRoot,
   required Directory packageDirectory,
@@ -326,18 +326,18 @@ int _scanPackageDartFiles({
         final String targetUri = directiveMatch.group(1)!;
         final int lineNumber = lineIndex + 1;
 
-        // Enforce pure-Dart boundary inside `playfin_core`.
-        if (currentPackageName == 'playfin_core' &&
+        // Enforce pure-Dart boundary inside `openfin_core`.
+        if (currentPackageName == 'openfin_core' &&
             (targetUri == 'dart:ui' ||
                 targetUri.startsWith('package:flutter/') ||
                 targetUri.startsWith('package:material_ui/'))) {
           violations.add(
-            '[$relativeFilePath:$lineNumber] `playfin_core` must remain pure '
+            '[$relativeFilePath:$lineNumber] `openfin_core` must remain pure '
             'Dart; forbidden import `$targetUri`.',
           );
         }
 
-        // Enforce barrel-only imports between internal Playfin packages.
+        // Enforce barrel-only imports between internal Openfin packages.
         if (targetUri.startsWith('package:')) {
           final int firstSlashIndex = targetUri.indexOf('/');
           if (firstSlashIndex == -1) {

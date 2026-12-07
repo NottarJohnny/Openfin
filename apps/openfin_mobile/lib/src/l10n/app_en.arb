@@ -1,0 +1,654 @@
+{
+  "@@locale": "en",
+  "appTitle": "Openfin",
+  "@appTitle": {
+    "description": "Application display title shown in OS switchers and window bars."
+  },
+  "dockDestinationCatalogue": "Catalogue",
+  "@dockDestinationCatalogue": {
+    "description": "Floating Glass Dock label for the Catalogue preview destination."
+  },
+  "dockDestinationMovies": "Movies",
+  "@dockDestinationMovies": {
+    "description": "Floating Glass Dock label for the Movies preview destination."
+  },
+  "dockDestinationSeries": "Series",
+  "@dockDestinationSeries": {
+    "description": "Floating Glass Dock label for the Series preview destination."
+  },
+  "dockDestinationSettings": "Settings",
+  "@dockDestinationSettings": {
+    "description": "Floating Glass Dock label for the Settings destination."
+  },
+  "dockDestinationSemantics": "{label} tab",
+  "@dockDestinationSemantics": {
+    "description": "Accessibility label for a Floating Glass Dock destination.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "compactDetailBackLabel": "Back",
+  "@compactDetailBackLabel": {
+    "description": "Compact viewport Back button label returning from Detail to Master."
+  },
+  "compactDetailBackTooltip": "Return to list",
+  "@compactDetailBackTooltip": {
+    "description": "Accessibility tooltip for the compact Detail Back button."
+  },
+  "showcaseOfflinePreviewBadge": "Offline Preview",
+  "@showcaseOfflinePreviewBadge": {
+    "description": "Badge indicating that media items are static offline showcase entries."
+  },
+  "showcaseOfflinePreviewCaption": "Curated local showcase data. Live Jellyfin and Seerr servers will be connected in Settings in a future phase.",
+  "@showcaseOfflinePreviewCaption": {
+    "description": "Informational caption clarifying that showcase tabs run 100% offline."
+  },
+  "showcaseCatalogueSubtitle": "Seerr discovery preview",
+  "@showcaseCatalogueSubtitle": {
+    "description": "Master list subtitle for the Catalogue preview tab."
+  },
+  "showcaseMoviesSubtitle": "Jellyfin cinema library preview",
+  "@showcaseMoviesSubtitle": {
+    "description": "Master list subtitle for the Movies preview tab."
+  },
+  "showcaseSeriesSubtitle": "Jellyfin series library preview",
+  "@showcaseSeriesSubtitle": {
+    "description": "Master list subtitle for the Series preview tab."
+  },
+  "showcaseSettingsSubtitle": "Appearance, Liquid Glass & diagnostics",
+  "@showcaseSettingsSubtitle": {
+    "description": "Master list subtitle for the Settings tab."
+  },
+  "showcaseStatusAvailable": "Available",
+  "@showcaseStatusAvailable": {
+    "description": "Status badge for media available in the library."
+  },
+  "showcaseStatusRequested": "Requested",
+  "@showcaseStatusRequested": {
+    "description": "Status badge for catalogue media already requested on Seerr."
+  },
+  "showcaseStatusNotRequested": "Not Requested",
+  "@showcaseStatusNotRequested": {
+    "description": "Status badge for catalogue media not yet requested."
+  },
+  "showcaseStatusContinueWatching": "Continue Watching",
+  "@showcaseStatusContinueWatching": {
+    "description": "Status badge for partially watched movies or series."
+  },
+  "showcaseStatusWatched": "Watched",
+  "@showcaseStatusWatched": {
+    "description": "Status badge for completed movies or series."
+  },
+  "showcaseStatusInProgress": "In Progress",
+  "@showcaseStatusInProgress": {
+    "description": "Status badge for multi-episode series currently in progress."
+  },
+  "showcaseSpec4kHdr": "4K HDR",
+  "@showcaseSpec4kHdr": {
+    "description": "Video specification badge for 4K HDR content."
+  },
+  "showcaseSpecDolbyAtmos": "Dolby Atmos",
+  "@showcaseSpecDolbyAtmos": {
+    "description": "Audio specification badge for Dolby Atmos tracks."
+  },
+  "showcaseSpecFullHd": "1080p",
+  "@showcaseSpecFullHd": {
+    "description": "Video specification badge for Full HD content."
+  },
+  "showcaseSynopsisHeader": "Synopsis",
+  "@showcaseSynopsisHeader": {
+    "description": "Section title above a media item's synopsis."
+  },
+  "showcaseEpisodesHeader": "Episodes",
+  "@showcaseEpisodesHeader": {
+    "description": "Section title above a series item's interactive episode list."
+  },
+  "showcaseWatchProgressLabel": "{percent}% watched",
+  "@showcaseWatchProgressLabel": {
+    "description": "Caption and accessibility text showing watch completion percentage.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "showcaseActionPlayPreview": "Play Preview",
+  "@showcaseActionPlayPreview": {
+    "description": "Primary CTA button on Movies and Series detail views."
+  },
+  "showcaseActionResumePreview": "Resume Preview",
+  "@showcaseActionResumePreview": {
+    "description": "Primary CTA button on partially watched Movies and Series detail views."
+  },
+  "showcaseActionRequestPreview": "Request Preview",
+  "@showcaseActionRequestPreview": {
+    "description": "Primary CTA button toggling a local preview Seerr request ON."
+  },
+  "showcaseActionCancelRequestPreview": "Cancel Preview Request",
+  "@showcaseActionCancelRequestPreview": {
+    "description": "Secondary CTA button toggling a local preview Seerr request OFF."
+  },
+  "showcaseActionAvailableReady": "Ready in Library",
+  "@showcaseActionAvailableReady": {
+    "description": "Primary CTA label for Catalogue items already available on Jellyfin."
+  },
+  "showcasePlaybackPreviewTitle": "Player Preview",
+  "@showcasePlaybackPreviewTitle": {
+    "description": "Title of the non-destructive Glass notice displayed when tapping Play or an episode."
+  },
+  "showcasePlaybackPreviewMessage": "\"{mediaTitle}\" is queued in offline showcase mode. Video playback integration arrives in a later phase.",
+  "@showcasePlaybackPreviewMessage": {
+    "description": "Message explaining that playback is simulated in the Phase 1 Glass showcase.",
+    "placeholders": {
+      "mediaTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "showcaseCatalogueItem1Title": "Eclipse Horizon",
+  "@showcaseCatalogueItem1Title": {
+    "description": "Curated Catalogue showcase item 1 title."
+  },
+  "showcaseCatalogueItem1Meta": "2026 • Sci-Fi • 2h 14m",
+  "@showcaseCatalogueItem1Meta": {
+    "description": "Curated Catalogue showcase item 1 metadata line."
+  },
+  "showcaseCatalogueItem1Synopsis": "A deep-space cartographer decodes a luminous gravitational lens near Europa, revealing a silent relay left by an extinct orbital civilization.",
+  "@showcaseCatalogueItem1Synopsis": {
+    "description": "Curated Catalogue showcase item 1 synopsis."
+  },
+  "showcaseCatalogueItem2Title": "Starfall Protocol",
+  "@showcaseCatalogueItem2Title": {
+    "description": "Curated Catalogue showcase item 2 title."
+  },
+  "showcaseCatalogueItem2Meta": "2025 • Thriller • 1h 58m",
+  "@showcaseCatalogueItem2Meta": {
+    "description": "Curated Catalogue showcase item 2 metadata line."
+  },
+  "showcaseCatalogueItem2Synopsis": "When an atmospheric observatory loses contact with three polar listening posts, an acoustic analyst races a 12-hour solar blackout to uncover the breach.",
+  "@showcaseCatalogueItem2Synopsis": {
+    "description": "Curated Catalogue showcase item 2 synopsis."
+  },
+  "showcaseCatalogueItem3Title": "Midnight Archive",
+  "@showcaseCatalogueItem3Title": {
+    "description": "Curated Catalogue showcase item 3 title."
+  },
+  "showcaseCatalogueItem3Meta": "2026 • Mystery • 2h 06m",
+  "@showcaseCatalogueItem3Meta": {
+    "description": "Curated Catalogue showcase item 3 metadata line."
+  },
+  "showcaseCatalogueItem3Synopsis": "Inside an underground film preservation vault in Lyon, a restorer discovers an unindexed 70mm reel whose scenes mirror real-world disappearances.",
+  "@showcaseCatalogueItem3Synopsis": {
+    "description": "Curated Catalogue showcase item 3 synopsis."
+  },
+  "showcaseMovieItem1Title": "Neon Meridian",
+  "@showcaseMovieItem1Title": {
+    "description": "Curated Movies showcase item 1 title."
+  },
+  "showcaseMovieItem1Meta": "2025 • Neo-Noir • 2h 08m",
+  "@showcaseMovieItem1Meta": {
+    "description": "Curated Movies showcase item 1 metadata line."
+  },
+  "showcaseMovieItem1Synopsis": "Across rain-slicked elevated rail lines at midnight, a retired sound designer tracks an elusive broadcast weaving through the city's transit network.",
+  "@showcaseMovieItem1Synopsis": {
+    "description": "Curated Movies showcase item 1 synopsis."
+  },
+  "showcaseMovieItem2Title": "Solaris Echo",
+  "@showcaseMovieItem2Title": {
+    "description": "Curated Movies showcase item 2 title."
+  },
+  "showcaseMovieItem2Meta": "2024 • Drama • 1h 52m",
+  "@showcaseMovieItem2Meta": {
+    "description": "Curated Movies showcase item 2 metadata line."
+  },
+  "showcaseMovieItem2Synopsis": "Two estranged siblings reunite at a desert radio telescope to record a final astronomical transit before the facility closes forever.",
+  "@showcaseMovieItem2Synopsis": {
+    "description": "Curated Movies showcase item 2 synopsis."
+  },
+  "showcaseMovieItem3Title": "Velvet Noir",
+  "@showcaseMovieItem3Title": {
+    "description": "Curated Movies showcase item 3 title."
+  },
+  "showcaseMovieItem3Meta": "2023 • Crime • 1h 46m",
+  "@showcaseMovieItem3Meta": {
+    "description": "Curated Movies showcase item 3 metadata line."
+  },
+  "showcaseMovieItem3Synopsis": "In a snowbound alpine cinema festival, a projectionist pieces together a high-stakes heist hidden inside a classic film's spliced frames.",
+  "@showcaseMovieItem3Synopsis": {
+    "description": "Curated Movies showcase item 3 synopsis."
+  },
+  "showcaseSeriesItem1Title": "Chronicle of Glass",
+  "@showcaseSeriesItem1Title": {
+    "description": "Curated Series showcase item 1 title."
+  },
+  "showcaseSeriesItem1Meta": "2025 • 2 Seasons • 16 Episodes",
+  "@showcaseSeriesItem1Meta": {
+    "description": "Curated Series showcase item 1 metadata line."
+  },
+  "showcaseSeriesItem1Synopsis": "Architects designing a floating oceanic sanctuary uncover political rivalries and hidden maritime technology beneath the refractive glass domes.",
+  "@showcaseSeriesItem1Synopsis": {
+    "description": "Curated Series showcase item 1 synopsis."
+  },
+  "showcaseSeriesItem1Ep1Code": "S01E01",
+  "@showcaseSeriesItem1Ep1Code": {
+    "description": "Series 1 episode 1 code."
+  },
+  "showcaseSeriesItem1Ep1Title": "Refraction Point",
+  "@showcaseSeriesItem1Ep1Title": {
+    "description": "Series 1 episode 1 title."
+  },
+  "showcaseSeriesItem1Ep1Duration": "52m",
+  "@showcaseSeriesItem1Ep1Duration": {
+    "description": "Series 1 episode 1 duration."
+  },
+  "showcaseSeriesItem1Ep2Code": "S01E02",
+  "@showcaseSeriesItem1Ep2Code": {
+    "description": "Series 1 episode 2 code."
+  },
+  "showcaseSeriesItem1Ep2Title": "Tidal Foundations",
+  "@showcaseSeriesItem1Ep2Title": {
+    "description": "Series 1 episode 2 title."
+  },
+  "showcaseSeriesItem1Ep2Duration": "48m",
+  "@showcaseSeriesItem1Ep2Duration": {
+    "description": "Series 1 episode 2 duration."
+  },
+  "showcaseSeriesItem1Ep3Code": "S01E03",
+  "@showcaseSeriesItem1Ep3Code": {
+    "description": "Series 1 episode 3 code."
+  },
+  "showcaseSeriesItem1Ep3Title": "Deep Current",
+  "@showcaseSeriesItem1Ep3Title": {
+    "description": "Series 1 episode 3 title."
+  },
+  "showcaseSeriesItem1Ep3Duration": "55m",
+  "@showcaseSeriesItem1Ep3Duration": {
+    "description": "Series 1 episode 3 duration."
+  },
+  "showcaseSeriesItem2Title": "Orbital Drift",
+  "@showcaseSeriesItem2Title": {
+    "description": "Curated Series showcase item 2 title."
+  },
+  "showcaseSeriesItem2Meta": "2024 • 1 Season • 10 Episodes",
+  "@showcaseSeriesItem2Meta": {
+    "description": "Curated Series showcase item 2 metadata line."
+  },
+  "showcaseSeriesItem2Synopsis": "A salvage crew drifting beyond Mars must negotiate fragile alliances with an autonomous station AI while conserving dwindling fuel reserves.",
+  "@showcaseSeriesItem2Synopsis": {
+    "description": "Curated Series showcase item 2 synopsis."
+  },
+  "showcaseSeriesItem2Ep1Code": "S01E01",
+  "@showcaseSeriesItem2Ep1Code": {
+    "description": "Series 2 episode 1 code."
+  },
+  "showcaseSeriesItem2Ep1Title": "Apogee Burn",
+  "@showcaseSeriesItem2Ep1Title": {
+    "description": "Series 2 episode 1 title."
+  },
+  "showcaseSeriesItem2Ep1Duration": "49m",
+  "@showcaseSeriesItem2Ep1Duration": {
+    "description": "Series 2 episode 1 duration."
+  },
+  "showcaseSeriesItem2Ep2Code": "S01E02",
+  "@showcaseSeriesItem2Ep2Code": {
+    "description": "Series 2 episode 2 code."
+  },
+  "showcaseSeriesItem2Ep2Title": "Silent Telemetry",
+  "@showcaseSeriesItem2Ep2Title": {
+    "description": "Series 2 episode 2 title."
+  },
+  "showcaseSeriesItem2Ep2Duration": "51m",
+  "@showcaseSeriesItem2Ep2Duration": {
+    "description": "Series 2 episode 2 duration."
+  },
+  "showcaseSeriesItem3Title": "The Quiet Signal",
+  "@showcaseSeriesItem3Title": {
+    "description": "Curated Series showcase item 3 title."
+  },
+  "showcaseSeriesItem3Meta": "2026 • 1 Season • 8 Episodes",
+  "@showcaseSeriesItem3Meta": {
+    "description": "Curated Series showcase item 3 metadata line."
+  },
+  "showcaseSeriesItem3Synopsis": "In a coastal Nordic fjord town, a marine biologist and a lighthouse technician trace an unexplained sub-surface harmonic recurring every winter solstice.",
+  "@showcaseSeriesItem3Synopsis": {
+    "description": "Curated Series showcase item 3 synopsis."
+  },
+  "showcaseSeriesItem3Ep1Code": "S01E01",
+  "@showcaseSeriesItem3Ep1Code": {
+    "description": "Series 3 episode 1 code."
+  },
+  "showcaseSeriesItem3Ep1Title": "Winter Solstice",
+  "@showcaseSeriesItem3Ep1Title": {
+    "description": "Series 3 episode 1 title."
+  },
+  "showcaseSeriesItem3Ep1Duration": "54m",
+  "@showcaseSeriesItem3Ep1Duration": {
+    "description": "Series 3 episode 1 duration."
+  },
+  "showcaseSeriesItem3Ep2Code": "S01E02",
+  "@showcaseSeriesItem3Ep2Code": {
+    "description": "Series 3 episode 2 code."
+  },
+  "showcaseSeriesItem3Ep2Title": "Submerged Beacon",
+  "@showcaseSeriesItem3Ep2Title": {
+    "description": "Series 3 episode 2 title."
+  },
+  "showcaseSeriesItem3Ep2Duration": "50m",
+  "@showcaseSeriesItem3Ep2Duration": {
+    "description": "Series 3 episode 2 duration."
+  },
+  "settingsCategoryAppearanceTitle": "Appearance",
+  "@settingsCategoryAppearanceTitle": {
+    "description": "Settings Master category title for Theme Mode and 3-Role Accent Palette."
+  },
+  "settingsCategoryAppearanceSubtitle": "Theme mode, curated presets & 3-role accents",
+  "@settingsCategoryAppearanceSubtitle": {
+    "description": "Settings Master category subtitle for Appearance."
+  },
+  "settingsCategoryGlassTitle": "Glass & Accessibility",
+  "@settingsCategoryGlassTitle": {
+    "description": "Settings Master category title for Reduced Transparency and Glass surface gallery."
+  },
+  "settingsCategoryGlassSubtitle": "Reduced Transparency, blur budget & component gallery",
+  "@settingsCategoryGlassSubtitle": {
+    "description": "Settings Master category subtitle for Glass & Accessibility."
+  },
+  "settingsCategoryDiagnosticsTitle": "About & Diagnostics",
+  "@settingsCategoryDiagnosticsTitle": {
+    "description": "Settings Master category title for openfin_core diagnostics and locale status."
+  },
+  "settingsCategoryDiagnosticsSubtitle": "Core status, locale fallback & viewport breakpoint",
+  "@settingsCategoryDiagnosticsSubtitle": {
+    "description": "Settings Master category subtitle for About & Diagnostics."
+  },
+  "bootstrapGreetingHeadline": "Hello, {applicationName}!",
+  "@bootstrapGreetingHeadline": {
+    "description": "Primary localized greeting headline powered by openfin_core.",
+    "placeholders": {
+      "applicationName": {
+        "type": "String"
+      }
+    }
+  },
+  "bootstrapGreetingSubtitle": "Connected locally to {corePackage}. Dark Cinema Liquid Glass shell active.",
+  "@bootstrapGreetingSubtitle": {
+    "description": "Subtitle confirming offline connection to the shared core package.",
+    "placeholders": {
+      "corePackage": {
+        "type": "String"
+      }
+    }
+  },
+  "bootstrapGreetingLocaleBadge": "Locale: {localeCode}",
+  "@bootstrapGreetingLocaleBadge": {
+    "description": "Badge displaying the active normalized language code resolved by openfin_core.",
+    "placeholders": {
+      "localeCode": {
+        "type": "String"
+      }
+    }
+  },
+  "bootstrapGreetingFallbackNotice": "Your device language is not supported yet. Displaying English fallback.",
+  "@bootstrapGreetingFallbackNotice": {
+    "description": "Informational notice shown when openfin_core falls back to English for an unsupported device locale."
+  },
+  "bootstrapGreetingFallbackTitle": "Language Fallback Active",
+  "@bootstrapGreetingFallbackTitle": {
+    "description": "Banner heading shown above the unsupported device locale fallback notice."
+  },
+  "bootstrapGreetingLoadingLabel": "Loading Openfin diagnostics",
+  "@bootstrapGreetingLoadingLabel": {
+    "description": "Accessibility label announced while resolving local diagnostics from openfin_core."
+  },
+  "themeModeSectionTitle": "Theme Mode",
+  "@themeModeSectionTitle": {
+    "description": "Section title for the System / Light / Dark theme mode selector."
+  },
+  "themeModeSectionSubtitle": "Switch live between Dark Cinema and Light Pearlescent Glass themes.",
+  "@themeModeSectionSubtitle": {
+    "description": "Subtitle describing the Theme Mode selector."
+  },
+  "themeModeSystem": "System",
+  "@themeModeSystem": {
+    "description": "Theme mode option following operating system brightness."
+  },
+  "themeModeLight": "Light",
+  "@themeModeLight": {
+    "description": "Theme mode option forcing light appearance."
+  },
+  "themeModeDark": "Dark",
+  "@themeModeDark": {
+    "description": "Theme mode option forcing dark appearance."
+  },
+  "accentPaletteSectionTitle": "Accent Palette",
+  "@accentPaletteSectionTitle": {
+    "description": "Section title for the 3-role configurable accent palette controls."
+  },
+  "accentPaletteSectionSubtitle": "Customize Primary, Secondary, and Tertiary glows with automatic WCAG AA contrast.",
+  "@accentPaletteSectionSubtitle": {
+    "description": "Subtitle describing the 3-role accent palette controls."
+  },
+  "accentPalettePresetsLabel": "Curated Presets",
+  "@accentPalettePresetsLabel": {
+    "description": "Subheading above curated 3-role accent palette presets."
+  },
+  "accentPaletteLiveContrastLabel": "Live WCAG AA Role Preview",
+  "@accentPaletteLiveContrastLabel": {
+    "description": "Subheading above the live Primary/Secondary/Tertiary contrast preview badges."
+  },
+  "accentPresetOpenfinCrimson": "Openfin Crimson",
+  "@accentPresetOpenfinCrimson": {
+    "description": "Default ruby crimson curated accent palette preset name inspired by Openfin's brand icon."
+  },
+  "accentPresetOpenfinAurora": "Openfin Aurora",
+  "@accentPresetOpenfinAurora": {
+    "description": "Cobalt blue and teal curated accent palette preset name."
+  },
+  "accentPresetCinemaViolet": "Cinema Violet",
+  "@accentPresetCinemaViolet": {
+    "description": "Violet home-theater curated accent palette preset name."
+  },
+  "accentPresetEmeraldStudio": "Emerald Studio",
+  "@accentPresetEmeraldStudio": {
+    "description": "Emerald and cyan curated accent palette preset name."
+  },
+  "accentPresetSunsetAmber": "Sunset Amber",
+  "@accentPresetSunsetAmber": {
+    "description": "Warm amber and rose curated accent palette preset name."
+  },
+  "accentRolePrimary": "Primary",
+  "@accentRolePrimary": {
+    "description": "Label for the Primary semantic accent color role."
+  },
+  "accentRoleSecondary": "Secondary",
+  "@accentRoleSecondary": {
+    "description": "Label for the Secondary semantic accent color role."
+  },
+  "accentRoleTertiary": "Tertiary",
+  "@accentRoleTertiary": {
+    "description": "Label for the Tertiary semantic accent color role."
+  },
+  "accentSwatchSemantics": "{roleLabel} accent swatch {hexCode}",
+  "@accentSwatchSemantics": {
+    "description": "Accessibility label for an individual accent color swatch button.",
+    "placeholders": {
+      "roleLabel": {
+        "type": "String"
+      },
+      "hexCode": {
+        "type": "String"
+      }
+    }
+  },
+  "accentPaletteResetButton": "Reset to default",
+  "@accentPaletteResetButton": {
+    "description": "Button label restoring default theme mode, 3-role accent palette, and transparency preferences."
+  },
+  "reducedTransparencySwitchTitle": "Reduced Transparency",
+  "@reducedTransparencySwitchTitle": {
+    "description": "Title of the live Reduced Transparency accessibility toggle."
+  },
+  "reducedTransparencySwitchSubtitle": "Disables Glass backdrop blur globally and switches all panes, cards, and the dock to high-contrast opaque surfaces.",
+  "@reducedTransparencySwitchSubtitle": {
+    "description": "Description explaining the effect of Reduced Transparency mode."
+  },
+  "osHighContrastBannerTitle": "OS High Contrast Active",
+  "@osHighContrastBannerTitle": {
+    "description": "Notice banner title shown when host OS high-contrast accessibility overrides Glass blur."
+  },
+  "osHighContrastBannerMessage": "Your operating system requests high-contrast / reduced transparency. Openfin automatically enforces 0-blur opaque surfaces.",
+  "@osHighContrastBannerMessage": {
+    "description": "Notice banner body explaining automatic OS accessibility override."
+  },
+  "glassGallerySectionTitle": "Liquid Glass Tiers & Components",
+  "@glassGallerySectionTitle": {
+    "description": "Heading above the interactive Glass surface tier and atomic component gallery."
+  },
+  "glassGallerySectionSubtitle": "Preview all four surface tiers and atomic components. Nested gallery cards keep blur disabled to honor the <= 2 blur budget.",
+  "@glassGallerySectionSubtitle": {
+    "description": "Subtitle explaining the Glass surface gallery and GPU blur discipline."
+  },
+  "glassTierSubtleBadge": "Subtle",
+  "@glassTierSubtleBadge": {
+    "description": "Localized short badge label for GlassSurfaceLevel.subtle."
+  },
+  "glassTierRegularBadge": "Regular",
+  "@glassTierRegularBadge": {
+    "description": "Localized short badge label for GlassSurfaceLevel.regular."
+  },
+  "glassTierElevatedBadge": "Elevated",
+  "@glassTierElevatedBadge": {
+    "description": "Localized short badge label for GlassSurfaceLevel.elevated."
+  },
+  "glassTierDockBadge": "Dock",
+  "@glassTierDockBadge": {
+    "description": "Localized short badge label for GlassSurfaceLevel.dock."
+  },
+  "glassTierSubtleTitle": "Subtle Tier",
+  "@glassTierSubtleTitle": {
+    "description": "Gallery label for GlassSurfaceLevel.subtle."
+  },
+  "glassTierSubtleDescription": "0 blur • Scrolling cards & inline items",
+  "@glassTierSubtleDescription": {
+    "description": "Gallery description for GlassSurfaceLevel.subtle."
+  },
+  "glassTierRegularTitle": "Regular Tier",
+  "@glassTierRegularTitle": {
+    "description": "Gallery label for GlassSurfaceLevel.regular."
+  },
+  "glassTierRegularDescription": "Blur 16 • Floating Master & Detail panes",
+  "@glassTierRegularDescription": {
+    "description": "Gallery description for GlassSurfaceLevel.regular."
+  },
+  "glassTierElevatedTitle": "Elevated Tier",
+  "@glassTierElevatedTitle": {
+    "description": "Gallery label for GlassSurfaceLevel.elevated."
+  },
+  "glassTierElevatedDescription": "Blur 22 • Modals, sheets & HUD overlays",
+  "@glassTierElevatedDescription": {
+    "description": "Gallery description for GlassSurfaceLevel.elevated."
+  },
+  "glassTierDockTitle": "Dock Tier",
+  "@glassTierDockTitle": {
+    "description": "Gallery label for GlassSurfaceLevel.dock."
+  },
+  "glassTierDockDescription": "Blur 26 • Floating bottom navigation pill",
+  "@glassTierDockDescription": {
+    "description": "Gallery description for GlassSurfaceLevel.dock."
+  },
+  "glassGallerySamplePrimaryButton": "Primary Action",
+  "@glassGallerySamplePrimaryButton": {
+    "description": "Sample primary button label in the Glass component gallery."
+  },
+  "glassGallerySampleSecondaryButton": "Secondary Glass",
+  "@glassGallerySampleSecondaryButton": {
+    "description": "Sample secondary button label in the Glass component gallery."
+  },
+  "glassGallerySampleChipLabel": "Selected Chip",
+  "@glassGallerySampleChipLabel": {
+    "description": "Sample chip label in the Glass component gallery."
+  },
+  "diagnosticsRuntimeSectionTitle": "Runtime Layout & Glass Status",
+  "@diagnosticsRuntimeSectionTitle": {
+    "description": "Heading above viewport breakpoint and transparency mode readouts in Diagnostics."
+  },
+  "diagnosticsBreakpointLabel": "Breakpoint: {breakpointName}",
+  "@diagnosticsBreakpointLabel": {
+    "description": "Diagnostic badge reporting the active OpenfinBreakpoint.",
+    "placeholders": {
+      "breakpointName": {
+        "type": "String"
+      }
+    }
+  },
+  "diagnosticsBreakpointCompact": "Compact (< 600dp)",
+  "@diagnosticsBreakpointCompact": {
+    "description": "Display label for OpenfinBreakpoint.compact."
+  },
+  "diagnosticsBreakpointMedium": "Medium (600–1024dp)",
+  "@diagnosticsBreakpointMedium": {
+    "description": "Display label for OpenfinBreakpoint.medium."
+  },
+  "diagnosticsBreakpointExpanded": "Expanded (>= 1024dp)",
+  "@diagnosticsBreakpointExpanded": {
+    "description": "Display label for OpenfinBreakpoint.expanded."
+  },
+  "diagnosticsTransparencyLiquidGlass": "Mode: Liquid Glass",
+  "@diagnosticsTransparencyLiquidGlass": {
+    "description": "Diagnostic badge when full Liquid Glass translucency is active."
+  },
+  "diagnosticsTransparencyReducedUser": "Mode: Reduced Transparency (User)",
+  "@diagnosticsTransparencyReducedUser": {
+    "description": "Diagnostic badge when user Reduced Transparency preference is active."
+  },
+  "diagnosticsTransparencyReducedOs": "Mode: Reduced Transparency (OS)",
+  "@diagnosticsTransparencyReducedOs": {
+    "description": "Diagnostic badge when OS high-contrast accessibility forces Reduced Transparency."
+  },
+  "emptyStatePreviewSectionTitle": "Empty State Preview",
+  "@emptyStatePreviewSectionTitle": {
+    "description": "Section title above the reusable GlassEmptyStateWidget preview in Diagnostics."
+  },
+  "emptyStatePreviewTitle": "No Servers Configured Yet",
+  "@emptyStatePreviewTitle": {
+    "description": "Reusable GlassEmptyStateWidget sample title."
+  },
+  "emptyStatePreviewMessage": "Jellyfin and Seerr integration setup will appear here once connector modules are added.",
+  "@emptyStatePreviewMessage": {
+    "description": "Reusable GlassEmptyStateWidget sample message."
+  },
+  "emptyDetailFallbackTitle": "Select an Item",
+  "@emptyDetailFallbackTitle": {
+    "description": "Fallback title displayed in a split Detail pane when no item is selected."
+  },
+  "emptyDetailFallbackMessage": "Choose any item from the Master list to inspect its Glass details.",
+  "@emptyDetailFallbackMessage": {
+    "description": "Fallback message displayed in a split Detail pane when no item is selected."
+  },
+  "errorBannerTitle": "Unable to complete action",
+  "@errorBannerTitle": {
+    "description": "Heading displayed on the non-blocking Glass error banner."
+  },
+  "errorBannerDismissButton": "Dismiss",
+  "@errorBannerDismissButton": {
+    "description": "Action label dismissing a non-blocking Glass banner."
+  },
+  "errorInvalidLocaleCode": "The requested language tag is invalid.",
+  "@errorInvalidLocaleCode": {
+    "description": "Localized error message when openfin_core rejects a blank or malformed locale tag."
+  },
+  "errorEmptyThemePreferencesUpdate": "No appearance changes were provided.",
+  "@errorEmptyThemePreferencesUpdate": {
+    "description": "Localized error message when an empty theme preference update request is submitted."
+  },
+  "errorInvalidAccentColor": "Selected accent color is invalid. Previous appearance was preserved.",
+  "@errorInvalidAccentColor": {
+    "description": "Localized error message when openfin_core rejects an invalid or non-opaque accent color."
+  },
+  "errorUnexpected": "An unexpected error occurred. Default appearance remains active.",
+  "@errorUnexpected": {
+    "description": "Fallback localized error message for unclassified Openfin errors."
+  }
+}
