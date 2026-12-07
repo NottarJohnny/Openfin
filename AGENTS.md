@@ -5,7 +5,7 @@ Openfin is a modern, modular **Jellyfin + Seerr** media client built with **Flut
 Its defining pillars are:
 - **Modern Glassmorphism UI** with an **Adaptive Master-Detail** layout and a **floating bottom glass dock** (`Catalogue`, `Movies`, `Series`, `Settings`).
 - **Plugin & Feature-Flag Architecture**: every UI page and UI section is an independent, hot-toggleable module registered dynamically at runtime.
-- **Strict Maintainability (Human + AI)**: uniform layered packages, **one class per file**, responsibility-driven naming, omnipresent documentation, and typed `BaseRequest` / `BaseResult` contracts.
+- **Strict Maintainability (Human + AI)**: uniform layered packages, **one class per file**, **mandatory extraction of reusable UI components** (`>= 3` occurrences or non-unique vocation), responsibility-driven naming, omnipresent documentation, and typed `BaseRequest` / `BaseResult` contracts.
 
 ---
 
@@ -18,7 +18,7 @@ All contributors (human and AI) **MUST** follow the detailed rules in `.agents/r
 | [architecture.md](./.agents/rules/architecture.md) | Melos monorepo structure, strict dependency graph, internal package layers, `BaseRequest` & `BaseResult` contracts |
 | [code-quality-and-docs.md](./.agents/rules/code-quality-and-docs.md) | **One class per file**, explicit naming, mandatory documentation everywhere, strict Dart/Riverpod/Freezed standards |
 | [plugins-and-feature-flags.md](./.agents/rules/plugins-and-feature-flags.md) | `OpenfinModule` & `OpenfinSection` contracts, `ModuleRegistry`, UI slots, hot-toggleable flags, `ModuleErrorBoundary` |
-| [design-system-glass.md](./.agents/rules/design-system-glass.md) | Glassmorphism tokens, `BackdropFilter` performance budget, Adaptive Master-Detail, floating dock, EN + FR `l10n` |
+| [design-system-glass.md](./.agents/rules/design-system-glass.md) | Glassmorphism tokens, **reusable UI component extraction (`>= 3` or non-unique)**, `BackdropFilter` budget, Adaptive Master-Detail, floating dock, EN + FR `l10n` |
 | [testing-and-review.md](./.agents/rules/testing-and-review.md) | Pragmatic targeted testing policy, Definition of Done, blocking Code Review checklist |
 
 Project context documents:

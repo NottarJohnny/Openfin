@@ -64,7 +64,7 @@ You are the **Orchestrator** for Openfin. You own the end-to-end delivery lifecy
 - Invoke a subagent (`Role: "Implementation Planner"`, `TypeName: "research"` or `"self"`) with instructions to:
   - Read `.agents/skills/openfin-implementation-plan/SKILL.md` and ALL files in `.agents/rules/`.
   - Inspect the current codebase in `..\openfin-worktrees\feat-<issue-id>-<slug>`.
-  - Deliver an exact technical plan covering packages, layers, 1-class-per-file inventory, `BaseRequest`/`BaseResult` contracts, feature flags, UI slots, Glass tokens, l10n keys, ADR needs, and test plan.
+  - Deliver an exact technical plan covering packages, layers, 1-class-per-file inventory, reusable UI component extraction (`>= 3` occurrences or non-unique vocation), `BaseRequest`/`BaseResult` contracts, feature flags, UI slots, Glass tokens, l10n keys, ADR needs, and test plan.
 
 ### Step 5 — Mandatory Human Approval Gate
 - Present a concise, clear summary of:
