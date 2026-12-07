@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 
 import '../l10n/generated/openfin_mobile_localizations.dart';
-import '../module/mobile_module_registry_provider.dart';
 import '../navigation/openfin_mobile_router_provider.dart';
 import '../theme/openfin_mobile_theme_mapper.dart';
 
@@ -14,7 +13,12 @@ import '../theme/openfin_mobile_theme_mapper.dart';
 /// live language preference switching (`System` / `English` / `Français`), and
 /// dynamic `GoRouter` navigation driven by `ModuleRegistry` and
 /// `featureFlagsProvider`.
-final class OpenfinMobileApp extends StatelessWidget {
+///
+/// The enclosing composition root `ProviderScope` (for example, `main.dart` or
+/// a widget test harness) is responsible for supplying
+/// `featureFlagDefinitionsProvider` (aligned with the active `ModuleRegistry`)
+/// and `localKeyValueStoreProvider`.
+final class OpenfinMobileApp extends ConsumerWidget {
   /// Creates an [OpenfinMobileApp].
   ///
   /// Supplying [locale] simulates an operating system locale override when
@@ -30,66 +34,50 @@ final class OpenfinMobileApp extends StatelessWidget {
   final Locale? locale;
 
   @override
-  Widget build(BuildContext context) {
-    // Ensure `featureFlagDefinitionsProvider` always mirrors the active
-    // `mobileModuleRegistryProvider` even in tests that mount
-    // `ProviderScope(child: OpenfinMobileApp())` without manual overrides.
-    return ProviderScope(
-      overrides: [
-        featureFlagDefinitionsProvider.overrideWith(
-          (Ref ref) =>
-              ref.watch(mobileModuleRegistryProvider).registeredFeatureFlags,
-        ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ThemePreferencesViewState themeState = ref.watch(
+      themePreferencesProvider,
+    );
+    final LanguagePreferenceViewState languageState = ref.watch(
+      languagePreferenceProvider,
+    );
+    final GoRouter router = ref.watch(openfinMobileRouterProvider);
+    final OpenfinThemePreferences activePreferences = themeState.preferences;
+
+    final ThemeData lightTheme = OpenfinMobileThemeMapper.buildThemeData(
+      preferences: activePreferences,
+      brightness: Brightness.light,
+    );
+    final ThemeData darkTheme = OpenfinMobileThemeMapper.buildThemeData(
+      preferences: activePreferences,
+      brightness: Brightness.dark,
+    );
+    final ThemeMode resolvedThemeMode =
+        OpenfinMobileThemeMapper.toFlutterThemeMode(
+          activePreferences.themeMode,
+        );
+
+    final Locale? effectiveLocale = switch (languageState.preference) {
+      OpenfinLanguagePreference.system => locale,
+      OpenfinLanguagePreference.english => const Locale('en'),
+      OpenfinLanguagePreference.french => const Locale('fr'),
+    };
+
+    return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
+      locale: effectiveLocale,
+      supportedLocales: OpenfinMobileLocalizations.supportedLocales,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        ...OpenfinMobileLocalizations.localizationsDelegates,
+        FeatureSettingsLocalizations.delegate,
       ],
-      child: Consumer(
-        builder: (BuildContext consumerContext, WidgetRef ref, Widget? child) {
-          final ThemePreferencesViewState themeState = ref.watch(
-            themePreferencesProvider,
-          );
-          final LanguagePreferenceViewState languageState = ref.watch(
-            languagePreferenceProvider,
-          );
-          final GoRouter router = ref.watch(openfinMobileRouterProvider);
-          final OpenfinThemePreferences activePreferences =
-              themeState.preferences;
-
-          final ThemeData lightTheme = OpenfinMobileThemeMapper.buildThemeData(
-            preferences: activePreferences,
-            brightness: Brightness.light,
-          );
-          final ThemeData darkTheme = OpenfinMobileThemeMapper.buildThemeData(
-            preferences: activePreferences,
-            brightness: Brightness.dark,
-          );
-          final ThemeMode resolvedThemeMode =
-              OpenfinMobileThemeMapper.toFlutterThemeMode(
-                activePreferences.themeMode,
-              );
-
-          final Locale? effectiveLocale = switch (languageState.preference) {
-            OpenfinLanguagePreference.system => locale,
-            OpenfinLanguagePreference.english => const Locale('en'),
-            OpenfinLanguagePreference.french => const Locale('fr'),
-          };
-
-          return MaterialApp.router(
-            debugShowCheckedModeBanner: false,
-            locale: effectiveLocale,
-            supportedLocales: OpenfinMobileLocalizations.supportedLocales,
-            localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
-              ...OpenfinMobileLocalizations.localizationsDelegates,
-              FeatureSettingsLocalizations.delegate,
-            ],
-            localeResolutionCallback: _resolveSupportedLocale,
-            onGenerateTitle: (BuildContext titleContext) =>
-                OpenfinMobileLocalizations.of(titleContext).appTitle,
-            theme: lightTheme,
-            darkTheme: darkTheme,
-            themeMode: resolvedThemeMode,
-            routerConfig: router,
-          );
-        },
-      ),
+      localeResolutionCallback: _resolveSupportedLocale,
+      onGenerateTitle: (BuildContext titleContext) =>
+          OpenfinMobileLocalizations.of(titleContext).appTitle,
+      theme: lightTheme,
+      darkTheme: darkTheme,
+      themeMode: resolvedThemeMode,
+      routerConfig: router,
     );
   }
 
