@@ -1,13 +1,17 @@
 /// Public barrel exporting Openfin's pure-Dart core contracts, domain models,
-/// modular runtime registry, and local services.
+/// modular runtime registry, encrypted server credentials vault, and local
+/// startup hydration services.
 ///
 /// External packages must import only `package:openfin_core/openfin_core.dart`
 /// and never import `package:openfin_core/src/...` directly.
 library;
 
+export 'src/data/services/encrypted_server_credentials_vault_service.dart';
 export 'src/data/services/in_memory_key_value_store.dart';
+export 'src/data/services/in_memory_secure_key_value_store.dart';
 export 'src/data/services/in_memory_theme_preferences_service.dart';
 export 'src/data/services/local_bootstrap_greeting_service.dart';
+export 'src/data/services/local_startup_preferences_hydration_service.dart';
 export 'src/data/services/persistent_feature_flag_service.dart';
 export 'src/data/services/persistent_language_preference_service.dart';
 export 'src/data/services/persistent_theme_preferences_service.dart';
@@ -16,6 +20,7 @@ export 'src/domain/constants/module_ids.dart';
 export 'src/domain/constants/openfin_error_codes.dart';
 export 'src/domain/constants/openfin_error_localization_keys.dart';
 export 'src/domain/constants/openfin_route_paths.dart';
+export 'src/domain/constants/openfin_secure_storage_keys.dart';
 export 'src/domain/constants/openfin_settings_category_ids.dart';
 export 'src/domain/constants/openfin_storage_keys.dart';
 export 'src/domain/constants/ui_slot_ids.dart';
@@ -26,6 +31,7 @@ export 'src/domain/models/feature_flag_lifecycle.dart';
 export 'src/domain/models/feature_flag_scope.dart';
 export 'src/domain/models/feature_flag_state.dart';
 export 'src/domain/models/integration_type.dart';
+export 'src/domain/models/jellyfin_session_credentials.dart';
 export 'src/domain/models/openfin_accent_palette.dart';
 export 'src/domain/models/openfin_accent_palette_preset.dart';
 export 'src/domain/models/openfin_accent_palette_presets.dart';
@@ -34,18 +40,29 @@ export 'src/domain/models/openfin_color_validator.dart';
 export 'src/domain/models/openfin_language_preference.dart';
 export 'src/domain/models/openfin_module_descriptor.dart';
 export 'src/domain/models/openfin_section_descriptor.dart';
+export 'src/domain/models/openfin_server_url_validator.dart';
 export 'src/domain/models/openfin_theme_mode.dart';
 export 'src/domain/models/openfin_theme_preferences.dart';
+export 'src/domain/models/seerr_auth_mode.dart';
+export 'src/domain/models/seerr_session_credentials.dart';
+export 'src/domain/models/startup_preferences_snapshot.dart';
 export 'src/domain/registry/module_registry.dart';
 export 'src/domain/requests/base_request.dart';
+export 'src/domain/requests/clear_jellyfin_credentials_request.dart';
+export 'src/domain/requests/clear_seerr_credentials_request.dart';
 export 'src/domain/requests/get_bootstrap_greeting_request.dart';
 export 'src/domain/requests/get_feature_flags_request.dart';
+export 'src/domain/requests/get_jellyfin_credentials_request.dart';
 export 'src/domain/requests/get_language_preference_request.dart';
+export 'src/domain/requests/get_seerr_credentials_request.dart';
 export 'src/domain/requests/get_theme_preferences_request.dart';
+export 'src/domain/requests/hydrate_startup_preferences_request.dart';
 export 'src/domain/requests/paginated_request.dart';
 export 'src/domain/requests/reset_feature_flags_request.dart';
 export 'src/domain/requests/reset_language_preference_request.dart';
 export 'src/domain/requests/reset_theme_preferences_request.dart';
+export 'src/domain/requests/save_jellyfin_credentials_request.dart';
+export 'src/domain/requests/save_seerr_credentials_request.dart';
 export 'src/domain/requests/set_feature_flag_request.dart';
 export 'src/domain/requests/sort_order.dart';
 export 'src/domain/requests/update_language_preference_request.dart';
@@ -62,4 +79,7 @@ export 'src/domain/services/bootstrap_greeting_service.dart';
 export 'src/domain/services/feature_flag_service.dart';
 export 'src/domain/services/language_preference_service.dart';
 export 'src/domain/services/local_key_value_store.dart';
+export 'src/domain/services/secure_key_value_store.dart';
+export 'src/domain/services/server_credentials_vault_service.dart';
+export 'src/domain/services/startup_preferences_hydration_service.dart';
 export 'src/domain/services/theme_preferences_service.dart';
