@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openfin_core/openfin_core.dart';
 
 import '../state/theme_preferences_view_state.dart';
+import 'startup_preferences_snapshot_provider.dart';
 import 'theme_preferences_service_provider.dart';
 
 /// Riverpod provider exposing reactive [ThemePreferencesViewState] and live
@@ -21,8 +22,21 @@ final class ThemePreferencesNotifier
     extends Notifier<ThemePreferencesViewState> {
   @override
   ThemePreferencesViewState build() {
-    // Hydrate persisted preferences asynchronously right after synchronous
-    // default initialization so frame 1 renders instantaneously.
+    final StartupPreferencesSnapshot? startupSnapshot = ref.watch(
+      startupPreferencesSnapshotProvider,
+    );
+    if (startupSnapshot != null) {
+      // Seed Frame 1 synchronously from pre-first-frame bootstrap hydration
+      // (preserving any `partialSuccess` recovery notice) without scheduling a
+      // redundant asynchronous storage read.
+      return ThemePreferencesViewState(
+        preferences: startupSnapshot.themePreferences,
+        lastError: startupSnapshot.themeRecoveryError,
+      );
+    }
+
+    // Fallback for standalone widget test harnesses that do not execute
+    // pre-first-frame bootstrap hydration.
     unawaited(Future<void>.microtask(loadPreferences));
     return const ThemePreferencesViewState(
       preferences: OpenfinThemePreferences.defaultPreferences,

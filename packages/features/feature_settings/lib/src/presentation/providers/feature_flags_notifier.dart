@@ -6,6 +6,7 @@ import 'package:openfin_core/openfin_core.dart';
 import '../state/feature_flags_view_state.dart';
 import 'feature_flag_definitions_provider.dart';
 import 'feature_flag_service_provider.dart';
+import 'startup_preferences_snapshot_provider.dart';
 
 /// Riverpod provider exposing reactive [FeatureFlagsViewState] and live
 /// runtime feature flag mutations via [FeatureFlagsNotifier].
@@ -19,14 +20,55 @@ featureFlagsProvider =
 /// dependency cascades, core-required lock protection, persistence hydration,
 /// and Reset to Defaults.
 final class FeatureFlagsNotifier extends Notifier<FeatureFlagsViewState> {
+  /// Flag definition catalog used for the previous startup-snapshot seeding
+  /// pass; lets `build()` detect a catalog change after bootstrap hydration.
+  List<FeatureFlagDefinition>? _seededDefinitions;
+
   @override
   FeatureFlagsViewState build() {
     final List<FeatureFlagDefinition> definitions = ref.watch(
       featureFlagDefinitionsProvider,
     );
+    final StartupPreferencesSnapshot? startupSnapshot = ref.watch(
+      startupPreferencesSnapshotProvider,
+    );
+
+    if (startupSnapshot != null) {
+      final List<FeatureFlagDefinition>? previousSeeded = _seededDefinitions;
+      final bool definitionsChangedPostBootstrap =
+          previousSeeded != null &&
+          !_areSameDefinitionCatalogs(previousSeeded, definitions);
+      _seededDefinitions = definitions;
+
+      if (!definitionsChangedPostBootstrap) {
+        // Seed Frame 1 synchronously with the exact pre-hydrated flag states
+        // and any storage corruption recovery notice so disabled dock items
+        // and routes never flash on cold start.
+        final List<FeatureFlagState> initialFlags =
+            startupSnapshot.featureFlags.isEmpty && definitions.isNotEmpty
+            ? _buildInitialDefaultStates(definitions)
+            : startupSnapshot.featureFlags;
+        return FeatureFlagsViewState(
+          flags: initialFlags,
+          lastError: startupSnapshot.featureFlagsRecoveryError,
+        );
+      }
+
+      // If `featureFlagDefinitionsProvider` changed dynamically after initial
+      // bootstrap, preserve pre-hydrated states for matching flag IDs on this
+      // frame and re-hydrate the updated catalog asynchronously.
+      unawaited(Future<void>.microtask(loadFlags));
+      return FeatureFlagsViewState(
+        flags: _mergeSnapshotWithDefinitions(
+          snapshotFlags: startupSnapshot.featureFlags,
+          definitions: definitions,
+        ),
+        lastError: startupSnapshot.featureFlagsRecoveryError,
+      );
+    }
+
     // Hydrate persisted flag overrides immediately after synchronous default
-    // construction so the Floating Glass Dock and router render frame 1
-    // cleanly without blocking startup.
+    // construction in standalone widget test harnesses without bootstrap.
     unawaited(Future<void>.microtask(loadFlags));
 
     final List<FeatureFlagState> defaultStates = _buildInitialDefaultStates(
@@ -107,6 +149,47 @@ final class FeatureFlagsNotifier extends Notifier<FeatureFlagsViewState> {
           ),
       isUpdating: false,
     );
+  }
+
+  /// Returns `true` when both catalogs contain equal definitions in the same
+  /// order (or are the identical list instance).
+  static bool _areSameDefinitionCatalogs(
+    List<FeatureFlagDefinition> firstCatalog,
+    List<FeatureFlagDefinition> secondCatalog,
+  ) {
+    if (identical(firstCatalog, secondCatalog)) {
+      return true;
+    }
+    if (firstCatalog.length != secondCatalog.length) {
+      return false;
+    }
+    for (int index = 0; index < firstCatalog.length; index++) {
+      if (firstCatalog[index] != secondCatalog[index]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Builds flag states for [definitions], preferring the pre-hydrated state
+  /// from [snapshotFlags] for matching flag IDs and falling back to default
+  /// states for newly registered flags absent from the snapshot.
+  static List<FeatureFlagState> _mergeSnapshotWithDefinitions({
+    required List<FeatureFlagState> snapshotFlags,
+    required List<FeatureFlagDefinition> definitions,
+  }) {
+    final Map<String, FeatureFlagState> snapshotById =
+        <String, FeatureFlagState>{
+          for (final FeatureFlagState flagState in snapshotFlags)
+            flagState.definition.id: flagState,
+        };
+    final List<FeatureFlagState> defaultStates = _buildInitialDefaultStates(
+      definitions,
+    );
+    return <FeatureFlagState>[
+      for (final FeatureFlagState defaultState in defaultStates)
+        snapshotById[defaultState.definition.id] ?? defaultState,
+    ];
   }
 
   /// Computes deterministic initial synchronous states matching each flag's

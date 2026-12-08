@@ -5,6 +5,7 @@ import 'package:openfin_core/openfin_core.dart';
 
 import '../state/language_preference_view_state.dart';
 import 'language_preference_service_provider.dart';
+import 'startup_preferences_snapshot_provider.dart';
 
 /// Riverpod provider exposing reactive [LanguagePreferenceViewState] and live
 /// language switching commands via [LanguagePreferenceNotifier].
@@ -20,6 +21,18 @@ final class LanguagePreferenceNotifier
     extends Notifier<LanguagePreferenceViewState> {
   @override
   LanguagePreferenceViewState build() {
+    final StartupPreferencesSnapshot? startupSnapshot = ref.watch(
+      startupPreferencesSnapshotProvider,
+    );
+    if (startupSnapshot != null) {
+      // Seed Frame 1 synchronously from pre-first-frame bootstrap hydration so
+      // persisted locales never flash the OS/default locale on launch.
+      return LanguagePreferenceViewState(
+        preference: startupSnapshot.languagePreference,
+        lastError: startupSnapshot.languageRecoveryError,
+      );
+    }
+
     unawaited(Future<void>.microtask(loadLanguagePreference));
     return const LanguagePreferenceViewState(
       preference: OpenfinLanguagePreference.system,
