@@ -92,6 +92,26 @@ class OpenfinMobileLocalizationsFr extends OpenfinMobileLocalizations {
       'Impossible d\'enregistrer votre préférence localement. Le réglage précédent reste actif.';
 
   @override
+  String get errorInvalidServerUrl =>
+      'Saisissez une URL de serveur HTTP ou HTTPS valide.';
+
+  @override
+  String get errorInvalidServerCredentials =>
+      'Les identifiants du serveur sont incomplets. Vérifiez les champs de compte et de jeton requis.';
+
+  @override
+  String get errorSecureCredentialsCorrupted =>
+      'Les identifiants de session enregistrés étaient corrompus. Veuillez vous reconnecter.';
+
+  @override
+  String get errorSecureStorageReadFailed =>
+      'Impossible de lire les identifiants chiffrés du trousseau système. Déverrouillez le stockage de l\'appareil et réessayez.';
+
+  @override
+  String get errorSecureStorageWriteFailed =>
+      'Impossible d\'enregistrer les identifiants chiffrés dans le trousseau système. Aucun secret n\'a été écrit en clair.';
+
+  @override
   String get errorUnexpected =>
       'Une erreur inattendue s\'est produite. Les paramètres sûrs restent actifs.';
 }

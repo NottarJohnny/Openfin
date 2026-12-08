@@ -25,6 +25,16 @@ abstract final class OpenfinErrorMessageResolver {
         localizations.errorPreferencesStorageCorrupted,
       OpenfinErrorLocalizationKeys.preferencesStorageWriteFailed =>
         localizations.errorPreferencesStorageWriteFailed,
+      OpenfinErrorLocalizationKeys.invalidServerUrl =>
+        localizations.errorInvalidServerUrl,
+      OpenfinErrorLocalizationKeys.invalidServerCredentials =>
+        localizations.errorInvalidServerCredentials,
+      OpenfinErrorLocalizationKeys.secureCredentialsCorrupted =>
+        localizations.errorSecureCredentialsCorrupted,
+      OpenfinErrorLocalizationKeys.secureStorageReadFailed =>
+        localizations.errorSecureStorageReadFailed,
+      OpenfinErrorLocalizationKeys.secureStorageWriteFailed =>
+        localizations.errorSecureStorageWriteFailed,
       _ => localizations.errorUnexpected,
     };
   }

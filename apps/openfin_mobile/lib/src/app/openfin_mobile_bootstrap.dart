@@ -1,0 +1,94 @@
+import 'package:feature_settings/feature_settings.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:openfin_core/openfin_core.dart';
+
+import '../module/mobile_module_catalog.dart';
+import '../module/mobile_module_registry_provider.dart';
+import 'openfin_mobile_app.dart';
+
+/// Pre-first-frame composition helper for `openfin_mobile`.
+///
+/// Constructs Openfin Mobile's [ModuleRegistry], pre-warms persistent theme,
+/// language, and feature-flag services against [LocalKeyValueStore], executes
+/// parallel startup hydration via [LocalStartupPreferencesHydrationService]
+/// before `runApp`, and returns a configured root [ProviderScope] so Frame 1
+/// renders immediately with persisted preferences, locale, dock items, and
+/// initial route without startup flashes.
+abstract final class OpenfinMobileBootstrap {
+  /// Hydrates persisted non-sensitive startup preferences and returns a
+  /// ready-to-mount root [ProviderScope] wrapping [OpenfinMobileApp].
+  ///
+  /// Injects pre-warmed [PersistentThemePreferencesService],
+  /// [PersistentLanguagePreferenceService], and [PersistentFeatureFlagService]
+  /// instances alongside [startupPreferencesSnapshotProvider] and an isolated
+  /// [SecureKeyValueStore] so runtime mutations post-hydration continue on the
+  /// exact same service caches.
+  static Future<ProviderScope> createRootScope({
+    required LocalKeyValueStore localKeyValueStore,
+    SecureKeyValueStore? secureKeyValueStore,
+    ModuleRegistry? moduleRegistry,
+    Locale? simulatedOsLocale,
+    Key? scopeKey,
+  }) async {
+    final ModuleRegistry resolvedRegistry =
+        moduleRegistry ?? MobileModuleCatalog.buildRegistry();
+    final List<FeatureFlagDefinition> flagDefinitions =
+        resolvedRegistry.registeredFeatureFlags;
+    final SecureKeyValueStore resolvedSecureStore =
+        secureKeyValueStore ?? InMemorySecureKeyValueStore();
+
+    // Pre-create the persistent service instances and run parallel startup
+    // hydration through them so their internal memory caches are pre-warmed
+    // before Frame 1 mounts.
+    final PersistentThemePreferencesService themePreferencesService =
+        PersistentThemePreferencesService(keyValueStore: localKeyValueStore);
+    final PersistentLanguagePreferenceService languagePreferenceService =
+        PersistentLanguagePreferenceService(keyValueStore: localKeyValueStore);
+    final PersistentFeatureFlagService featureFlagService =
+        PersistentFeatureFlagService(
+          definitions: flagDefinitions,
+          keyValueStore: localKeyValueStore,
+        );
+
+    final LocalStartupPreferencesHydrationService hydrationService =
+        LocalStartupPreferencesHydrationService(
+          themePreferencesService: themePreferencesService,
+          languagePreferenceService: languagePreferenceService,
+          featureFlagService: featureFlagService,
+        );
+
+    final ObjectResult<StartupPreferencesSnapshot> hydrationResult =
+        await hydrationService.hydrateStartupPreferences(
+          const HydrateStartupPreferencesRequest(),
+        );
+
+    final StartupPreferencesSnapshot resolvedSnapshot =
+        hydrationResult.data ??
+        StartupPreferencesSnapshot(
+          themePreferences: OpenfinThemePreferences.defaultPreferences,
+          themeRecoveryError: hydrationResult.error,
+          languagePreference: OpenfinLanguagePreference.system,
+          featureFlags: const <FeatureFlagState>[],
+        );
+
+    return ProviderScope(
+      key: scopeKey,
+      overrides: [
+        localKeyValueStoreProvider.overrideWithValue(localKeyValueStore),
+        secureKeyValueStoreProvider.overrideWithValue(resolvedSecureStore),
+        themePreferencesServiceProvider.overrideWithValue(
+          themePreferencesService,
+        ),
+        languagePreferenceServiceProvider.overrideWithValue(
+          languagePreferenceService,
+        ),
+        featureFlagServiceProvider.overrideWithValue(featureFlagService),
+        startupPreferencesSnapshotProvider.overrideWithValue(resolvedSnapshot),
+        mobileModuleRegistryProvider.overrideWithValue(resolvedRegistry),
+        featureFlagDefinitionsProvider.overrideWithValue(flagDefinitions),
+      ],
+      child: OpenfinMobileApp(locale: simulatedOsLocale),
+    );
+  }
+}
