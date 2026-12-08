@@ -1,28 +1,36 @@
+import 'package:feature_settings/feature_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 
 import '../l10n/generated/openfin_mobile_localizations.dart';
-import '../presentation/pages/openfin_showcase_shell_page.dart';
-import '../presentation/providers/theme_preferences_notifier.dart';
-import '../presentation/state/theme_preferences_view_state.dart';
+import '../navigation/openfin_mobile_router_provider.dart';
 import '../theme/openfin_mobile_theme_mapper.dart';
 
-/// Root Flutter widget composing `MaterialApp`, dynamic Light Pearlescent &
-/// Dark Cinema Liquid Glass themes from `openfin_design_system`, reactive
-/// [ThemeMode], and EN + FR localization with automatic English fallback.
+/// Root Flutter widget composing `MaterialApp.router`, dynamic Light
+/// Pearlescent & Dark Cinema Liquid Glass themes from `openfin_design_system`,
+/// live language preference switching (`System` / `English` / `Français`), and
+/// dynamic `GoRouter` navigation driven by `ModuleRegistry` and
+/// `featureFlagsProvider`.
+///
+/// The enclosing composition root `ProviderScope` (for example, `main.dart` or
+/// a widget test harness) is responsible for supplying
+/// `featureFlagDefinitionsProvider` (aligned with the active `ModuleRegistry`)
+/// and `localKeyValueStoreProvider`.
 final class OpenfinMobileApp extends ConsumerWidget {
   /// Creates an [OpenfinMobileApp].
   ///
-  /// Supplying [locale] overrides the operating system locale (useful in tests
-  /// and future manual language selection).
+  /// Supplying [locale] simulates an operating system locale override when
+  /// `OpenfinLanguagePreference.system` is active (useful in tests).
   const OpenfinMobileApp({this.locale, super.key});
 
   /// Fallback locale applied whenever the host device requests an unsupported
   /// language.
   static const Locale fallbackLocale = Locale('en');
 
-  /// Optional explicit locale override; when `null`, the OS locale is used.
+  /// Optional simulated OS locale applied when `languagePreference` is
+  /// `system`.
   final Locale? locale;
 
   @override
@@ -30,6 +38,10 @@ final class OpenfinMobileApp extends ConsumerWidget {
     final ThemePreferencesViewState themeState = ref.watch(
       themePreferencesProvider,
     );
+    final LanguagePreferenceViewState languageState = ref.watch(
+      languagePreferenceProvider,
+    );
+    final GoRouter router = ref.watch(openfinMobileRouterProvider);
     final OpenfinThemePreferences activePreferences = themeState.preferences;
 
     final ThemeData lightTheme = OpenfinMobileThemeMapper.buildThemeData(
@@ -45,27 +57,27 @@ final class OpenfinMobileApp extends ConsumerWidget {
           activePreferences.themeMode,
         );
 
-    // Capture the originally requested locale tag before MaterialApp's
-    // localeResolutionCallback normalizes unsupported locales to English so
-    // `openfin_core` can accurately report `isFallbackLocale: true`.
-    final Locale effectiveRequestedLocale =
-        locale ?? View.of(context).platformDispatcher.locale;
-    final String requestedLocaleTag = effectiveRequestedLocale
-        .toLanguageTag()
-        .trim();
+    final Locale? effectiveLocale = switch (languageState.preference) {
+      OpenfinLanguagePreference.system => locale,
+      OpenfinLanguagePreference.english => const Locale('en'),
+      OpenfinLanguagePreference.french => const Locale('fr'),
+    };
 
-    return MaterialApp(
+    return MaterialApp.router(
       debugShowCheckedModeBanner: false,
-      locale: locale,
+      locale: effectiveLocale,
       supportedLocales: OpenfinMobileLocalizations.supportedLocales,
-      localizationsDelegates: OpenfinMobileLocalizations.localizationsDelegates,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        ...OpenfinMobileLocalizations.localizationsDelegates,
+        FeatureSettingsLocalizations.delegate,
+      ],
       localeResolutionCallback: _resolveSupportedLocale,
       onGenerateTitle: (BuildContext titleContext) =>
           OpenfinMobileLocalizations.of(titleContext).appTitle,
       theme: lightTheme,
       darkTheme: darkTheme,
       themeMode: resolvedThemeMode,
-      home: OpenfinShowcaseShellPage(requestedLocaleTag: requestedLocaleTag),
+      routerConfig: router,
     );
   }
 

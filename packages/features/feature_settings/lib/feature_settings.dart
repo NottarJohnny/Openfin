@@ -1,0 +1,29 @@
+/// Public barrel exporting Openfin's core-required Settings feature module,
+/// reactive Riverpod providers/notifiers, localization delegate, and Level-2
+/// Settings sections.
+///
+/// External packages must import only
+/// `package:feature_settings/feature_settings.dart` and never import
+/// `package:feature_settings/src/...` directly.
+library;
+
+export 'src/l10n/generated/feature_settings_localizations.dart';
+export 'src/l10n/settings_error_message_resolver.dart';
+export 'src/module/settings_module_manifest.dart';
+export 'src/presentation/pages/settings_module_page.dart';
+export 'src/presentation/providers/bootstrap_greeting_provider.dart';
+export 'src/presentation/providers/bootstrap_greeting_service_provider.dart';
+export 'src/presentation/providers/feature_flag_definitions_provider.dart';
+export 'src/presentation/providers/feature_flag_service_provider.dart';
+export 'src/presentation/providers/feature_flags_notifier.dart';
+export 'src/presentation/providers/language_preference_notifier.dart';
+export 'src/presentation/providers/language_preference_service_provider.dart';
+export 'src/presentation/providers/local_key_value_store_provider.dart';
+export 'src/presentation/providers/settings_slot_entries_provider.dart';
+export 'src/presentation/providers/theme_preferences_notifier.dart';
+export 'src/presentation/providers/theme_preferences_service_provider.dart';
+export 'src/presentation/state/feature_flags_view_state.dart';
+export 'src/presentation/state/language_preference_view_state.dart';
+export 'src/presentation/state/theme_preferences_view_state.dart';
+export 'src/presentation/widgets/glass_surface_gallery_section_widget.dart';
+export 'src/presentation/widgets/runtime_diagnostics_section_widget.dart';

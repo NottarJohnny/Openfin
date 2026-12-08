@@ -1,0 +1,420 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'feature_settings_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
+  FeatureSettingsLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get settingsHeaderTitle => 'Settings';
+
+  @override
+  String get settingsHeaderSubtitle =>
+      'Appearance, modules, integrations & diagnostics';
+
+  @override
+  String get settingsCategoryAppearanceTitle => 'Appearance & Language';
+
+  @override
+  String get settingsCategoryAppearanceSubtitle =>
+      'Language, theme mode, 3-role accents & Reduced Transparency';
+
+  @override
+  String get settingsCategoryModulesTitle => 'Modules & Feature Flags';
+
+  @override
+  String get settingsCategoryModulesSubtitle =>
+      'Enable or disable pages and UI sections live';
+
+  @override
+  String get settingsCategoryIntegrationsTitle => 'Integrations';
+
+  @override
+  String get settingsCategoryIntegrationsSubtitle =>
+      'Jellyfin & Seerr server connections';
+
+  @override
+  String get settingsCategoryComponentsTitle => 'UI Components';
+
+  @override
+  String get settingsCategoryComponentsSubtitle =>
+      'Dynamic interface extensions and layout components';
+
+  @override
+  String get settingsCategoryDiagnosticsTitle => 'About & Diagnostics';
+
+  @override
+  String get settingsCategoryDiagnosticsSubtitle =>
+      'Core status, locale fallback & viewport breakpoint';
+
+  @override
+  String get compactDetailBackLabel => 'Back';
+
+  @override
+  String get compactDetailBackTooltip => 'Return to settings categories';
+
+  @override
+  String get emptyDetailFallbackTitle => 'Select a Category';
+
+  @override
+  String get emptyDetailFallbackMessage =>
+      'Choose a Settings category from the list to configure Openfin.';
+
+  @override
+  String get languageSectionTitle => 'Language';
+
+  @override
+  String get languageSectionSubtitle =>
+      'Choose Openfin\'s interface language live without restarting.';
+
+  @override
+  String get languageOptionSystem => 'System';
+
+  @override
+  String get languageOptionEnglish => 'English';
+
+  @override
+  String get languageOptionFrench => 'Français';
+
+  @override
+  String get themeModeSectionTitle => 'Theme Mode';
+
+  @override
+  String get themeModeSectionSubtitle =>
+      'Switch live between Dark Cinema and Light Pearlescent Glass themes.';
+
+  @override
+  String get themeModeSystem => 'System';
+
+  @override
+  String get themeModeLight => 'Light';
+
+  @override
+  String get themeModeDark => 'Dark';
+
+  @override
+  String get accentPaletteSectionTitle => 'Accent Palette';
+
+  @override
+  String get accentPaletteSectionSubtitle =>
+      'Customize Primary, Secondary, and Tertiary glows with automatic WCAG AA contrast.';
+
+  @override
+  String get accentPalettePresetsLabel => 'Curated Presets';
+
+  @override
+  String get accentPaletteLiveContrastLabel => 'Live WCAG AA Role Preview';
+
+  @override
+  String get accentPresetOpenfinCrimson => 'Openfin Crimson';
+
+  @override
+  String get accentPresetOpenfinAurora => 'Openfin Aurora';
+
+  @override
+  String get accentPresetCinemaViolet => 'Cinema Violet';
+
+  @override
+  String get accentPresetEmeraldStudio => 'Emerald Studio';
+
+  @override
+  String get accentPresetSunsetAmber => 'Sunset Amber';
+
+  @override
+  String get accentRolePrimary => 'Primary';
+
+  @override
+  String get accentRoleSecondary => 'Secondary';
+
+  @override
+  String get accentRoleTertiary => 'Tertiary';
+
+  @override
+  String accentSwatchSemantics(String roleLabel, String hexCode) {
+    return '$roleLabel accent swatch $hexCode';
+  }
+
+  @override
+  String get accentPaletteResetButton => 'Reset Appearance to Default';
+
+  @override
+  String get reducedTransparencySectionTitle => 'Glass & Accessibility';
+
+  @override
+  String get reducedTransparencySwitchTitle => 'Reduced Transparency';
+
+  @override
+  String get reducedTransparencySwitchSubtitle =>
+      'Disables Glass backdrop blur globally and switches all panes, cards, and the dock to high-contrast opaque surfaces.';
+
+  @override
+  String get osHighContrastBannerTitle => 'OS High Contrast Active';
+
+  @override
+  String get osHighContrastBannerMessage =>
+      'Your operating system requests high-contrast / reduced transparency. Openfin automatically enforces 0-blur opaque surfaces.';
+
+  @override
+  String get modulesSectionHeaderTitle => 'Page Modules (Dock)';
+
+  @override
+  String get modulesSectionHeaderSubtitle =>
+      'Toggle primary destinations live in the Floating Glass Dock.';
+
+  @override
+  String get sectionsSectionHeaderTitle => 'UI Sections (Slots)';
+
+  @override
+  String get sectionsSectionHeaderSubtitle =>
+      'Toggle independent UI sections rendered inside screen slots.';
+
+  @override
+  String get featureFlagBadgeCore => 'Core';
+
+  @override
+  String get featureFlagBadgePermanent => 'Permanent';
+
+  @override
+  String get featureFlagBadgeExperimental => 'Experimental';
+
+  @override
+  String get featureFlagCoreLockedHint =>
+      'Core — Always enabled so you can manage servers and re-enable modules.';
+
+  @override
+  String get featureFlagDependencyLockedHint =>
+      'Inactive because a required parent module is turned off.';
+
+  @override
+  String get featureFlagsResetButton => 'Reset to Defaults';
+
+  @override
+  String get flagModuleCatalogueTitle => 'Catalogue';
+
+  @override
+  String get flagModuleCatalogueDescription =>
+      'Seerr discovery and media request destination in the Floating Glass Dock.';
+
+  @override
+  String get flagModuleMoviesTitle => 'Movies';
+
+  @override
+  String get flagModuleMoviesDescription =>
+      'Jellyfin movies library destination in the Floating Glass Dock.';
+
+  @override
+  String get flagModuleSeriesTitle => 'Series';
+
+  @override
+  String get flagModuleSeriesDescription =>
+      'Jellyfin TV series library destination in the Floating Glass Dock.';
+
+  @override
+  String get flagModuleSettingsTitle => 'Settings';
+
+  @override
+  String get flagModuleSettingsDescription =>
+      'Core application configuration, server integrations, and feature flags.';
+
+  @override
+  String get flagSectionSettingsDiagnosticsTitle => 'Runtime Diagnostics';
+
+  @override
+  String get flagSectionSettingsDiagnosticsDescription =>
+      'Shows openfin_core greeting, active locale, breakpoint, and Glass mode in About & Diagnostics.';
+
+  @override
+  String get flagSectionSettingsGlassGalleryTitle => 'Glass Surface Gallery';
+
+  @override
+  String get flagSectionSettingsGlassGalleryDescription =>
+      'Appends an interactive preview of all four Liquid Glass surface tiers and atomic components in Appearance.';
+
+  @override
+  String get integrationsEmptyTitle => 'No Integrations Installed Yet';
+
+  @override
+  String get integrationsEmptyMessage =>
+      'Jellyfin and Seerr server connectors will appear in this slot once connector modules are added.';
+
+  @override
+  String get componentsEmptyTitle => 'No UI Component Extensions Yet';
+
+  @override
+  String get componentsEmptyMessage =>
+      'Dynamic UI component injectors and layout extensions will appear here when registered.';
+
+  @override
+  String get diagnosticsEmptyTitle => 'Diagnostics Sections Disabled';
+
+  @override
+  String get diagnosticsEmptyMessage =>
+      'Runtime diagnostics sections are currently turned off in Modules & Feature Flags.';
+
+  @override
+  String get diagnosticsEmptyAction => 'Open Modules & Flags';
+
+  @override
+  String bootstrapGreetingHeadline(String applicationName) {
+    return 'Hello, $applicationName!';
+  }
+
+  @override
+  String bootstrapGreetingSubtitle(String corePackage) {
+    return 'Connected locally to $corePackage. Modular Liquid Glass runtime active.';
+  }
+
+  @override
+  String bootstrapGreetingLocaleBadge(String localeCode) {
+    return 'Locale: $localeCode';
+  }
+
+  @override
+  String get bootstrapGreetingFallbackNotice =>
+      'Your device language is not supported yet. Displaying English fallback.';
+
+  @override
+  String get bootstrapGreetingFallbackTitle => 'Language Fallback Active';
+
+  @override
+  String get bootstrapGreetingLoadingLabel => 'Loading Openfin diagnostics';
+
+  @override
+  String get diagnosticsRuntimeSectionTitle => 'Runtime Layout & Glass Status';
+
+  @override
+  String diagnosticsBreakpointLabel(String breakpointName) {
+    return 'Breakpoint: $breakpointName';
+  }
+
+  @override
+  String get diagnosticsBreakpointCompact => 'Compact (< 600dp)';
+
+  @override
+  String get diagnosticsBreakpointMedium => 'Medium (600–1024dp)';
+
+  @override
+  String get diagnosticsBreakpointExpanded => 'Expanded (>= 1024dp)';
+
+  @override
+  String get diagnosticsTransparencyLiquidGlass => 'Mode: Liquid Glass';
+
+  @override
+  String get diagnosticsTransparencyReducedUser =>
+      'Mode: Reduced Transparency (User)';
+
+  @override
+  String get diagnosticsTransparencyReducedOs =>
+      'Mode: Reduced Transparency (OS)';
+
+  @override
+  String get glassGallerySectionTitle => 'Liquid Glass Tiers & Components';
+
+  @override
+  String get glassGallerySectionSubtitle =>
+      'Preview all four surface tiers and atomic components. Nested gallery cards keep blur disabled to honor the <= 2 blur budget.';
+
+  @override
+  String get glassTierSubtleBadge => 'Subtle';
+
+  @override
+  String get glassTierRegularBadge => 'Regular';
+
+  @override
+  String get glassTierElevatedBadge => 'Elevated';
+
+  @override
+  String get glassTierDockBadge => 'Dock';
+
+  @override
+  String get glassTierSubtleTitle => 'Subtle Tier';
+
+  @override
+  String get glassTierSubtleDescription =>
+      '0 blur • Scrolling cards & inline items';
+
+  @override
+  String get glassTierRegularTitle => 'Regular Tier';
+
+  @override
+  String get glassTierRegularDescription =>
+      'Blur 16 • Floating Master & Detail panes';
+
+  @override
+  String get glassTierElevatedTitle => 'Elevated Tier';
+
+  @override
+  String get glassTierElevatedDescription =>
+      'Blur 22 • Modals, sheets & HUD overlays';
+
+  @override
+  String get glassTierDockTitle => 'Dock Tier';
+
+  @override
+  String get glassTierDockDescription =>
+      'Blur 26 • Floating bottom navigation pill';
+
+  @override
+  String get glassGallerySamplePrimaryButton => 'Primary Action';
+
+  @override
+  String get glassGallerySampleSecondaryButton => 'Secondary Glass';
+
+  @override
+  String get glassGallerySampleChipLabel => 'Selected Chip';
+
+  @override
+  String glassGallerySampleProgressLabel(int percent) {
+    return '$percent% watched';
+  }
+
+  @override
+  String get moduleErrorFallbackTitle => 'Section unavailable';
+
+  @override
+  String get moduleErrorFallbackMessage =>
+      'This section encountered an unexpected error and was safely isolated.';
+
+  @override
+  String get moduleErrorRetryButton => 'Retry';
+
+  @override
+  String get errorBannerTitle => 'Unable to complete action';
+
+  @override
+  String get errorBannerDismissButton => 'Dismiss';
+
+  @override
+  String get errorInvalidLocaleCode => 'The requested language tag is invalid.';
+
+  @override
+  String get errorEmptyThemePreferencesUpdate =>
+      'No appearance changes were provided.';
+
+  @override
+  String get errorInvalidAccentColor =>
+      'Selected accent color is invalid. Previous appearance was preserved.';
+
+  @override
+  String get errorCoreModuleCannotBeDisabled =>
+      'Settings is a core module and cannot be disabled.';
+
+  @override
+  String get errorFeatureFlagNotFound =>
+      'The requested feature flag could not be found.';
+
+  @override
+  String get errorPreferencesStorageCorrupted =>
+      'Some saved local preferences were corrupted and have been restored to safe defaults.';
+
+  @override
+  String get errorPreferencesStorageWriteFailed =>
+      'Unable to save your preference locally. Your previous setting remains active.';
+
+  @override
+  String get errorUnexpected =>
+      'An unexpected error occurred. Safe defaults remain active.';
+}

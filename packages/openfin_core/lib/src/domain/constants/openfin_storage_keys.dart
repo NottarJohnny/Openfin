@@ -1,0 +1,15 @@
+/// Typed persistence key constants used with `LocalKeyValueStore`.
+///
+/// Prefixing all keys with `openfin.` avoids collisions with third-party
+/// packages sharing the same local preferences store.
+abstract final class OpenfinStorageKeys {
+  /// JSON-encoded map of feature flag overrides (`Map<String, bool>`).
+  static const String featureFlags = 'openfin.feature_flags.v1';
+
+  /// Persisted language preference key (`system`, `en`, or `fr`).
+  static const String languagePreference = 'openfin.language_preference.v1';
+
+  /// JSON-encoded theme preferences (theme mode, 3-role accent palette, and
+  /// reduced transparency flag).
+  static const String themePreferences = 'openfin.theme_preferences.v1';
+}

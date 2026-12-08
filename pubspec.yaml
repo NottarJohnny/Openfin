@@ -8,6 +8,7 @@ environment:
 workspace:
   - packages/openfin_core
   - packages/openfin_design_system
+  - packages/features/feature_settings
   - apps/openfin_mobile
 
 dev_dependencies:
