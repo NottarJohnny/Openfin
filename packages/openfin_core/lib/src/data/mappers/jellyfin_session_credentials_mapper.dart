@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import '../../domain/constants/openfin_error_codes.dart';
 import '../../domain/constants/openfin_error_localization_keys.dart';
-import '../../domain/models/jellyfin_session_credentials.dart';
-import '../../domain/models/openfin_server_url_validator.dart';
+import '../../domain/models/credentials/jellyfin_session_credentials.dart';
+import '../../domain/models/credentials/openfin_server_url_validator.dart';
 import '../../domain/results/object_result.dart';
 import '../../domain/results/openfin_error.dart';
 import '../../domain/results/result_action_type.dart';

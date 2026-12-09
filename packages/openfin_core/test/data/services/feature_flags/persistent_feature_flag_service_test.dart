@@ -1,0 +1,271 @@
+import 'package:openfin_core/openfin_core.dart';
+import 'package:test/test.dart';
+
+import '../../../support/throwing_key_value_store.dart';
+
+void main() {
+  group('PersistentFeatureFlagServiceTest', () {
+    List<FeatureFlagDefinition> buildDefinitions() {
+      return <FeatureFlagDefinition>[
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.moduleMovies,
+          scope: FeatureFlagScope.module,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'movies',
+          descriptionKey: 'moviesDesc',
+        ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.moduleSettings,
+          scope: FeatureFlagScope.module,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'settings',
+          descriptionKey: 'settingsDesc',
+          isCoreRequired: true,
+        ),
+        FeatureFlagDefinition(
+          id: 'section.movies.recommendations',
+          scope: FeatureFlagScope.section,
+          lifecycle: FeatureFlagLifecycle.experimental,
+          defaultEnabled: true,
+          titleKey: 'recs',
+          descriptionKey: 'recsDesc',
+          dependsOnFlags: const <String>[FeatureFlagIds.moduleMovies],
+        ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.sectionSettingsGlassGallery,
+          scope: FeatureFlagScope.section,
+          lifecycle: FeatureFlagLifecycle.experimental,
+          defaultEnabled: false,
+          titleKey: 'gallery',
+          descriptionKey: 'galleryDesc',
+          dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
+        ),
+      ];
+    }
+
+    FeatureFlagState findFlag(
+      CollectionResult<FeatureFlagState> result,
+      String flagId,
+    ) {
+      return result.items.firstWhere(
+        (FeatureFlagState state) => state.definition.id == flagId,
+      );
+    }
+
+    // Context: Service starts with empty storage and default definitions.
+    // Expected result: getFeatureFlags returns success with each flag matching its defaultEnabled value.
+    test('getFeatureFlags_emptyStorage_returnsDefaultStates', () async {
+      final PersistentFeatureFlagService service = PersistentFeatureFlagService(
+        definitions: buildDefinitions(),
+        keyValueStore: InMemoryKeyValueStore(),
+      );
+
+      final CollectionResult<FeatureFlagState> result = await service
+          .getFeatureFlags(const GetFeatureFlagsRequest());
+
+      expect(result.isSuccess, isTrue);
+      expect(result.status, ResultStatus.success);
+      expect(
+        findFlag(result, FeatureFlagIds.moduleMovies).effectiveEnabled,
+        isTrue,
+      );
+      expect(
+        findFlag(
+          result,
+          FeatureFlagIds.sectionSettingsGlassGallery,
+        ).effectiveEnabled,
+        isFalse,
+      );
+    });
+
+    // Context: Caller attempts to disable a core-required flag (module.settings).
+    // Expected result: Returns validationError with coreModuleCannotBeDisabled and leaves Settings enabled.
+    test('setFeatureFlag_coreRequiredDisable_returnsValidationError', () async {
+      final PersistentFeatureFlagService service = PersistentFeatureFlagService(
+        definitions: buildDefinitions(),
+        keyValueStore: InMemoryKeyValueStore(),
+      );
+
+      final CollectionResult<FeatureFlagState> result = await service
+          .setFeatureFlag(
+            const SetFeatureFlagRequest(
+              flagId: FeatureFlagIds.moduleSettings,
+              isEnabled: false,
+            ),
+          );
+
+      expect(result.isFailure, isTrue);
+      expect(result.status, ResultStatus.validationError);
+      expect(result.error?.code, OpenfinErrorCodes.coreModuleCannotBeDisabled);
+      expect(
+        result.error?.localizationKey,
+        OpenfinErrorLocalizationKeys.coreModuleCannotBeDisabled,
+      );
+    });
+
+    // Context: Caller attempts to toggle an unregistered feature flag ID.
+    // Expected result: Returns notFound with featureFlagNotFound error code.
+    test('setFeatureFlag_unknownFlag_returnsNotFound', () async {
+      final PersistentFeatureFlagService service = PersistentFeatureFlagService(
+        definitions: buildDefinitions(),
+        keyValueStore: InMemoryKeyValueStore(),
+      );
+
+      final CollectionResult<FeatureFlagState> result = await service
+          .setFeatureFlag(
+            const SetFeatureFlagRequest(
+              flagId: 'module.nonexistent',
+              isEnabled: false,
+            ),
+          );
+
+      expect(result.isFailure, isTrue);
+      expect(result.status, ResultStatus.notFound);
+      expect(result.error?.code, OpenfinErrorCodes.featureFlagNotFound);
+    });
+
+    // Context: Parent module flag (module.movies) is disabled while its child section is stored enabled, then re-enabled.
+    // Expected result: Disabling parent cascades effectiveEnabled to false with disabledByParentFlagIds populated while preserving storedEnabled; re-enabling parent restores child effectiveEnabled to true.
+    test(
+      'setFeatureFlag_parentDisabledAndReEnabled_cascadesAndRestoresChild',
+      () async {
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore();
+        final PersistentFeatureFlagService service =
+            PersistentFeatureFlagService(
+              definitions: buildDefinitions(),
+              keyValueStore: store,
+            );
+
+        final CollectionResult<FeatureFlagState> disabledResult = await service
+            .setFeatureFlag(
+              const SetFeatureFlagRequest(
+                flagId: FeatureFlagIds.moduleMovies,
+                isEnabled: false,
+              ),
+            );
+
+        expect(disabledResult.isSuccess, isTrue);
+        final FeatureFlagState childWhileParentOff = findFlag(
+          disabledResult,
+          'section.movies.recommendations',
+        );
+        expect(childWhileParentOff.storedEnabled, isTrue);
+        expect(childWhileParentOff.effectiveEnabled, isFalse);
+        expect(childWhileParentOff.isLockedByParentDependency, isTrue);
+        expect(childWhileParentOff.disabledByParentFlagIds, <String>[
+          FeatureFlagIds.moduleMovies,
+        ]);
+
+        // Re-create service on the same backing store to verify persistence across restarts.
+        final PersistentFeatureFlagService restartedService =
+            PersistentFeatureFlagService(
+              definitions: buildDefinitions(),
+              keyValueStore: store,
+            );
+        final CollectionResult<FeatureFlagState> reEnabledResult =
+            await restartedService.setFeatureFlag(
+              const SetFeatureFlagRequest(
+                flagId: FeatureFlagIds.moduleMovies,
+                isEnabled: true,
+              ),
+            );
+
+        final FeatureFlagState childAfterParentOn = findFlag(
+          reEnabledResult,
+          'section.movies.recommendations',
+        );
+        expect(childAfterParentOn.effectiveEnabled, isTrue);
+        expect(childAfterParentOn.isLockedByParentDependency, isFalse);
+      },
+    );
+
+    // Context: Non-core flags are customized and then resetFeatureFlags is invoked.
+    // Expected result: All flags return to their defaultEnabled states and persisted overrides are cleared.
+    test('resetFeatureFlags_afterCustomizations_restoresDefaults', () async {
+      final InMemoryKeyValueStore store = InMemoryKeyValueStore();
+      final PersistentFeatureFlagService service = PersistentFeatureFlagService(
+        definitions: buildDefinitions(),
+        keyValueStore: store,
+      );
+
+      await service.setFeatureFlag(
+        const SetFeatureFlagRequest(
+          flagId: FeatureFlagIds.moduleMovies,
+          isEnabled: false,
+        ),
+      );
+      await service.setFeatureFlag(
+        const SetFeatureFlagRequest(
+          flagId: FeatureFlagIds.sectionSettingsGlassGallery,
+          isEnabled: true,
+        ),
+      );
+
+      final CollectionResult<FeatureFlagState> resetResult = await service
+          .resetFeatureFlags(const ResetFeatureFlagsRequest());
+
+      expect(resetResult.isSuccess, isTrue);
+      expect(
+        findFlag(resetResult, FeatureFlagIds.moduleMovies).effectiveEnabled,
+        isTrue,
+      );
+      expect(
+        findFlag(
+          resetResult,
+          FeatureFlagIds.sectionSettingsGlassGallery,
+        ).effectiveEnabled,
+        isFalse,
+      );
+      expect(await store.readString(OpenfinStorageKeys.featureFlags), isNull);
+    });
+
+    // Context: Local storage contains malformed JSON payload for feature flags.
+    // Expected result: getFeatureFlags recovers safely to default states with ResultStatus.partialSuccess and preferencesStorageCorrupted error.
+    test('getFeatureFlags_corruptedJson_recoversWithPartialSuccess', () async {
+      final PersistentFeatureFlagService service = PersistentFeatureFlagService(
+        definitions: buildDefinitions(),
+        keyValueStore: InMemoryKeyValueStore(
+          initialEntries: const <String, String>{
+            OpenfinStorageKeys.featureFlags: '{not valid json',
+          },
+        ),
+      );
+
+      final CollectionResult<FeatureFlagState> result = await service
+          .getFeatureFlags(const GetFeatureFlagsRequest());
+
+      expect(result.isSuccess, isTrue);
+      expect(result.status, ResultStatus.partialSuccess);
+      expect(result.error?.code, OpenfinErrorCodes.preferencesStorageCorrupted);
+      expect(
+        findFlag(result, FeatureFlagIds.moduleMovies).effectiveEnabled,
+        isTrue,
+      );
+    });
+
+    // Context: Backing store throws on write when updating a feature flag.
+    // Expected result: setFeatureFlag returns failure with preferencesStorageWriteFailed error code.
+    test('setFeatureFlag_storageWriteThrows_returnsWriteFailedError', () async {
+      final PersistentFeatureFlagService service = PersistentFeatureFlagService(
+        definitions: buildDefinitions(),
+        keyValueStore: ThrowingKeyValueStore(throwOnWrite: true),
+      );
+
+      final CollectionResult<FeatureFlagState> result = await service
+          .setFeatureFlag(
+            const SetFeatureFlagRequest(
+              flagId: FeatureFlagIds.moduleMovies,
+              isEnabled: false,
+            ),
+          );
+
+      expect(result.isFailure, isTrue);
+      expect(
+        result.error?.code,
+        OpenfinErrorCodes.preferencesStorageWriteFailed,
+      );
+    });
+  });
+}
