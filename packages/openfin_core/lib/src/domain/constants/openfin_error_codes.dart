@@ -109,6 +109,54 @@ abstract final class OpenfinErrorCodes {
   static const String seerrConnectorNotConfigured =
       'OPENFIN_SEERR_CONNECTOR_NOT_CONFIGURED';
 
+  /// Target Jellyfin server reported `StartupWizardCompleted: false` during
+  /// public probing and has not completed initial setup.
+  static const String jellyfinServerNotInitialized =
+      'OPENFIN_JELLYFIN_SERVER_NOT_INITIALIZED';
+
+  /// Jellyfin rejected the supplied username or password during sign-in
+  /// (`401 Unauthorized`).
+  static const String jellyfinInvalidCredentials =
+      'OPENFIN_JELLYFIN_INVALID_CREDENTIALS';
+
+  /// Jellyfin returned HTTP `200` on sign-in without a usable non-empty
+  /// `AccessToken`.
+  static const String jellyfinMissingAccessToken =
+      'OPENFIN_JELLYFIN_MISSING_ACCESS_TOKEN';
+
+  /// Persisted Jellyfin access token was rejected with `401 Unauthorized`.
+  static const String jellyfinSessionExpired =
+      'OPENFIN_JELLYFIN_SESSION_EXPIRED';
+
+  /// Authenticated Jellyfin user lacks required permissions or account is
+  /// disabled (`403 Forbidden`).
+  static const String jellyfinInsufficientPermissions =
+      'OPENFIN_JELLYFIN_INSUFFICIENT_PERMISSIONS';
+
+  /// Jellyfin server could not be reached due to network, DNS, or socket
+  /// failure.
+  static const String jellyfinServerUnreachable =
+      'OPENFIN_JELLYFIN_SERVER_UNREACHABLE';
+
+  /// Jellyfin HTTP request exceeded the configured connection, send, or
+  /// receive timeout.
+  static const String jellyfinServerTimeout = 'OPENFIN_JELLYFIN_SERVER_TIMEOUT';
+
+  /// TLS handshake or server certificate verification failed while connecting
+  /// to the Jellyfin endpoint.
+  static const String jellyfinTlsCertificateError =
+      'OPENFIN_JELLYFIN_TLS_CERTIFICATE_ERROR';
+
+  /// Jellyfin returned a `5xx` status or malformed response payload that could
+  /// not be parsed into a valid domain model.
+  static const String jellyfinUnexpectedResponse =
+      'OPENFIN_JELLYFIN_UNEXPECTED_RESPONSE';
+
+  /// No concrete `JellyfinConnectionService` implementation was wired into the
+  /// composition root.
+  static const String jellyfinConnectorNotConfigured =
+      'OPENFIN_JELLYFIN_CONNECTOR_NOT_CONFIGURED';
+
   /// Fallback code used when an unexpected internal failure occurs.
   static const String unexpected = 'OPENFIN_UNEXPECTED_ERROR';
 }

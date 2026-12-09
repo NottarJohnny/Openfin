@@ -236,6 +236,136 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
       'Ajoute un aperçu interactif des quatre niveaux Liquid Glass et composants atomiques dans Apparence.';
 
   @override
+  String get flagSettingsIntegrationJellyfinTitle => 'Intégration Jellyfin';
+
+  @override
+  String get flagSettingsIntegrationJellyfinDescription =>
+      'Connectez votre serveur multimédia Jellyfin auto-hébergé dans Paramètres → Intégrations.';
+
+  @override
+  String get jellyfinIntegrationTitle => 'Jellyfin';
+
+  @override
+  String get jellyfinIntegrationSubtitle =>
+      'Connectez votre serveur Jellyfin en HTTPS pour les vidéothèques Films et Séries.';
+
+  @override
+  String get jellyfinStatusUnconfigured => 'Non configuré';
+
+  @override
+  String get jellyfinStatusConnecting => 'Connexion…';
+
+  @override
+  String get jellyfinStatusConnected => 'Connecté';
+
+  @override
+  String get jellyfinStatusSessionExpired => 'Session expirée';
+
+  @override
+  String get jellyfinStatusOffline => 'Hors ligne';
+
+  @override
+  String get jellyfinStatusVaultError => 'Erreur du trousseau';
+
+  @override
+  String get jellyfinServerUrlLabel => 'URL du serveur';
+
+  @override
+  String get jellyfinServerUrlHint =>
+      'jellyfin.exemple.com ou https://media.exemple.com:8920/jellyfin';
+
+  @override
+  String get jellyfinServerUrlHelper =>
+      'HTTPS est obligatoire. Si vous omettez https://, Openfin l\'ajoute automatiquement.';
+
+  @override
+  String get jellyfinUsernameLabel => 'Nom d\'utilisateur';
+
+  @override
+  String get jellyfinUsernameHint =>
+      'Saisissez votre nom d\'utilisateur Jellyfin';
+
+  @override
+  String get jellyfinPasswordLabel => 'Mot de passe';
+
+  @override
+  String get jellyfinPasswordHint => 'Saisissez votre mot de passe';
+
+  @override
+  String get jellyfinPasswordHelper =>
+      'Utilisé uniquement pour la connexion et jamais stocké sur votre appareil.';
+
+  @override
+  String get jellyfinShowPasswordTooltip => 'Afficher le mot de passe';
+
+  @override
+  String get jellyfinHidePasswordTooltip => 'Masquer le mot de passe';
+
+  @override
+  String get jellyfinValidationUsernameRequired =>
+      'Saisissez votre nom d\'utilisateur Jellyfin.';
+
+  @override
+  String get jellyfinValidationPasswordRequired =>
+      'Saisissez votre mot de passe.';
+
+  @override
+  String get jellyfinConnectButton => 'Se connecter';
+
+  @override
+  String get jellyfinReconnectButton => 'Se reconnecter';
+
+  @override
+  String get jellyfinConnectingButton => 'Connexion…';
+
+  @override
+  String get jellyfinTestConnectionButton => 'Tester la connexion';
+
+  @override
+  String get jellyfinRetryConnectionButton => 'Réessayer';
+
+  @override
+  String get jellyfinDisconnectButton => 'Déconnecter';
+
+  @override
+  String get jellyfinSummaryServerNameLabel => 'Nom du serveur';
+
+  @override
+  String get jellyfinSummaryServerUrlLabel => 'URL du serveur';
+
+  @override
+  String get jellyfinSummaryUserLabel => 'Compte';
+
+  @override
+  String get jellyfinSummaryVersionLabel => 'Version';
+
+  @override
+  String get jellyfinSessionExpiredBannerTitle => 'Session expirée';
+
+  @override
+  String get jellyfinSessionExpiredBannerMessage =>
+      'Votre session Jellyfin a expiré. Saisissez à nouveau votre mot de passe pour vous reconnecter.';
+
+  @override
+  String get jellyfinVaultErrorBannerTitle => 'Trousseau chiffré indisponible';
+
+  @override
+  String get jellyfinVaultErrorRetryButton => 'Réessayer le trousseau';
+
+  @override
+  String get jellyfinDisconnectDialogTitle => 'Déconnecter Jellyfin ?';
+
+  @override
+  String get jellyfinDisconnectDialogMessage =>
+      'Cela ferme votre session Jellyfin et supprime les identifiants Jellyfin de cet appareil. Vos identifiants Seerr et vos préférences restent intacts.';
+
+  @override
+  String get jellyfinDisconnectDialogConfirm => 'Déconnecter';
+
+  @override
+  String get jellyfinDisconnectDialogCancel => 'Annuler';
+
+  @override
   String get flagSettingsIntegrationSeerrTitle => 'Intégration Seerr';
 
   @override
@@ -632,6 +762,46 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
   @override
   String get errorSeerrConnectorNotConfigured =>
       'Le connecteur Seerr n\'est pas initialisé dans cette version de l\'application.';
+
+  @override
+  String get errorJellyfinServerNotInitialized =>
+      'Ce serveur Jellyfin n\'a pas encore terminé sa configuration initiale. Terminez l\'installation côté serveur.';
+
+  @override
+  String get errorJellyfinInvalidCredentials =>
+      'Nom d\'utilisateur ou mot de passe incorrect. Vérifiez vos identifiants Jellyfin et réessayez.';
+
+  @override
+  String get errorJellyfinMissingAccessToken =>
+      'Jellyfin a accepté la connexion sans renvoyer de jeton d\'accès. Vérifiez la configuration de votre serveur et de votre proxy inverse.';
+
+  @override
+  String get errorJellyfinSessionExpired =>
+      'Votre session Jellyfin a expiré. Reconnectez-vous pour restaurer l\'accès.';
+
+  @override
+  String get errorJellyfinInsufficientPermissions =>
+      'Votre compte Jellyfin est désactivé ou ne dispose pas des permissions nécessaires pour cette action.';
+
+  @override
+  String get errorJellyfinServerUnreachable =>
+      'Impossible de joindre le serveur Jellyfin. Vérifiez votre connexion réseau et l\'adresse du serveur.';
+
+  @override
+  String get errorJellyfinServerTimeout =>
+      'Le serveur Jellyfin met trop de temps à répondre. Réessayez dans un instant.';
+
+  @override
+  String get errorJellyfinTlsCertificateError =>
+      'La connexion sécurisée TLS a échoué. Vérifiez que votre serveur Jellyfin dispose d\'un certificat HTTPS valide.';
+
+  @override
+  String get errorJellyfinUnexpectedResponse =>
+      'Le serveur Jellyfin a renvoyé une réponse inattendue. Vérifiez l\'URL et la version du serveur.';
+
+  @override
+  String get errorJellyfinConnectorNotConfigured =>
+      'Le connecteur Jellyfin n\'est pas initialisé dans cette version de l\'application.';
 
   @override
   String get errorUnexpected =>

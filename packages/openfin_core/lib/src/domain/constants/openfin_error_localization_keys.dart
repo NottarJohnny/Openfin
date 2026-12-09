@@ -91,6 +91,46 @@ abstract final class OpenfinErrorLocalizationKeys {
   static const String seerrConnectorNotConfigured =
       'errorSeerrConnectorNotConfigured';
 
+  /// Localization key for uninitialized Jellyfin servers
+  /// (`StartupWizardCompleted: false`).
+  static const String jellyfinServerNotInitialized =
+      'errorJellyfinServerNotInitialized';
+
+  /// Localization key for invalid Jellyfin sign-in credentials.
+  static const String jellyfinInvalidCredentials =
+      'errorJellyfinInvalidCredentials';
+
+  /// Localization key when Jellyfin sign-in omits a usable `AccessToken`.
+  static const String jellyfinMissingAccessToken =
+      'errorJellyfinMissingAccessToken';
+
+  /// Localization key when a persisted Jellyfin session expires (`401`).
+  static const String jellyfinSessionExpired = 'errorJellyfinSessionExpired';
+
+  /// Localization key when an authenticated Jellyfin user receives `403`.
+  static const String jellyfinInsufficientPermissions =
+      'errorJellyfinInsufficientPermissions';
+
+  /// Localization key when the Jellyfin server cannot be reached over the
+  /// network.
+  static const String jellyfinServerUnreachable =
+      'errorJellyfinServerUnreachable';
+
+  /// Localization key when a Jellyfin HTTP request times out.
+  static const String jellyfinServerTimeout = 'errorJellyfinServerTimeout';
+
+  /// Localization key when TLS certificate verification fails for Jellyfin.
+  static const String jellyfinTlsCertificateError =
+      'errorJellyfinTlsCertificateError';
+
+  /// Localization key when Jellyfin returns a `5xx` or malformed payload.
+  static const String jellyfinUnexpectedResponse =
+      'errorJellyfinUnexpectedResponse';
+
+  /// Localization key when no Jellyfin connector implementation is wired.
+  static const String jellyfinConnectorNotConfigured =
+      'errorJellyfinConnectorNotConfigured';
+
   /// Localization key for unexpected fallback errors.
   static const String unexpected = 'errorUnexpected';
 }

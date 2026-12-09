@@ -173,27 +173,26 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.enterText(
-          find.descendant(
-            of: find.byKey(const ValueKey<String>('seerr_server_url_field')),
-            matching: find.byType(TextField),
-          ),
-          'http://seerr.example.com',
+        final Finder serverUrlField = find.descendant(
+          of: find.byKey(const ValueKey<String>('seerr_server_url_field')),
+          matching: find.byType(TextField),
         );
-        await tester.enterText(
-          find.descendant(
-            of: find.byKey(const ValueKey<String>('seerr_identifier_field')),
-            matching: find.byType(TextField),
-          ),
-          'alice',
+        await tester.ensureVisible(serverUrlField);
+        await tester.enterText(serverUrlField, 'http://seerr.example.com');
+
+        final Finder identifierField = find.descendant(
+          of: find.byKey(const ValueKey<String>('seerr_identifier_field')),
+          matching: find.byType(TextField),
         );
-        await tester.enterText(
-          find.descendant(
-            of: find.byKey(const ValueKey<String>('seerr_password_field')),
-            matching: find.byType(TextField),
-          ),
-          'secret-password',
+        await tester.ensureVisible(identifierField);
+        await tester.enterText(identifierField, 'alice');
+
+        final Finder passwordField = find.descendant(
+          of: find.byKey(const ValueKey<String>('seerr_password_field')),
+          matching: find.byType(TextField),
         );
+        await tester.ensureVisible(passwordField);
+        await tester.enterText(passwordField, 'secret-password');
 
         final Finder submitButton = find.byKey(
           const ValueKey<String>('seerr_submit_button'),
@@ -240,27 +239,26 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.enterText(
-          find.descendant(
-            of: find.byKey(const ValueKey<String>('seerr_server_url_field')),
-            matching: find.byType(TextField),
-          ),
-          'seerr.example.com',
+        final Finder serverUrlField = find.descendant(
+          of: find.byKey(const ValueKey<String>('seerr_server_url_field')),
+          matching: find.byType(TextField),
         );
-        await tester.enterText(
-          find.descendant(
-            of: find.byKey(const ValueKey<String>('seerr_identifier_field')),
-            matching: find.byType(TextField),
-          ),
-          'alice',
+        await tester.ensureVisible(serverUrlField);
+        await tester.enterText(serverUrlField, 'seerr.example.com');
+
+        final Finder identifierField = find.descendant(
+          of: find.byKey(const ValueKey<String>('seerr_identifier_field')),
+          matching: find.byType(TextField),
         );
-        await tester.enterText(
-          find.descendant(
-            of: find.byKey(const ValueKey<String>('seerr_password_field')),
-            matching: find.byType(TextField),
-          ),
-          'secret-password',
+        await tester.ensureVisible(identifierField);
+        await tester.enterText(identifierField, 'alice');
+
+        final Finder passwordField = find.descendant(
+          of: find.byKey(const ValueKey<String>('seerr_password_field')),
+          matching: find.byType(TextField),
         );
+        await tester.ensureVisible(passwordField);
+        await tester.enterText(passwordField, 'secret-password');
 
         final Finder submitButton = find.byKey(
           const ValueKey<String>('seerr_submit_button'),
@@ -408,12 +406,39 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Unconfigured'), findsOneWidget);
-        expect(find.text('Server URL'), findsOneWidget);
-        expect(find.text('Authentication Mode'), findsOneWidget);
-        expect(find.text('Jellyfin Account'), findsOneWidget);
-        expect(find.text('Local Account'), findsOneWidget);
-        expect(find.text('Connect'), findsOneWidget);
+        final Finder seerrCard = find.byKey(
+          const ValueKey<String>('seerr_integration_section_card'),
+        );
+        expect(
+          find.descendant(of: seerrCard, matching: find.text('Unconfigured')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: seerrCard, matching: find.text('Server URL')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: seerrCard,
+            matching: find.text('Authentication Mode'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: seerrCard,
+            matching: find.text('Jellyfin Account'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: seerrCard, matching: find.text('Local Account')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: seerrCard, matching: find.text('Connect')),
+          findsOneWidget,
+        );
 
         await tester.pumpWidget(
           buildSettingsHarness(
@@ -425,14 +450,44 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Non configuré'), findsOneWidget);
-        expect(find.text('URL du serveur'), findsOneWidget);
-        expect(find.text("Mode d'authentification"), findsOneWidget);
-        expect(find.text('Compte Jellyfin'), findsOneWidget);
-        expect(find.text('Compte local'), findsOneWidget);
-        expect(find.text('Se connecter'), findsOneWidget);
-        expect(find.text('Unconfigured'), findsNothing);
-        expect(find.text('Server URL'), findsNothing);
+        expect(
+          find.descendant(of: seerrCard, matching: find.text('Non configuré')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: seerrCard, matching: find.text('URL du serveur')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: seerrCard,
+            matching: find.text("Mode d'authentification"),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: seerrCard,
+            matching: find.text('Compte Jellyfin'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: seerrCard, matching: find.text('Compte local')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: seerrCard, matching: find.text('Se connecter')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: seerrCard, matching: find.text('Unconfigured')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: seerrCard, matching: find.text('Server URL')),
+          findsNothing,
+        );
       },
     );
   });
