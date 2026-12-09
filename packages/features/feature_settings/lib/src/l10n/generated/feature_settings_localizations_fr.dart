@@ -982,4 +982,11 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
   @override
   String get flagSectionMoviesFiltersDescription =>
       'Affiche le bouton Filtres et la fenêtre de tri/filtrage dans la bibliothèque de films Jellyfin.';
+
+  @override
+  String get flagSectionSeriesFiltersTitle => 'Tri et filtres des séries';
+
+  @override
+  String get flagSectionSeriesFiltersDescription =>
+      'Affiche le bouton Filtres et la fenêtre de tri/filtrage dans la bibliothèque de séries Jellyfin.';
 }

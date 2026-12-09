@@ -977,4 +977,11 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   @override
   String get flagSectionMoviesFiltersDescription =>
       'Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Movies library.';
+
+  @override
+  String get flagSectionSeriesFiltersTitle => 'Series Sort & Filters';
+
+  @override
+  String get flagSectionSeriesFiltersDescription =>
+      'Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Series library.';
 }

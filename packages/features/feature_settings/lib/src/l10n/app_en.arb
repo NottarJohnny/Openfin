@@ -1169,5 +1169,13 @@
   "flagSectionMoviesFiltersDescription": "Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Movies library.",
   "@flagSectionMoviesFiltersDescription": {
     "description": "Description for the Movies sort and filter popup feature flag."
+  },
+  "flagSectionSeriesFiltersTitle": "Series Sort & Filters",
+  "@flagSectionSeriesFiltersTitle": {
+    "description": "Title for the Series sort and filter popup feature flag."
+  },
+  "flagSectionSeriesFiltersDescription": "Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Series library.",
+  "@flagSectionSeriesFiltersDescription": {
+    "description": "Description for the Series sort and filter popup feature flag."
   }
 }
