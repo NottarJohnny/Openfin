@@ -1,0 +1,228 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:openfin_core/openfin_core.dart';
+
+/// Translates `DioException` instances into structured Openfin [ResultStatus]
+/// and [OpenfinError] pairs without leaking raw HTTP payloads or secrets.
+abstract final class SeerrDioErrorMapper {
+  static const int _httpUnauthorized = 401;
+  static const int _httpForbidden = 403;
+
+  /// Maps a caught [dioException] into a typed `({ResultStatus status, OpenfinError error})`.
+  ///
+  /// When [isAuthenticationAttempt] is `true`, both `401` and `403` HTTP
+  /// responses indicate rejected user credentials (`seerrInvalidCredentials`).
+  /// When `false` (authenticated session calls such as `/api/v1/auth/me`),
+  /// `401` maps to `seerrSessionExpired` whereas `403` maps to
+  /// `seerrInsufficientPermissions` so valid sessions are not mistakenly
+  /// treated as expired.
+  static ({ResultStatus status, OpenfinError error}) mapDioException(
+    DioException dioException, {
+    required bool isAuthenticationAttempt,
+    StackTrace? stackTrace,
+  }) {
+    final StackTrace effectiveStackTrace =
+        stackTrace ?? dioException.stackTrace;
+
+    // WHY: Timeouts, TLS handshake failures, and socket/DNS connectivity errors
+    // all represent transport reachability problems rather than invalid
+    // credentials. Classifying them as `ResultStatus.offline` lets the UI and
+    // state notifier preserve stored vault credentials and offer a one-tap
+    // Retry action while still exposing specific localized diagnostics (TLS vs
+    // timeout vs unreachable).
+    switch (dioException.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.transformTimeout:
+        return (
+          status: ResultStatus.offline,
+          error: OpenfinError(
+            code: OpenfinErrorCodes.seerrServerTimeout,
+            localizationKey: OpenfinErrorLocalizationKeys.seerrServerTimeout,
+            technicalMessage:
+                'Seerr request timed out (${dioException.type.name}).',
+            cause: dioException,
+            stackTrace: effectiveStackTrace,
+          ),
+        );
+
+      case DioExceptionType.badCertificate:
+        return (
+          status: ResultStatus.offline,
+          error: OpenfinError(
+            code: OpenfinErrorCodes.seerrTlsCertificateError,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.seerrTlsCertificateError,
+            technicalMessage:
+                'TLS certificate verification failed while connecting to Seerr.',
+            cause: dioException,
+            stackTrace: effectiveStackTrace,
+          ),
+        );
+
+      case DioExceptionType.connectionError:
+        if (_isTlsHandshakeCause(dioException.error)) {
+          return (
+            status: ResultStatus.offline,
+            error: OpenfinError(
+              code: OpenfinErrorCodes.seerrTlsCertificateError,
+              localizationKey:
+                  OpenfinErrorLocalizationKeys.seerrTlsCertificateError,
+              technicalMessage:
+                  'TLS handshake failed while connecting to Seerr.',
+              cause: dioException,
+              stackTrace: effectiveStackTrace,
+            ),
+          );
+        }
+        return (
+          status: ResultStatus.offline,
+          error: OpenfinError(
+            code: OpenfinErrorCodes.seerrServerUnreachable,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.seerrServerUnreachable,
+            technicalMessage: 'Unable to reach the configured Seerr server.',
+            cause: dioException,
+            stackTrace: effectiveStackTrace,
+          ),
+        );
+
+      case DioExceptionType.cancel:
+        return (
+          status: ResultStatus.cancelled,
+          error: OpenfinError(
+            code: OpenfinErrorCodes.unexpected,
+            localizationKey: OpenfinErrorLocalizationKeys.unexpected,
+            technicalMessage: 'Seerr HTTP request was cancelled.',
+            cause: dioException,
+            stackTrace: effectiveStackTrace,
+          ),
+        );
+
+      case DioExceptionType.badResponse:
+        final int? statusCode = dioException.response?.statusCode;
+        return _mapHttpStatusCode(
+          statusCode: statusCode,
+          isAuthenticationAttempt: isAuthenticationAttempt,
+          cause: dioException,
+          stackTrace: effectiveStackTrace,
+        );
+
+      case DioExceptionType.unknown:
+        if (_isTlsHandshakeCause(dioException.error)) {
+          return (
+            status: ResultStatus.offline,
+            error: OpenfinError(
+              code: OpenfinErrorCodes.seerrTlsCertificateError,
+              localizationKey:
+                  OpenfinErrorLocalizationKeys.seerrTlsCertificateError,
+              technicalMessage:
+                  'TLS handshake failed while connecting to Seerr.',
+              cause: dioException,
+              stackTrace: effectiveStackTrace,
+            ),
+          );
+        }
+        if (dioException.error is SocketException ||
+            dioException.error is HttpException) {
+          return (
+            status: ResultStatus.offline,
+            error: OpenfinError(
+              code: OpenfinErrorCodes.seerrServerUnreachable,
+              localizationKey:
+                  OpenfinErrorLocalizationKeys.seerrServerUnreachable,
+              technicalMessage:
+                  'Network socket error while communicating with Seerr.',
+              cause: dioException,
+              stackTrace: effectiveStackTrace,
+            ),
+          );
+        }
+        return (
+          status: ResultStatus.failure,
+          error: OpenfinError(
+            code: OpenfinErrorCodes.seerrUnexpectedResponse,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.seerrUnexpectedResponse,
+            technicalMessage:
+                'Unexpected transport error while communicating with Seerr.',
+            cause: dioException,
+            stackTrace: effectiveStackTrace,
+          ),
+        );
+    }
+  }
+
+  /// Maps non-2xx HTTP status codes returned by Seerr.
+  static ({ResultStatus status, OpenfinError error}) _mapHttpStatusCode({
+    required int? statusCode,
+    required bool isAuthenticationAttempt,
+    required Object cause,
+    StackTrace? stackTrace,
+  }) {
+    if (statusCode == _httpUnauthorized || statusCode == _httpForbidden) {
+      if (isAuthenticationAttempt) {
+        return (
+          status: ResultStatus.unauthorized,
+          error: OpenfinError(
+            code: OpenfinErrorCodes.seerrInvalidCredentials,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.seerrInvalidCredentials,
+            technicalMessage:
+                'Seerr rejected sign-in credentials with HTTP $statusCode.',
+            cause: cause,
+            stackTrace: stackTrace,
+          ),
+        );
+      }
+
+      if (statusCode == _httpUnauthorized) {
+        return (
+          status: ResultStatus.unauthorized,
+          error: OpenfinError(
+            code: OpenfinErrorCodes.seerrSessionExpired,
+            localizationKey: OpenfinErrorLocalizationKeys.seerrSessionExpired,
+            technicalMessage:
+                'Seerr rejected the persisted session cookie with HTTP 401.',
+            cause: cause,
+            stackTrace: stackTrace,
+          ),
+        );
+      }
+
+      return (
+        status: ResultStatus.unauthorized,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.seerrInsufficientPermissions,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.seerrInsufficientPermissions,
+          technicalMessage:
+              'Authenticated Seerr user lacks required permissions (HTTP 403).',
+          cause: cause,
+          stackTrace: stackTrace,
+        ),
+      );
+    }
+
+    return (
+      status: ResultStatus.failure,
+      error: OpenfinError(
+        code: OpenfinErrorCodes.seerrUnexpectedResponse,
+        localizationKey: OpenfinErrorLocalizationKeys.seerrUnexpectedResponse,
+        technicalMessage:
+            'Seerr returned unexpected HTTP status code ${statusCode ?? 'unknown'}.',
+        cause: cause,
+        stackTrace: stackTrace,
+      ),
+    );
+  }
+
+  /// Returns `true` when [underlyingError] is a Dart TLS handshake or
+  /// certificate verification exception.
+  static bool _isTlsHandshakeCause(Object? underlyingError) {
+    return underlyingError is HandshakeException ||
+        underlyingError is TlsException;
+  }
+}
