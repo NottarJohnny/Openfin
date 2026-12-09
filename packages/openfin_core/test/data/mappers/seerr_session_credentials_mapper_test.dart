@@ -7,15 +7,15 @@ void main() {
     const SeerrSessionCredentialsMapper mapper =
         SeerrSessionCredentialsMapper();
     const SeerrSessionCredentials validCredentials = SeerrSessionCredentials(
-      serverUrl: '  http://seerr.local:5055/seerr//  ',
+      serverUrl: '  https://seerr.local:5055/seerr//  ',
       authMode: SeerrAuthMode.jellyfin,
       userId: ' user-7 ',
       username: ' alice ',
       sessionCredential: ' connect.sid=seerr-secret-cookie ',
     );
 
-    // Context: Candidate Seerr credentials contain padded strings and a reverse-proxy subpath URL.
-    // Expected result: validateAndNormalize trims fields, normalizes the URL, and round-trips through passwordless JSON.
+    // Context: Candidate Seerr credentials contain padded strings and an HTTPS reverse-proxy subpath URL.
+    // Expected result: validateAndNormalize trims fields, normalizes the HTTPS URL, and round-trips through passwordless JSON.
     test(
       'encodeAndDecode_validPaddedCredentials_normalizesAndRoundTripsPasswordlessJson',
       () {
@@ -27,7 +27,7 @@ void main() {
         expect(
           normalized,
           const SeerrSessionCredentials(
-            serverUrl: 'http://seerr.local:5055/seerr',
+            serverUrl: 'https://seerr.local:5055/seerr',
             authMode: SeerrAuthMode.jellyfin,
             userId: 'user-7',
             username: 'alice',
@@ -45,29 +45,38 @@ void main() {
       },
     );
 
-    // Context: Candidate Seerr credentials have an invalid server URL or a blank session credential.
+    // Context: Candidate Seerr credentials have a cleartext HTTP URL, embedded userInfo, or a blank session credential.
     // Expected result: validateAndNormalize returns validationError with the matching error code.
     test(
       'validateAndNormalize_invalidUrlOrBlankField_returnsValidationError',
       () {
-        final ObjectResult<SeerrSessionCredentials> invalidUrlResult = mapper
-            .validateAndNormalize(
-              validCredentials.copyWith(
-                serverUrl: 'https://user:pw@seerr.local',
-              ),
-              ResultActionType.update,
-            );
+        for (final String rejectedUrl in <String>[
+          'http://localhost:5055',
+          'https://user:pw@seerr.local',
+        ]) {
+          final ObjectResult<SeerrSessionCredentials> invalidUrlResult = mapper
+              .validateAndNormalize(
+                validCredentials.copyWith(serverUrl: rejectedUrl),
+                ResultActionType.update,
+              );
+          expect(
+            invalidUrlResult.status,
+            ResultStatus.validationError,
+            reason: rejectedUrl,
+          );
+          expect(
+            invalidUrlResult.error?.code,
+            OpenfinErrorCodes.invalidServerUrl,
+            reason: rejectedUrl,
+          );
+        }
+
         final ObjectResult<SeerrSessionCredentials> blankCredentialResult =
             mapper.validateAndNormalize(
               validCredentials.copyWith(sessionCredential: '  '),
               ResultActionType.update,
             );
 
-        expect(invalidUrlResult.status, ResultStatus.validationError);
-        expect(
-          invalidUrlResult.error?.code,
-          OpenfinErrorCodes.invalidServerUrl,
-        );
         expect(blankCredentialResult.status, ResultStatus.validationError);
         expect(
           blankCredentialResult.error?.code,
@@ -98,6 +107,7 @@ void main() {
           '{"serverUrl":"https://seerr.local","authMode":"local","userId":"u","username":"n","sessionCredential":"c","password":"pw"}',
           '{"serverUrl":"https://seerr.local","authMode":"local","userId":99,"username":"n","sessionCredential":"c"}',
           '{"serverUrl":"https://seerr.local","authMode":"oauth","userId":"u","username":"n","sessionCredential":"c"}',
+          '{"serverUrl":"http://localhost:5055","authMode":"local","userId":"u","username":"n","sessionCredential":"c"}',
           '{"serverUrl":"ftp://seerr.local","authMode":"local","userId":"u","username":"n","sessionCredential":"c"}',
         ];
 

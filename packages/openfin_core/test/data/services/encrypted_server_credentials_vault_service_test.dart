@@ -17,7 +17,7 @@ void main() {
           accessToken: 'jellyfin-secret-token',
         );
     const SeerrSessionCredentials seerrCredentials = SeerrSessionCredentials(
-      serverUrl: 'http://seerr.local:5055',
+      serverUrl: 'https://seerr.local:5055',
       authMode: SeerrAuthMode.local,
       userId: 'user-7',
       username: 'alice',
@@ -185,7 +185,7 @@ void main() {
           await saveJellyfin(
             vault,
             const JellyfinSessionCredentials(
-              serverUrl: '  http://nas.local:8096  ',
+              serverUrl: '  https://nas.local:8443  ',
               serverId: ' s ',
               userId: ' u ',
               deviceId: ' d ',
@@ -196,7 +196,7 @@ void main() {
       final ObjectResult<SeerrSessionCredentials> seerrResult = await saveSeerr(
         vault,
         const SeerrSessionCredentials(
-          serverUrl: ' http://nas.local:5055/ ',
+          serverUrl: ' https://nas.local:5055/ ',
           authMode: SeerrAuthMode.jellyfin,
           userId: ' u ',
           username: ' name ',
@@ -207,7 +207,7 @@ void main() {
       expect(
         jellyfinResult.data,
         const JellyfinSessionCredentials(
-          serverUrl: 'http://nas.local:8096',
+          serverUrl: 'https://nas.local:8443',
           serverId: 's',
           userId: 'u',
           deviceId: 'd',
@@ -218,7 +218,7 @@ void main() {
       expect(
         seerrResult.data,
         const SeerrSessionCredentials(
-          serverUrl: 'http://nas.local:5055',
+          serverUrl: 'https://nas.local:5055',
           authMode: SeerrAuthMode.jellyfin,
           userId: 'u',
           username: 'name',
@@ -291,6 +291,8 @@ void main() {
 
         for (final String invalidUrl in <String>[
           '',
+          'http://192.168.1.10:8096',
+          'http://localhost:8096',
           'ftp://jellyfin.local',
           'https://user:pw@jellyfin.local',
           'https://jellyfin.local?token=1',
@@ -368,13 +370,28 @@ void main() {
         await saveSeerr(vault, seerrCredentials);
         final String? payloadBefore = await store.readSecret(seerrKey);
 
-        final ObjectResult<SeerrSessionCredentials> urlResult = await saveSeerr(
-          vault,
-          seerrCredentials.copyWith(serverUrl: 'ws://seerr.local'),
-        );
-        expect(urlResult.status, ResultStatus.validationError);
-        expect(urlResult.error?.code, OpenfinErrorCodes.invalidServerUrl);
-        expect(await store.readSecret(seerrKey), payloadBefore);
+        for (final String invalidUrl in <String>[
+          'http://localhost:5055',
+          'http://192.168.1.10:5055',
+          'ws://seerr.local',
+        ]) {
+          final ObjectResult<SeerrSessionCredentials> urlResult =
+              await saveSeerr(
+                vault,
+                seerrCredentials.copyWith(serverUrl: invalidUrl),
+              );
+          expect(
+            urlResult.status,
+            ResultStatus.validationError,
+            reason: invalidUrl,
+          );
+          expect(
+            urlResult.error?.code,
+            OpenfinErrorCodes.invalidServerUrl,
+            reason: invalidUrl,
+          );
+          expect(await store.readSecret(seerrKey), payloadBefore);
+        }
 
         final List<SeerrSessionCredentials> blankCandidates =
             <SeerrSessionCredentials>[
@@ -410,6 +427,8 @@ void main() {
             '{"serverUrl":"https://jellyfin.local","serverId":1,"userId":"u","deviceId":"d","username":"n","accessToken":"super-secret"}',
         'blankToken':
             '{"serverUrl":"https://jellyfin.local","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"  "}',
+        'cleartextHttpUrl':
+            '{"serverUrl":"http://192.168.1.10:8096","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"super-secret"}',
         'invalidUrl':
             '{"serverUrl":"ftp://jellyfin.local","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"super-secret"}',
         'forbiddenPassword':
@@ -463,6 +482,8 @@ void main() {
             '{"serverUrl":"https://seerr.local","authMode":"oauth","userId":"u","username":"n","sessionCredential":"super-secret"}',
         'blankCredential':
             '{"serverUrl":"https://seerr.local","authMode":"local","userId":"u","username":"n","sessionCredential":""}',
+        'cleartextHttpUrl':
+            '{"serverUrl":"http://localhost:5055","authMode":"local","userId":"u","username":"n","sessionCredential":"super-secret"}',
         'missingAuthMode':
             '{"serverUrl":"https://seerr.local","userId":"u","username":"n","sessionCredential":"super-secret"}',
         'forbiddenPassword':

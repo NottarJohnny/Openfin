@@ -48,27 +48,38 @@ void main() {
       },
     );
 
-    // Context: Candidate credentials carry a non-HTTP(S) URL or a blank required identifier.
+    // Context: Candidate credentials carry a cleartext HTTP URL, a non-HTTPS URL, or a blank required identifier.
     // Expected result: validateAndNormalize returns validationError with the dedicated URL or credentials error code.
     test(
       'validateAndNormalize_invalidUrlOrBlankField_returnsValidationError',
       () {
-        final ObjectResult<JellyfinSessionCredentials> invalidUrlResult = mapper
-            .validateAndNormalize(
-              validCredentials.copyWith(serverUrl: 'ftp://jellyfin.local'),
-              ResultActionType.update,
-            );
+        for (final String rejectedUrl in <String>[
+          'http://192.168.1.10:8096',
+          'ftp://jellyfin.local',
+        ]) {
+          final ObjectResult<JellyfinSessionCredentials> invalidUrlResult =
+              mapper.validateAndNormalize(
+                validCredentials.copyWith(serverUrl: rejectedUrl),
+                ResultActionType.update,
+              );
+          expect(
+            invalidUrlResult.status,
+            ResultStatus.validationError,
+            reason: rejectedUrl,
+          );
+          expect(
+            invalidUrlResult.error?.code,
+            OpenfinErrorCodes.invalidServerUrl,
+            reason: rejectedUrl,
+          );
+        }
+
         final ObjectResult<JellyfinSessionCredentials> blankTokenResult = mapper
             .validateAndNormalize(
               validCredentials.copyWith(accessToken: '   '),
               ResultActionType.update,
             );
 
-        expect(invalidUrlResult.status, ResultStatus.validationError);
-        expect(
-          invalidUrlResult.error?.code,
-          OpenfinErrorCodes.invalidServerUrl,
-        );
         expect(blankTokenResult.status, ResultStatus.validationError);
         expect(
           blankTokenResult.error?.code,
@@ -98,6 +109,7 @@ void main() {
         const List<String> schemaInvalidPayloads = <String>[
           '{"serverUrl":"https://jellyfin.local","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"t","password":"pw"}',
           '{"serverUrl":"https://jellyfin.local","serverId":42,"userId":"u","deviceId":"d","username":"n","accessToken":"t"}',
+          '{"serverUrl":"http://192.168.1.10:8096","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"t"}',
           '{"serverUrl":"ws://jellyfin.local","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"t"}',
         ];
 

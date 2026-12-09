@@ -3,28 +3,55 @@ import 'package:test/test.dart';
 
 void main() {
   group('OpenfinServerUrlValidatorTest', () {
-    // Context: Plain HTTP and HTTPS server roots, with and without a custom port.
-    // Expected result: Every URL is accepted by isValidHttpOrHttpsUrl.
-    test('isValidHttpOrHttpsUrl_httpAndHttpsRoots_returnsTrue', () {
+    // Context: HTTPS server URLs across domain hosts, LAN IPs, IPv6 literals, custom ports, and reverse-proxy subpaths.
+    // Expected result: Every HTTPS URL is accepted by isValidHttpsUrl.
+    test('isValidHttpsUrl_httpsHostsPortsIpsAndSubpaths_returnsTrue', () {
       const List<String> validUrls = <String>[
-        'http://192.168.1.20',
-        'http://jellyfin.local:8096',
+        'https://192.168.1.20',
+        'https://192.168.1.10:8443/jellyfin',
+        'https://jellyfin.local:8920',
         'https://media.example.com',
         'https://media.example.com:8443',
+        'https://[2001:db8::1]:8443/seerr',
       ];
 
       for (final String validUrl in validUrls) {
         expect(
-          OpenfinServerUrlValidator.isValidHttpOrHttpsUrl(validUrl),
+          OpenfinServerUrlValidator.isValidHttpsUrl(validUrl),
           isTrue,
           reason: validUrl,
         );
       }
     });
 
-    // Context: Blank, whitespace-only, scheme-less, and non-HTTP(S) inputs.
-    // Expected result: Every input is rejected.
-    test('isValidHttpOrHttpsUrl_blankOrNonHttpScheme_returnsFalse', () {
+    // Context: Cleartext HTTP URLs on LAN IP addresses, localhost, mDNS hosts, and public domains.
+    // Expected result: Every cleartext HTTP URL is strictly rejected by both isValidHttpsUrl and tryNormalizeBaseUrl.
+    test('isValidHttpsUrl_cleartextHttpUrls_returnsFalseAndNull', () {
+      const List<String> cleartextHttpUrls = <String>[
+        'http://192.168.1.10:8096',
+        'http://localhost:5055',
+        'http://jellyfin.local:8096/jellyfin',
+        'http://media.example.com',
+        'HTTP://media.example.com',
+      ];
+
+      for (final String cleartextUrl in cleartextHttpUrls) {
+        expect(
+          OpenfinServerUrlValidator.isValidHttpsUrl(cleartextUrl),
+          isFalse,
+          reason: cleartextUrl,
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeBaseUrl(cleartextUrl),
+          isNull,
+          reason: cleartextUrl,
+        );
+      }
+    });
+
+    // Context: Blank, whitespace-only, scheme-less, hostless, and non-HTTPS scheme inputs.
+    // Expected result: Every input is rejected by isValidHttpsUrl.
+    test('isValidHttpsUrl_blankOrNonHttpsScheme_returnsFalse', () {
       const List<String> invalidUrls = <String>[
         '',
         '   ',
@@ -33,13 +60,14 @@ void main() {
         'file:///etc/passwd',
         'javascript:alert(1)',
         'ws://media.example.com',
+        'wss://media.example.com',
         'https://',
-        'http:///no-host',
+        'https:///no-host',
       ];
 
       for (final String invalidUrl in invalidUrls) {
         expect(
-          OpenfinServerUrlValidator.isValidHttpOrHttpsUrl(invalidUrl),
+          OpenfinServerUrlValidator.isValidHttpsUrl(invalidUrl),
           isFalse,
           reason: invalidUrl,
         );
@@ -83,16 +111,16 @@ void main() {
       }
     });
 
-    // Context: Ports outside the valid TCP range (0 and above 65535).
+    // Context: HTTPS URLs carrying ports outside the valid TCP range (0 and above 65535).
     // Expected result: Both URLs are rejected without throwing.
     test('tryNormalizeBaseUrl_outOfRangePort_returnsNull', () {
       expect(
-        OpenfinServerUrlValidator.tryNormalizeBaseUrl('http://host.local:0'),
+        OpenfinServerUrlValidator.tryNormalizeBaseUrl('https://host.local:0'),
         isNull,
       );
       expect(
         OpenfinServerUrlValidator.tryNormalizeBaseUrl(
-          'http://host.local:70000',
+          'https://host.local:70000',
         ),
         isNull,
       );
@@ -112,8 +140,8 @@ void main() {
       },
     );
 
-    // Context: A reverse-proxy subpath combined with a custom port and trailing slashes.
-    // Expected result: Port and subpath are preserved while trailing slashes are stripped.
+    // Context: Reverse-proxy subpaths on HTTPS domains and LAN IPs combined with custom ports and trailing slashes.
+    // Expected result: Host/IP, port, and subpath are preserved while trailing slashes are stripped.
     test('tryNormalizeBaseUrl_portAndSubpath_preservesSubpath', () {
       expect(
         OpenfinServerUrlValidator.tryNormalizeBaseUrl(
@@ -123,9 +151,9 @@ void main() {
       );
       expect(
         OpenfinServerUrlValidator.tryNormalizeBaseUrl(
-          'http://nas.local:8096/apps/seerr/',
+          'https://192.168.1.10:8443/apps/seerr/',
         ),
-        'http://nas.local:8096/apps/seerr',
+        'https://192.168.1.10:8443/apps/seerr',
       );
     });
 

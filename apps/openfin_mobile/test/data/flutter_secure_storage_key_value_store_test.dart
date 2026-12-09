@@ -16,6 +16,36 @@ void main() {
       FlutterSecureStorage.setMockInitialValues(<String, String>{});
     });
 
+    // Context: The production defaultSecureStorage client is inspected across Android, iOS, and macOS options.
+    // Expected result: Android uses the isolated vault namespace with crash-recovery backup migration, and Apple Keychain binds items strictly to the unlocked physical device without cloud sync.
+    test(
+      'defaultSecureStorage_platformOptions_enforcesDeviceBoundKeychainAndIsolatedAndroidNamespace',
+      () {
+        const FlutterSecureStorage defaultStorage =
+            FlutterSecureStorageKeyValueStore.defaultSecureStorage;
+
+        expect(
+          FlutterSecureStorageKeyValueStore.androidStorageNamespace,
+          'openfin_secure_vault_v1',
+        );
+        expect(
+          defaultStorage.aOptions.storageNamespace,
+          FlutterSecureStorageKeyValueStore.androidStorageNamespace,
+        );
+        expect(defaultStorage.aOptions.toMap()['migrateWithBackup'], 'true');
+        expect(
+          defaultStorage.iOptions.accessibility,
+          KeychainAccessibility.unlocked_this_device,
+        );
+        expect(defaultStorage.iOptions.synchronizable, isFalse);
+        expect(
+          defaultStorage.mOptions.accessibility,
+          KeychainAccessibility.unlocked_this_device,
+        );
+        expect(defaultStorage.mOptions.synchronizable, isFalse);
+      },
+    );
+
     // Context: The platform keyring holds a value for the requested key and none for another key.
     // Expected result: readSecret returns the stored value and null for the missing key.
     test('readSecret_existingAndMissingKey_returnsValueOrNull', () async {

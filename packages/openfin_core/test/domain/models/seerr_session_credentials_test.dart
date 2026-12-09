@@ -29,7 +29,7 @@ void main() {
         isNot(credentials),
       );
       expect(
-        credentials.copyWith(serverUrl: 'http://other.local'),
+        credentials.copyWith(serverUrl: 'https://other.local'),
         isNot(credentials),
       );
       expect(credentials.copyWith(userId: 'user-8'), isNot(credentials));
