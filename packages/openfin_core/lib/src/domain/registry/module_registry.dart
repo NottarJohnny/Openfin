@@ -1,9 +1,9 @@
 import 'package:meta/meta.dart';
 
 import '../constants/openfin_route_paths.dart';
-import '../models/feature_flag_definition.dart';
-import '../models/openfin_module_descriptor.dart';
-import '../models/openfin_section_descriptor.dart';
+import '../models/feature_flags/feature_flag_definition.dart';
+import '../models/modules/openfin_module_descriptor.dart';
+import '../models/modules/openfin_section_descriptor.dart';
 
 /// Immutable pure-Dart central registry indexing all registered Level-1
 /// [OpenfinModuleDescriptor]s, Level-2 [OpenfinSectionDescriptor]s, and their

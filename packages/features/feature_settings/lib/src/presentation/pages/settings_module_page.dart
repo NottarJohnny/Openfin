@@ -4,8 +4,8 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../domain/models/settings_category_item.dart';
 import '../../l10n/generated/feature_settings_localizations.dart';
-import '../widgets/settings_category_detail_pane_widget.dart';
-import '../widgets/settings_category_list_widget.dart';
+import '../widgets/navigation/settings_category_detail_pane_widget.dart';
+import '../widgets/navigation/settings_category_list_widget.dart';
 
 /// Adaptive Master-Detail root page for Openfin's core-required **Settings**
 /// module (`feature_settings`).

@@ -10,9 +10,10 @@ import '../../module/mobile_dock_icon_resolver.dart';
 /// `Series` when their required server integration (`Seerr` or `Jellyfin`) is
 /// not yet configured.
 ///
-/// Displays a localized, zero-blur [GlassEmptyStateWidget] naming the required
-/// integration and offering a direct **"Configure in Settings"** CTA that
-/// deep-links straight to `/settings/integrations`.
+/// Displays a localized, zero-blur [GlassEmptyStateWidget] inside a full-bleed
+/// [GlassSinglePaneScaffold] naming the required integration and offering a
+/// direct **"Configure in Settings"** CTA that deep-links straight to
+/// `/settings/integrations`.
 final class UnconfiguredServerModulePage extends StatelessWidget {
   /// Creates an [UnconfiguredServerModulePage].
   const UnconfiguredServerModulePage({
@@ -31,7 +32,6 @@ final class UnconfiguredServerModulePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final OpenfinMobileLocalizations localizations =
         OpenfinMobileLocalizations.of(context);
-    final double bottomDockInset = context.openfinDockBottomInset;
     final String moduleDisplayName = MobileDockIconResolver.resolveModuleName(
       moduleId: moduleId,
       localizations: localizations,
@@ -47,35 +47,20 @@ final class UnconfiguredServerModulePage extends StatelessWidget {
       _ => Icons.dns_outlined,
     };
 
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          OpenfinSpacing.medium,
-          OpenfinSpacing.medium,
-          OpenfinSpacing.medium,
-          OpenfinSpacing.medium + bottomDockInset,
+    return GlassSinglePaneScaffold(
+      centerContent: true,
+      child: GlassEmptyStateWidget(
+        key: ValueKey<String>('unconfigured_module_$moduleId'),
+        icon: moduleIcon,
+        title: localizations.unconfiguredServerTitle(integrationName),
+        message: localizations.unconfiguredServerMessage(
+          moduleDisplayName,
+          integrationName,
         ),
-        child: GlassSurfaceWidget(
-          borderRadius: OpenfinRadius.pane,
-          child: Center(
-            child: SingleChildScrollView(
-              child: GlassEmptyStateWidget(
-                key: ValueKey<String>('unconfigured_module_$moduleId'),
-                icon: moduleIcon,
-                title: localizations.unconfiguredServerTitle(integrationName),
-                message: localizations.unconfiguredServerMessage(
-                  moduleDisplayName,
-                  integrationName,
-                ),
-                actionLabel: localizations.unconfiguredServerActionButton,
-                onActionPressed: () {
-                  context.go(OpenfinRoutePaths.settingsIntegrations);
-                },
-              ),
-            ),
-          ),
-        ),
+        actionLabel: localizations.unconfiguredServerActionButton,
+        onActionPressed: () {
+          context.go(OpenfinRoutePaths.settingsIntegrations);
+        },
       ),
     );
   }

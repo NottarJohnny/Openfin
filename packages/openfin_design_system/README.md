@@ -5,13 +5,13 @@ Shared Flutter UI design system delivering Openfin's **Dark Cinema + Liquid Glas
 ## Responsibility
 - Centralizes all reusable visual tokens (`OpenfinBreakpoint`, `OpenfinSpacing`, `OpenfinRadius`, `OpenfinMotion`, `OpenfinTypography`, `GlassSurfaceLevel`, `GlassButtonVariant`, `GlassStatusTone`).
 - Builds calibrated Light Pearlescent and Dark Cinema `ThemeData` with `OpenfinGlassThemeExtension` and guaranteed WCAG 2.1 AA (`>= 4.5:1`) foreground contrast via `OpenfinContrastResolver`.
-- Provides GPU-budgeted layout primitives (`GlassAmbientBackdropWidget`, `FloatingGlassDockWidget`, `GlassDockInsetScope`, `AdaptiveMasterDetailScaffold`) and zero-blur scrolling atomic Glass components.
+- Provides GPU-budgeted layout primitives (`GlassAmbientBackdropWidget`, `FloatingGlassDockWidget`, `GlassDockInsetScope`, `AdaptiveMasterDetailScaffold`, `GlassSinglePaneScaffold`) and zero-blur scrolling atomic Glass components grouped into thematic subfolders (`surfaces/`, `controls/`, `feedback/`, `modularity/`).
 
 ## Public API Surface
 Exported exclusively through `package:openfin_design_system/openfin_design_system.dart`:
 - **Tokens**: `OpenfinBreakpoint`, `OpenfinSpacing`, `OpenfinRadius`, `OpenfinMotion`, `OpenfinTypography`, `GlassSurfaceLevel`, `GlassButtonVariant`, `GlassStatusTone`.
 - **Theme**: `OpenfinAccentColors`, `OpenfinThemeConfiguration`, `OpenfinContrastResolver`, `GlassSurfaceStyle`, `OpenfinGlassThemeExtension`, `OpenfinThemeBuilder`, `OpenfinThemeContextExtension`.
-- **Layout**: `GlassAmbientPalette`, `GlassAmbientBackdropWidget`, `GlassDockDestination`, `GlassDockInsetScope`, `FloatingGlassDockWidget`, `AdaptiveMasterDetailScaffold`.
+- **Layout**: `GlassAmbientPalette`, `GlassAmbientBackdropWidget`, `GlassDockDestination`, `GlassDockInsetScope`, `FloatingGlassDockWidget`, `AdaptiveMasterDetailScaffold`, `GlassSinglePaneScaffold`.
 - **Components**: `GlassSurfaceWidget`, `GlassCardWidget`, `GlassActionButtonWidget`, `GlassChipWidget`, `GlassConfirmationDialogWidget`, `GlassStatusBadgeWidget`, `GlassSectionHeaderWidget`, `GlassNoticeBannerWidget`, `GlassSegmentedOption`, `GlassSegmentedControlWidget`, `GlassSelectableListTileWidget`, `GlassSlotEntry`, `GlassSlotHostWidget`, `GlassSwitchTileWidget`, `GlassTextFieldWidget`, `GlassKeyValueRowWidget`, `GlassIntegrationStatusPanelWidget`, `GlassReadabilityScrimWidget`, `GlassEmptyStateWidget`, `GlassProgressBarWidget`, `ModuleErrorBoundaryWidget`.
 
 ## Allowed Dependencies & Invariants

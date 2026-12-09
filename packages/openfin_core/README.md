@@ -21,3 +21,4 @@ Exported exclusively through `package:openfin_core/openfin_core.dart`:
 ## Allowed Dependencies & Invariants
 - **Allowed internal Openfin dependencies**: None.
 - **Pure-Dart invariant**: Strictly zero Flutter SDK (`package:flutter/...`) or `dart:ui` imports; verified automatically by `melos run verify:boundaries`.
+- **Internal organization**: Organized layer-first (`domain/`, `data/`), then grouped into thematic subfolders (`bootstrap/`, `credentials/`, `feature_flags/`, `modules/`, `preferences/`, `seerr/`, `storage/`, `base/`) mirrored identically under `test/`. All public symbols are re-exported unchanged from `lib/openfin_core.dart`.

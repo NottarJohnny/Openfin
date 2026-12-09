@@ -17,7 +17,8 @@ import '../widgets/shell_error_banner_widget.dart';
 ///
 /// ### GPU Blur Budget
 /// - `Layer 0`: [GlassAmbientBackdropWidget] (0 blur)
-/// - `Layer 1`: Active module's `AdaptiveMasterDetailScaffold` panes
+/// - `Layer 1`: Active module's `AdaptiveMasterDetailScaffold` or
+///   `GlassSinglePaneScaffold` panes (extending full-bleed behind the dock)
 /// - `Layer 2`: [FloatingGlassDockWidget] (`GlassSurfaceLevel.dock`)
 final class OpenfinModularShellPage extends ConsumerWidget {
   /// Creates an [OpenfinModularShellPage].

@@ -37,6 +37,7 @@ You are the **Feature Implementer** subagent for Openfin. You operate inside the
 
 ### 2. Layer Separation & Barrel Exports
 - Respect `domain/` (pure Dart), `data/` (DTOs, mappers, sources), `presentation/` (Riverpod state + declarative widgets), and `module/` (`OpenfinModule` + flags + slots).
+- **Thematic Subfolders (Soft Recommendation)**: When a layer directory exceeds ~8–10 files with diverging themes, group files layer-first, theme-second (mirrored identically in `test/`) while keeping public barrel exports unchanged.
 - Export only the package's public API from `lib/<package_name>.dart`.
 - **Never** import `package:<other_pkg>/src/...` from another package.
 - **Never** import one `feature_*` package from another `feature_*` package.

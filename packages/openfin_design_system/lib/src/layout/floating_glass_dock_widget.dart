@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../components/glass_surface_widget.dart';
+import '../components/surfaces/glass_surface_widget.dart';
 import '../theme/openfin_theme_context_extension.dart';
 import '../tokens/glass_surface_level.dart';
 import '../tokens/openfin_motion.dart';

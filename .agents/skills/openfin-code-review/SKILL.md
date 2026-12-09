@@ -47,6 +47,7 @@ Inspect the full diff inside the feature worktree (`git diff origin/main...HEAD`
    - Unidirectional dependency graph respected in `pubspec.yaml`.
    - Barrel-only external imports (zero `package:<other>/src/...`).
    - File sizes reasonable (~250–300 lines target; `build()` cleanly decomposed).
+   - **Thematic Subfolders (Soft Recommendation — Non-Blocking)**: If a layer directory exceeds ~8–10 files with diverging themes, note layer-first, theme-second grouping (mirrored in `test/`) as a non-blocking suggestion unless it has become an obvious unorganized dumping ground.
 7. **Core Request/Result Contracts**:
    - Services/use cases accept typed `BaseRequest` objects (no long raw parameter lists) and return `BaseResult` / `ActionResult` / `ObjectResult<T>` / `CollectionResult<T>`.
    - Zero silent `catch` blocks and zero `dynamic` leakage.
