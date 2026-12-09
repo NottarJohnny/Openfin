@@ -108,5 +108,77 @@ void main() {
       expect(find.text('Requested'), findsOneWidget);
       expect(find.byType(BackdropFilter), findsNothing);
     });
+
+    // Context: Poster card receives a partial playback progressFraction strictly between 0.0 and 1.0.
+    // Expected result: Renders a GlassProgressBarWidget with the supplied fraction and semantics label while keeping zero BackdropFilter layers.
+    testWidgets('build_partialProgressFraction_rendersGlassProgressBar', (
+      WidgetTester tester,
+    ) async {
+      final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
+        configuration: const OpenfinThemeConfiguration(),
+        brightness: Brightness.dark,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: darkTheme,
+          home: const Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 180,
+                child: FullBleedMediaPosterCardWidget(
+                  title: 'Arrival',
+                  subtitle: '2016',
+                  progressFraction: 0.42,
+                  progressSemanticsLabel: '42% watched',
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final Finder progressFinder = find.byType(GlassProgressBarWidget);
+      expect(progressFinder, findsOneWidget);
+      final GlassProgressBarWidget progressBar = tester.widget(progressFinder);
+      expect(progressBar.progress, closeTo(0.42, 0.0001));
+      expect(progressBar.semanticsLabel, '42% watched');
+      expect(find.byType(BackdropFilter), findsNothing);
+    });
+
+    // Context: Poster card receives boundary progressFraction values (0.0, 1.0, or null).
+    // Expected result: Omits GlassProgressBarWidget completely in all three cases.
+    testWidgets('build_zeroOrCompleteProgressFraction_omitsGlassProgressBar', (
+      WidgetTester tester,
+    ) async {
+      final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
+        configuration: const OpenfinThemeConfiguration(),
+        brightness: Brightness.dark,
+      );
+
+      for (final double? fraction in const <double?>[null, 0.0, 1.0]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: darkTheme,
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 180,
+                  child: FullBleedMediaPosterCardWidget(
+                    title: 'Blade Runner',
+                    subtitle: '1982',
+                    progressFraction: fraction,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(GlassProgressBarWidget), findsNothing);
+      }
+    });
   });
 }
