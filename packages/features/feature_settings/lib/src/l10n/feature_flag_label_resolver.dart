@@ -13,6 +13,10 @@ abstract final class FeatureFlagLabelResolver {
   }) {
     return switch (definition.titleKey) {
       'flagModuleCatalogueTitle' => localizations.flagModuleCatalogueTitle,
+      'flagSectionCatalogueFiltersTitle' =>
+        localizations.flagSectionCatalogueFiltersTitle,
+      'flagSectionCatalogueTrendingTitle' =>
+        localizations.flagSectionCatalogueTrendingTitle,
       'flagModuleMoviesTitle' => localizations.flagModuleMoviesTitle,
       'flagModuleSeriesTitle' => localizations.flagModuleSeriesTitle,
       'flagModuleSettingsTitle' => localizations.flagModuleSettingsTitle,
@@ -40,6 +44,10 @@ abstract final class FeatureFlagLabelResolver {
     return switch (definition.descriptionKey) {
       'flagModuleCatalogueDescription' =>
         localizations.flagModuleCatalogueDescription,
+      'flagSectionCatalogueFiltersDescription' =>
+        localizations.flagSectionCatalogueFiltersDescription,
+      'flagSectionCatalogueTrendingDescription' =>
+        localizations.flagSectionCatalogueTrendingDescription,
       'flagModuleMoviesDescription' =>
         localizations.flagModuleMoviesDescription,
       'flagModuleSeriesDescription' =>

@@ -9,6 +9,7 @@ environment:
 resolution: workspace
 
 dependencies:
+  feature_catalogue: any
   feature_settings: any
   flutter:
     sdk: flutter

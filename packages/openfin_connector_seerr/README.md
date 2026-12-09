@@ -7,9 +7,11 @@ Pure-Dart `dio` HTTP client connector implementing Openfin's `SeerrConnectionSer
 - Probes Seerr server status (`GET api/v1/status`) and public authentication capabilities (`GET api/v1/settings/public`).
 - Authenticates users via linked Jellyfin accounts (`POST api/v1/auth/jellyfin`) or local Seerr accounts (`POST api/v1/auth/local`), extracting the `connect.sid` session cookie into passwordless `SeerrSessionCredentials`.
 - Validates persisted sessions (`GET api/v1/auth/me`) and performs best-effort server sign-out (`POST api/v1/auth/logout`), mapping all HTTP, TLS, timeout, and payload failures into typed `BaseResult` errors.
+- Implements `SeerrCatalogueService` (`DioSeerrCatalogueService`) for paginated Movies/TV discovery (`GET api/v1/discover/movies`, `GET api/v1/discover/tv`) with core TMDB sort/filter query building, mixed Trending (`GET api/v1/discover/trending`), scoped Search (`GET api/v1/search`), and localized Genres (`GET api/v1/genres/movie`, `GET api/v1/genres/tv`).
 
 ## Public API Surface
 Exported exclusively through `package:openfin_connector_seerr/openfin_connector_seerr.dart`:
+- `DioSeerrCatalogueService`
 - `DioSeerrConnectionService`
 - `SeerrHttpClientConfig`
 

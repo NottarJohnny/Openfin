@@ -1,3 +1,4 @@
+import 'package:feature_catalogue/feature_catalogue.dart';
 import 'package:feature_settings/feature_settings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +33,7 @@ abstract final class OpenfinMobileBootstrap {
     SecureKeyValueStore? secureKeyValueStore,
     JellyfinConnectionService? jellyfinConnectionService,
     SeerrConnectionService? seerrConnectionService,
+    SeerrCatalogueService? seerrCatalogueService,
     ModuleRegistry? moduleRegistry,
     ComponentRegistry? componentRegistry,
     Locale? simulatedOsLocale,
@@ -49,6 +51,8 @@ abstract final class OpenfinMobileBootstrap {
         jellyfinConnectionService ?? DioJellyfinConnectionService();
     final SeerrConnectionService resolvedSeerrConnectionService =
         seerrConnectionService ?? DioSeerrConnectionService();
+    final SeerrCatalogueService resolvedSeerrCatalogueService =
+        seerrCatalogueService ?? DioSeerrCatalogueService();
 
     // Pre-create the persistent service instances and run parallel startup
     // hydration through them so their internal memory caches are pre-warmed
@@ -102,6 +106,55 @@ abstract final class OpenfinMobileBootstrap {
         seerrConnectionServiceProvider.overrideWithValue(
           resolvedSeerrConnectionService,
         ),
+        seerrCatalogueServiceProvider.overrideWithValue(
+          resolvedSeerrCatalogueService,
+        ),
+        catalogueSeerrSessionProvider.overrideWith((Ref ref) {
+          final SeerrConnectionViewState connectionState = ref.watch(
+            seerrConnectionProvider,
+          );
+          final LanguagePreferenceViewState languageState = ref.watch(
+            languagePreferenceProvider,
+          );
+          final SeerrSessionCredentials? credentials =
+              connectionState.credentials;
+          final String resolvedLanguageCode =
+              languageState.preference.languageCode ??
+              simulatedOsLocale?.languageCode ??
+              WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+          final String normalizedLanguageCode =
+              resolvedLanguageCode.toLowerCase() == 'fr' ? 'fr' : 'en';
+          final bool isRestoring =
+              connectionState.status == SeerrConnectionStatus.connecting &&
+              credentials == null;
+          return CatalogueSeerrSessionState(
+            isConfigured:
+                credentials != null &&
+                connectionState.status != SeerrConnectionStatus.unconfigured,
+            languageCode: normalizedLanguageCode,
+            serverUrl: credentials?.serverUrl,
+            sessionCredential: credentials?.sessionCredential,
+            isRestoring: isRestoring,
+          );
+        }),
+        catalogueFeatureFlagsProvider.overrideWith((Ref ref) {
+          final Map<String, bool> effectiveFlags = ref
+              .watch(featureFlagsProvider)
+              .effectiveFlagsMap;
+          final bool isModuleEnabled =
+              effectiveFlags[FeatureFlagIds.moduleCatalogue] ?? true;
+          return (
+            isModuleEnabled: isModuleEnabled,
+            isFiltersEnabled:
+                isModuleEnabled &&
+                (effectiveFlags[FeatureFlagIds.sectionCatalogueFilters] ??
+                    true),
+            isTrendingEnabled:
+                isModuleEnabled &&
+                (effectiveFlags[FeatureFlagIds.sectionCatalogueTrending] ??
+                    true),
+          );
+        }),
         themePreferencesServiceProvider.overrideWithValue(
           themePreferencesService,
         ),

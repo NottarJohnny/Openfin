@@ -1759,6 +1759,30 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'An unexpected error occurred. Safe defaults remain active.'**
   String get errorUnexpected;
+
+  /// Title for the Catalogue discovery filters feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue Discovery Filters'**
+  String get flagSectionCatalogueFiltersTitle;
+
+  /// Description for the Catalogue discovery filters feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the Filter trigger button and Glass Filter Popup inside Catalogue Movies and Series tabs.'**
+  String get flagSectionCatalogueFiltersDescription;
+
+  /// Title for the Catalogue Trending section feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue For You — Trending'**
+  String get flagSectionCatalogueTrendingTitle;
+
+  /// Description for the Catalogue Trending section feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Displays Seerr Trending movies and series inside the Catalogue For You discovery hub.'**
+  String get flagSectionCatalogueTrendingDescription;
 }
 
 class _FeatureSettingsLocalizationsDelegate

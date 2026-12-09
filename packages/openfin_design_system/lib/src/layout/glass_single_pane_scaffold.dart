@@ -16,9 +16,9 @@ import '../tokens/openfin_spacing.dart';
 /// - Matches `AdaptiveMasterDetailScaffold`'s exact responsive outer geometry
 ///   across compact/portrait and landscape `medium`/`expanded` viewports.
 /// - Extends its outer [GlassSurfaceWidget] (`Layer 1` of the GPU blur budget)
-///   full-bleed beneath `FloatingGlassDockWidget` by disabling bottom
-///   [SafeArea] clipping (`SafeArea(bottom: false)`), eliminating premature
-///   horizontal seams above the dock.
+///   beneath `FloatingGlassDockWidget` down to the bottom [SafeArea] with
+///   `OpenfinSpacing.small` outer margin, matching `FloatingGlassDockWidget`'s
+///   bottom inset and eliminating premature cutoffs above the dock.
 /// - When [centerContent] is `true`, automatically reserves
 ///   `context.openfinDockBottomInset` inside an internal scrollable viewport so
 ///   centered content sits optically balanced above the dock on tall viewports
@@ -112,11 +112,10 @@ final class GlassSinglePaneScaffold extends StatelessWidget {
           child: paneBody,
         );
 
-        // SafeArea(bottom: false) paired with bottom padding of 0 (compact) or
-        // OpenfinSpacing.small (landscape split) intentionally extends the
-        // Layer-1 Glass surface behind FloatingGlassDockWidget down to the
-        // bottom viewport edge, matching AdaptiveMasterDetailScaffold so there
-        // is no abrupt horizontal cutoff above the floating dock.
+        // SafeArea(bottom: true) paired with OpenfinSpacing.small bottom
+        // padding aligns the Layer-1 Glass surface with
+        // FloatingGlassDockWidget's bottom safe-area inset across both portrait
+        // and landscape viewports so panes never touch the bottom screen edge.
         if (isSplitLayout) {
           final double outerHorizontalPadding =
               activeBreakpoint == OpenfinBreakpoint.expanded
@@ -135,7 +134,7 @@ final class GlassSinglePaneScaffold extends StatelessWidget {
                     outerHorizontalPadding,
                     OpenfinSpacing.small,
                     outerHorizontalPadding,
-                    OpenfinSpacing.small,
+                    OpenfinSpacing.medium,
                   ),
                   child: SizedBox.expand(child: glassPane),
                 ),
@@ -151,7 +150,7 @@ final class GlassSinglePaneScaffold extends StatelessWidget {
               OpenfinSpacing.small,
               OpenfinSpacing.extraSmall,
               OpenfinSpacing.small,
-              0,
+              OpenfinSpacing.small,
             ),
             child: SizedBox.expand(child: glassPane),
           ),

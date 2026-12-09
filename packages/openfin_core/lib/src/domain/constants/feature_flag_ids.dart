@@ -16,6 +16,14 @@ abstract final class FeatureFlagIds {
   /// Level-1 module flag for Settings (core-required; locked enabled).
   static const String moduleSettings = 'module.settings';
 
+  /// Level-2 section flag controlling the Catalogue Filter button and Glass
+  /// Filter Popup (`dependsOnFlags: [moduleCatalogue]`).
+  static const String sectionCatalogueFilters = 'section.catalogue.filters';
+
+  /// Level-2 section flag controlling the Seerr Trending section inside the
+  /// Catalogue For You hub (`dependsOnFlags: [moduleCatalogue]`).
+  static const String sectionCatalogueTrending = 'section.catalogue.trending';
+
   /// Level-2 section flag controlling Runtime Diagnostics inside Settings.
   static const String sectionSettingsDiagnostics =
       'section.settings.diagnostics';

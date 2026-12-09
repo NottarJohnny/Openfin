@@ -276,5 +276,9 @@
   "componentPreviewSampleFourBadge": "4K HDR",
   "errorInvalidComponentSlotId": "L'identifiant d'emplacement du composant UI sélectionné est invalide.",
   "errorInvalidComponentVariantId": "L'identifiant de variante du composant UI sélectionné est invalide.",
-  "errorUnexpected": "Une erreur inattendue s'est produite. Les paramètres sûrs restent actifs."
+  "errorUnexpected": "Une erreur inattendue s'est produite. Les paramètres sûrs restent actifs.",
+  "flagSectionCatalogueFiltersTitle": "Filtres du catalogue",
+  "flagSectionCatalogueFiltersDescription": "Affiche le bouton Filtres et la fenêtre de tri/filtrage dans les onglets Films et Séries du Catalogue.",
+  "flagSectionCatalogueTrendingTitle": "Catalogue Pour vous — Tendances",
+  "flagSectionCatalogueTrendingDescription": "Affiche les tendances Seerr dans l'espace Pour vous du Catalogue."
 }

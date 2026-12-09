@@ -20,6 +20,9 @@ abstract final class OpenfinRoutePaths {
   /// Direct deep-link path to Settings → Integrations.
   static const String settingsIntegrations = '/settings/integrations';
 
+  /// Direct deep-link path to Settings → Modules & Feature Flags.
+  static const String settingsModules = '/settings/modules';
+
   /// Builds a concrete deep-link route path targeting [categoryId] inside the
   /// Settings module.
   static String settingsCategory(String categoryId) => '/settings/$categoryId';

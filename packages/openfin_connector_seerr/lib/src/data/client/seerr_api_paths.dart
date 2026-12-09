@@ -24,4 +24,23 @@ abstract final class SeerrApiPaths {
 
   /// Server-side session revocation endpoint.
   static const String authLogout = 'api/v1/auth/logout';
+
+  /// Paginated movie discovery endpoint supporting TMDB sort & filter queries.
+  static const String discoverMovies = 'api/v1/discover/movies';
+
+  /// Paginated TV series discovery endpoint supporting TMDB sort & filter
+  /// queries.
+  static const String discoverTv = 'api/v1/discover/tv';
+
+  /// Paginated mixed trending movies & TV series discovery endpoint.
+  static const String discoverTrending = 'api/v1/discover/trending';
+
+  /// Paginated full-text Seerr search endpoint across movies and TV series.
+  static const String search = 'api/v1/search';
+
+  /// Localized movie genre catalog endpoint.
+  static const String genresMovie = 'api/v1/genres/movie';
+
+  /// Localized TV series genre catalog endpoint.
+  static const String genresTv = 'api/v1/genres/tv';
 }

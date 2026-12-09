@@ -955,4 +955,19 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   @override
   String get errorUnexpected =>
       'An unexpected error occurred. Safe defaults remain active.';
+
+  @override
+  String get flagSectionCatalogueFiltersTitle => 'Catalogue Discovery Filters';
+
+  @override
+  String get flagSectionCatalogueFiltersDescription =>
+      'Shows the Filter trigger button and Glass Filter Popup inside Catalogue Movies and Series tabs.';
+
+  @override
+  String get flagSectionCatalogueTrendingTitle =>
+      'Catalogue For You — Trending';
+
+  @override
+  String get flagSectionCatalogueTrendingDescription =>
+      'Displays Seerr Trending movies and series inside the Catalogue For You discovery hub.';
 }

@@ -60,10 +60,10 @@ void main() {
           'Series',
           'Settings',
         ]);
-        expect(find.text('Seerr Server Not Configured'), findsOneWidget);
-        expect(find.text('Configure in Settings'), findsOneWidget);
+        expect(find.text('Seerr is not configured'), findsOneWidget);
+        expect(find.text('Open Integrations'), findsOneWidget);
 
-        await tester.tap(find.text('Configure in Settings'));
+        await tester.tap(find.text('Open Integrations'));
         await tester.pumpAndSettle();
 
         expect(find.byType(SettingsModulePage), findsOneWidget);
@@ -240,7 +240,7 @@ void main() {
           'Films',
           'Paramètres',
         ]);
-        expect(find.text('Serveur Seerr non configuré'), findsOneWidget);
+        expect(find.text("Seerr n'est pas configuré"), findsOneWidget);
       },
     );
   });

@@ -960,4 +960,19 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
   @override
   String get errorUnexpected =>
       'Une erreur inattendue s\'est produite. Les paramètres sûrs restent actifs.';
+
+  @override
+  String get flagSectionCatalogueFiltersTitle => 'Filtres du catalogue';
+
+  @override
+  String get flagSectionCatalogueFiltersDescription =>
+      'Affiche le bouton Filtres et la fenêtre de tri/filtrage dans les onglets Films et Séries du Catalogue.';
+
+  @override
+  String get flagSectionCatalogueTrendingTitle =>
+      'Catalogue Pour vous — Tendances';
+
+  @override
+  String get flagSectionCatalogueTrendingDescription =>
+      'Affiche les tendances Seerr dans l\'espace Pour vous du Catalogue.';
 }

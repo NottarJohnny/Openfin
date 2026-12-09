@@ -60,8 +60,8 @@ You **MUST** extract a UI element into a distinct `Widget` class as soon as **ei
 ### 4.1 Floating Bottom Glass Dock & Full-Bleed Underlay Invariant
 - Driven **100% dynamically** from active `ModuleRegistry` destinations (`Catalogue`, `Movies`, `Series`, `Settings` by default).
 - Floats above content with safe-area padding, translucent glass pill styling, crisp luminous border, smooth active-indicator transition, and haptic feedback on mobile.
-- **Mandatory Full-Bleed Glass Underlay + Internal Dock-Inset Clearance**:
-  - Every top-level destination page — whether split-capable (`AdaptiveMasterDetailScaffold`) or single-pane (`GlassSinglePaneScaffold`) — **MUST** extend its outer `GlassSurfaceWidget` (`Layer 1` of the GPU blur budget) full-bleed beneath `FloatingGlassDockWidget` down to the bottom viewport edge (`SafeArea(bottom: false)`).
+- **Mandatory Safe-Area Glass Underlay + Internal Dock-Inset Clearance**:
+  - Every top-level destination page — whether split-capable (`AdaptiveMasterDetailScaffold`, `AdaptiveExpandableDetailScaffold`) or single-pane (`GlassSinglePaneScaffold`) — **MUST** extend its outer `GlassSurfaceWidget` (`Layer 1` of the GPU blur budget) beneath `FloatingGlassDockWidget` down to the bottom `SafeArea` with `OpenfinSpacing.small` outer bottom margin (matching `FloatingGlassDockWidget`'s safe-area bottom margin across portrait and landscape).
   - Never terminate or pad the outer `GlassSurfaceWidget` above `FloatingGlassDockWidget` (no premature horizontal cutoff above the dock).
   - Always apply `context.openfinDockBottomInset` (published by `GlassDockInsetScope`) strictly inside inner scrollable padding or centered content clearance (handled automatically by `GlassSinglePaneScaffold(centerContent: true)`) so scrolling content glides visibly behind the translucent blurred dock while the last item and all action buttons remain fully readable and tappable above the dock (including under Reduced Transparency mode).
 

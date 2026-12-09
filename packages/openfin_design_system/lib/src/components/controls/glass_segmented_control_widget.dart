@@ -17,6 +17,8 @@ final class GlassSegmentedControlWidget<T> extends StatelessWidget {
     required this.options,
     required this.selectedValue,
     required this.onValueChanged,
+    this.isPill = false,
+    this.expandItems = true,
     super.key,
   });
 
@@ -28,6 +30,14 @@ final class GlassSegmentedControlWidget<T> extends StatelessWidget {
 
   /// Callback invoked when the user taps an option.
   final ValueChanged<T> onValueChanged;
+
+  /// Whether the outer track and active option use full capsule pill geometry
+  /// matching `FloatingGlassDockWidget`.
+  final bool isPill;
+
+  /// Whether options stretch evenly across the full available width (`true`) or
+  /// size intrinsically inside a compact scaled pill (`false`).
+  final bool expandItems;
 
   @override
   Widget build(BuildContext context) {
@@ -44,15 +54,21 @@ final class GlassSegmentedControlWidget<T> extends StatelessWidget {
         OpenfinContrastResolver.selectAccessibleForegroundColor(
           colorScheme.primary,
         );
+    final BorderRadius outerBorderRadius = isPill
+        ? OpenfinRadius.dock
+        : OpenfinRadius.medium;
+    final EdgeInsetsGeometry outerPadding = isPill
+        ? const EdgeInsets.symmetric(
+            horizontal: OpenfinSpacing.floatingDockHorizontalPadding,
+            vertical: OpenfinSpacing.floatingDockVerticalPadding,
+          )
+        : const EdgeInsets.all(OpenfinSpacing.extraExtraSmall);
 
-    return GlassSurfaceWidget(
-      level: GlassSurfaceLevel.subtle,
-      enableBlur: false,
-      borderRadius: OpenfinRadius.medium,
-      padding: const EdgeInsets.all(OpenfinSpacing.extraExtraSmall),
-      child: Row(
-        children: <Widget>[
-          for (final GlassSegmentedOption<T> option in options)
+    final Widget segmentsRow = Row(
+      mainAxisSize: expandItems ? MainAxisSize.max : MainAxisSize.min,
+      children: <Widget>[
+        for (final GlassSegmentedOption<T> option in options)
+          if (expandItems)
             Expanded(
               child: _buildSegmentItem(
                 option: option,
@@ -62,9 +78,27 @@ final class GlassSegmentedControlWidget<T> extends StatelessWidget {
                 activeForegroundColor: activeForegroundColor,
                 transitionDuration: transitionDuration,
               ),
+            )
+          else
+            _buildSegmentItem(
+              option: option,
+              isSelected: option.value == selectedValue,
+              colorScheme: colorScheme,
+              textTheme: textTheme,
+              activeForegroundColor: activeForegroundColor,
+              transitionDuration: transitionDuration,
             ),
-        ],
-      ),
+      ],
+    );
+
+    return GlassSurfaceWidget(
+      level: GlassSurfaceLevel.subtle,
+      enableBlur: false,
+      borderRadius: outerBorderRadius,
+      padding: outerPadding,
+      child: expandItems
+          ? segmentsRow
+          : FittedBox(fit: BoxFit.scaleDown, child: segmentsRow),
     );
   }
 
@@ -76,9 +110,31 @@ final class GlassSegmentedControlWidget<T> extends StatelessWidget {
     required Color activeForegroundColor,
     required Duration transitionDuration,
   }) {
+    final Color inactiveForegroundColor = isPill
+        ? colorScheme.onSurfaceVariant
+        : colorScheme.onSurface;
     final Color itemForegroundColor = isSelected
         ? activeForegroundColor
-        : colorScheme.onSurface;
+        : inactiveForegroundColor;
+    final BorderRadius itemBorderRadius = isPill
+        ? OpenfinRadius.pill
+        : OpenfinRadius.small;
+    final EdgeInsetsGeometry itemPadding = isPill
+        ? const EdgeInsets.symmetric(
+            horizontal: OpenfinSpacing.floatingDockActiveItemHorizontalPadding,
+            vertical: OpenfinSpacing.extraSmall,
+          )
+        : const EdgeInsets.symmetric(
+            horizontal: OpenfinSpacing.extraSmall,
+            vertical: OpenfinSpacing.extraSmall,
+          );
+    final Widget labelWidget = Text(
+      option.label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      softWrap: false,
+      style: textTheme.labelLarge?.copyWith(color: itemForegroundColor),
+    );
 
     return Semantics(
       button: true,
@@ -87,7 +143,7 @@ final class GlassSegmentedControlWidget<T> extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: OpenfinRadius.small,
+          borderRadius: itemBorderRadius,
           onTap: () => onValueChanged(option.value),
           child: AnimatedContainer(
             duration: transitionDuration,
@@ -95,15 +151,13 @@ final class GlassSegmentedControlWidget<T> extends StatelessWidget {
             constraints: const BoxConstraints(
               minHeight: OpenfinSpacing.minimumTouchTarget,
             ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: OpenfinSpacing.extraSmall,
-              vertical: OpenfinSpacing.extraSmall,
-            ),
+            padding: itemPadding,
             decoration: BoxDecoration(
               color: isSelected ? colorScheme.primary : Colors.transparent,
-              borderRadius: OpenfinRadius.small,
+              borderRadius: itemBorderRadius,
             ),
             child: Row(
+              mainAxisSize: expandItems ? MainAxisSize.max : MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 if (option.icon != null) ...<Widget>[
@@ -114,16 +168,7 @@ final class GlassSegmentedControlWidget<T> extends StatelessWidget {
                   ),
                   const SizedBox(width: OpenfinSpacing.extraExtraSmall),
                 ],
-                Flexible(
-                  child: Text(
-                    option.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.labelLarge?.copyWith(
-                      color: itemForegroundColor,
-                    ),
-                  ),
-                ),
+                if (expandItems) Flexible(child: labelWidget) else labelWidget,
               ],
             ),
           ),

@@ -418,7 +418,7 @@ void main() {
                 )
                 .first,
           );
-          expect(outerPaneRect.bottom, 844.0);
+          expect(outerPaneRect.bottom, 844.0 - OpenfinSpacing.small);
 
           final Rect ctaRect = tester.getRect(
             find.text('Configure in Settings'),

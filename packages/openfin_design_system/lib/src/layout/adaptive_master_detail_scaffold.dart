@@ -118,7 +118,7 @@ final class AdaptiveMasterDetailScaffold extends StatelessWidget {
             OpenfinSpacing.small,
             OpenfinSpacing.extraSmall,
             OpenfinSpacing.small,
-            0,
+            OpenfinSpacing.small,
           ),
           child: Stack(
             fit: StackFit.expand,
@@ -268,7 +268,7 @@ final class AdaptiveMasterDetailScaffold extends StatelessWidget {
               outerHorizontalPadding,
               OpenfinSpacing.small,
               outerHorizontalPadding,
-              OpenfinSpacing.small,
+              OpenfinSpacing.medium,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,

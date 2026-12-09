@@ -21,4 +21,12 @@ abstract final class UiSlotIds {
   /// Reserved cross-module slot for media detail actions (for example, Seerr
   /// request actions contributed into Jellyfin detail screens).
   static const String mediaDetailActions = 'media.detail.actions';
+
+  /// Extensible slot hosting discovery sections inside the Catalogue **For You**
+  /// tab (populated by the Seerr Trending section by default).
+  static const String catalogueForYouSections = 'catalogue.for_you.sections';
+
+  /// Official injectable Detail container slot rendered inside the Catalogue
+  /// split Detail pane (landscape) or Glass Detail Popup (portrait/compact).
+  static const String catalogueDetail = 'catalogue.detail';
 }

@@ -1,0 +1,223 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:openfin_core/openfin_core.dart';
+import 'package:openfin_design_system/openfin_design_system.dart';
+
+import '../../domain/catalogue_tab.dart';
+import '../../l10n/generated/feature_catalogue_localizations.dart';
+import '../providers/catalogue_feature_flags_provider.dart';
+import '../providers/catalogue_feed_view_state.dart';
+import '../providers/catalogue_notifier.dart';
+import '../providers/catalogue_seerr_session_provider.dart';
+import '../providers/catalogue_seerr_session_state.dart';
+import '../providers/catalogue_view_state.dart';
+import '../widgets/controls/catalogue_top_control_bar_widget.dart';
+import '../widgets/detail/catalogue_detail_slot_container_widget.dart';
+import '../widgets/filters/catalogue_filter_dialog_widget.dart';
+import '../widgets/grid/catalogue_poster_grid_widget.dart';
+import '../widgets/grid/catalogue_skeleton_grid_widget.dart';
+import '../widgets/recovery/catalogue_connection_recovery_widget.dart';
+import '../widgets/recovery/catalogue_feed_state_panel_widget.dart';
+import '../widgets/sections/catalogue_for_you_hub_widget.dart';
+
+/// Root page for Openfin's Seerr **Catalogue** destination (`module.catalogue`).
+///
+/// Renders a full-width adaptive poster grid (Movies, Series, and extensible
+/// For You hub) with debounced scoped search, feature-flagged Glass Filter
+/// Popup, infinite scroll pagination, and an Adaptive Detail container
+/// (`38% / 62%` split on landscape `>= 600dp`, dismissible elevated Glass
+/// Popup on portrait/compact).
+final class CatalogueModulePage extends ConsumerStatefulWidget {
+  /// Creates a [CatalogueModulePage].
+  const CatalogueModulePage({
+    required this.onOpenIntegrations,
+    required this.onOpenModulesSettings,
+    super.key,
+  });
+
+  /// Navigation callback deep-linking to **Settings → Integrations**.
+  final VoidCallback onOpenIntegrations;
+
+  /// Navigation callback deep-linking to **Settings → Modules & Feature Flags**.
+  final VoidCallback onOpenModulesSettings;
+
+  @override
+  ConsumerState<CatalogueModulePage> createState() =>
+      _CatalogueModulePageState();
+}
+
+final class _CatalogueModulePageState
+    extends ConsumerState<CatalogueModulePage> {
+  late final TextEditingController _searchController;
+  late final ScrollController _gridScrollController;
+  bool _isFilterDialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController();
+    _gridScrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _gridScrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _handleOpenFilters() async {
+    final CatalogueViewState currentState = ref.read(catalogueProvider);
+    if (!currentState.canUseDiscoveryFilters) {
+      return;
+    }
+
+    _isFilterDialogOpen = true;
+    final SeerrCatalogueFilterCriteria? updatedCriteria =
+        await CatalogueFilterDialogWidget.show(
+          context: context,
+          initialCriteria: currentState.filters,
+          genres: currentState.genres,
+          isLoadingGenres: currentState.isLoadingGenres,
+          genreLoadFailed: currentState.genreLoadFailed,
+        );
+    _isFilterDialogOpen = false;
+
+    if (!mounted || updatedCriteria == null) {
+      return;
+    }
+
+    await ref.read(catalogueProvider.notifier).applyFilters(updatedCriteria);
+  }
+
+  void _handleClearSearch() {
+    _searchController.clear();
+    ref.read(catalogueProvider.notifier).clearSearch();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ({
+      bool isModuleEnabled,
+      bool isFiltersEnabled,
+      bool isTrendingEnabled,
+    })
+    flags = ref.watch(catalogueFeatureFlagsProvider);
+
+    // Dismiss any open Filter Popup immediately if `section.catalogue.filters`
+    // is disabled live while the dialog is visible.
+    ref.listen<
+      ({bool isModuleEnabled, bool isFiltersEnabled, bool isTrendingEnabled})
+    >(catalogueFeatureFlagsProvider, (previous, next) {
+      if (_isFilterDialogOpen && !next.isFiltersEnabled && mounted) {
+        Navigator.of(context).maybePop();
+      }
+    });
+
+    if (!flags.isModuleEnabled) {
+      return const SizedBox.shrink();
+    }
+
+    final CatalogueSeerrSessionState session = ref.watch(
+      catalogueSeerrSessionProvider,
+    );
+    if (!session.isRestoring && !session.hasUsableCredentials) {
+      return CatalogueConnectionRecoveryWidget(
+        onOpenIntegrations: widget.onOpenIntegrations,
+      );
+    }
+
+    final FeatureCatalogueLocalizations l10n = FeatureCatalogueLocalizations.of(
+      context,
+    );
+    final CatalogueViewState viewState = ref.watch(catalogueProvider);
+    final CatalogueNotifier notifier = ref.read(catalogueProvider.notifier);
+    final CatalogueFeedViewState feed = viewState.feed;
+    final SeerrCatalogueItem? selectedItem = viewState.selectedItem;
+
+    final Widget bodyContent;
+    if (session.isRestoring) {
+      bodyContent = const CatalogueSkeletonGridWidget();
+    } else if (viewState.activeTab == CatalogueTab.forYou &&
+        !viewState.isSearchActive) {
+      bodyContent = CatalogueForYouHubWidget(
+        isTrendingEnabled: flags.isTrendingEnabled,
+        feed: feed,
+        selectedItemKey: selectedItem?.compositeKey,
+        onItemSelected: notifier.selectItem,
+        onLoadNextPage: notifier.loadNextPage,
+        onRetryNextPage: notifier.retryNextPage,
+        onRefresh: notifier.refresh,
+        onRetryInitial: notifier.retryInitialLoad,
+        onOpenIntegrations: widget.onOpenIntegrations,
+        onOpenModulesSettings: widget.onOpenModulesSettings,
+        scrollController: _gridScrollController,
+      );
+    } else if (feed.isLoadingInitial && feed.items.isEmpty) {
+      bodyContent = const CatalogueSkeletonGridWidget();
+    } else if (feed.initialError != null && feed.items.isEmpty) {
+      bodyContent = CatalogueFeedStatePanelWidget(
+        error: feed.initialError,
+        isAuthExpired: feed.isAuthExpiredError,
+        isSearchActive: viewState.isSearchActive,
+        hasActiveFilters: viewState.filters.hasActiveFilters,
+        onRetry: notifier.retryInitialLoad,
+        onOpenIntegrations: widget.onOpenIntegrations,
+        onClearSearch: _handleClearSearch,
+        onResetFilters: notifier.resetFilters,
+      );
+    } else if (feed.items.isEmpty && feed.hasLoadedOnce) {
+      bodyContent = CatalogueFeedStatePanelWidget(
+        error: null,
+        isAuthExpired: false,
+        isSearchActive: viewState.isSearchActive,
+        hasActiveFilters: viewState.filters.hasActiveFilters,
+        onRetry: notifier.retryInitialLoad,
+        onOpenIntegrations: widget.onOpenIntegrations,
+        onClearSearch: _handleClearSearch,
+        onResetFilters: notifier.resetFilters,
+      );
+    } else {
+      bodyContent = CataloguePosterGridWidget(
+        items: feed.items,
+        selectedItemKey: selectedItem?.compositeKey,
+        hasMore: feed.hasMore,
+        isLoadingMore: feed.isLoadingMore,
+        paginationError: feed.paginationError,
+        onItemSelected: notifier.selectItem,
+        onLoadNextPage: notifier.loadNextPage,
+        onRetryNextPage: notifier.retryNextPage,
+        onRefresh: notifier.refresh,
+        scrollController: _gridScrollController,
+      );
+    }
+
+    return AdaptiveExpandableDetailScaffold(
+      detailTitle: selectedItem?.title,
+      closeDetailLabel: l10n.catalogueDetailCloseLabel,
+      closeDetailTooltip: l10n.catalogueDetailCloseTooltip,
+      onCloseDetail: notifier.clearSelection,
+      detail: selectedItem != null
+          ? CatalogueDetailSlotContainerWidget(item: selectedItem)
+          : null,
+      master: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          CatalogueTopControlBarWidget(
+            activeTab: viewState.activeTab,
+            searchController: _searchController,
+            isSearchActive: viewState.isSearchActive,
+            isFiltersFeatureEnabled: flags.isFiltersEnabled,
+            canUseDiscoveryFilters: viewState.canUseDiscoveryFilters,
+            activeFilterCount: viewState.filters.activeFilterCount,
+            onTabSelected: notifier.selectTab,
+            onSearchChanged: notifier.updateSearchQuery,
+            onSearchClear: _handleClearSearch,
+            onOpenFilters: _handleOpenFilters,
+          ),
+          Expanded(child: bodyContent),
+        ],
+      ),
+    );
+  }
+}

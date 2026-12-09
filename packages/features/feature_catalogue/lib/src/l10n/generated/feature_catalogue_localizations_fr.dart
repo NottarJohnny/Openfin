@@ -1,0 +1,342 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'feature_catalogue_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for French (`fr`).
+class FeatureCatalogueLocalizationsFr extends FeatureCatalogueLocalizations {
+  FeatureCatalogueLocalizationsFr([String locale = 'fr']) : super(locale);
+
+  @override
+  String get catalogueTabMovies => 'Films';
+
+  @override
+  String get catalogueTabSeries => 'Séries';
+
+  @override
+  String get catalogueTabForYou => 'Pour vous';
+
+  @override
+  String get catalogueSearchHint => 'Rechercher un titre…';
+
+  @override
+  String get catalogueSearchClearTooltip => 'Effacer la recherche';
+
+  @override
+  String get catalogueFilterButtonLabel => 'Filtres';
+
+  @override
+  String get catalogueFilterButtonTooltip => 'Ouvrir les filtres de découverte';
+
+  @override
+  String get catalogueFilterDisabledDuringSearchTooltip =>
+      'Les filtres ne sont pas disponibles pendant une recherche';
+
+  @override
+  String get catalogueFilterDisabledOnForYouTooltip =>
+      'Les filtres s\'appliquent aux onglets Films et Séries';
+
+  @override
+  String get catalogueFilterDialogTitle => 'Trier et filtrer';
+
+  @override
+  String get catalogueFilterDialogCloseTooltip => 'Fermer les filtres';
+
+  @override
+  String get catalogueFilterApplyAction => 'Appliquer';
+
+  @override
+  String get catalogueFilterResetAction => 'Réinitialiser';
+
+  @override
+  String get catalogueFilterSortSectionTitle => 'Trier par';
+
+  @override
+  String get catalogueSortPopularityDesc => 'Popularité (décroissante)';
+
+  @override
+  String get catalogueSortPopularityAsc => 'Popularité (croissante)';
+
+  @override
+  String get catalogueSortReleaseDateDesc => 'Date de sortie (récente)';
+
+  @override
+  String get catalogueSortReleaseDateAsc => 'Date de sortie (ancienne)';
+
+  @override
+  String get catalogueSortRatingDesc => 'Note TMDB (la plus haute)';
+
+  @override
+  String get catalogueSortRatingAsc => 'Note TMDB (la plus basse)';
+
+  @override
+  String get catalogueSortTitleAsc => 'Titre (A–Z)';
+
+  @override
+  String get catalogueSortTitleDesc => 'Titre (Z–A)';
+
+  @override
+  String get catalogueFilterGenreSectionTitle => 'Genre';
+
+  @override
+  String get catalogueFilterGenreAllOption => 'Tous les genres';
+
+  @override
+  String get catalogueFilterGenreLoading => 'Chargement des genres…';
+
+  @override
+  String get catalogueFilterGenreLoadFailed =>
+      'Impossible de charger les genres pour le moment.';
+
+  @override
+  String get catalogueFilterReleaseYearSectionTitle => 'Année de sortie';
+
+  @override
+  String get catalogueFilterYearFromLabel => 'De';
+
+  @override
+  String get catalogueFilterYearToLabel => 'À';
+
+  @override
+  String get catalogueFilterYearHint => 'ex. 2010';
+
+  @override
+  String get catalogueFilterRatingSectionTitle => 'Note TMDB (0–10)';
+
+  @override
+  String get catalogueFilterRatingMinLabel => 'Minimum';
+
+  @override
+  String get catalogueFilterRatingMaxLabel => 'Maximum';
+
+  @override
+  String get catalogueFilterRatingHint => 'ex. 7.5';
+
+  @override
+  String get catalogueFilterMinVoteCountLabel => 'Nombre minimum de votes';
+
+  @override
+  String get catalogueFilterMinVoteCountHint => 'ex. 100';
+
+  @override
+  String get catalogueFilterRuntimeSectionTitle => 'Durée (minutes)';
+
+  @override
+  String get catalogueFilterRuntimeMinLabel => 'Durée min';
+
+  @override
+  String get catalogueFilterRuntimeMaxLabel => 'Durée max';
+
+  @override
+  String get catalogueFilterRuntimeHint => 'ex. 90';
+
+  @override
+  String get catalogueFilterOriginalLanguageSectionTitle => 'Langue originale';
+
+  @override
+  String get catalogueFilterLanguageAnyOption => 'Toutes les langues';
+
+  @override
+  String get catalogueLanguageEnglish => 'Anglais';
+
+  @override
+  String get catalogueLanguageFrench => 'Français';
+
+  @override
+  String get catalogueLanguageJapanese => 'Japonais';
+
+  @override
+  String get catalogueLanguageKorean => 'Coréen';
+
+  @override
+  String get catalogueLanguageSpanish => 'Espagnol';
+
+  @override
+  String get catalogueLanguageGerman => 'Allemand';
+
+  @override
+  String get catalogueLanguageItalian => 'Italien';
+
+  @override
+  String get catalogueLanguagePortuguese => 'Portugais';
+
+  @override
+  String get catalogueLanguageChinese => 'Chinois';
+
+  @override
+  String get catalogueLanguageHindi => 'Hindi';
+
+  @override
+  String get catalogueValidationInvalidNumber =>
+      'Veuillez saisir un nombre valide.';
+
+  @override
+  String get catalogueValidationYearRangeInvalid =>
+      'L\'année de début ne peut pas dépasser l\'année de fin.';
+
+  @override
+  String get catalogueValidationRatingOutOfBounds =>
+      'La note doit être comprise entre 0 et 10.';
+
+  @override
+  String get catalogueValidationRatingRangeInvalid =>
+      'La note minimale ne peut pas dépasser la note maximale.';
+
+  @override
+  String get catalogueValidationVoteCountNegative =>
+      'Le nombre de votes doit être supérieur ou égal à 0.';
+
+  @override
+  String get catalogueValidationRuntimeNegative =>
+      'La durée doit être supérieure ou égale à 0.';
+
+  @override
+  String get catalogueValidationRuntimeRangeInvalid =>
+      'La durée minimale ne peut pas dépasser la durée maximale.';
+
+  @override
+  String get catalogueStatusAvailable => 'Disponible';
+
+  @override
+  String get catalogueStatusPartiallyAvailable => 'Partiel';
+
+  @override
+  String get catalogueStatusRequested => 'Demandé';
+
+  @override
+  String get catalogueStatusPending => 'En attente';
+
+  @override
+  String get catalogueDetailCloseTooltip => 'Fermer le détail';
+
+  @override
+  String get catalogueDetailCloseLabel => 'Fermer';
+
+  @override
+  String get catalogueDetailMediaTypeMovie => 'Film';
+
+  @override
+  String get catalogueDetailMediaTypeSeries => 'Série TV';
+
+  @override
+  String get catalogueDetailUnrated => 'Non noté';
+
+  @override
+  String get catalogueDetailNoOverview =>
+      'Aucun synopsis n\'est disponible pour ce titre pour le moment.';
+
+  @override
+  String get catalogueDetailPreviewNotice =>
+      'Aperçu temporaire — les détails complets et les actions de demande Seerr s\'intégreront dans cet emplacement prochainement.';
+
+  @override
+  String get catalogueForYouTrendingTitle => 'Tendances sur Seerr';
+
+  @override
+  String get catalogueForYouEmptyTitle =>
+      'Aucune section « Pour vous » activée';
+
+  @override
+  String get catalogueForYouEmptyMessage =>
+      'Activez la section Tendances Seerr dans Modules et fonctionnalités, ou utilisez la recherche et les onglets Films/Séries.';
+
+  @override
+  String get catalogueOpenModulesSettingsAction => 'Ouvrir les modules';
+
+  @override
+  String get cataloguePaginationLoading =>
+      'Chargement de titres supplémentaires…';
+
+  @override
+  String get cataloguePaginationError =>
+      'Impossible de charger la page suivante.';
+
+  @override
+  String get cataloguePaginationRetryAction => 'Réessayer';
+
+  @override
+  String get catalogueUnconfiguredTitle => 'Seerr n\'est pas configuré';
+
+  @override
+  String get catalogueUnconfiguredMessage =>
+      'Connectez votre serveur Seerr dans Paramètres → Intégrations pour parcourir, rechercher et filtrer le catalogue.';
+
+  @override
+  String get catalogueOpenIntegrationsAction => 'Ouvrir les intégrations';
+
+  @override
+  String get catalogueAuthExpiredTitle => 'Session Seerr expirée';
+
+  @override
+  String get catalogueAuthExpiredMessage =>
+      'Votre session ou vos autorisations Seerr ne sont plus valides. Reconnectez-vous dans Paramètres → Intégrations.';
+
+  @override
+  String get catalogueReauthenticateAction => 'Reconnecter Seerr';
+
+  @override
+  String get catalogueErrorTitle => 'Impossible de charger le catalogue';
+
+  @override
+  String get catalogueRetryAction => 'Réessayer';
+
+  @override
+  String get catalogueEmptySearchTitle => 'Aucun titre trouvé';
+
+  @override
+  String get catalogueEmptySearchMessage =>
+      'Aucun résultat ne correspond à votre recherche dans cet onglet.';
+
+  @override
+  String get catalogueClearSearchAction => 'Effacer la recherche';
+
+  @override
+  String get catalogueEmptyFilteredTitle =>
+      'Aucun titre ne correspond à ces filtres';
+
+  @override
+  String get catalogueEmptyFilteredMessage =>
+      'Essayez d\'élargir vos critères ou de réinitialiser tous les filtres.';
+
+  @override
+  String get catalogueResetFiltersAction => 'Réinitialiser les filtres';
+
+  @override
+  String get catalogueEmptyDiscoveryTitle => 'Rien à afficher pour le moment';
+
+  @override
+  String get catalogueEmptyDiscoveryMessage =>
+      'Seerr n\'a retourné aucun élément pour ce flux.';
+
+  @override
+  String get catalogueRefreshAction => 'Actualiser';
+
+  @override
+  String get catalogueErrorOffline =>
+      'Impossible de joindre votre serveur Seerr. Vérifiez votre réseau et l\'adresse du serveur.';
+
+  @override
+  String get catalogueErrorTimeout =>
+      'Votre serveur Seerr a mis trop de temps à répondre. Réessayez dans un instant.';
+
+  @override
+  String get catalogueErrorTls =>
+      'La vérification du certificat TLS a échoué lors de la connexion à Seerr.';
+
+  @override
+  String get catalogueErrorUnauthorized =>
+      'Votre session Seerr a expiré. Veuillez vous reconnecter dans Paramètres → Intégrations.';
+
+  @override
+  String get catalogueErrorForbidden =>
+      'Votre compte Seerr ne dispose pas des droits nécessaires pour consulter ce catalogue.';
+
+  @override
+  String get catalogueErrorUnexpected =>
+      'Seerr a renvoyé une réponse inattendue.';
+
+  @override
+  String get catalogueErrorConnectorUnconfigured =>
+      'Aucun connecteur de catalogue Seerr n\'est actif dans cette version.';
+}
