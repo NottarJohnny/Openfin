@@ -26,6 +26,7 @@ void main() {
       required FakeMobileSeerrConnectionService connectionService,
       required Size viewportSize,
       bool reducedTransparency = false,
+      double? dockBottomInset,
       List<String>? navigatedRoutes,
     }) {
       final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
@@ -41,9 +42,15 @@ void main() {
           GoRoute(
             path: OpenfinRoutePaths.catalogue,
             builder: (BuildContext context, GoRouterState state) {
-              return const Scaffold(
+              const Widget page = CatalogueStatusModulePage();
+              return Scaffold(
                 body: GlassAmbientBackdropWidget(
-                  child: CatalogueStatusModulePage(),
+                  child: dockBottomInset != null
+                      ? GlassDockInsetScope(
+                          bottomInset: dockBottomInset,
+                          child: page,
+                        )
+                      : page,
                 ),
               );
             },
@@ -356,6 +363,59 @@ void main() {
 
         tester.view.resetPhysicalSize();
         tester.view.resetDevicePixelRatio();
+      },
+    );
+
+    // Context: CatalogueStatusModulePage renders in unconfigured state inside GlassDockInsetScope(bottomInset: 100) on a compact portrait viewport (390x844).
+    // Expected result: Outer GlassSurfaceWidget extends full-bleed to 844.0 beneath the dock while the "Configure in Settings" CTA sits cleanly above 844.0 - 100.0 and remains tappable.
+    testWidgets(
+      'build_withDockInsetScope_extendsOuterGlassPaneBeneathDockAndKeepsCtaAboveDock',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final List<String> navigatedRoutes = <String>[];
+        final EncryptedServerCredentialsVaultService vaultService =
+            EncryptedServerCredentialsVaultService(
+              secureKeyValueStore: InMemorySecureKeyValueStore(),
+            );
+        final FakeMobileSeerrConnectionService connectionService =
+            FakeMobileSeerrConnectionService();
+
+        await tester.pumpWidget(
+          buildCatalogueHarness(
+            vaultService: vaultService,
+            connectionService: connectionService,
+            viewportSize: const Size(390, 844),
+            dockBottomInset: 100,
+            navigatedRoutes: navigatedRoutes,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final Rect outerPaneRect = tester.getRect(
+          find
+              .descendant(
+                of: find.byType(GlassSinglePaneScaffold),
+                matching: find.byType(GlassSurfaceWidget),
+              )
+              .first,
+        );
+        expect(outerPaneRect.bottom, 844.0);
+
+        final Finder ctaFinder = find.text('Configure in Settings');
+        final Rect ctaRect = tester.getRect(ctaFinder);
+        expect(ctaRect.bottom, lessThanOrEqualTo(844.0 - 100.0));
+
+        await tester.tap(ctaFinder);
+        await tester.pumpAndSettle();
+
+        expect(navigatedRoutes, <String>[
+          OpenfinRoutePaths.settingsIntegrations,
+        ]);
+        expect(find.text('Integrations Settings Destination'), findsOneWidget);
       },
     );
   });
