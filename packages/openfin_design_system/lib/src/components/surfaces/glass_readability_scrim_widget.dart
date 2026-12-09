@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/openfin_glass_theme_extension.dart';
-import '../theme/openfin_theme_context_extension.dart';
+import '../../theme/openfin_glass_theme_extension.dart';
+import '../../theme/openfin_theme_context_extension.dart';
 
 /// Calibrated vertical gradient overlay guaranteeing WCAG 2.1 AA (`>= 4.5:1`)
 /// contrast for titles, subtitles, and metadata badges placed over tinted

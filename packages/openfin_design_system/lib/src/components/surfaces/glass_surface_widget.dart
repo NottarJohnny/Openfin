@@ -2,12 +2,12 @@ import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/glass_surface_style.dart';
-import '../theme/openfin_glass_theme_extension.dart';
-import '../theme/openfin_theme_context_extension.dart';
-import '../tokens/glass_surface_level.dart';
-import '../tokens/openfin_radius.dart';
-import '../tokens/openfin_spacing.dart';
+import '../../theme/glass_surface_style.dart';
+import '../../theme/openfin_glass_theme_extension.dart';
+import '../../theme/openfin_theme_context_extension.dart';
+import '../../tokens/glass_surface_level.dart';
+import '../../tokens/openfin_radius.dart';
+import '../../tokens/openfin_spacing.dart';
 
 /// Core Liquid Glass container primitive enforcing Openfin's four
 /// [GlassSurfaceLevel] tiers, specular 1px borders, subtle top inner highlight,

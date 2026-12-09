@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tokens/glass_surface_level.dart';
-import '../tokens/openfin_radius.dart';
-import '../tokens/openfin_spacing.dart';
-import 'glass_surface_widget.dart';
+import '../../tokens/glass_surface_level.dart';
+import '../../tokens/openfin_radius.dart';
+import '../../tokens/openfin_spacing.dart';
+import '../surfaces/glass_surface_widget.dart';
 
 /// Reusable, zero-blur (`GlassSurfaceLevel.subtle`) selectable list tile for
 /// Master navigation lists (such as Settings categories) with an active

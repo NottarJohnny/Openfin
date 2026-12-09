@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tokens/glass_button_variant.dart';
-import '../tokens/glass_surface_level.dart';
-import '../tokens/openfin_radius.dart';
-import '../tokens/openfin_spacing.dart';
-import 'glass_action_button_widget.dart';
-import 'glass_surface_widget.dart';
+import '../../tokens/glass_button_variant.dart';
+import '../../tokens/glass_surface_level.dart';
+import '../../tokens/openfin_radius.dart';
+import '../../tokens/openfin_spacing.dart';
+import '../controls/glass_action_button_widget.dart';
+import '../surfaces/glass_surface_widget.dart';
 
 /// Reusable elevated Glass confirmation dialog used for destructive or
 /// state-changing user confirmations (such as disconnecting a server).

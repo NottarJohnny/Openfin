@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/openfin_contrast_resolver.dart';
-import '../theme/openfin_glass_theme_extension.dart';
-import '../theme/openfin_theme_context_extension.dart';
-import '../tokens/glass_status_tone.dart';
-import '../tokens/openfin_radius.dart';
-import '../tokens/openfin_spacing.dart';
+import '../../theme/openfin_contrast_resolver.dart';
+import '../../theme/openfin_glass_theme_extension.dart';
+import '../../theme/openfin_theme_context_extension.dart';
+import '../../tokens/glass_status_tone.dart';
+import '../../tokens/openfin_radius.dart';
+import '../../tokens/openfin_spacing.dart';
 
 /// Compact semantic Glass badge used for media availability (`Available`,
 /// `Requested`, `4K HDR`), playback states, and diagnostic metadata.

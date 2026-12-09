@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tokens/openfin_spacing.dart';
+import '../../tokens/openfin_spacing.dart';
 import 'glass_slot_entry.dart';
 import 'module_error_boundary_widget.dart';
 

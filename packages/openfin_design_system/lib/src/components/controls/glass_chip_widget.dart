@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/openfin_contrast_resolver.dart';
-import '../theme/openfin_glass_theme_extension.dart';
-import '../theme/openfin_theme_context_extension.dart';
-import '../tokens/openfin_motion.dart';
-import '../tokens/openfin_radius.dart';
-import '../tokens/openfin_spacing.dart';
+import '../../theme/openfin_contrast_resolver.dart';
+import '../../theme/openfin_glass_theme_extension.dart';
+import '../../theme/openfin_theme_context_extension.dart';
+import '../../tokens/openfin_motion.dart';
+import '../../tokens/openfin_radius.dart';
+import '../../tokens/openfin_spacing.dart';
 
 /// Accessible (`>= 48dp` hit height), zero-blur selectable Glass pill used for
 /// accent palette presets, filter chips, and tag selectors.

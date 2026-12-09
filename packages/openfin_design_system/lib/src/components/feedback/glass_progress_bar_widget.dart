@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/openfin_glass_theme_extension.dart';
-import '../theme/openfin_theme_context_extension.dart';
-import '../tokens/openfin_radius.dart';
-import '../tokens/openfin_spacing.dart';
+import '../../theme/openfin_glass_theme_extension.dart';
+import '../../theme/openfin_theme_context_extension.dart';
+import '../../tokens/openfin_radius.dart';
+import '../../tokens/openfin_spacing.dart';
 
 /// Translucent Glass track with an accent-colored watch-progress indicator bar
 /// safely clamped to `0.0..1.0`.

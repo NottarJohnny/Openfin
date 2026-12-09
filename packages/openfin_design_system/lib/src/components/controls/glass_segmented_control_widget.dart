@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/openfin_contrast_resolver.dart';
-import '../theme/openfin_theme_context_extension.dart';
-import '../tokens/glass_surface_level.dart';
-import '../tokens/openfin_motion.dart';
-import '../tokens/openfin_radius.dart';
-import '../tokens/openfin_spacing.dart';
+import '../../theme/openfin_contrast_resolver.dart';
+import '../../theme/openfin_theme_context_extension.dart';
+import '../../tokens/glass_surface_level.dart';
+import '../../tokens/openfin_motion.dart';
+import '../../tokens/openfin_radius.dart';
+import '../../tokens/openfin_spacing.dart';
+import '../surfaces/glass_surface_widget.dart';
 import 'glass_segmented_option.dart';
-import 'glass_surface_widget.dart';
 
 /// Accessible (`>= 48dp` height), zero-blur Glass pill segmented selector used
 /// for Theme Mode (`System` / `Light` / `Dark`) and compact filter toggles.

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tokens/openfin_spacing.dart';
+import '../../tokens/openfin_spacing.dart';
 
 /// Reusable, zero-blur metadata readout row displaying a localized [label]
 /// paired with a readable [value] and optional leading [icon].

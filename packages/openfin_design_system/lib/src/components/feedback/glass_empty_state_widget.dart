@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tokens/glass_surface_level.dart';
-import '../tokens/openfin_radius.dart';
-import '../tokens/openfin_spacing.dart';
-import 'glass_action_button_widget.dart';
-import 'glass_surface_widget.dart';
+import '../../tokens/glass_surface_level.dart';
+import '../../tokens/openfin_radius.dart';
+import '../../tokens/openfin_spacing.dart';
+import '../controls/glass_action_button_widget.dart';
+import '../surfaces/glass_surface_widget.dart';
 
 /// Reusable, zero-blur Glass empty-state component used for empty libraries,
 /// unselected Detail panes, or unconfigured server integrations.

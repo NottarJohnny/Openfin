@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tokens/openfin_spacing.dart';
+import '../../tokens/openfin_spacing.dart';
 
 /// Standardized Glass section header displaying a prominent [title], optional
 /// supporting [subtitle], and optional [trailing] badge or action widget.

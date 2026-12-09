@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/openfin_glass_theme_extension.dart';
-import '../theme/openfin_theme_context_extension.dart';
-import '../tokens/glass_button_variant.dart';
-import '../tokens/glass_status_tone.dart';
-import '../tokens/glass_surface_level.dart';
-import '../tokens/openfin_radius.dart';
-import '../tokens/openfin_spacing.dart';
-import 'glass_action_button_widget.dart';
-import 'glass_surface_widget.dart';
+import '../../theme/openfin_glass_theme_extension.dart';
+import '../../theme/openfin_theme_context_extension.dart';
+import '../../tokens/glass_button_variant.dart';
+import '../../tokens/glass_status_tone.dart';
+import '../../tokens/glass_surface_level.dart';
+import '../../tokens/openfin_radius.dart';
+import '../../tokens/openfin_spacing.dart';
+import '../controls/glass_action_button_widget.dart';
+import '../surfaces/glass_surface_widget.dart';
 
 /// Reusable, zero-blur Glass notice banner for informational notices,
 /// OS-accessibility status explanations, unsupported-locale notices, and
