@@ -975,4 +975,11 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
   @override
   String get flagSectionCatalogueTrendingDescription =>
       'Affiche les tendances Seerr dans l\'espace Pour vous du Catalogue.';
+
+  @override
+  String get flagSectionMoviesFiltersTitle => 'Tri et filtres des films';
+
+  @override
+  String get flagSectionMoviesFiltersDescription =>
+      'Affiche le bouton Filtres et la fenêtre de tri/filtrage dans la bibliothèque de films Jellyfin.';
 }

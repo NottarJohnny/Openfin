@@ -11,6 +11,7 @@ workspace:
   - packages/openfin_connector_seerr
   - packages/openfin_design_system
   - packages/features/feature_catalogue
+  - packages/features/feature_movies
   - packages/features/feature_settings
   - apps/openfin_mobile
 

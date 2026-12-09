@@ -1783,6 +1783,18 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'Displays Seerr Trending movies and series inside the Catalogue For You discovery hub.'**
   String get flagSectionCatalogueTrendingDescription;
+
+  /// Title for the Movies sort and filter popup feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies Sort & Filters'**
+  String get flagSectionMoviesFiltersTitle;
+
+  /// Description for the Movies sort and filter popup feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Movies library.'**
+  String get flagSectionMoviesFiltersDescription;
 }
 
 class _FeatureSettingsLocalizationsDelegate

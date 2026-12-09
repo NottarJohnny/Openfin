@@ -970,4 +970,11 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   @override
   String get flagSectionCatalogueTrendingDescription =>
       'Displays Seerr Trending movies and series inside the Catalogue For You discovery hub.';
+
+  @override
+  String get flagSectionMoviesFiltersTitle => 'Movies Sort & Filters';
+
+  @override
+  String get flagSectionMoviesFiltersDescription =>
+      'Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Movies library.';
 }
