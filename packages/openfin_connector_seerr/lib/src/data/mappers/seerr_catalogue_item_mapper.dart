@@ -1,0 +1,155 @@
+import 'package:openfin_core/openfin_core.dart';
+
+import '../dtos/seerr_catalogue_item_dto.dart';
+
+/// Maps [SeerrCatalogueItemDto] payloads into immutable [SeerrCatalogueItem]
+/// domain entities, normalizing TMDB image URLs, filtering out `person`
+/// entries, and translating Seerr `mediaInfo.status` codes.
+abstract final class SeerrCatalogueItemMapper {
+  /// Base TMDB HTTPS URL for `w500` 2:3 poster artwork.
+  static const String tmdbPosterBaseUrl = 'https://image.tmdb.org/t/p/w500';
+
+  /// Base TMDB HTTPS URL for `w780` 16:9 backdrop artwork.
+  static const String tmdbBackdropBaseUrl = 'https://image.tmdb.org/t/p/w780';
+
+  /// Seerr `mediaInfo.status` integer code for pending approval.
+  static const int _seerrStatusPending = 2;
+
+  /// Seerr `mediaInfo.status` integer code for approved / processing.
+  static const int _seerrStatusProcessing = 3;
+
+  /// Seerr `mediaInfo.status` integer code for partially available media.
+  static const int _seerrStatusPartiallyAvailable = 4;
+
+  /// Seerr `mediaInfo.status` integer code for fully available media.
+  static const int _seerrStatusAvailable = 5;
+
+  /// Maps a single [dto] into a [SeerrCatalogueItem], returning `null` when
+  /// the item represents a non-media entry (such as `person`) or lacks a
+  /// displayable title.
+  static SeerrCatalogueItem? tryToDomain(
+    SeerrCatalogueItemDto dto, {
+    SeerrMediaType? fallbackMediaType,
+  }) {
+    final SeerrMediaType? resolvedMediaType = _resolveMediaType(
+      rawMediaType: dto.mediaType,
+      fallbackMediaType: fallbackMediaType,
+    );
+    if (resolvedMediaType == null) {
+      return null;
+    }
+
+    final String? resolvedTitle = resolvedMediaType == SeerrMediaType.movie
+        ? (dto.title ?? dto.name)
+        : (dto.name ?? dto.title);
+    if (resolvedTitle == null || resolvedTitle.trim().isEmpty) {
+      return null;
+    }
+
+    final String? rawReleaseDate = resolvedMediaType == SeerrMediaType.movie
+        ? (dto.releaseDate ?? dto.firstAirDate)
+        : (dto.firstAirDate ?? dto.releaseDate);
+
+    return SeerrCatalogueItem(
+      tmdbId: dto.id,
+      mediaType: resolvedMediaType,
+      title: resolvedTitle.trim(),
+      overview: dto.overview,
+      posterUrl: _normalizeTmdbImageUrl(
+        rawPath: dto.posterPath,
+        baseUrl: tmdbPosterBaseUrl,
+      ),
+      backdropUrl: _normalizeTmdbImageUrl(
+        rawPath: dto.backdropPath,
+        baseUrl: tmdbBackdropBaseUrl,
+      ),
+      voteAverage: dto.voteAverage,
+      voteCount: dto.voteCount,
+      releaseDate: rawReleaseDate,
+      releaseYear: _parseReleaseYear(rawReleaseDate),
+      genreIds: dto.genreIds,
+      originalLanguage: dto.originalLanguage,
+      availabilityStatus: mapAvailabilityStatus(dto.mediaInfoStatus),
+    );
+  }
+
+  /// Maps a list of raw [dtos], dropping unsupported `person` entries and
+  /// optionally restricting results to [requiredMediaType].
+  static List<SeerrCatalogueItem> toDomainList(
+    Iterable<SeerrCatalogueItemDto> dtos, {
+    SeerrMediaType? fallbackMediaType,
+    SeerrMediaType? requiredMediaType,
+  }) {
+    final List<SeerrCatalogueItem> mappedItems = <SeerrCatalogueItem>[];
+    for (final SeerrCatalogueItemDto dto in dtos) {
+      final SeerrCatalogueItem? item = tryToDomain(
+        dto,
+        fallbackMediaType: fallbackMediaType,
+      );
+      if (item == null) {
+        continue;
+      }
+      if (requiredMediaType != null && item.mediaType != requiredMediaType) {
+        continue;
+      }
+      mappedItems.add(item);
+    }
+    return List<SeerrCatalogueItem>.unmodifiable(mappedItems);
+  }
+
+  /// Translates a Seerr `mediaInfo.status` integer into
+  /// [SeerrMediaAvailabilityStatus].
+  static SeerrMediaAvailabilityStatus mapAvailabilityStatus(int? statusCode) {
+    return switch (statusCode) {
+      _seerrStatusPending => SeerrMediaAvailabilityStatus.pending,
+      _seerrStatusProcessing => SeerrMediaAvailabilityStatus.requested,
+      _seerrStatusPartiallyAvailable =>
+        SeerrMediaAvailabilityStatus.partiallyAvailable,
+      _seerrStatusAvailable => SeerrMediaAvailabilityStatus.available,
+      _ => SeerrMediaAvailabilityStatus.unknown,
+    };
+  }
+
+  static SeerrMediaType? _resolveMediaType({
+    required String? rawMediaType,
+    required SeerrMediaType? fallbackMediaType,
+  }) {
+    final String? normalized = rawMediaType?.trim().toLowerCase();
+    return switch (normalized) {
+      'movie' => SeerrMediaType.movie,
+      'tv' => SeerrMediaType.tv,
+      // Explicitly drop actor/director `person` entries returned by Seerr
+      // multi-search and trending endpoints.
+      'person' => null,
+      null || '' => fallbackMediaType,
+      _ => null,
+    };
+  }
+
+  static String? _normalizeTmdbImageUrl({
+    required String? rawPath,
+    required String baseUrl,
+  }) {
+    if (rawPath == null) {
+      return null;
+    }
+    final String trimmed = rawPath.trim();
+    if (trimmed.isEmpty) {
+      return null;
+    }
+    if (trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('/')) {
+      return '$baseUrl$trimmed';
+    }
+    return null;
+  }
+
+  static int? _parseReleaseYear(String? rawDate) {
+    if (rawDate == null || rawDate.length < 4) {
+      return null;
+    }
+    return int.tryParse(rawDate.substring(0, 4));
+  }
+}
