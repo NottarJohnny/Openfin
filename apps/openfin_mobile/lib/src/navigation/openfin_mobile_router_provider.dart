@@ -1,4 +1,5 @@
 import 'package:feature_catalogue/feature_catalogue.dart';
+import 'package:feature_movies/feature_movies.dart';
 import 'package:feature_settings/feature_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -127,10 +128,11 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
                   fallbackTitle: localizations.moduleErrorFallbackTitle,
                   fallbackMessage: localizations.moduleErrorFallbackMessage,
                   retryLabel: localizations.moduleErrorRetryButton,
-                  builder: (BuildContext boundaryContext) =>
-                      const JellyfinStatusModulePage(
-                        moduleId: ModuleIds.movies,
-                      ),
+                  builder: (BuildContext boundaryContext) => MoviesModulePage(
+                    onOpenIntegrations: () => boundaryContext.go(
+                      OpenfinRoutePaths.settingsIntegrations,
+                    ),
+                  ),
                 ),
               );
             },

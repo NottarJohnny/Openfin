@@ -29,4 +29,8 @@ abstract final class UiSlotIds {
   /// Official injectable Detail container slot rendered inside the Catalogue
   /// split Detail pane (landscape) or Glass Detail Popup (portrait/compact).
   static const String catalogueDetail = 'catalogue.detail';
+
+  /// Official injectable Detail container slot rendered inside the Movies
+  /// split Detail pane (landscape) or Glass Detail Popup (portrait/compact).
+  static const String moviesDetail = 'movies.detail';
 }

@@ -24,6 +24,10 @@ abstract final class FeatureFlagIds {
   /// Catalogue For You hub (`dependsOnFlags: [moduleCatalogue]`).
   static const String sectionCatalogueTrending = 'section.catalogue.trending';
 
+  /// Level-2 section flag controlling the Movies Filter button and Glass
+  /// Filter Popup (`dependsOnFlags: [moduleMovies]`).
+  static const String sectionMoviesFilters = 'section.movies.filters';
+
   /// Level-2 section flag controlling Runtime Diagnostics inside Settings.
   static const String sectionSettingsDiagnostics =
       'section.settings.diagnostics';

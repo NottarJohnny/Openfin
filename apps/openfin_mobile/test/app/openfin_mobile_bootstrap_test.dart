@@ -275,7 +275,7 @@ void main() {
           'Settings',
         ]);
         expect(readCurrentRoutePath(tester), OpenfinRoutePaths.movies);
-        expect(find.text('Jellyfin Server Not Configured'), findsOneWidget);
+        expect(find.text('Connect Jellyfin to Browse Movies'), findsOneWidget);
         expect(find.text('Seerr is not configured'), findsNothing);
       },
     );
