@@ -19,7 +19,7 @@ Navigation is anchored by a floating, translucent glass dock at the bottom of th
 3. **Series** *(Jellyfin Integration)*:
    - Browse TV shows with season/episode navigation, next-up tracking, and watch-state synchronization.
 4. **Settings** *(Core Module)*:
-   - Configure and test **Jellyfin** (credentials + Quick Connect) and **Seerr** (Jellyfin auth, local account, or API key) connections independently.
+   - Configure and test **Jellyfin** (credentials + Quick Connect) and **Seerr** (Jellyfin auth, local account, or API key) connections independently over mandatory **HTTPS (`https://`)** transport.
    - Manage **Modules & Feature Flags live at runtime** (enable/disable pages and individual UI sections without restarting).
    - Configure appearance (Reduced Transparency, language EN/FR) and playback preferences.
 

@@ -37,6 +37,7 @@ openfin/
 - Openfin communicates **directly** with the user's Jellyfin and Seerr servers from the client packages.
 - Do **not** introduce a mandatory intermediate Openfin backend server.
 - All server communication lives strictly inside `openfin_connector_*` packages.
+- **Mandatory HTTPS Transport (`https://` only)**: All Jellyfin and Seerr connections **MUST** use encrypted HTTPS (`https://`), enforced at both `OpenfinServerUrlValidator` in `openfin_core` and OS transport layers (`android:usesCleartextTraffic="false"` on Android and App Transport Security on iOS/macOS). Cleartext `http://` server connections are **strictly forbidden**.
 
 ### Assets Organization
 - **Shared runtime assets** (illustrations, fonts, shared icons, and cross-platform brand marks) **MUST** be centralized in `packages/openfin_design_system/assets/` and consumed via `package: 'openfin_design_system'`.
