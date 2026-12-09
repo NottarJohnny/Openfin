@@ -1145,5 +1145,21 @@
   "errorUnexpected": "An unexpected error occurred. Safe defaults remain active.",
   "@errorUnexpected": {
     "description": "Fallback localized error message for unclassified Openfin errors."
+  },
+  "flagSectionCatalogueFiltersTitle": "Catalogue Discovery Filters",
+  "@flagSectionCatalogueFiltersTitle": {
+    "description": "Title for the Catalogue discovery filters feature flag."
+  },
+  "flagSectionCatalogueFiltersDescription": "Shows the Filter trigger button and Glass Filter Popup inside Catalogue Movies and Series tabs.",
+  "@flagSectionCatalogueFiltersDescription": {
+    "description": "Description for the Catalogue discovery filters feature flag."
+  },
+  "flagSectionCatalogueTrendingTitle": "Catalogue For You — Trending",
+  "@flagSectionCatalogueTrendingTitle": {
+    "description": "Title for the Catalogue Trending section feature flag."
+  },
+  "flagSectionCatalogueTrendingDescription": "Displays Seerr Trending movies and series inside the Catalogue For You discovery hub.",
+  "@flagSectionCatalogueTrendingDescription": {
+    "description": "Description for the Catalogue Trending section feature flag."
   }
 }
