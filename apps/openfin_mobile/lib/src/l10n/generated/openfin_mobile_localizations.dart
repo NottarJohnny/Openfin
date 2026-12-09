@@ -662,6 +662,18 @@ abstract class OpenfinMobileLocalizations {
   /// **'Jellyfin connector is not initialized in this app build.'**
   String get errorJellyfinConnectorNotConfigured;
 
+  /// Localized error when a blank or invalid component slot ID is passed.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected UI component slot identifier is invalid.'**
+  String get errorInvalidComponentSlotId;
+
+  /// Localized error when a blank or invalid component variant ID is passed.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected UI component variant identifier is invalid.'**
+  String get errorInvalidComponentVariantId;
+
   /// Fallback localized error message for unclassified Openfin errors.
   ///
   /// In en, this message translates to:

@@ -1484,6 +1484,276 @@ abstract class FeatureSettingsLocalizations {
   /// **'Jellyfin connector is not initialized in this app build.'**
   String get errorJellyfinConnectorNotConfigured;
 
+  /// Display title for the settings.section.component_variants feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'UI Component Customization'**
+  String get flagSettingsSectionComponentVariantsTitle;
+
+  /// Description for the settings.section.component_variants feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Enables live visual component variant customization and interactive preview in Settings → UI Components.'**
+  String get flagSettingsSectionComponentVariantsDescription;
+
+  /// Display title for the component.carousel.spotlight_backdrop feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Spotlight Backdrop Carousel (16:9)'**
+  String get flagComponentCarouselSpotlightBackdropTitle;
+
+  /// Description for the component.carousel.spotlight_backdrop feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlocks the wide 16:9 cinematic spotlight backdrop variant for Media Carousels.'**
+  String get flagComponentCarouselSpotlightBackdropDescription;
+
+  /// Display title for the media.carousel customizable component family.
+  ///
+  /// In en, this message translates to:
+  /// **'Media Carousel'**
+  String get componentSlotMediaCarouselTitle;
+
+  /// Description for the media.carousel customizable component family.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how horizontal media rails render across libraries, discovery rows, and home sections.'**
+  String get componentSlotMediaCarouselDescription;
+
+  /// Display title for the default 2:3 Classic Poster Rail carousel variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic Poster Rail'**
+  String get componentVariantCarouselClassicPosterTitle;
+
+  /// Description for the default 2:3 Classic Poster Rail carousel variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Dense horizontal scrolling rail with vertical 2:3 cinema posters, crisp specular borders, and compact metadata.'**
+  String get componentVariantCarouselClassicPosterDescription;
+
+  /// Aspect-ratio badge label for the Classic Poster Rail variant.
+  ///
+  /// In en, this message translates to:
+  /// **'2:3 Poster'**
+  String get componentVariantCarouselClassicPosterRatioBadge;
+
+  /// Display title for the 16:9 Spotlight Backdrop Carousel variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Spotlight Backdrop Carousel'**
+  String get componentVariantCarouselSpotlightBackdropTitle;
+
+  /// Description for the 16:9 Spotlight Backdrop Carousel variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Wide 16:9 cinematic backdrop cards with calibrated readability scrims, prominent titles, and peeking focus scale.'**
+  String get componentVariantCarouselSpotlightBackdropDescription;
+
+  /// Aspect-ratio badge label for the Spotlight Backdrop Carousel variant.
+  ///
+  /// In en, this message translates to:
+  /// **'16:9 Backdrop'**
+  String get componentVariantCarouselSpotlightBackdropRatioBadge;
+
+  /// Section heading for Settings → UI Components.
+  ///
+  /// In en, this message translates to:
+  /// **'UI Components'**
+  String get componentVariantsSectionTitle;
+
+  /// Section subtitle explaining live component variant hot-swapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Hot-swap visual layouts live across Openfin without reloading data or losing state.'**
+  String get componentVariantsSectionSubtitle;
+
+  /// Badge marking the currently active component variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get componentVariantActiveBadge;
+
+  /// Badge marking a component slot's built-in fallback default variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get componentVariantDefaultBadge;
+
+  /// Button label resetting a component family back to its default variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to Default'**
+  String get componentVariantResetToDefaultButton;
+
+  /// Recovery button label shown inside an error boundary when a non-default variant crashes.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to Default Variant'**
+  String get componentVariantErrorResetToDefaultButton;
+
+  /// CTA button label in the UI Components empty state jumping to Modules & Feature Flags.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Modules & Flags'**
+  String get componentsEmptyAction;
+
+  /// Heading for the live Media Carousel preview card in Settings → UI Components.
+  ///
+  /// In en, this message translates to:
+  /// **'Interactive Live Preview'**
+  String get componentPreviewTitle;
+
+  /// Helper subtitle explaining the interactive live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch variants or preview states to inspect layout, skeletons, empty states, and tap behavior live.'**
+  String get componentPreviewSubtitle;
+
+  /// Segmented control label for the populated sample items preview state.
+  ///
+  /// In en, this message translates to:
+  /// **'Populated'**
+  String get componentPreviewModePopulated;
+
+  /// Segmented control label for the loading skeleton preview state.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get componentPreviewModeLoading;
+
+  /// Segmented control label for the empty-state preview mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get componentPreviewModeEmpty;
+
+  /// Section title rendered inside the live preview Media Carousel.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured Library'**
+  String get componentPreviewCarouselTitle;
+
+  /// Section subtitle rendered inside the live preview Media Carousel.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline deterministic preview items'**
+  String get componentPreviewCarouselSubtitle;
+
+  /// Localized empty-state heading rendered inside the Media Carousel when items are empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No media items yet'**
+  String get componentPreviewEmptyTitle;
+
+  /// Localized empty-state body rendered inside the Media Carousel when items are empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a Jellyfin or Seerr server or add items to this collection to populate the carousel.'**
+  String get componentPreviewEmptyMessage;
+
+  /// Trailing header button label inside the live preview Media Carousel.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get componentPreviewSeeAllLabel;
+
+  /// Notice message shown when the user taps See All in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Triggered See All callback from the active Media Carousel variant.'**
+  String get componentPreviewSeeAllTappedMessage;
+
+  /// Notice message shown when the user taps a sample media item in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected \"{itemTitle}\" via the shared Media Carousel contract.'**
+  String componentPreviewItemTappedMessage(String itemTitle);
+
+  /// Title for deterministic sample media item 1 in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Solaris Horizon'**
+  String get componentPreviewSampleOneTitle;
+
+  /// Subtitle for deterministic sample media item 1 in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'2024 • Sci-Fi'**
+  String get componentPreviewSampleOneSubtitle;
+
+  /// Status badge for deterministic sample media item 1 in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get componentPreviewSampleOneBadge;
+
+  /// Title for deterministic sample media item 2 in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Midnight Harbour'**
+  String get componentPreviewSampleTwoTitle;
+
+  /// Subtitle for deterministic sample media item 2 in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'2023 • Thriller'**
+  String get componentPreviewSampleTwoSubtitle;
+
+  /// Status badge for deterministic sample media item 2 in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'In Progress'**
+  String get componentPreviewSampleTwoBadge;
+
+  /// Title for deterministic sample media item 3 in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Glass Observatory'**
+  String get componentPreviewSampleThreeTitle;
+
+  /// Subtitle for deterministic sample media item 3 in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'2025 • Documentary'**
+  String get componentPreviewSampleThreeSubtitle;
+
+  /// Status badge for deterministic sample media item 3 in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested'**
+  String get componentPreviewSampleThreeBadge;
+
+  /// Title for deterministic sample media item 4 in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Velvet Orbit'**
+  String get componentPreviewSampleFourTitle;
+
+  /// Subtitle for deterministic sample media item 4 in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'2022 • Drama'**
+  String get componentPreviewSampleFourSubtitle;
+
+  /// Status badge for deterministic sample media item 4 in the live preview.
+  ///
+  /// In en, this message translates to:
+  /// **'4K HDR'**
+  String get componentPreviewSampleFourBadge;
+
+  /// Localized error when a blank or invalid component slot ID is passed.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected UI component slot identifier is invalid.'**
+  String get errorInvalidComponentSlotId;
+
+  /// Localized error when a blank or invalid component variant ID is passed.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected UI component variant identifier is invalid.'**
+  String get errorInvalidComponentVariantId;
+
   /// Fallback localized error message for unclassified Openfin errors.
   ///
   /// In en, this message translates to:

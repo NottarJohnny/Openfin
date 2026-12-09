@@ -33,4 +33,15 @@ abstract final class FeatureFlagIds {
   /// Level-2 section flag controlling the Seerr integration card inside
   /// Settings → Integrations (`UiSlotIds.settingsIntegrations`).
   static const String settingsIntegrationSeerr = 'settings.integration.seerr';
+
+  /// Level-2 section flag controlling the UI Components customization section
+  /// inside Settings → UI Components (`UiSlotIds.settingsComponents`) and
+  /// enabling custom component variant resolution across all slots.
+  static const String settingsSectionComponentVariants =
+      'settings.section.component_variants';
+
+  /// Capability flag controlling availability of the `16:9` Spotlight Backdrop
+  /// Carousel variant for `ComponentSlotIds.mediaCarousel`.
+  static const String componentCarouselSpotlightBackdrop =
+      'component.carousel.spotlight_backdrop';
 }

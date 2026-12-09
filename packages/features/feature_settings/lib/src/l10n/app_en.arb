@@ -957,6 +957,191 @@
   "@errorJellyfinConnectorNotConfigured": {
     "description": "Localized error when UnconfiguredJellyfinConnectionService handles a request."
   },
+  "flagSettingsSectionComponentVariantsTitle": "UI Component Customization",
+  "@flagSettingsSectionComponentVariantsTitle": {
+    "description": "Display title for the settings.section.component_variants feature flag."
+  },
+  "flagSettingsSectionComponentVariantsDescription": "Enables live visual component variant customization and interactive preview in Settings → UI Components.",
+  "@flagSettingsSectionComponentVariantsDescription": {
+    "description": "Description for the settings.section.component_variants feature flag."
+  },
+  "flagComponentCarouselSpotlightBackdropTitle": "Spotlight Backdrop Carousel (16:9)",
+  "@flagComponentCarouselSpotlightBackdropTitle": {
+    "description": "Display title for the component.carousel.spotlight_backdrop feature flag."
+  },
+  "flagComponentCarouselSpotlightBackdropDescription": "Unlocks the wide 16:9 cinematic spotlight backdrop variant for Media Carousels.",
+  "@flagComponentCarouselSpotlightBackdropDescription": {
+    "description": "Description for the component.carousel.spotlight_backdrop feature flag."
+  },
+  "componentSlotMediaCarouselTitle": "Media Carousel",
+  "@componentSlotMediaCarouselTitle": {
+    "description": "Display title for the media.carousel customizable component family."
+  },
+  "componentSlotMediaCarouselDescription": "Choose how horizontal media rails render across libraries, discovery rows, and home sections.",
+  "@componentSlotMediaCarouselDescription": {
+    "description": "Description for the media.carousel customizable component family."
+  },
+  "componentVariantCarouselClassicPosterTitle": "Classic Poster Rail",
+  "@componentVariantCarouselClassicPosterTitle": {
+    "description": "Display title for the default 2:3 Classic Poster Rail carousel variant."
+  },
+  "componentVariantCarouselClassicPosterDescription": "Dense horizontal scrolling rail with vertical 2:3 cinema posters, crisp specular borders, and compact metadata.",
+  "@componentVariantCarouselClassicPosterDescription": {
+    "description": "Description for the default 2:3 Classic Poster Rail carousel variant."
+  },
+  "componentVariantCarouselClassicPosterRatioBadge": "2:3 Poster",
+  "@componentVariantCarouselClassicPosterRatioBadge": {
+    "description": "Aspect-ratio badge label for the Classic Poster Rail variant."
+  },
+  "componentVariantCarouselSpotlightBackdropTitle": "Spotlight Backdrop Carousel",
+  "@componentVariantCarouselSpotlightBackdropTitle": {
+    "description": "Display title for the 16:9 Spotlight Backdrop Carousel variant."
+  },
+  "componentVariantCarouselSpotlightBackdropDescription": "Wide 16:9 cinematic backdrop cards with calibrated readability scrims, prominent titles, and peeking focus scale.",
+  "@componentVariantCarouselSpotlightBackdropDescription": {
+    "description": "Description for the 16:9 Spotlight Backdrop Carousel variant."
+  },
+  "componentVariantCarouselSpotlightBackdropRatioBadge": "16:9 Backdrop",
+  "@componentVariantCarouselSpotlightBackdropRatioBadge": {
+    "description": "Aspect-ratio badge label for the Spotlight Backdrop Carousel variant."
+  },
+  "componentVariantsSectionTitle": "UI Components",
+  "@componentVariantsSectionTitle": {
+    "description": "Section heading for Settings → UI Components."
+  },
+  "componentVariantsSectionSubtitle": "Hot-swap visual layouts live across Openfin without reloading data or losing state.",
+  "@componentVariantsSectionSubtitle": {
+    "description": "Section subtitle explaining live component variant hot-swapping."
+  },
+  "componentVariantActiveBadge": "Active",
+  "@componentVariantActiveBadge": {
+    "description": "Badge marking the currently active component variant."
+  },
+  "componentVariantDefaultBadge": "Default",
+  "@componentVariantDefaultBadge": {
+    "description": "Badge marking a component slot's built-in fallback default variant."
+  },
+  "componentVariantResetToDefaultButton": "Reset to Default",
+  "@componentVariantResetToDefaultButton": {
+    "description": "Button label resetting a component family back to its default variant."
+  },
+  "componentVariantErrorResetToDefaultButton": "Reset to Default Variant",
+  "@componentVariantErrorResetToDefaultButton": {
+    "description": "Recovery button label shown inside an error boundary when a non-default variant crashes."
+  },
+  "componentsEmptyAction": "Open Modules & Flags",
+  "@componentsEmptyAction": {
+    "description": "CTA button label in the UI Components empty state jumping to Modules & Feature Flags."
+  },
+  "componentPreviewTitle": "Interactive Live Preview",
+  "@componentPreviewTitle": {
+    "description": "Heading for the live Media Carousel preview card in Settings → UI Components."
+  },
+  "componentPreviewSubtitle": "Switch variants or preview states to inspect layout, skeletons, empty states, and tap behavior live.",
+  "@componentPreviewSubtitle": {
+    "description": "Helper subtitle explaining the interactive live preview."
+  },
+  "componentPreviewModePopulated": "Populated",
+  "@componentPreviewModePopulated": {
+    "description": "Segmented control label for the populated sample items preview state."
+  },
+  "componentPreviewModeLoading": "Loading",
+  "@componentPreviewModeLoading": {
+    "description": "Segmented control label for the loading skeleton preview state."
+  },
+  "componentPreviewModeEmpty": "Empty",
+  "@componentPreviewModeEmpty": {
+    "description": "Segmented control label for the empty-state preview mode."
+  },
+  "componentPreviewCarouselTitle": "Featured Library",
+  "@componentPreviewCarouselTitle": {
+    "description": "Section title rendered inside the live preview Media Carousel."
+  },
+  "componentPreviewCarouselSubtitle": "Offline deterministic preview items",
+  "@componentPreviewCarouselSubtitle": {
+    "description": "Section subtitle rendered inside the live preview Media Carousel."
+  },
+  "componentPreviewEmptyTitle": "No media items yet",
+  "@componentPreviewEmptyTitle": {
+    "description": "Localized empty-state heading rendered inside the Media Carousel when items are empty."
+  },
+  "componentPreviewEmptyMessage": "Connect a Jellyfin or Seerr server or add items to this collection to populate the carousel.",
+  "@componentPreviewEmptyMessage": {
+    "description": "Localized empty-state body rendered inside the Media Carousel when items are empty."
+  },
+  "componentPreviewSeeAllLabel": "See all",
+  "@componentPreviewSeeAllLabel": {
+    "description": "Trailing header button label inside the live preview Media Carousel."
+  },
+  "componentPreviewSeeAllTappedMessage": "Triggered See All callback from the active Media Carousel variant.",
+  "@componentPreviewSeeAllTappedMessage": {
+    "description": "Notice message shown when the user taps See All in the live preview."
+  },
+  "componentPreviewItemTappedMessage": "Selected \"{itemTitle}\" via the shared Media Carousel contract.",
+  "@componentPreviewItemTappedMessage": {
+    "description": "Notice message shown when the user taps a sample media item in the live preview.",
+    "placeholders": {
+      "itemTitle": {
+        "type": "String"
+      }
+    }
+  },
+  "componentPreviewSampleOneTitle": "Solaris Horizon",
+  "@componentPreviewSampleOneTitle": {
+    "description": "Title for deterministic sample media item 1 in the live preview."
+  },
+  "componentPreviewSampleOneSubtitle": "2024 • Sci-Fi",
+  "@componentPreviewSampleOneSubtitle": {
+    "description": "Subtitle for deterministic sample media item 1 in the live preview."
+  },
+  "componentPreviewSampleOneBadge": "Available",
+  "@componentPreviewSampleOneBadge": {
+    "description": "Status badge for deterministic sample media item 1 in the live preview."
+  },
+  "componentPreviewSampleTwoTitle": "Midnight Harbour",
+  "@componentPreviewSampleTwoTitle": {
+    "description": "Title for deterministic sample media item 2 in the live preview."
+  },
+  "componentPreviewSampleTwoSubtitle": "2023 • Thriller",
+  "@componentPreviewSampleTwoSubtitle": {
+    "description": "Subtitle for deterministic sample media item 2 in the live preview."
+  },
+  "componentPreviewSampleTwoBadge": "In Progress",
+  "@componentPreviewSampleTwoBadge": {
+    "description": "Status badge for deterministic sample media item 2 in the live preview."
+  },
+  "componentPreviewSampleThreeTitle": "Glass Observatory",
+  "@componentPreviewSampleThreeTitle": {
+    "description": "Title for deterministic sample media item 3 in the live preview."
+  },
+  "componentPreviewSampleThreeSubtitle": "2025 • Documentary",
+  "@componentPreviewSampleThreeSubtitle": {
+    "description": "Subtitle for deterministic sample media item 3 in the live preview."
+  },
+  "componentPreviewSampleThreeBadge": "Requested",
+  "@componentPreviewSampleThreeBadge": {
+    "description": "Status badge for deterministic sample media item 3 in the live preview."
+  },
+  "componentPreviewSampleFourTitle": "Velvet Orbit",
+  "@componentPreviewSampleFourTitle": {
+    "description": "Title for deterministic sample media item 4 in the live preview."
+  },
+  "componentPreviewSampleFourSubtitle": "2022 • Drama",
+  "@componentPreviewSampleFourSubtitle": {
+    "description": "Subtitle for deterministic sample media item 4 in the live preview."
+  },
+  "componentPreviewSampleFourBadge": "4K HDR",
+  "@componentPreviewSampleFourBadge": {
+    "description": "Status badge for deterministic sample media item 4 in the live preview."
+  },
+  "errorInvalidComponentSlotId": "The selected UI component slot identifier is invalid.",
+  "@errorInvalidComponentSlotId": {
+    "description": "Localized error when a blank or invalid component slot ID is passed."
+  },
+  "errorInvalidComponentVariantId": "The selected UI component variant identifier is invalid.",
+  "@errorInvalidComponentVariantId": {
+    "description": "Localized error when a blank or invalid component variant ID is passed."
+  },
   "errorUnexpected": "An unexpected error occurred. Safe defaults remain active.",
   "@errorUnexpected": {
     "description": "Fallback localized error message for unclassified Openfin errors."

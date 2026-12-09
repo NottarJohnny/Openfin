@@ -414,6 +414,14 @@
   "@errorJellyfinConnectorNotConfigured": {
     "description": "Localized error when UnconfiguredJellyfinConnectionService handles a request."
   },
+  "errorInvalidComponentSlotId": "The selected UI component slot identifier is invalid.",
+  "@errorInvalidComponentSlotId": {
+    "description": "Localized error when a blank or invalid component slot ID is passed."
+  },
+  "errorInvalidComponentVariantId": "The selected UI component variant identifier is invalid.",
+  "@errorInvalidComponentVariantId": {
+    "description": "Localized error when a blank or invalid component variant ID is passed."
+  },
   "errorUnexpected": "An unexpected error occurred. Safe defaults remain active.",
   "@errorUnexpected": {
     "description": "Fallback localized error message for unclassified Openfin errors."

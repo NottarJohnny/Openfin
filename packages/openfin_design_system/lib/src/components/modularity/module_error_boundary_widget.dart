@@ -31,6 +31,9 @@ final class ModuleErrorBoundaryWidget extends StatefulWidget {
     required this.fallbackMessage,
     required this.retryLabel,
     required this.builder,
+    this.secondaryActionLabel,
+    this.onSecondaryActionPressed,
+    this.secondaryActionIcon = Icons.restore_rounded,
     this.onError,
     super.key,
   });
@@ -50,6 +53,20 @@ final class ModuleErrorBoundaryWidget extends StatefulWidget {
 
   /// Localized label for the Retry action button.
   final String retryLabel;
+
+  /// Optional localized label for a secondary recovery button (for example,
+  /// **Reset to Default Variant** inside `ComponentVariantHostWidget`).
+  ///
+  /// Rendered alongside the Retry button only when both [secondaryActionLabel]
+  /// and [onSecondaryActionPressed] are provided.
+  final String? secondaryActionLabel;
+
+  /// Optional callback invoked when the user taps the secondary recovery
+  /// action button.
+  final VoidCallback? onSecondaryActionPressed;
+
+  /// Leading icon displayed on the optional secondary recovery button.
+  final IconData secondaryActionIcon;
 
   /// Builder producing the guarded module or section widget subtree.
   final WidgetBuilder builder;
@@ -73,6 +90,23 @@ final class _ModuleErrorBoundaryWidgetState
       _retryAttempt++;
       _lastReportedError = null;
     });
+  }
+
+  void _handleSecondaryActionPressed() {
+    final VoidCallback? secondaryCallback = widget.onSecondaryActionPressed;
+    if (secondaryCallback == null) {
+      return;
+    }
+    // Invoke recovery callback first (e.g., resetting a crashing non-default
+    // component variant back to default), then advance the attempt key so the
+    // boundary remounts cleanly even if its moduleId stays unchanged.
+    secondaryCallback();
+    if (mounted) {
+      setState(() {
+        _retryAttempt++;
+        _lastReportedError = null;
+      });
+    }
   }
 
   @override
@@ -166,14 +200,31 @@ final class _ModuleErrorBoundaryWidgetState
               const SizedBox(height: OpenfinSpacing.medium),
               Align(
                 alignment: Alignment.centerRight,
-                child: GlassActionButtonWidget(
-                  key: ValueKey<String>(
-                    'module_error_retry_${widget.moduleId}',
-                  ),
-                  label: widget.retryLabel,
-                  icon: Icons.refresh_rounded,
-                  variant: GlassButtonVariant.secondary,
-                  onPressed: _handleRetryPressed,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: OpenfinSpacing.small,
+                  runSpacing: OpenfinSpacing.extraSmall,
+                  children: <Widget>[
+                    if (widget.secondaryActionLabel != null &&
+                        widget.onSecondaryActionPressed != null)
+                      GlassActionButtonWidget(
+                        key: ValueKey<String>(
+                          'module_error_secondary_${widget.moduleId}',
+                        ),
+                        label: widget.secondaryActionLabel!,
+                        icon: widget.secondaryActionIcon,
+                        onPressed: _handleSecondaryActionPressed,
+                      ),
+                    GlassActionButtonWidget(
+                      key: ValueKey<String>(
+                        'module_error_retry_${widget.moduleId}',
+                      ),
+                      label: widget.retryLabel,
+                      icon: Icons.refresh_rounded,
+                      variant: GlassButtonVariant.secondary,
+                      onPressed: _handleRetryPressed,
+                    ),
+                  ],
                 ),
               ),
             ],

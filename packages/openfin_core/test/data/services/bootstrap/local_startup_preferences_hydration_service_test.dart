@@ -41,6 +41,7 @@ void main() {
     LocalStartupPreferencesHydrationService buildService(
       LocalKeyValueStore store, {
       FeatureFlagService? featureFlagService,
+      ComponentVariantPreferencesService? componentVariantPreferencesService,
     }) {
       return LocalStartupPreferencesHydrationService(
         themePreferencesService: PersistentThemePreferencesService(
@@ -55,6 +56,9 @@ void main() {
               definitions: buildDefinitions(),
               keyValueStore: store,
             ),
+        componentVariantPreferencesService:
+            componentVariantPreferencesService ??
+            PersistentComponentVariantPreferencesService(keyValueStore: store),
       );
     }
 
@@ -361,5 +365,76 @@ void main() {
         throwsUnsupportedError,
       );
     });
+
+    // Context: A valid component variant override is persisted alongside other preference groups.
+    // Expected result: Hydration returns plain success with the persisted component variant restored verbatim.
+    test(
+      'hydrateStartupPreferences_validComponentVariants_restoresComponentSelections',
+      () async {
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore();
+        await PersistentComponentVariantPreferencesService(
+          keyValueStore: store,
+        ).selectComponentVariant(
+          const SelectComponentVariantRequest(
+            slotId: ComponentSlotIds.mediaCarousel,
+            variantId: ComponentVariantIds.carouselSpotlightBackdrop,
+          ),
+        );
+
+        final ObjectResult<StartupPreferencesSnapshot> result = await hydrate(
+          buildService(store),
+        );
+
+        expect(result.isSuccess, isTrue);
+        expect(result.status, ResultStatus.success);
+        expect(result.data!.hasRecoveryErrors, isFalse);
+        expect(result.data!.componentVariantRecoveryError, isNull);
+        expect(
+          result.data!.componentVariantPreferences.selectedVariantIdForSlot(
+            ComponentSlotIds.mediaCarousel,
+          ),
+          ComponentVariantIds.carouselSpotlightBackdrop,
+        );
+      },
+    );
+
+    // Context: Only the component variants payload is corrupted while theme, language, and flags are valid.
+    // Expected result: partialSuccess; component variants fall back to empty defaults with a recovery error while sibling groups stay intact.
+    test(
+      'hydrateStartupPreferences_corruptedComponentVariantsOnly_recoversVariantsAndKeepsSiblings',
+      () async {
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore(
+          initialEntries: <String, String>{
+            OpenfinStorageKeys.languagePreference: 'fr',
+            OpenfinStorageKeys.featureFlags: jsonEncode(<String, bool>{
+              FeatureFlagIds.moduleMovies: false,
+            }),
+            OpenfinStorageKeys.componentVariants: '["not-a-map"]',
+          },
+        );
+
+        final ObjectResult<StartupPreferencesSnapshot> result = await hydrate(
+          buildService(store),
+        );
+
+        expect(result.isSuccess, isTrue);
+        expect(result.status, ResultStatus.partialSuccess);
+        final StartupPreferencesSnapshot snapshot = result.data!;
+        expect(
+          snapshot.componentVariantPreferences,
+          ComponentVariantPreferences.empty,
+        );
+        expect(
+          snapshot.componentVariantRecoveryError?.code,
+          OpenfinErrorCodes.preferencesStorageCorrupted,
+        );
+        expect(snapshot.themeRecoveryError, isNull);
+        expect(snapshot.languageRecoveryError, isNull);
+        expect(snapshot.featureFlagsRecoveryError, isNull);
+        expect(snapshot.languagePreference, OpenfinLanguagePreference.french);
+        expect(isFlagEffective(snapshot, FeatureFlagIds.moduleMovies), isFalse);
+        expect(result.error, snapshot.componentVariantRecoveryError);
+      },
+    );
   });
 }

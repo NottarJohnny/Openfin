@@ -1,30 +1,34 @@
 import '../../../domain/constants/openfin_error_codes.dart';
 import '../../../domain/constants/openfin_error_localization_keys.dart';
 import '../../../domain/models/bootstrap/startup_preferences_snapshot.dart';
+import '../../../domain/models/components/component_variant_preferences.dart';
 import '../../../domain/models/feature_flags/feature_flag_state.dart';
 import '../../../domain/models/preferences/openfin_language_preference.dart';
 import '../../../domain/models/preferences/openfin_theme_preferences.dart';
 import '../../../domain/requests/bootstrap/hydrate_startup_preferences_request.dart';
+import '../../../domain/requests/components/get_component_variant_preferences_request.dart';
 import '../../../domain/requests/feature_flags/get_feature_flags_request.dart';
 import '../../../domain/requests/preferences/get_language_preference_request.dart';
 import '../../../domain/requests/preferences/get_theme_preferences_request.dart';
 import '../../../domain/results/collection_result.dart';
 import '../../../domain/results/object_result.dart';
 import '../../../domain/results/openfin_error.dart';
+import '../../../domain/results/result_action_type.dart';
 import '../../../domain/results/result_status.dart';
 import '../../../domain/services/bootstrap/startup_preferences_hydration_service.dart';
+import '../../../domain/services/components/component_variant_preferences_service.dart';
 import '../../../domain/services/feature_flags/feature_flag_service.dart';
 import '../../../domain/services/preferences/language_preference_service.dart';
 import '../../../domain/services/preferences/theme_preferences_service.dart';
 
 /// Pure-Dart implementation of [StartupPreferencesHydrationService] that loads
-/// persisted appearance preferences, language preference, and runtime feature
-/// flags in parallel before Frame 1 mounts.
+/// persisted appearance preferences, language preference, runtime feature
+/// flags, and component variant selections in parallel before Frame 1 mounts.
 ///
 /// ### Behavioral Invariants
-/// - **Parallel Non-Blocking Hydration**: Launches theme, language, and feature
-///   flag reads concurrently so cold-start latency equals the single slowest
-///   local read rather than their sum.
+/// - **Parallel Non-Blocking Hydration**: Launches theme, language, feature
+///   flag, and component variant reads concurrently so cold-start latency
+///   equals the single slowest local read rather than their sum.
 /// - **Group-Isolated Corruption Recovery**: If one preference payload on disk
 ///   is corrupted (or contains a tampered core-required flag override), only
 ///   that group recovers to safe defaults while sibling valid groups are
@@ -33,15 +37,17 @@ import '../../../domain/services/preferences/theme_preferences_service.dart';
 final class LocalStartupPreferencesHydrationService
     implements StartupPreferencesHydrationService {
   /// Creates a [LocalStartupPreferencesHydrationService] coordinating
-  /// [themePreferencesService], [languagePreferenceService], and
-  /// [featureFlagService].
+  /// [themePreferencesService], [languagePreferenceService],
+  /// [featureFlagService], and optional [componentVariantPreferencesService].
   const LocalStartupPreferencesHydrationService({
     required ThemePreferencesService themePreferencesService,
     required LanguagePreferenceService languagePreferenceService,
     required FeatureFlagService featureFlagService,
+    ComponentVariantPreferencesService? componentVariantPreferencesService,
   }) : _themePreferencesService = themePreferencesService,
        _languagePreferenceService = languagePreferenceService,
-       _featureFlagService = featureFlagService;
+       _featureFlagService = featureFlagService,
+       _componentVariantPreferencesService = componentVariantPreferencesService;
 
   /// Service loading persisted appearance preferences.
   final ThemePreferencesService _themePreferencesService;
@@ -51,6 +57,9 @@ final class LocalStartupPreferencesHydrationService
 
   /// Service loading persisted runtime feature flag overrides.
   final FeatureFlagService _featureFlagService;
+
+  /// Optional service loading persisted UI component variant selections.
+  final ComponentVariantPreferencesService? _componentVariantPreferencesService;
 
   @override
   Future<ObjectResult<StartupPreferencesSnapshot>> hydrateStartupPreferences(
@@ -69,15 +78,32 @@ final class LocalStartupPreferencesHydrationService
           _featureFlagService.getFeatureFlags(
             GetFeatureFlagsRequest(correlationId: request.correlationId),
           );
+      final ComponentVariantPreferencesService? componentVariantsService =
+          _componentVariantPreferencesService;
+      final Future<ObjectResult<ComponentVariantPreferences>>
+      componentVariantsFuture = componentVariantsService != null
+          ? componentVariantsService.getComponentVariantPreferences(
+              GetComponentVariantPreferencesRequest(
+                correlationId: request.correlationId,
+              ),
+            )
+          : Future<ObjectResult<ComponentVariantPreferences>>.value(
+              const ObjectResult<ComponentVariantPreferences>.success(
+                actionType: ResultActionType.fetch,
+                data: ComponentVariantPreferences.empty,
+              ),
+            );
 
       final (
         ObjectResult<OpenfinThemePreferences> themeResult,
         ObjectResult<OpenfinLanguagePreference> languageResult,
         CollectionResult<FeatureFlagState> featureFlagsResult,
+        ObjectResult<ComponentVariantPreferences> componentVariantsResult,
       ) = await (
         themeFuture,
         languageFuture,
         featureFlagsFuture,
+        componentVariantsFuture,
       ).wait;
 
       final OpenfinError? themeRecoveryError = _resolveGroupError(
@@ -101,6 +127,15 @@ final class LocalStartupPreferencesHydrationService
             'FeatureFlagService failed during startup hydration; '
             'default feature flags restored.',
       );
+      final OpenfinError? componentVariantRecoveryError = _resolveGroupError(
+        isSuccess:
+            componentVariantsResult.isSuccess &&
+            componentVariantsResult.data != null,
+        error: componentVariantsResult.error,
+        fallbackTechnicalMessage:
+            'ComponentVariantPreferencesService failed during startup '
+            'hydration; default component variants restored.',
+      );
 
       final StartupPreferencesSnapshot snapshot = StartupPreferencesSnapshot(
         themePreferences:
@@ -111,6 +146,9 @@ final class LocalStartupPreferencesHydrationService
         languageRecoveryError: languageRecoveryError,
         featureFlags: featureFlagsResult.items,
         featureFlagsRecoveryError: featureFlagsRecoveryError,
+        componentVariantPreferences:
+            componentVariantsResult.data ?? ComponentVariantPreferences.empty,
+        componentVariantRecoveryError: componentVariantRecoveryError,
       );
 
       if (snapshot.hasRecoveryErrors) {

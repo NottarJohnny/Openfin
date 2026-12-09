@@ -94,5 +94,7 @@
   "errorJellyfinTlsCertificateError": "La connexion sécurisée TLS a échoué. Vérifiez que votre serveur Jellyfin dispose d'un certificat HTTPS valide.",
   "errorJellyfinUnexpectedResponse": "Le serveur Jellyfin a renvoyé une réponse inattendue. Vérifiez l'URL et la version du serveur.",
   "errorJellyfinConnectorNotConfigured": "Le connecteur Jellyfin n'est pas initialisé dans cette version de l'application.",
+  "errorInvalidComponentSlotId": "L'identifiant d'emplacement du composant UI sélectionné est invalide.",
+  "errorInvalidComponentVariantId": "L'identifiant de variante du composant UI sélectionné est invalide.",
   "errorUnexpected": "Une erreur inattendue s'est produite. Les paramètres sûrs restent actifs."
 }

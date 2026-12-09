@@ -22,21 +22,25 @@ abstract final class OpenfinMobileBootstrap {
   /// ready-to-mount root [ProviderScope] wrapping [OpenfinMobileApp].
   ///
   /// Injects pre-warmed [PersistentThemePreferencesService],
-  /// [PersistentLanguagePreferenceService], and [PersistentFeatureFlagService]
-  /// instances alongside [startupPreferencesSnapshotProvider] and an isolated
-  /// [SecureKeyValueStore] so runtime mutations post-hydration continue on the
-  /// exact same service caches.
+  /// [PersistentLanguagePreferenceService], [PersistentFeatureFlagService], and
+  /// [PersistentComponentVariantPreferencesService] instances alongside
+  /// [startupPreferencesSnapshotProvider], [componentRegistryProvider], and an
+  /// isolated [SecureKeyValueStore] so runtime mutations post-hydration
+  /// continue on the exact same service caches.
   static Future<ProviderScope> createRootScope({
     required LocalKeyValueStore localKeyValueStore,
     SecureKeyValueStore? secureKeyValueStore,
     JellyfinConnectionService? jellyfinConnectionService,
     SeerrConnectionService? seerrConnectionService,
     ModuleRegistry? moduleRegistry,
+    ComponentRegistry? componentRegistry,
     Locale? simulatedOsLocale,
     Key? scopeKey,
   }) async {
     final ModuleRegistry resolvedRegistry =
         moduleRegistry ?? MobileModuleCatalog.buildRegistry();
+    final ComponentRegistry resolvedComponentRegistry =
+        componentRegistry ?? DefaultComponentCatalog.buildRegistry();
     final List<FeatureFlagDefinition> flagDefinitions =
         resolvedRegistry.registeredFeatureFlags;
     final SecureKeyValueStore resolvedSecureStore =
@@ -58,12 +62,19 @@ abstract final class OpenfinMobileBootstrap {
           definitions: flagDefinitions,
           keyValueStore: localKeyValueStore,
         );
+    final PersistentComponentVariantPreferencesService
+    componentVariantPreferencesService =
+        PersistentComponentVariantPreferencesService(
+          keyValueStore: localKeyValueStore,
+        );
 
     final LocalStartupPreferencesHydrationService hydrationService =
         LocalStartupPreferencesHydrationService(
           themePreferencesService: themePreferencesService,
           languagePreferenceService: languagePreferenceService,
           featureFlagService: featureFlagService,
+          componentVariantPreferencesService:
+              componentVariantPreferencesService,
         );
 
     final ObjectResult<StartupPreferencesSnapshot> hydrationResult =
@@ -98,6 +109,10 @@ abstract final class OpenfinMobileBootstrap {
           languagePreferenceService,
         ),
         featureFlagServiceProvider.overrideWithValue(featureFlagService),
+        componentVariantPreferencesServiceProvider.overrideWithValue(
+          componentVariantPreferencesService,
+        ),
+        componentRegistryProvider.overrideWithValue(resolvedComponentRegistry),
         startupPreferencesSnapshotProvider.overrideWithValue(resolvedSnapshot),
         mobileModuleRegistryProvider.overrideWithValue(resolvedRegistry),
         featureFlagDefinitionsProvider.overrideWithValue(flagDefinitions),
