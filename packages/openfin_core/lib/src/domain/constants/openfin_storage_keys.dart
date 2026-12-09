@@ -12,4 +12,9 @@ abstract final class OpenfinStorageKeys {
   /// JSON-encoded theme preferences (theme mode, 3-role accent palette, and
   /// reduced transparency flag).
   static const String themePreferences = 'openfin.theme_preferences.v1';
+
+  /// Stable, non-sensitive per-installation Jellyfin `DeviceId` (UUID v4)
+  /// reused across reconnects so re-authentication updates the same Jellyfin
+  /// device entry instead of creating orphan devices.
+  static const String jellyfinDeviceId = 'openfin.jellyfin.device_id.v1';
 }
