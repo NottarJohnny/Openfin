@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openfin_core/openfin_core.dart';
 
-import 'local_key_value_store_provider.dart';
+import '../storage/local_key_value_store_provider.dart';
 
 /// Riverpod provider supplying the active [LanguagePreferenceService] backed by
 /// [localKeyValueStoreProvider].

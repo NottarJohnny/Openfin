@@ -5,10 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
-import '../../l10n/generated/feature_settings_localizations.dart';
-import '../providers/feature_flags_notifier.dart';
-import '../providers/settings_slot_entries_provider.dart';
-import '../state/feature_flags_view_state.dart';
+import '../../../l10n/generated/feature_settings_localizations.dart';
+import '../../providers/feature_flags/feature_flags_notifier.dart';
+import '../../providers/feature_flags/settings_slot_entries_provider.dart';
+import '../../state/feature_flags_view_state.dart';
 import 'feature_flag_tile_widget.dart';
 
 /// Settings Detail view for **Modules & Feature Flags** enabling live runtime

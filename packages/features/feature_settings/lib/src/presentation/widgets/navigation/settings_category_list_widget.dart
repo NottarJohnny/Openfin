@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
-import '../../domain/models/settings_category_item.dart';
-import '../../l10n/generated/feature_settings_localizations.dart';
+import '../../../domain/models/settings_category_item.dart';
+import '../../../l10n/generated/feature_settings_localizations.dart';
 
 /// Master pane category list for the Adaptive Master-Detail Settings module.
 ///

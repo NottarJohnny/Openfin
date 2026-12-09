@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openfin_core/openfin_core.dart';
 
-import '../state/theme_preferences_view_state.dart';
-import 'startup_preferences_snapshot_provider.dart';
+import '../../state/theme_preferences_view_state.dart';
+import '../bootstrap/startup_preferences_snapshot_provider.dart';
 import 'theme_preferences_service_provider.dart';
 
 /// Riverpod provider exposing reactive [ThemePreferencesViewState] and live

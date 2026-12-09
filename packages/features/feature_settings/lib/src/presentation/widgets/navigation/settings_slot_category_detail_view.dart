@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
-import '../../l10n/generated/feature_settings_localizations.dart';
+import '../../../l10n/generated/feature_settings_localizations.dart';
 
 /// Reusable scrollable Settings Detail view for extensible slot-driven
 /// categories (`Integrations`, `UI Components`, and `About & Diagnostics`).

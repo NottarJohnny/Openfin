@@ -3,11 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
-import '../../l10n/generated/feature_settings_localizations.dart';
-import '../../l10n/settings_error_message_resolver.dart';
-import '../providers/seerr_connection_notifier.dart';
-import '../state/seerr_connection_view_state.dart';
-import '../state/seerr_status_badge_descriptor.dart';
+import '../../../l10n/generated/feature_settings_localizations.dart';
+import '../../../l10n/settings_error_message_resolver.dart';
+import '../../providers/integrations/seerr_connection_notifier.dart';
+import '../../state/seerr_connection_view_state.dart';
+import '../../state/seerr_status_badge_descriptor.dart';
 import 'seerr_connected_summary_widget.dart';
 import 'seerr_connection_form_widget.dart';
 import 'seerr_status_badge_resolver.dart';

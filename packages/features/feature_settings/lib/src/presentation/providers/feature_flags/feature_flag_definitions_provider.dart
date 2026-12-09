@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openfin_core/openfin_core.dart';
 
-import '../../module/settings_module_manifest.dart';
+import '../../../module/settings_module_manifest.dart';
 
 /// Riverpod provider supplying the full catalog of registered
 /// [FeatureFlagDefinition]s managed by `FeatureFlagService`.

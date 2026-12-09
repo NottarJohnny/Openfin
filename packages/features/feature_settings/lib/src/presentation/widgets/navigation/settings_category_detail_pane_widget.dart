@@ -3,15 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
-import '../../l10n/generated/feature_settings_localizations.dart';
-import '../../module/settings_module_manifest.dart';
-import '../providers/feature_flags_notifier.dart';
-import '../providers/settings_slot_entries_provider.dart';
-import '../state/feature_flags_view_state.dart';
-import 'runtime_diagnostics_section_widget.dart';
-import 'seerr_integration_section_widget.dart';
-import 'settings_appearance_detail_view.dart';
-import 'settings_modules_detail_view.dart';
+import '../../../l10n/generated/feature_settings_localizations.dart';
+import '../../../module/settings_module_manifest.dart';
+import '../../providers/feature_flags/feature_flags_notifier.dart';
+import '../../providers/feature_flags/settings_slot_entries_provider.dart';
+import '../../state/feature_flags_view_state.dart';
+import '../appearance/settings_appearance_detail_view.dart';
+import '../diagnostics/runtime_diagnostics_section_widget.dart';
+import '../integrations/seerr_integration_section_widget.dart';
+import '../modules/settings_modules_detail_view.dart';
 import 'settings_slot_category_detail_view.dart';
 
 /// Resolves and renders the active Detail pane widget for the selected Settings

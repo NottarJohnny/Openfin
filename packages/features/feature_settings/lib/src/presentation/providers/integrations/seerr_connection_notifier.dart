@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openfin_core/openfin_core.dart';
 
-import '../state/seerr_connection_view_state.dart';
+import '../../state/seerr_connection_view_state.dart';
+import '../storage/server_credentials_vault_service_provider.dart';
 import 'seerr_connection_service_provider.dart';
-import 'server_credentials_vault_service_provider.dart';
 
 /// Riverpod provider exposing reactive [SeerrConnectionViewState] and live
 /// Seerr authentication, session restoration, health check, and disconnect

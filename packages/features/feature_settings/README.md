@@ -22,4 +22,5 @@ Exported exclusively through `package:feature_settings/feature_settings.dart`:
 
 ## Allowed Dependencies & Invariants
 - **Allowed internal Openfin dependencies**: `openfin_core` and `openfin_design_system` only (zero horizontal feature imports, zero connector imports, barrel-only imports).
+- **Internal organization**: Organized layer-first (`domain/`, `presentation/`, `module/`, `l10n/`), with thematic subfolders under `presentation/providers/` (`bootstrap/`, `feature_flags/`, `integrations/`, `preferences/`, `storage/`) and `presentation/widgets/` (`appearance/`, `diagnostics/`, `integrations/`, `modules/`, `navigation/`) mirrored identically in `test/`.
 - **Zero hardcoded strings**: Ships its own EN + FR `FeatureSettingsLocalizations` delegate.

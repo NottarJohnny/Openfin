@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openfin_core/openfin_core.dart';
 
-import '../../support/fake_seerr_connection_service.dart';
+import '../../../support/fake_seerr_connection_service.dart';
 
 void main() {
   group('SeerrConnectionNotifierTest', () {

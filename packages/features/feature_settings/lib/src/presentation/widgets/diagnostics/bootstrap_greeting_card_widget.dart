@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
-import '../../l10n/generated/feature_settings_localizations.dart';
-import '../../l10n/settings_error_message_resolver.dart';
-import '../providers/bootstrap_greeting_provider.dart';
+import '../../../l10n/generated/feature_settings_localizations.dart';
+import '../../../l10n/settings_error_message_resolver.dart';
+import '../../providers/bootstrap/bootstrap_greeting_provider.dart';
 
 /// Zero-blur Glass summary card displaying the live `openfin_core`
 /// [BootstrapGreeting], normalized locale badge, and optional unsupported

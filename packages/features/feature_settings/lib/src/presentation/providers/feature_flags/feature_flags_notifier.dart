@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openfin_core/openfin_core.dart';
 
-import '../state/feature_flags_view_state.dart';
+import '../../state/feature_flags_view_state.dart';
+import '../bootstrap/startup_preferences_snapshot_provider.dart';
 import 'feature_flag_definitions_provider.dart';
 import 'feature_flag_service_provider.dart';
-import 'startup_preferences_snapshot_provider.dart';
 
 /// Riverpod provider exposing reactive [FeatureFlagsViewState] and live
 /// runtime feature flag mutations via [FeatureFlagsNotifier].

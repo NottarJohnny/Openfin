@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
-import '../../support/fake_seerr_connection_service.dart';
+import '../../../support/fake_seerr_connection_service.dart';
 
 void main() {
   group('SeerrIntegrationSectionWidgetTest', () {

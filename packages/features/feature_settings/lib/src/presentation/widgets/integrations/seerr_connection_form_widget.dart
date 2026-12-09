@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
-import '../../l10n/generated/feature_settings_localizations.dart';
+import '../../../l10n/generated/feature_settings_localizations.dart';
 
 /// Callback signature submitted when the Seerr sign-in form passes local
 /// validation.
