@@ -90,6 +90,12 @@ packages/features/feature_<name>/
 - `presentation/` depends on `domain/` and `openfin_design_system` (never directly on raw DTOs or HTTP clients).
 - `module/` wires the package's `presentation/` and `domain/` into `openfin_core`'s `ModuleRegistry`.
 
+### Thematic Subfolder Organization (Soft Recommendation)
+- When a layer directory grows beyond **~8–10 files** spanning diverging themes, prefer organizing files **layer-first, theme-second** into cohesive thematic subfolders (e.g., `lib/src/domain/models/<theme>/`, `lib/src/domain/requests/<theme>/`, `lib/src/components/<theme>/`, `lib/src/presentation/providers/<theme>/`, `lib/src/presentation/widgets/<theme>/`).
+- Mirror the exact thematic subfolder hierarchy under `test/` so every test file sits at the matching path of its unit under test.
+- Keep the package's public barrel file (`lib/<package_name>.dart`) unchanged in exported symbols so internal folder reorganization never causes breaking API changes for external consumers.
+- This guideline is a **soft recommendation** (advisory in code review unless a directory becomes an obvious unorganized dumping ground); small or cohesive folders (`<= 8–10` files) should stay flat rather than over-nesting.
+
 ---
 
 ## 4. Mandatory Request & Result Contracts (`openfin_core`)

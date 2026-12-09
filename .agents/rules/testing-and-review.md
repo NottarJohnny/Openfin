@@ -30,7 +30,7 @@ Tests are mandatory where regressions are most costly, without forcing brittle b
 
 ### Test Naming, Documentation & Hygiene
 - **File & Suite Naming** (following Dart casing conventions):
-  - Mirror `lib/src/...` paths in `test/...` with `<tested_class_snake_case>_test.dart` (e.g., `feature_flag_service_test.dart`, `object_result_test.dart`).
+  - Mirror `lib/src/...` paths — including any thematic subfolders (e.g., `test/domain/models/preferences/`, `test/components/surfaces/`) — in `test/...` with `<tested_class_snake_case>_test.dart` (e.g., `feature_flag_service_test.dart`, `object_result_test.dart`).
   - Use a matching root test suite group named `<TestedClassName>Test` (e.g., `group('FeatureFlagServiceTest', () { ... })`).
 - **Test Method / Case Naming** (concise, camelCase segments separated by `_`):
   - Pattern: `<methodUnderTest>_<expectedResult>` or `<methodUnderTest>_<testedCase>_<expectedResult>` (keep names concise and readable — never overly verbose).
@@ -79,3 +79,5 @@ The Code Review subagent MUST reject (`CHANGES_REQUESTED`) any PR that violates 
 - [ ] **Reusable UI Components (`>= 3` & Non-Unique Vocation)**: Is every UI pattern that is not inherently unique in the app—or that appears **3 or more times (`>= 3`)**—extracted into a dedicated `Widget` class in its own file (zero `Widget _build...()` helper methods), placed in `openfin_design_system` when domain-agnostic and in `feature_<name>/lib/src/presentation/widgets/` when feature-specific?
 - [ ] **Glass Design System, Variables & l10n**: Are styling values maximized in design-system tokens / CSS variables (only justified single-occurrence named local constants outside it), blur budget respected, Adaptive Master-Detail used, and EN + FR translations complete?
 - [ ] **Tests & DoD**: Required unit/widget tests added and passing, test naming (`<tested_class>_test.dart` & `<method>_[<case>_]<expectedResult>`) and `Context` / `Expected result` comments respected, `dart format` & `analyze` clean?
+
+> **Advisory (Non-Blocking):** Thematic subfolder organization within a layer directory (`~8–10+` files with diverging themes, layer-first, theme-second; see `architecture.md` §3) is a **soft recommendation** — record as a non-blocking suggestion unless a directory has devolved into an obvious unorganized dumping ground.

@@ -33,6 +33,7 @@ Verify your plan against every single constraint below before returning:
    - Confirm barrel-only exports (`lib/<package>.dart`).
 2. **Strict Layering Inside Every Touched Package**:
    - Separate `domain/`, `data/`, `presentation/`, and `module/`.
+   - **Thematic Subfolders (Soft Recommendation)**: When a layer directory grows beyond ~8–10 files with diverging themes, plan cohesive layer-first, theme-second subfolders (mirrored in `test/`, with public barrel exports unchanged).
 3. **One Class Per File**:
    - List **every file to create or modify** alongside the **exact single class/enum/extension** it defines, using responsibility-driven names (zero `Utils`/`Helper`/`Manager`).
 4. **Core Request & Result Contracts**:

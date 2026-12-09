@@ -76,6 +76,7 @@ Whenever code implements non-trivial logic, you **MUST** write detailed explanat
   - Extract any UI element into a standalone `Widget` class in its own file as soon as it **is not inherently unique** in the application (even on its 1st occurrence) **OR** is repeated **3 or more times (`>= 3`, starting at the 3rd occurrence)**.
   - Place domain-agnostic / cross-feature visual components in `packages/openfin_design_system`, and single-feature domain widgets in `packages/features/feature_<name>/lib/src/presentation/widgets/`.
   - **No `Widget _buildXxx(...)` helper methods**: never use private methods or functions returning `Widget` as a substitute for a dedicated `Widget` class (`const` constructor preferred).
+- **Thematic Subfolder Organization (Soft Recommendation)**: When a layer directory grows past ~8–10 files with diverging themes, group files layer-first, theme-second (mirrored in `test/`, with public barrel exports unchanged) — see `architecture.md` §3.
 - Code Review will reject (`CHANGES_REQUESTED`) unextracted non-unique components, repeated UI structures (`>= 3`), widget-returning helper methods, and oversized files/widgets.
 
 ---

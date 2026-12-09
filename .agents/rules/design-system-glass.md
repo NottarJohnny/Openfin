@@ -55,20 +55,25 @@ You **MUST** extract a UI element into a distinct `Widget` class as soon as **ei
 
 ---
 
-## 4. Adaptive Master-Detail & Floating Glass Dock
+## 4. Adaptive Master-Detail, Single-Pane Glass Shell & Floating Glass Dock
 
-### 4.1 Floating Bottom Glass Dock
+### 4.1 Floating Bottom Glass Dock & Full-Bleed Underlay Invariant
 - Driven **100% dynamically** from active `ModuleRegistry` destinations (`Catalogue`, `Movies`, `Series`, `Settings` by default).
 - Floats above content with safe-area padding, translucent glass pill styling, crisp luminous border, smooth active-indicator transition, and haptic feedback on mobile.
-- Scrollable content beneath the dock MUST apply bottom inset padding provided by the shell so the last items are never occluded.
+- **Mandatory Full-Bleed Glass Underlay + Internal Dock-Inset Clearance**:
+  - Every top-level destination page — whether split-capable (`AdaptiveMasterDetailScaffold`) or single-pane (`GlassSinglePaneScaffold`) — **MUST** extend its outer `GlassSurfaceWidget` (`Layer 1` of the GPU blur budget) full-bleed beneath `FloatingGlassDockWidget` down to the bottom viewport edge (`SafeArea(bottom: false)`).
+  - Never terminate or pad the outer `GlassSurfaceWidget` above `FloatingGlassDockWidget` (no premature horizontal cutoff above the dock).
+  - Always apply `context.openfinDockBottomInset` (published by `GlassDockInsetScope`) strictly inside inner scrollable padding or centered content clearance (handled automatically by `GlassSinglePaneScaffold(centerContent: true)`) so scrolling content glides visibly behind the translucent blurred dock while the last item and all action buttons remain fully readable and tappable above the dock (including under Reduced Transparency mode).
 
-### 4.2 Adaptive Master-Detail (`AdaptiveMasterDetailScaffold`)
-All content pages (`Catalogue`, `Movies`, `Series`, `Settings`) use a single unified layout component from `openfin_design_system` driven by centralized breakpoints and orientation (`OpenfinBreakpoint.isSplitLayoutForViewport`):
-- **Single-Pane Stacked Layout (`compact` `< 600dp` OR any portrait viewport `width <= height`, including portrait tablets)**:
-  - Displays the Master view full-screen; selecting an item transitions smoothly to the Detail view (full screen Glass pane with back navigation), preserving Master scroll position.
-- **Side-by-Side Split Layout (exclusive to landscape viewports `width >= 600dp` AND `width > height`)**:
-  - **`medium` landscape (`600dp – 1024dp`, `width > height` — Foldables / Tablets / Landscape phones)**: Split Master-Detail layout (`38% / 62%`) with two floating Glass panes side by side.
-  - **`expanded` landscape (`>= 1024dp`, `width > height` — Large Tablets / Desktop / TV)**: Generous split Master-Detail layout (`38% / 62%`) with persistent backdrop ambiance and rich metadata/episodes panel on the Detail side.
+### 4.2 Adaptive Master-Detail (`AdaptiveMasterDetailScaffold`) & Single-Pane Shell (`GlassSinglePaneScaffold`)
+All content pages (`Catalogue`, `Movies`, `Series`, `Settings`) use unified layout shells from `openfin_design_system` driven by centralized breakpoints and orientation (`OpenfinBreakpoint.isSplitLayoutForViewport`):
+- **`AdaptiveMasterDetailScaffold`** (for Master-Detail destinations such as `Settings`, `Movies`, `Series`, `Catalogue` browsing):
+  - **Single-Pane Stacked Layout (`compact` `< 600dp` OR any portrait viewport `width <= height`, including portrait tablets)**: Displays the Master view full-screen; selecting an item transitions smoothly to the Detail view (full-screen Glass pane with back navigation), preserving Master scroll position.
+  - **Side-by-Side Split Layout (exclusive to landscape viewports `width >= 600dp` AND `width > height`)**:
+    - **`medium` landscape (`600dp – 1024dp`, `width > height` — Foldables / Tablets / Landscape phones)**: Split Master-Detail layout (`38% / 62%`) with two floating Glass panes side by side extending full-bleed behind the dock.
+    - **`expanded` landscape (`>= 1024dp`, `width > height` — Large Tablets / Desktop / TV)**: Generous split Master-Detail layout (`38% / 62%`) with persistent backdrop ambiance and rich metadata/episodes panel on the Detail side.
+- **`GlassSinglePaneScaffold`** (for single-pane top-level pages, unconfigured-server recovery states, and connection status views):
+  - Shares `AdaptiveMasterDetailScaffold`'s exact responsive outer geometry and full-bleed `SafeArea(bottom: false)` dock underlay across compact/portrait and landscape `medium`/`expanded` viewports, with optional `centerContent: true` for dock-aware centered scrollable states.
 - Feature code MUST NOT invent custom `MediaQuery.of(context).size.width > ...` checks; always read breakpoints and split-layout eligibility from `OpenfinBreakpoint` / `context.isOpenfinSplitLayout`.
 
 ---
