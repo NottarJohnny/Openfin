@@ -32,8 +32,9 @@ Inspect the full diff inside the feature worktree (`git diff origin/main...HEAD`
 
 1. **Functional & Acceptance Criteria Compliance**:
    - Every acceptance criterion in the Issue is satisfied and verifiable.
-2. **Plan Compliance**:
-   - Implementation matches the approved Implementation Plan (any deviation is explicitly justified).
+2. **Plan Compliance & Archived Spec (`specs/`)**:
+   - Confirm that the approved Implementation Plan is archived in the branch diff at `specs/<issue-id>-<kebab-slug>.md` (blocking if missing).
+   - Implementation matches the archived Implementation Plan (any deviation is explicitly justified and reflected in the spec).
 3. **One Class Per File**:
    - Every public class/enum/mixin/extension lives in its own `snake_case` file (no bundled widgets, helpers, or models outside documented narrow exceptions).
 4. **Responsibility-Driven Naming & Explicit Variables**:

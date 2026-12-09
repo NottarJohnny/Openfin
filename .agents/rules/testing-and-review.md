@@ -59,7 +59,7 @@ A feature branch is **NOT ready for review** until ALL of the following pass cle
 2. **Static Analysis**: `melos run analyze` passes with **0 errors and 0 warnings**.
 3. **Tests**: `melos run test` passes with **100% green tests** and includes the required targeted tests for all new/modified modules.
 4. **Dependency Boundaries**: No `feature_*` depends on another `feature_*`, no external `/src/` imports exist, and `openfin_core` has zero internal Openfin dependencies.
-5. **Documentation**: Every touched package has an up-to-date `README.md`, public APIs have Dartdoc `///`, complex logic has detailed inline comments, and ADRs exist for structural changes.
+5. **Documentation & Archived Spec**: Every touched package has an up-to-date `README.md`, public APIs have Dartdoc `///`, complex logic has detailed inline comments, ADRs exist for structural changes, and the human-approved Implementation Plan is archived in `specs/<issue-id>-<kebab-slug>.md` at the repository root.
 6. **Localization**: All new user-facing strings are present in both `en` and `fr`.
 
 ---
@@ -69,7 +69,7 @@ A feature branch is **NOT ready for review** until ALL of the following pass cle
 The Code Review subagent MUST reject (`CHANGES_REQUESTED`) any PR that violates any item below:
 
 - [ ] **Functional Compliance**: Does the diff satisfy every acceptance criterion in the GitHub Issue?
-- [ ] **Plan Compliance**: Does the implementation match the user-approved Implementation Plan (or clearly document any agreed deviation)?
+- [ ] **Plan Compliance & Archived Spec (`specs/`)**: Is the human-approved Implementation Plan archived in `specs/<issue-id>-<kebab-slug>.md` at the repository root, and does the implementation match it (or clearly document any agreed deviation)?
 - [ ] **One Class Per File**: Does every new/modified class live in its own appropriately named file?
 - [ ] **Responsibility-Driven Naming**: Are all class, method, file, and variable names explicit and free of cryptic abbreviations (`usr`, `cfg`, `res`, `tmp`, etc.) or dumping-ground names (`Utils`/`Helper`/`Manager`)?
 - [ ] **Documentation Quality**: Are package `README.md`, public Dartdoc (`///`), and detailed inline comments on complex logic present and accurate?

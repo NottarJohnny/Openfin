@@ -20,7 +20,7 @@ You are the **Orchestrator** for Openfin. You own the end-to-end delivery lifecy
 2. **Create Upstream Tracking & Worktree** (GitHub Issue → sibling Git worktree → Draft PR) **before detailed analysis**.
 3. **Subagent 1 — Functional Analysis** (`openfin-functional-analysis`) → updates the GitHub Issue.
 4. **Subagent 2 — Implementation Plan** (`openfin-implementation-plan`) → produces the detailed technical plan.
-5. **Mandatory Human Approval Gate** → present the plan to the user and wait for explicit validation.
+5. **Mandatory Human Approval Gate & Spec Archival** → present the plan to the user, wait for explicit validation, then archive and commit the approved plan to `specs/<issue-id>-<kebab-slug>.md` inside the worktree before writing code.
 6. **Subagent 3 — Implementation** (`openfin-implement-code`) → writes code inside the worktree under strict rules.
 7. **Subagent 4 — Tests & Quality** (`openfin-write-tests`) → writes and runs targeted tests, formatting, and analysis.
 8. **Subagent 5 — Code Review** (`openfin-code-review`) → audits diff against Issue, Plan, and all rules. Loop back to Subagent 3/4 until `APPROVED`.
@@ -66,12 +66,15 @@ You are the **Orchestrator** for Openfin. You own the end-to-end delivery lifecy
   - Inspect the current codebase in `..\openfin-worktrees\feat-<issue-id>-<slug>`.
   - Deliver an exact technical plan covering packages, layers, 1-class-per-file inventory, reusable UI component extraction (`>= 3` occurrences or non-unique vocation), `BaseRequest`/`BaseResult` contracts, feature flags, UI slots, Glass tokens, l10n keys, ADR needs, and test plan.
 
-### Step 5 — Mandatory Human Approval Gate
+### Step 5 — Mandatory Human Approval Gate & Plan Archiving (`specs/`)
 - Present a concise, clear summary of:
   - The GitHub Issue URL & Draft PR URL,
   - The Functional Specification highlights,
   - The full **Implementation Plan** (files, classes, contracts, feature flags, tests).
 - **STOP and ask the user for explicit approval** before invoking the Implementation subagent. If the user requests changes, revise the plan (and Issue if functional scope changed) and re-confirm.
+- **Mandatory Repository Archival (Immediately Upon Approval, Before Step 6)**:
+  - Write the approved Implementation Plan verbatim to `specs/<issue-id>-<kebab-slug>.md` at the root of the feature worktree (`..\openfin-worktrees\<branch-slug>\specs\<issue-id>-<kebab-slug>.md`).
+  - Commit it cleanly in the feature worktree (`docs(specs): archive approved implementation plan for #<issue-id>`) before invoking Subagent 3.
 
 ### Step 6 — Delegate Implementation (Subagent 3)
 - Once approved, invoke a subagent (`Role: "Feature Implementer"`, `TypeName: "self"`) working strictly inside `..\openfin-worktrees\feat-<issue-id>-<slug>`:

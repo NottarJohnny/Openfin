@@ -51,7 +51,9 @@ Verify your plan against every single constraint below before returning:
 
 ---
 
-## Required Output Template (Presented for Human Approval)
+## Required Output Template (Presented for Human Approval & Archived in `specs/<issue-id>-<kebab-slug>.md`)
+
+> Once approved by the user, this Markdown document will be archived verbatim in the repository root under `specs/<issue-id>-<kebab-slug>.md`. Keep it self-contained, clean, and linked to GitHub Issue `#<issue-id>`.
 
 ```markdown
 # Implementation Plan — <Feature Name> (#<issue-id>)

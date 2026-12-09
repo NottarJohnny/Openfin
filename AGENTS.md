@@ -25,6 +25,7 @@ Project context documents:
 - [docs/VISION.md](./docs/VISION.md) — Product vision and UX principles
 - [docs/ROADMAP.md](./docs/ROADMAP.md) — Phased implementation roadmap
 - [docs/adr/](./docs/adr/) — Architecture Decision Records
+- [specs/](./specs/) — Archived human-approved Implementation Plans (`specs/<issue-id>-<kebab-slug>.md`)
 
 ---
 
@@ -39,7 +40,7 @@ The primary agent acts as the **Orchestrator**. For every new feature or signifi
    - Push the branch and open a linked **Draft Pull Request** (`Closes #<issue-id>`).
 3. **Subagent 1 — Functional Analysis** ([`openfin-functional-analysis`](./.agents/skills/openfin-functional-analysis/SKILL.md)): writes the detailed functional specification and acceptance criteria based on the brainstorm and updates the GitHub Issue.
 4. **Subagent 2 — Implementation Plan** ([`openfin-implementation-plan`](./.agents/skills/openfin-implementation-plan/SKILL.md)): designs the exact package, layer, file, class (1 class/file), Request/Result, feature-flag, and test plan.
-5. **Human Approval Gate (Mandatory)**: the Orchestrator presents the Implementation Plan to the user and **waits for explicit approval** before writing code.
+5. **Human Approval Gate & Plan Archiving (Mandatory)**: the Orchestrator presents the Implementation Plan to the user and **waits for explicit approval** before writing code. Immediately upon approval (and before Step 6), the Orchestrator **MUST** archive and commit the approved plan in the repository root under `specs/<issue-id>-<kebab-slug>.md` inside the feature worktree.
 6. **Subagent 3 — Implementation** ([`openfin-implement-code`](./.agents/skills/openfin-implement-code/SKILL.md)): implements the approved plan inside the feature worktree while strictly enforcing all repository rules.
 7. **Subagent 4 — Tests & Quality** ([`openfin-write-tests`](./.agents/skills/openfin-write-tests/SKILL.md)): writes and runs targeted tests, formatting, static analysis, and dependency-boundary checks.
 8. **Subagent 5 — Code Review** ([`openfin-code-review`](./.agents/skills/openfin-code-review/SKILL.md)): audits the full diff against the Issue, Plan, and every rule file. Loops back to Implementation/Tests until verdict is `APPROVED`.
