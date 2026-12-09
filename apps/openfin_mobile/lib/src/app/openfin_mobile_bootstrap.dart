@@ -1,5 +1,6 @@
 import 'package:feature_catalogue/feature_catalogue.dart';
 import 'package:feature_movies/feature_movies.dart';
+import 'package:feature_series/feature_series.dart';
 import 'package:feature_settings/feature_settings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,6 +35,7 @@ abstract final class OpenfinMobileBootstrap {
     SecureKeyValueStore? secureKeyValueStore,
     JellyfinConnectionService? jellyfinConnectionService,
     JellyfinMoviesService? jellyfinMoviesService,
+    JellyfinSeriesService? jellyfinSeriesService,
     SeerrConnectionService? seerrConnectionService,
     SeerrCatalogueService? seerrCatalogueService,
     ModuleRegistry? moduleRegistry,
@@ -53,6 +55,8 @@ abstract final class OpenfinMobileBootstrap {
         jellyfinConnectionService ?? DioJellyfinConnectionService();
     final JellyfinMoviesService resolvedJellyfinMoviesService =
         jellyfinMoviesService ?? DioJellyfinMoviesService();
+    final JellyfinSeriesService resolvedJellyfinSeriesService =
+        jellyfinSeriesService ?? DioJellyfinSeriesService();
     final SeerrConnectionService resolvedSeerrConnectionService =
         seerrConnectionService ?? DioSeerrConnectionService();
     final SeerrCatalogueService resolvedSeerrCatalogueService =
@@ -141,6 +145,42 @@ abstract final class OpenfinMobileBootstrap {
             isFiltersEnabled:
                 isModuleEnabled &&
                 (effectiveFlags[FeatureFlagIds.sectionMoviesFilters] ?? true),
+          );
+        }),
+        jellyfinSeriesServiceProvider.overrideWithValue(
+          resolvedJellyfinSeriesService,
+        ),
+        seriesJellyfinSessionProvider.overrideWith((Ref ref) {
+          final JellyfinConnectionViewState connectionState = ref.watch(
+            jellyfinConnectionProvider,
+          );
+          final JellyfinSessionCredentials? credentials =
+              connectionState.credentials;
+          final bool isRestoring =
+              connectionState.status == JellyfinConnectionStatus.connecting &&
+              credentials == null;
+          return SeriesJellyfinSessionState(
+            isConfigured:
+                credentials != null &&
+                connectionState.status != JellyfinConnectionStatus.unconfigured,
+            serverUrl: credentials?.serverUrl,
+            userId: credentials?.userId,
+            deviceId: credentials?.deviceId,
+            accessToken: credentials?.accessToken,
+            isRestoring: isRestoring,
+          );
+        }),
+        seriesFeatureFlagsProvider.overrideWith((Ref ref) {
+          final Map<String, bool> effectiveFlags = ref
+              .watch(featureFlagsProvider)
+              .effectiveFlagsMap;
+          final bool isModuleEnabled =
+              effectiveFlags[FeatureFlagIds.moduleSeries] ?? true;
+          return (
+            isModuleEnabled: isModuleEnabled,
+            isFiltersEnabled:
+                isModuleEnabled &&
+                (effectiveFlags[FeatureFlagIds.sectionSeriesFilters] ?? true),
           );
         }),
         seerrConnectionServiceProvider.overrideWithValue(

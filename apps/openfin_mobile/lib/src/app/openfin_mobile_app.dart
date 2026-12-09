@@ -1,5 +1,6 @@
 import 'package:feature_catalogue/feature_catalogue.dart';
 import 'package:feature_movies/feature_movies.dart';
+import 'package:feature_series/feature_series.dart';
 import 'package:feature_settings/feature_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -73,6 +74,7 @@ final class OpenfinMobileApp extends ConsumerWidget {
         ...OpenfinMobileLocalizations.localizationsDelegates,
         FeatureCatalogueLocalizations.delegate,
         FeatureMoviesLocalizations.delegate,
+        FeatureSeriesLocalizations.delegate,
         FeatureSettingsLocalizations.delegate,
       ],
       localeResolutionCallback: _resolveSupportedLocale,
