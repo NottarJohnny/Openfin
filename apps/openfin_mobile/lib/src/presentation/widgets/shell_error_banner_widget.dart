@@ -68,6 +68,26 @@ final class ShellErrorBannerWidget extends ConsumerWidget {
               : Icons.error_outline_rounded,
           dismissLabel: localizations.errorBannerDismissButton,
           onDismiss: () {
+            if (isRecoveryNotice) {
+              // Clear `preferencesStorageCorrupted` across all preference
+              // notifiers currently holding that startup recovery code so
+              // multi-group corruption notices dismiss in a single tap while
+              // leaving any distinct runtime action error untouched.
+              if (featureFlagError?.code ==
+                  OpenfinErrorCodes.preferencesStorageCorrupted) {
+                ref.read(featureFlagsProvider.notifier).dismissError();
+              }
+              if (languageError?.code ==
+                  OpenfinErrorCodes.preferencesStorageCorrupted) {
+                ref.read(languagePreferenceProvider.notifier).dismissError();
+              }
+              if (themeError?.code ==
+                  OpenfinErrorCodes.preferencesStorageCorrupted) {
+                ref.read(themePreferencesProvider.notifier).dismissError();
+              }
+              return;
+            }
+
             if (featureFlagError != null) {
               ref.read(featureFlagsProvider.notifier).dismissError();
             } else if (languageError != null) {

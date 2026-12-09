@@ -1,0 +1,443 @@
+import 'package:feature_settings/feature_settings.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:openfin_core/openfin_core.dart';
+import 'package:openfin_design_system/openfin_design_system.dart';
+import 'package:openfin_mobile/src/app/openfin_mobile_app.dart';
+import 'package:openfin_mobile/src/app/openfin_mobile_bootstrap.dart';
+import 'package:openfin_mobile/src/l10n/generated/openfin_mobile_localizations.dart';
+import 'package:openfin_mobile/src/module/mobile_module_catalog.dart';
+import 'package:openfin_mobile/src/navigation/openfin_mobile_router_provider.dart';
+
+void main() {
+  group('OpenfinMobileBootstrapTest', () {
+    const Size compactViewport = Size(390, 844);
+    const Size mediumViewport = Size(800, 600);
+    const Size expandedViewport = Size(1280, 800);
+    const Key shellErrorBannerKey = ValueKey<String>('shell_error_banner');
+
+    const JellyfinSessionCredentials jellyfinCredentials =
+        JellyfinSessionCredentials(
+          serverUrl: 'https://jellyfin.example.com',
+          serverId: 'server-1',
+          userId: 'user-1',
+          deviceId: 'device-1',
+          username: 'alice',
+          accessToken: 'jellyfin-secret-token',
+        );
+    const SeerrSessionCredentials seerrCredentials = SeerrSessionCredentials(
+      serverUrl: 'https://seerr.example.com',
+      authMode: SeerrAuthMode.local,
+      userId: 'user-7',
+      username: 'alice',
+      sessionCredential: 'seerr-secret-cookie',
+    );
+
+    List<FeatureFlagDefinition> readFlagDefinitions() {
+      return MobileModuleCatalog.buildRegistry().registeredFeatureFlags;
+    }
+
+    void useViewport(WidgetTester tester, Size viewport) {
+      tester.view.physicalSize = viewport;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+    }
+
+    /// Cold-starts the app: runs the real asynchronous bootstrap hydration
+    /// outside FakeAsync, then mounts the resulting root scope with exactly one
+    /// `pumpWidget` so assertions describe Frame 1 only.
+    Future<void> mountFrameOne(
+      WidgetTester tester, {
+      required InMemoryKeyValueStore localStore,
+      required InMemorySecureKeyValueStore secureStore,
+      Locale? simulatedOsLocale,
+    }) async {
+      final ProviderScope rootScope = (await tester.runAsync(
+        () => OpenfinMobileBootstrap.createRootScope(
+          localKeyValueStore: localStore,
+          secureKeyValueStore: secureStore,
+          simulatedOsLocale: simulatedOsLocale,
+        ),
+      ))!;
+      await tester.pumpWidget(rootScope);
+    }
+
+    List<String> readDockLabels(WidgetTester tester) {
+      final FloatingGlassDockWidget dock = tester
+          .widget<FloatingGlassDockWidget>(
+            find.byType(FloatingGlassDockWidget),
+          );
+      return dock.destinations
+          .map((GlassDockDestination destination) => destination.label)
+          .toList(growable: false);
+    }
+
+    ProviderContainer readContainer(WidgetTester tester) {
+      return ProviderScope.containerOf(
+        tester.element(find.byType(OpenfinMobileApp)),
+      );
+    }
+
+    String readCurrentRoutePath(WidgetTester tester) {
+      final GoRouter router = readContainer(
+        tester,
+      ).read(openfinMobileRouterProvider);
+      return router.routerDelegate.currentConfiguration.uri.path;
+    }
+
+    Future<void> seedFlagOverride(
+      InMemoryKeyValueStore localStore,
+      String flagId, {
+      required bool isEnabled,
+    }) async {
+      await PersistentFeatureFlagService(
+        definitions: readFlagDefinitions(),
+        keyValueStore: localStore,
+      ).setFeatureFlag(
+        SetFeatureFlagRequest(flagId: flagId, isEnabled: isEnabled),
+      );
+    }
+
+    Future<InMemorySecureKeyValueStore> buildSecureStoreWithSessions() async {
+      final InMemorySecureKeyValueStore secureStore =
+          InMemorySecureKeyValueStore();
+      final EncryptedServerCredentialsVaultService vault =
+          EncryptedServerCredentialsVaultService(
+            secureKeyValueStore: secureStore,
+          );
+      await vault.saveJellyfinCredentials(
+        const SaveJellyfinCredentialsRequest(credentials: jellyfinCredentials),
+      );
+      await vault.saveSeerrCredentials(
+        const SaveSeerrCredentialsRequest(credentials: seerrCredentials),
+      );
+      return secureStore;
+    }
+
+    // Context: Persisted Light mode + Aurora accents + Reduced Transparency, with the OS reporting dark, cold-started on compact, medium, and expanded viewports.
+    // Expected result: After a single pumpWidget, Frame 1 already renders the persisted Light/Aurora preferences with zero BackdropFilter layers and the full dock.
+    testWidgets(
+      'coldStart_persistedLightAuroraReducedTransparency_rendersFrameOneWithoutBlur',
+      (WidgetTester tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+
+        for (final Size viewport in <Size>[
+          compactViewport,
+          mediumViewport,
+          expandedViewport,
+        ]) {
+          useViewport(tester, viewport);
+          final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
+          await PersistentThemePreferencesService(
+            keyValueStore: localStore,
+          ).updateThemePreferences(
+            UpdateThemePreferencesRequest(
+              themeMode: OpenfinThemeMode.light,
+              primaryColorValue: OpenfinAccentPalettePresets
+                  .openfinAurora
+                  .palette
+                  .primaryColorValue,
+              secondaryColorValue: OpenfinAccentPalettePresets
+                  .openfinAurora
+                  .palette
+                  .secondaryColorValue,
+              tertiaryColorValue: OpenfinAccentPalettePresets
+                  .openfinAurora
+                  .palette
+                  .tertiaryColorValue,
+              reducedTransparency: true,
+            ),
+          );
+
+          await mountFrameOne(
+            tester,
+            localStore: localStore,
+            secureStore: InMemorySecureKeyValueStore(),
+          );
+
+          final MaterialApp materialApp = tester.widget<MaterialApp>(
+            find.byType(MaterialApp),
+          );
+          expect(materialApp.themeMode, ThemeMode.light, reason: '$viewport');
+          final OpenfinThemePreferences frameOnePreferences = readContainer(
+            tester,
+          ).read(themePreferencesProvider).preferences;
+          expect(frameOnePreferences.themeMode, OpenfinThemeMode.light);
+          expect(
+            frameOnePreferences.accentPalette,
+            OpenfinAccentPalettePresets.openfinAurora.palette,
+          );
+          expect(frameOnePreferences.reducedTransparency, isTrue);
+          expect(find.byType(FloatingGlassDockWidget), findsOneWidget);
+          expect(readDockLabels(tester), <String>[
+            'Catalogue',
+            'Movies',
+            'Series',
+            'Settings',
+          ]);
+          expect(
+            find.byType(BackdropFilter),
+            findsNothing,
+            reason: '$viewport',
+          );
+          expect(find.byKey(shellErrorBannerKey), findsNothing);
+
+          // Unmount between viewport iterations so each cold start is independent.
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      },
+    );
+
+    // Context: A persisted French preference while the OS reports English, and a persisted English preference while the OS reports French.
+    // Expected result: Frame 1 labels follow the persisted language immediately, with no OS-locale flash.
+    testWidgets('coldStart_persistedLanguage_overridesOsLocaleOnFrameOne', (
+      WidgetTester tester,
+    ) async {
+      useViewport(tester, compactViewport);
+      final InMemoryKeyValueStore frenchStore = InMemoryKeyValueStore();
+      await PersistentLanguagePreferenceService(
+        keyValueStore: frenchStore,
+      ).updateLanguagePreference(
+        const UpdateLanguagePreferenceRequest(
+          languagePreference: OpenfinLanguagePreference.french,
+        ),
+      );
+
+      await mountFrameOne(
+        tester,
+        localStore: frenchStore,
+        secureStore: InMemorySecureKeyValueStore(),
+        simulatedOsLocale: const Locale('en'),
+      );
+
+      expect(readDockLabels(tester), <String>[
+        'Catalogue',
+        'Films',
+        'Séries',
+        'Paramètres',
+      ]);
+      expect(find.text('Serveur Seerr non configuré'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      final InMemoryKeyValueStore englishStore = InMemoryKeyValueStore();
+      await PersistentLanguagePreferenceService(
+        keyValueStore: englishStore,
+      ).updateLanguagePreference(
+        const UpdateLanguagePreferenceRequest(
+          languagePreference: OpenfinLanguagePreference.english,
+        ),
+      );
+
+      await mountFrameOne(
+        tester,
+        localStore: englishStore,
+        secureStore: InMemorySecureKeyValueStore(),
+        simulatedOsLocale: const Locale('fr'),
+      );
+
+      expect(readDockLabels(tester), <String>[
+        'Catalogue',
+        'Movies',
+        'Series',
+        'Settings',
+      ]);
+      expect(find.text('Seerr Server Not Configured'), findsOneWidget);
+    });
+
+    // Context: Catalogue was disabled in a previous session (`module.catalogue=false`) and the app cold-starts.
+    // Expected result: Frame 1 mounts /movies directly with a 3-item dock and never shows the disabled Catalogue destination.
+    testWidgets(
+      'coldStart_catalogueFlagDisabled_mountsMoviesWithThreeItemDock',
+      (WidgetTester tester) async {
+        useViewport(tester, compactViewport);
+        final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
+        await seedFlagOverride(
+          localStore,
+          FeatureFlagIds.moduleCatalogue,
+          isEnabled: false,
+        );
+
+        await mountFrameOne(
+          tester,
+          localStore: localStore,
+          secureStore: InMemorySecureKeyValueStore(),
+        );
+
+        expect(readDockLabels(tester), <String>[
+          'Movies',
+          'Series',
+          'Settings',
+        ]);
+        expect(readCurrentRoutePath(tester), OpenfinRoutePaths.movies);
+        expect(find.text('Jellyfin Server Not Configured'), findsOneWidget);
+        expect(find.text('Seerr Server Not Configured'), findsNothing);
+      },
+    );
+
+    // Context: A corrupted theme payload and a tampered `module.settings=false` override exist next to a valid French preference.
+    // Expected result: Frame 1 shows the French recovery banner within the blur budget (<= 2 BackdropFilter), Settings stays in the dock, and one tap dismisses every recovery notice.
+    testWidgets(
+      'coldStart_corruptedThemeAndTamperedCoreFlag_showsFrenchBannerDismissedByOneTap',
+      (WidgetTester tester) async {
+        useViewport(tester, compactViewport);
+        final InMemoryKeyValueStore localStore = InMemoryKeyValueStore(
+          initialEntries: <String, String>{
+            OpenfinStorageKeys.themePreferences: '{not-json',
+            OpenfinStorageKeys.languagePreference: 'fr',
+            OpenfinStorageKeys.featureFlags: '{"module.settings":false}',
+          },
+        );
+        final OpenfinMobileLocalizations frenchLocalizations =
+            await OpenfinMobileLocalizations.delegate.load(const Locale('fr'));
+
+        await mountFrameOne(
+          tester,
+          localStore: localStore,
+          secureStore: InMemorySecureKeyValueStore(),
+        );
+
+        expect(find.byKey(shellErrorBannerKey), findsOneWidget);
+        expect(find.text(frenchLocalizations.errorBannerTitle), findsOneWidget);
+        expect(
+          find.text(frenchLocalizations.errorPreferencesStorageCorrupted),
+          findsOneWidget,
+        );
+        expect(
+          find.byType(BackdropFilter).evaluate().length,
+          lessThanOrEqualTo(2),
+        );
+        expect(readDockLabels(tester), contains('Paramètres'));
+        final ProviderContainer container = readContainer(tester);
+        expect(container.read(themePreferencesProvider).lastError, isNotNull);
+        expect(container.read(featureFlagsProvider).lastError, isNotNull);
+
+        await tester.tap(
+          find.text(frenchLocalizations.errorBannerDismissButton),
+        );
+        await tester.pump();
+
+        expect(find.byKey(shellErrorBannerKey), findsNothing);
+        expect(container.read(themePreferencesProvider).lastError, isNull);
+        expect(container.read(languagePreferenceProvider).lastError, isNull);
+        expect(container.read(featureFlagsProvider).lastError, isNull);
+      },
+    );
+
+    // Context: Live toggles (Series off, French, dark + Reduced Transparency) run after hydration, then the app cold-starts again on the same stores while vault sessions exist.
+    // Expected result: The second Frame 1 reflects every toggle, the vault payloads stay byte-identical, and no secret or vault key enters the local store.
+    testWidgets(
+      'coldStart_liveTogglesThenSecondColdStart_persistsPreferencesAndKeepsVaultUntouched',
+      (WidgetTester tester) async {
+        useViewport(tester, compactViewport);
+        final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
+        final InMemorySecureKeyValueStore secureStore =
+            await buildSecureStoreWithSessions();
+        final String? jellyfinPayload = await secureStore.readSecret(
+          OpenfinSecureStorageKeys.jellyfinSessionCredentials,
+        );
+        final String? seerrPayload = await secureStore.readSecret(
+          OpenfinSecureStorageKeys.seerrSessionCredentials,
+        );
+
+        await mountFrameOne(
+          tester,
+          localStore: localStore,
+          secureStore: secureStore,
+        );
+        expect(readDockLabels(tester), <String>[
+          'Catalogue',
+          'Movies',
+          'Series',
+          'Settings',
+        ]);
+
+        final ProviderContainer firstContainer = readContainer(tester);
+        await tester.runAsync(() async {
+          await firstContainer
+              .read(featureFlagsProvider.notifier)
+              .setFlag(flagId: FeatureFlagIds.moduleSeries, isEnabled: false);
+          await firstContainer
+              .read(languagePreferenceProvider.notifier)
+              .updateLanguagePreference(OpenfinLanguagePreference.french);
+          await firstContainer
+              .read(themePreferencesProvider.notifier)
+              .updateThemeMode(OpenfinThemeMode.dark);
+          await firstContainer
+              .read(themePreferencesProvider.notifier)
+              .updateReducedTransparency(true);
+        });
+        await tester.pump();
+        expect(readDockLabels(tester), <String>[
+          'Catalogue',
+          'Films',
+          'Paramètres',
+        ]);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await mountFrameOne(
+          tester,
+          localStore: localStore,
+          secureStore: secureStore,
+        );
+
+        expect(readDockLabels(tester), <String>[
+          'Catalogue',
+          'Films',
+          'Paramètres',
+        ]);
+        final ProviderContainer secondContainer = readContainer(tester);
+        final OpenfinThemePreferences restoredPreferences = secondContainer
+            .read(themePreferencesProvider)
+            .preferences;
+        expect(restoredPreferences.themeMode, OpenfinThemeMode.dark);
+        expect(restoredPreferences.reducedTransparency, isTrue);
+        expect(find.byType(BackdropFilter), findsNothing);
+        expect(find.byKey(shellErrorBannerKey), findsNothing);
+
+        expect(
+          await secureStore.readSecret(
+            OpenfinSecureStorageKeys.jellyfinSessionCredentials,
+          ),
+          jellyfinPayload,
+        );
+        expect(
+          await secureStore.readSecret(
+            OpenfinSecureStorageKeys.seerrSessionCredentials,
+          ),
+          seerrPayload,
+        );
+        final ServerCredentialsVaultService vault = secondContainer.read(
+          serverCredentialsVaultServiceProvider,
+        );
+        expect(
+          (await vault.getJellyfinCredentials(
+            const GetJellyfinCredentialsRequest(),
+          )).data,
+          jellyfinCredentials,
+        );
+        expect(
+          (await vault.getSeerrCredentials(
+            const GetSeerrCredentialsRequest(),
+          )).data,
+          seerrCredentials,
+        );
+        expect(
+          await localStore.readString(
+            OpenfinSecureStorageKeys.jellyfinSessionCredentials,
+          ),
+          isNull,
+        );
+        expect(
+          await localStore.readString(
+            OpenfinSecureStorageKeys.seerrSessionCredentials,
+          ),
+          isNull,
+        );
+      },
+    );
+  });
+}

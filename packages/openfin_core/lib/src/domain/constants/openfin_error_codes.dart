@@ -30,6 +30,26 @@ abstract final class OpenfinErrorCodes {
   static const String preferencesStorageWriteFailed =
       'OPENFIN_PREFERENCES_STORAGE_WRITE_FAILED';
 
+  /// Supplied server base URL was blank, lacked an `https` scheme, or
+  /// contained disallowed userInfo, query, or fragment components.
+  static const String invalidServerUrl = 'OPENFIN_INVALID_SERVER_URL';
+
+  /// Required server session identity or secret token fields were blank.
+  static const String invalidServerCredentials =
+      'OPENFIN_INVALID_SERVER_CREDENTIALS';
+
+  /// Encrypted credential record could not be decoded or failed schema checks.
+  static const String secureCredentialsCorrupted =
+      'OPENFIN_SECURE_CREDENTIALS_CORRUPTED';
+
+  /// Reading from the host OS encrypted keyring failed or was locked.
+  static const String secureStorageReadFailed =
+      'OPENFIN_SECURE_STORAGE_READ_FAILED';
+
+  /// Writing to or deleting from the host OS encrypted keyring failed.
+  static const String secureStorageWriteFailed =
+      'OPENFIN_SECURE_STORAGE_WRITE_FAILED';
+
   /// Fallback code used when an unexpected internal failure occurs.
   static const String unexpected = 'OPENFIN_UNEXPECTED_ERROR';
 }

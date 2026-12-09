@@ -806,6 +806,36 @@ abstract class FeatureSettingsLocalizations {
   /// **'Unable to save your preference locally. Your previous setting remains active.'**
   String get errorPreferencesStorageWriteFailed;
 
+  /// Localized validation error when a server URL is blank, cleartext HTTP, or not a clean HTTPS base URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid HTTPS server URL (https://...). Unencrypted HTTP connections are not permitted.'**
+  String get errorInvalidServerUrl;
+
+  /// Localized validation error when required server session identity or token fields are blank.
+  ///
+  /// In en, this message translates to:
+  /// **'Server credentials are incomplete. Check the required account and token fields.'**
+  String get errorInvalidServerCredentials;
+
+  /// Localized error when an encrypted server credential entry cannot be decoded or fails schema validation.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved server session credentials were corrupted. Please sign in again.'**
+  String get errorSecureCredentialsCorrupted;
+
+  /// Localized error when reading from the host OS encrypted keyring fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to read encrypted credentials from the system keyring. Unlock your device storage and try again.'**
+  String get errorSecureStorageReadFailed;
+
+  /// Localized error when writing to or deleting from the host OS encrypted keyring fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to save encrypted credentials to the system keyring. No secrets were written to local storage.'**
+  String get errorSecureStorageWriteFailed;
+
   /// Fallback localized error message for unclassified Openfin errors.
   ///
   /// In en, this message translates to:

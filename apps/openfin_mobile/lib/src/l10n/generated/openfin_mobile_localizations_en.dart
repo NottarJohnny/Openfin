@@ -91,6 +91,26 @@ class OpenfinMobileLocalizationsEn extends OpenfinMobileLocalizations {
       'Unable to save your preference locally. Your previous setting remains active.';
 
   @override
+  String get errorInvalidServerUrl =>
+      'Enter a valid HTTPS server URL (https://...). Unencrypted HTTP connections are not permitted.';
+
+  @override
+  String get errorInvalidServerCredentials =>
+      'Server credentials are incomplete. Check the required account and token fields.';
+
+  @override
+  String get errorSecureCredentialsCorrupted =>
+      'Saved server session credentials were corrupted. Please sign in again.';
+
+  @override
+  String get errorSecureStorageReadFailed =>
+      'Unable to read encrypted credentials from the system keyring. Unlock your device storage and try again.';
+
+  @override
+  String get errorSecureStorageWriteFailed =>
+      'Unable to save encrypted credentials to the system keyring. No secrets were written to local storage.';
+
+  @override
   String get errorUnexpected =>
       'An unexpected error occurred. Safe defaults remain active.';
 }

@@ -28,6 +28,24 @@ abstract final class OpenfinErrorLocalizationKeys {
   static const String preferencesStorageWriteFailed =
       'errorPreferencesStorageWriteFailed';
 
+  /// Localization key for blank or non-HTTPS server base URLs.
+  static const String invalidServerUrl = 'errorInvalidServerUrl';
+
+  /// Localization key for incomplete server session identity or token fields.
+  static const String invalidServerCredentials =
+      'errorInvalidServerCredentials';
+
+  /// Localization key for corrupted encrypted server session records.
+  static const String secureCredentialsCorrupted =
+      'errorSecureCredentialsCorrupted';
+
+  /// Localization key for locked or unreadable OS encrypted keyring reads.
+  static const String secureStorageReadFailed = 'errorSecureStorageReadFailed';
+
+  /// Localization key for failed OS encrypted keyring writes or deletions.
+  static const String secureStorageWriteFailed =
+      'errorSecureStorageWriteFailed';
+
   /// Localization key for unexpected fallback errors.
   static const String unexpected = 'errorUnexpected';
 }

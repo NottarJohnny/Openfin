@@ -110,6 +110,26 @@
   "@errorPreferencesStorageWriteFailed": {
     "description": "Localized error message when persisting preferences fails."
   },
+  "errorInvalidServerUrl": "Enter a valid HTTPS server URL (https://...). Unencrypted HTTP connections are not permitted.",
+  "@errorInvalidServerUrl": {
+    "description": "Localized validation error when a server URL is blank, cleartext HTTP, or not a clean HTTPS base URL."
+  },
+  "errorInvalidServerCredentials": "Server credentials are incomplete. Check the required account and token fields.",
+  "@errorInvalidServerCredentials": {
+    "description": "Localized validation error when required server session identity or token fields are blank."
+  },
+  "errorSecureCredentialsCorrupted": "Saved server session credentials were corrupted. Please sign in again.",
+  "@errorSecureCredentialsCorrupted": {
+    "description": "Localized error when an encrypted server credential entry cannot be decoded or fails schema validation."
+  },
+  "errorSecureStorageReadFailed": "Unable to read encrypted credentials from the system keyring. Unlock your device storage and try again.",
+  "@errorSecureStorageReadFailed": {
+    "description": "Localized error when reading from the host OS encrypted keyring fails."
+  },
+  "errorSecureStorageWriteFailed": "Unable to save encrypted credentials to the system keyring. No secrets were written to local storage.",
+  "@errorSecureStorageWriteFailed": {
+    "description": "Localized error when writing to or deleting from the host OS encrypted keyring fails."
+  },
   "errorUnexpected": "An unexpected error occurred. Safe defaults remain active.",
   "@errorUnexpected": {
     "description": "Fallback localized error message for unclassified Openfin errors."
