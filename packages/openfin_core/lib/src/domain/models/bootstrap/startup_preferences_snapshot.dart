@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import '../../results/openfin_error.dart';
+import '../components/component_variant_preferences.dart';
 import '../feature_flags/feature_flag_state.dart';
 import '../preferences/openfin_language_preference.dart';
 import '../preferences/openfin_theme_preferences.dart';
@@ -8,11 +9,12 @@ import '../preferences/openfin_theme_preferences.dart';
 /// Immutable snapshot of non-sensitive local preferences hydrated prior to
 /// rendering Frame 1.
 ///
-/// Captures the resolved [themePreferences], [languagePreference], and
-/// [featureFlags] alongside any per-group storage corruption recovery notices
-/// ([themeRecoveryError], [languageRecoveryError], [featureFlagsRecoveryError])
-/// so Riverpod notifiers can seed Frame 1 synchronously without losing
-/// dismissible recovery warnings.
+/// Captures the resolved [themePreferences], [languagePreference],
+/// [featureFlags], and [componentVariantPreferences] alongside any per-group
+/// storage corruption recovery notices ([themeRecoveryError],
+/// [languageRecoveryError], [featureFlagsRecoveryError],
+/// [componentVariantRecoveryError]) so Riverpod notifiers can seed Frame 1
+/// synchronously without losing dismissible recovery warnings.
 @immutable
 final class StartupPreferencesSnapshot {
   /// Creates an immutable [StartupPreferencesSnapshot].
@@ -20,9 +22,11 @@ final class StartupPreferencesSnapshot {
     required this.themePreferences,
     required this.languagePreference,
     required Iterable<FeatureFlagState> featureFlags,
+    this.componentVariantPreferences = ComponentVariantPreferences.empty,
     this.themeRecoveryError,
     this.languageRecoveryError,
     this.featureFlagsRecoveryError,
+    this.componentVariantRecoveryError,
   }) : featureFlags = List<FeatureFlagState>.unmodifiable(featureFlags);
 
   /// Pre-hydrated appearance preferences (theme mode, 3-role accent palette,
@@ -47,18 +51,29 @@ final class StartupPreferencesSnapshot {
   /// corrupted or contained tampered core-required entries.
   final OpenfinError? featureFlagsRecoveryError;
 
+  /// Pre-hydrated user-selected UI component variant overrides keyed by slot.
+  final ComponentVariantPreferences componentVariantPreferences;
+
+  /// Optional recovery error emitted when persisted component variant
+  /// preferences were corrupted and restored to defaults.
+  final OpenfinError? componentVariantRecoveryError;
+
   /// Returns `true` when at least one preference group recovered from corrupted
   /// local storage during pre-first-frame hydration.
   bool get hasRecoveryErrors =>
       themeRecoveryError != null ||
       languageRecoveryError != null ||
-      featureFlagsRecoveryError != null;
+      featureFlagsRecoveryError != null ||
+      componentVariantRecoveryError != null;
 
   /// First non-null recovery error in shell display priority order
-  /// (`featureFlags` -> `language` -> `theme`), or `null` when all groups
-  /// hydrated cleanly.
+  /// (`featureFlags` -> `language` -> `theme` -> `componentVariants`), or
+  /// `null` when all groups hydrated cleanly.
   OpenfinError? get primaryRecoveryError =>
-      featureFlagsRecoveryError ?? languageRecoveryError ?? themeRecoveryError;
+      featureFlagsRecoveryError ??
+      languageRecoveryError ??
+      themeRecoveryError ??
+      componentVariantRecoveryError;
 
   @override
   bool operator ==(Object other) {
@@ -71,6 +86,8 @@ final class StartupPreferencesSnapshot {
         other.languagePreference != languagePreference ||
         other.languageRecoveryError != languageRecoveryError ||
         other.featureFlagsRecoveryError != featureFlagsRecoveryError ||
+        other.componentVariantPreferences != componentVariantPreferences ||
+        other.componentVariantRecoveryError != componentVariantRecoveryError ||
         other.featureFlags.length != featureFlags.length) {
       return false;
     }
@@ -90,6 +107,8 @@ final class StartupPreferencesSnapshot {
     languageRecoveryError,
     Object.hashAll(featureFlags),
     featureFlagsRecoveryError,
+    componentVariantPreferences,
+    componentVariantRecoveryError,
   );
 
   @override
@@ -100,7 +119,9 @@ final class StartupPreferencesSnapshot {
         'languagePreference: $languagePreference, '
         'languageRecoveryError: $languageRecoveryError, '
         'featureFlagsCount: ${featureFlags.length}, '
-        'featureFlagsRecoveryError: $featureFlagsRecoveryError'
+        'featureFlagsRecoveryError: $featureFlagsRecoveryError, '
+        'componentVariantPreferences: $componentVariantPreferences, '
+        'componentVariantRecoveryError: $componentVariantRecoveryError'
         ')';
   }
 }

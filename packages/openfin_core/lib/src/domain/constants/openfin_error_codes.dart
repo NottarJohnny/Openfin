@@ -157,6 +157,15 @@ abstract final class OpenfinErrorCodes {
   static const String jellyfinConnectorNotConfigured =
       'OPENFIN_JELLYFIN_CONNECTOR_NOT_CONFIGURED';
 
+  /// Supplied component slot identifier was empty or contained only whitespace.
+  static const String invalidComponentSlotId =
+      'OPENFIN_INVALID_COMPONENT_SLOT_ID';
+
+  /// Supplied component variant identifier was empty or contained only
+  /// whitespace.
+  static const String invalidComponentVariantId =
+      'OPENFIN_INVALID_COMPONENT_VARIANT_ID';
+
   /// Fallback code used when an unexpected internal failure occurs.
   static const String unexpected = 'OPENFIN_UNEXPECTED_ERROR';
 }

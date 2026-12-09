@@ -131,6 +131,13 @@ abstract final class OpenfinErrorLocalizationKeys {
   static const String jellyfinConnectorNotConfigured =
       'errorJellyfinConnectorNotConfigured';
 
+  /// Localization key for blank or invalid component slot identifiers.
+  static const String invalidComponentSlotId = 'errorInvalidComponentSlotId';
+
+  /// Localization key for blank or invalid component variant identifiers.
+  static const String invalidComponentVariantId =
+      'errorInvalidComponentVariantId';
+
   /// Localization key for unexpected fallback errors.
   static const String unexpected = 'errorUnexpected';
 }

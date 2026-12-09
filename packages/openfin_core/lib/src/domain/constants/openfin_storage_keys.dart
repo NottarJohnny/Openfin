@@ -17,4 +17,8 @@ abstract final class OpenfinStorageKeys {
   /// reused across reconnects so re-authentication updates the same Jellyfin
   /// device entry instead of creating orphan devices.
   static const String jellyfinDeviceId = 'openfin.jellyfin.device_id.v1';
+
+  /// JSON-encoded map of user-selected UI component variant identifiers keyed
+  /// by component slot ID (`Map<String, String>`).
+  static const String componentVariants = 'openfin.component_variants.v1';
 }
