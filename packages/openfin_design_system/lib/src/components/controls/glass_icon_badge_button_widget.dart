@@ -20,6 +20,8 @@ final class GlassIconBadgeButtonWidget extends StatelessWidget {
     this.disabledTooltip,
     this.onPressed,
     this.enabled = true,
+    this.isCircular = false,
+    this.isActive = false,
     super.key,
   });
 
@@ -28,6 +30,18 @@ final class GlassIconBadgeButtonWidget extends StatelessWidget {
 
   /// Minimum width/height of the numeric badge pill (`20dp`).
   static const double _badgeMinSize = 20.0;
+
+  /// Horizontal internal padding inside the numeric badge pill.
+  static const double _badgeHorizontalPadding = 6.0;
+
+  /// Vertical internal padding inside the numeric badge pill.
+  static const double _badgeVerticalPadding = 2.0;
+
+  /// Corner overhang offset placing the count badge on circular icon buttons.
+  static const double _circularBadgeOffset = -4.0;
+
+  /// Subtle primary fill alpha used when a circular toggle button is active.
+  static const double _activeFillAlpha = 0.22;
 
   /// Leading icon displayed inside the button.
   final IconData icon;
@@ -50,6 +64,14 @@ final class GlassIconBadgeButtonWidget extends StatelessWidget {
   /// Controls whether the button accepts taps.
   final bool enabled;
 
+  /// When `true`, renders a compact `48dp x 48dp` circular icon button with any
+  /// active [badgeCount] overlaid in the top-right corner.
+  final bool isCircular;
+
+  /// Highlights the button as an active toggle (for example, when an inline
+  /// search input is expanded).
+  final bool isActive;
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
@@ -60,14 +82,132 @@ final class GlassIconBadgeButtonWidget extends StatelessWidget {
         ? tooltip
         : (disabledTooltip ?? tooltip);
     final bool hasBadge = badgeCount > 0;
+    final bool isHighlighted = (hasBadge || isActive) && isInteractive;
     final Color badgeForegroundColor =
         OpenfinContrastResolver.selectAccessibleForegroundColor(
           colorScheme.primary,
         );
+    final Color resolvedBorderColor = isHighlighted
+        ? colorScheme.primary
+        : glassTheme.subtleSurface.resolveBorderColor(
+            isReducedTransparencyActive: context.isReducedTransparencyActive,
+          );
+    final Color resolvedIconColor = isHighlighted
+        ? colorScheme.primary
+        : colorScheme.onSurface;
+
+    final Widget badgePill = ConstrainedBox(
+      constraints: const BoxConstraints(
+        minWidth: _badgeMinSize,
+        minHeight: _badgeMinSize,
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colorScheme.primary,
+          borderRadius: OpenfinRadius.pill,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: _badgeHorizontalPadding,
+            vertical: _badgeVerticalPadding,
+          ),
+          child: Center(
+            child: Text(
+              '$badgeCount',
+              style: textTheme.labelSmall?.copyWith(
+                color: badgeForegroundColor,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final Widget buttonSurface = isCircular
+        ? Stack(
+            clipBehavior: Clip.none,
+            children: <Widget>[
+              SizedBox(
+                width: OpenfinSpacing.minimumTouchTarget,
+                height: OpenfinSpacing.minimumTouchTarget,
+                child: GlassSurfaceWidget(
+                  level: GlassSurfaceLevel.subtle,
+                  enableBlur: false,
+                  borderRadius: OpenfinRadius.pill,
+                  borderColorOverride: resolvedBorderColor,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: isActive && isInteractive
+                          ? colorScheme.primary.withValues(
+                              alpha: _activeFillAlpha,
+                            )
+                          : Colors.transparent,
+                      borderRadius: OpenfinRadius.pill,
+                    ),
+                    child: Center(
+                      child: Icon(
+                        icon,
+                        size: OpenfinSpacing.standardIconSize,
+                        color: resolvedIconColor,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (hasBadge)
+                Positioned(
+                  top: _circularBadgeOffset,
+                  right: _circularBadgeOffset,
+                  child: IgnorePointer(child: badgePill),
+                ),
+            ],
+          )
+        : ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: OpenfinSpacing.minimumTouchTarget,
+              minHeight: OpenfinSpacing.minimumTouchTarget,
+            ),
+            child: GlassSurfaceWidget(
+              level: GlassSurfaceLevel.subtle,
+              enableBlur: false,
+              borderRadius: OpenfinRadius.pill,
+              borderColorOverride: resolvedBorderColor,
+              padding: const EdgeInsets.symmetric(
+                horizontal: OpenfinSpacing.small,
+                vertical: OpenfinSpacing.extraSmall,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  Icon(
+                    icon,
+                    size: OpenfinSpacing.standardIconSize,
+                    color: resolvedIconColor,
+                  ),
+                  if (label != null && label!.trim().isNotEmpty) ...<Widget>[
+                    const SizedBox(width: OpenfinSpacing.extraSmall),
+                    Text(
+                      label!,
+                      style: textTheme.labelLarge?.copyWith(
+                        color: colorScheme.onSurface,
+                      ),
+                    ),
+                  ],
+                  if (hasBadge) ...<Widget>[
+                    const SizedBox(width: OpenfinSpacing.extraSmall),
+                    badgePill,
+                  ],
+                ],
+              ),
+            ),
+          );
 
     return Semantics(
       button: true,
       enabled: isInteractive,
+      selected: isActive,
       label: effectiveTooltip,
       child: Tooltip(
         message: effectiveTooltip,
@@ -78,80 +218,7 @@ final class GlassIconBadgeButtonWidget extends StatelessWidget {
             child: InkWell(
               borderRadius: OpenfinRadius.pill,
               onTap: isInteractive ? onPressed : null,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: OpenfinSpacing.minimumTouchTarget,
-                  minHeight: OpenfinSpacing.minimumTouchTarget,
-                ),
-                child: GlassSurfaceWidget(
-                  level: GlassSurfaceLevel.subtle,
-                  enableBlur: false,
-                  borderRadius: OpenfinRadius.pill,
-                  borderColorOverride: hasBadge && isInteractive
-                      ? colorScheme.primary
-                      : glassTheme.subtleSurface.resolveBorderColor(
-                          isReducedTransparencyActive:
-                              context.isReducedTransparencyActive,
-                        ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: OpenfinSpacing.small,
-                    vertical: OpenfinSpacing.extraSmall,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: <Widget>[
-                      Icon(
-                        icon,
-                        size: OpenfinSpacing.standardIconSize,
-                        color: hasBadge && isInteractive
-                            ? colorScheme.primary
-                            : colorScheme.onSurface,
-                      ),
-                      if (label != null &&
-                          label!.trim().isNotEmpty) ...<Widget>[
-                        const SizedBox(width: OpenfinSpacing.extraSmall),
-                        Text(
-                          label!,
-                          style: textTheme.labelLarge?.copyWith(
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                      ],
-                      if (hasBadge) ...<Widget>[
-                        const SizedBox(width: OpenfinSpacing.extraSmall),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minWidth: _badgeMinSize,
-                            minHeight: _badgeMinSize,
-                          ),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: colorScheme.primary,
-                              borderRadius: OpenfinRadius.pill,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: OpenfinSpacing.extraExtraSmall + 2,
-                                vertical: 2,
-                              ),
-                              child: Center(
-                                child: Text(
-                                  '$badgeCount',
-                                  style: textTheme.labelSmall?.copyWith(
-                                    color: badgeForegroundColor,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
+              child: buttonSurface,
             ),
           ),
         ),

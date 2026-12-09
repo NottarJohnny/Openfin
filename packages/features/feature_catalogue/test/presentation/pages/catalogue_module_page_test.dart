@@ -369,5 +369,55 @@ void main() {
       expect(find.text('Unable to load catalogue'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
     });
+
+    // Context: Catalogue opens with the merged single-row top control bar.
+    // Expected result: Search input is collapsed initially, expands full-width when tapping the circular Search button, and collapses cleanly when tapped again.
+    testWidgets(
+      'build_mergedTopBar_togglesFullWidthSearchFieldOnCircularButtonTap',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(900, 700);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final StubSeerrCatalogueService stubService =
+            StubSeerrCatalogueService();
+
+        await tester.pumpWidget(buildTestHarness(stubService: stubService));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('catalogue_search_toggle_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('catalogue_filter_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('catalogue_search_field')),
+          findsNothing,
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('catalogue_search_toggle_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('catalogue_search_field')),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('catalogue_search_toggle_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('catalogue_search_field')),
+          findsNothing,
+        );
+      },
+    );
   });
 }

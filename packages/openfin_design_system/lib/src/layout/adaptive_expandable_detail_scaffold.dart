@@ -13,8 +13,9 @@ import 'glass_detail_pane_header_widget.dart';
 ///
 /// ### Responsive & GPU Blur Behavior
 /// - **No selection (`detail == null`)**: renders [master] full-width in both
-///   portrait and landscape viewports inside a single full-bleed
-///   `GlassSurfaceWidget` (`SafeArea(bottom: false)`).
+///   portrait and landscape viewports inside a single `GlassSurfaceWidget`
+///   aligned with the bottom `SafeArea` and `OpenfinSpacing.small` margin
+///   matching `FloatingGlassDockWidget`.
 /// - **Landscape split (`width >= 600dp && width > height`) with selection**:
 ///   transitions to a `38%` Master / `62%` Detail split layout with a
 ///   [GlassDetailPaneHeaderWidget] Close control that dismisses Detail back to
@@ -92,7 +93,6 @@ final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
               : OpenfinSpacing.medium;
 
           return SafeArea(
-            bottom: false,
             child: Stack(
               fit: StackFit.expand,
               children: <Widget>[
@@ -108,7 +108,7 @@ final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
                             ? OpenfinSpacing.small
                             : OpenfinSpacing.extraSmall,
                         horizontalPadding,
-                        isSplitLayout ? OpenfinSpacing.small : 0,
+                        OpenfinSpacing.small,
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,

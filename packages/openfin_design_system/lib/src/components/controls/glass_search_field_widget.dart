@@ -14,6 +14,7 @@ final class GlassSearchFieldWidget extends StatelessWidget {
     required this.controller,
     required this.hintText,
     required this.clearTooltip,
+    this.focusNode,
     this.onChanged,
     this.onSubmitted,
     this.onClear,
@@ -26,6 +27,9 @@ final class GlassSearchFieldWidget extends StatelessWidget {
 
   /// Text controller managing the current search query.
   final TextEditingController controller;
+
+  /// Optional focus node allowing parent widgets to focus or dismiss the input.
+  final FocusNode? focusNode;
 
   /// Localized placeholder text displayed when the input is empty.
   final String hintText;
@@ -83,6 +87,7 @@ final class GlassSearchFieldWidget extends StatelessWidget {
             final bool hasText = value.text.isNotEmpty;
             return TextField(
               controller: controller,
+              focusNode: focusNode,
               enabled: enabled,
               textInputAction: TextInputAction.search,
               onChanged: onChanged,

@@ -4,11 +4,12 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 import '../../../domain/catalogue_tab.dart';
 import '../../../l10n/generated/feature_catalogue_localizations.dart';
 
-/// Top Control Bar for the Catalogue browse pane combining:
-/// - 3-way segmented selector (`Movies`, `Series`, `For You`),
-/// - debounced search bar with one-tap clear, and
-/// - feature-flagged Filter trigger button with active-filter count badge.
-final class CatalogueTopControlBarWidget extends StatelessWidget {
+/// Unified single-row Top Control Bar for the Catalogue browse pane combining:
+/// - navbar-style 3-way pill selector (`Movies`, `Series`, `For You`),
+/// - circular feature-flagged Filter button with active-filter count badge,
+/// - circular Search toggle button that expands a full-width debounced
+///   [GlassSearchFieldWidget] cleanly underneath when activated.
+final class CatalogueTopControlBarWidget extends StatefulWidget {
   /// Creates a [CatalogueTopControlBarWidget].
   const CatalogueTopControlBarWidget({
     required this.activeTab,
@@ -57,13 +58,74 @@ final class CatalogueTopControlBarWidget extends StatelessWidget {
   final VoidCallback onOpenFilters;
 
   @override
+  State<CatalogueTopControlBarWidget> createState() =>
+      _CatalogueTopControlBarWidgetState();
+}
+
+final class _CatalogueTopControlBarWidgetState
+    extends State<CatalogueTopControlBarWidget> {
+  late bool _isSearchExpanded;
+  late final FocusNode _searchFocusNode;
+
+  @override
+  void initState() {
+    super.initState();
+    _isSearchExpanded = widget.isSearchActive;
+    _searchFocusNode = FocusNode();
+  }
+
+  @override
+  void didUpdateWidget(covariant CatalogueTopControlBarWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isSearchActive && !_isSearchExpanded) {
+      _isSearchExpanded = true;
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _toggleSearch() {
+    final bool isCurrentlyOpen = _isSearchExpanded || widget.isSearchActive;
+    if (isCurrentlyOpen) {
+      _searchFocusNode.unfocus();
+      final bool hadQuery =
+          widget.isSearchActive || widget.searchController.text.isNotEmpty;
+      widget.searchController.clear();
+      if (hadQuery) {
+        widget.onSearchClear();
+      }
+      setState(() {
+        _isSearchExpanded = false;
+      });
+      return;
+    }
+
+    setState(() {
+      _isSearchExpanded = true;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isSearchExpanded) {
+        _searchFocusNode.requestFocus();
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final FeatureCatalogueLocalizations l10n = FeatureCatalogueLocalizations.of(
       context,
     );
-    final String disabledFilterTooltip = isSearchActive
+    final bool isSearchVisible = _isSearchExpanded || widget.isSearchActive;
+    final String disabledFilterTooltip = widget.isSearchActive
         ? l10n.catalogueFilterDisabledDuringSearchTooltip
         : l10n.catalogueFilterDisabledOnForYouTooltip;
+    final Duration expandDuration = context.isReducedMotionActive
+        ? OpenfinMotion.instant
+        : OpenfinMotion.standard;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -76,57 +138,86 @@ final class CatalogueTopControlBarWidget extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Center(
-            child: GlassSegmentedControlWidget<CatalogueTab>(
-              selectedValue: activeTab,
-              onValueChanged: onTabSelected,
-              isPill: true,
-              expandItems: false,
-              options: <GlassSegmentedOption<CatalogueTab>>[
-                GlassSegmentedOption<CatalogueTab>(
-                  value: CatalogueTab.movies,
-                  label: l10n.catalogueTabMovies,
-                  icon: Icons.movie_outlined,
-                ),
-                GlassSegmentedOption<CatalogueTab>(
-                  value: CatalogueTab.series,
-                  label: l10n.catalogueTabSeries,
-                  icon: Icons.tv_outlined,
-                ),
-                GlassSegmentedOption<CatalogueTab>(
-                  value: CatalogueTab.forYou,
-                  label: l10n.catalogueTabForYou,
-                  icon: Icons.auto_awesome_outlined,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: OpenfinSpacing.small),
           Row(
             children: <Widget>[
               Expanded(
-                child: GlassSearchFieldWidget(
-                  controller: searchController,
-                  hintText: l10n.catalogueSearchHint,
-                  clearTooltip: l10n.catalogueSearchClearTooltip,
-                  onChanged: onSearchChanged,
-                  onClear: onSearchClear,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: GlassSegmentedControlWidget<CatalogueTab>(
+                    selectedValue: widget.activeTab,
+                    onValueChanged: widget.onTabSelected,
+                    isPill: true,
+                    expandItems: false,
+                    options: <GlassSegmentedOption<CatalogueTab>>[
+                      GlassSegmentedOption<CatalogueTab>(
+                        value: CatalogueTab.movies,
+                        label: l10n.catalogueTabMovies,
+                        icon: Icons.movie_outlined,
+                      ),
+                      GlassSegmentedOption<CatalogueTab>(
+                        value: CatalogueTab.series,
+                        label: l10n.catalogueTabSeries,
+                        icon: Icons.tv_outlined,
+                      ),
+                      GlassSegmentedOption<CatalogueTab>(
+                        value: CatalogueTab.forYou,
+                        label: l10n.catalogueTabForYou,
+                        icon: Icons.auto_awesome_outlined,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              if (isFiltersFeatureEnabled) ...<Widget>[
-                const SizedBox(width: OpenfinSpacing.small),
+              if (widget.isFiltersFeatureEnabled) ...<Widget>[
+                const SizedBox(width: OpenfinSpacing.extraSmall),
                 GlassIconBadgeButtonWidget(
                   key: const ValueKey<String>('catalogue_filter_button'),
                   icon: Icons.tune_rounded,
-                  label: l10n.catalogueFilterButtonLabel,
                   tooltip: l10n.catalogueFilterButtonTooltip,
                   disabledTooltip: disabledFilterTooltip,
-                  badgeCount: canUseDiscoveryFilters ? activeFilterCount : 0,
-                  enabled: canUseDiscoveryFilters,
-                  onPressed: canUseDiscoveryFilters ? onOpenFilters : null,
+                  badgeCount: widget.canUseDiscoveryFilters
+                      ? widget.activeFilterCount
+                      : 0,
+                  enabled: widget.canUseDiscoveryFilters,
+                  isCircular: true,
+                  onPressed: widget.canUseDiscoveryFilters
+                      ? widget.onOpenFilters
+                      : null,
                 ),
               ],
+              const SizedBox(width: OpenfinSpacing.extraSmall),
+              GlassIconBadgeButtonWidget(
+                key: const ValueKey<String>('catalogue_search_toggle_button'),
+                icon: isSearchVisible
+                    ? Icons.close_rounded
+                    : Icons.search_rounded,
+                tooltip: isSearchVisible
+                    ? l10n.catalogueSearchClearTooltip
+                    : l10n.catalogueSearchHint,
+                isCircular: true,
+                isActive: isSearchVisible,
+                onPressed: _toggleSearch,
+              ),
             ],
+          ),
+          AnimatedSize(
+            duration: expandDuration,
+            curve: OpenfinMotion.standardCurve,
+            alignment: Alignment.topCenter,
+            child: isSearchVisible
+                ? Padding(
+                    padding: const EdgeInsets.only(top: OpenfinSpacing.small),
+                    child: GlassSearchFieldWidget(
+                      key: const ValueKey<String>('catalogue_search_field'),
+                      controller: widget.searchController,
+                      focusNode: _searchFocusNode,
+                      hintText: l10n.catalogueSearchHint,
+                      clearTooltip: l10n.catalogueSearchClearTooltip,
+                      onChanged: widget.onSearchChanged,
+                      onClear: widget.onSearchClear,
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
       ),

@@ -141,6 +141,8 @@ void main() {
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
+        tester.view.padding = const FakeViewPadding(bottom: 24.0);
+        tester.view.viewPadding = const FakeViewPadding(bottom: 24.0);
         addTearDown(tester.view.reset);
 
         final ScrollController scrollController = ScrollController();
@@ -201,6 +203,14 @@ void main() {
         scrollController.jumpTo(180.0);
         await tester.pump();
         expect(scrollController.offset, 180.0);
+
+        final double portraitPaneBottom = tester
+            .getBottomRight(find.byType(GlassSurfaceWidget).first)
+            .dy;
+        expect(
+          portraitPaneBottom,
+          closeTo(844.0 - 24.0 - OpenfinSpacing.small, 1.0),
+        );
 
         await tester.tap(find.text('Poster 5'));
         await tester.pumpAndSettle();

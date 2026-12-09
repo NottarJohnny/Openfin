@@ -4,13 +4,15 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 
 void main() {
   group('GlassSinglePaneScaffoldTest', () {
-    // Context: GlassSinglePaneScaffold renders inside GlassDockInsetScope(bottomInset: 100) on a compact portrait viewport (390x844).
-    // Expected result: Outer GlassSurfaceWidget extends all the way to 844.0 (bottom edge of viewport beneath the dock, zero premature cutoff above the dock).
+    // Context: GlassSinglePaneScaffold renders inside GlassDockInsetScope(bottomInset: 100) on a compact portrait viewport (390x844) with bottom safe-area inset (24dp).
+    // Expected result: Outer GlassSurfaceWidget stays inside the bottom SafeArea with OpenfinSpacing.small bottom margin (844.0 - 24.0 - OpenfinSpacing.small).
     testWidgets(
       'build_compactViewportWithDockInset_extendsGlassPaneToBottomEdge',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1.0;
+        tester.view.padding = const FakeViewPadding(bottom: 24.0);
+        tester.view.viewPadding = const FakeViewPadding(bottom: 24.0);
         addTearDown(tester.view.reset);
 
         final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
@@ -37,7 +39,7 @@ void main() {
         final Rect paneRect = tester.getRect(
           find.byType(GlassSurfaceWidget).first,
         );
-        expect(paneRect.bottom, 844.0);
+        expect(paneRect.bottom, 844.0 - 24.0 - OpenfinSpacing.small);
         expect(paneRect.left, OpenfinSpacing.small);
         expect(paneRect.right, 390.0 - OpenfinSpacing.small);
       },
