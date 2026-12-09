@@ -290,6 +290,138 @@ abstract class OpenfinMobileLocalizations {
   /// **'Version'**
   String get catalogueMetadataVersionLabel;
 
+  /// Status badge shown in Movies and Series while restoring a saved Jellyfin session.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get jellyfinConnectingBadge;
+
+  /// Heading shown in Movies and Series while verifying a persisted Jellyfin session.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring Jellyfin Session'**
+  String get jellyfinConnectingTitle;
+
+  /// Body message shown in Movies and Series while verifying a persisted Jellyfin session.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your saved Jellyfin connection over HTTPS…'**
+  String get jellyfinConnectingMessage;
+
+  /// Status badge shown in Movies and Series when Jellyfin is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get jellyfinConnectedBadge;
+
+  /// Heading shown in Movies and Series when Jellyfin is connected and ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin Connected'**
+  String get jellyfinConnectedTitle;
+
+  /// Body message shown in Movies and Series when Jellyfin is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Jellyfin server is connected and ready for {moduleName} library browsing.'**
+  String jellyfinConnectedMessage(String moduleName);
+
+  /// Secondary CTA navigating from connected Movies or Series state to Settings -> Integrations.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage in Settings'**
+  String get jellyfinConnectedManageAction;
+
+  /// Status badge shown in Movies and Series when the persisted Jellyfin session returned 401.
+  ///
+  /// In en, this message translates to:
+  /// **'Session Expired'**
+  String get jellyfinSessionExpiredBadge;
+
+  /// Heading shown in Movies and Series when the persisted Jellyfin session expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin Session Expired'**
+  String get jellyfinSessionExpiredTitle;
+
+  /// Body message shown in Movies and Series when the persisted Jellyfin session expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Jellyfin session is no longer valid. Reconnect in Settings to restore {moduleName} access.'**
+  String jellyfinSessionExpiredMessage(String moduleName);
+
+  /// Primary CTA navigating from expired Movies or Series state to Settings -> Integrations.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect in Settings'**
+  String get jellyfinSessionExpiredAction;
+
+  /// Status badge shown in Movies and Series when the configured Jellyfin server is unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get jellyfinOfflineBadge;
+
+  /// Heading shown in Movies and Series when the configured Jellyfin server is unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin Server Offline'**
+  String get jellyfinOfflineTitle;
+
+  /// Body message shown in Movies and Series when the configured Jellyfin server is unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach {serverUrl}. Your saved session is preserved.'**
+  String jellyfinOfflineMessage(String serverUrl);
+
+  /// Primary CTA retrying Jellyfin session validation from Movies or Series.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get jellyfinOfflineRetryAction;
+
+  /// Secondary CTA navigating to Settings -> Integrations from offline or error Movies or Series states.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Integrations Settings'**
+  String get jellyfinOpenSettingsAction;
+
+  /// Status badge shown in Movies and Series when encrypted Jellyfin credentials cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyring Error'**
+  String get jellyfinVaultErrorBadge;
+
+  /// Heading shown in Movies and Series when reading encrypted Jellyfin credentials fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted Keyring Unavailable'**
+  String get jellyfinVaultErrorTitle;
+
+  /// Metadata row label for the connected Jellyfin server name in Movies and Series.
+  ///
+  /// In en, this message translates to:
+  /// **'Server Name'**
+  String get jellyfinMetadataServerNameLabel;
+
+  /// Metadata row label for the connected Jellyfin server URL in Movies and Series.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL'**
+  String get jellyfinMetadataServerUrlLabel;
+
+  /// Metadata row label for the signed-in Jellyfin user in Movies and Series.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get jellyfinMetadataUserLabel;
+
+  /// Metadata row label for the reported Jellyfin server version in Movies and Series.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get jellyfinMetadataVersionLabel;
+
   /// Fallback heading shown when ModuleErrorBoundaryWidget catches a Level-1 module crash.
   ///
   /// In en, this message translates to:
@@ -469,6 +601,66 @@ abstract class OpenfinMobileLocalizations {
   /// In en, this message translates to:
   /// **'Seerr connector is not initialized in this app build.'**
   String get errorSeerrConnectorNotConfigured;
+
+  /// Localized error when Jellyfin reports StartupWizardCompleted=false.
+  ///
+  /// In en, this message translates to:
+  /// **'This Jellyfin server has not completed its initial setup wizard yet. Finish server setup on your host first.'**
+  String get errorJellyfinServerNotInitialized;
+
+  /// Localized error when Jellyfin rejects credentials with 401 during login.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid username or password. Check your Jellyfin credentials and try again.'**
+  String get errorJellyfinInvalidCredentials;
+
+  /// Localized error when HTTP 200 login response lacks AccessToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin accepted sign-in but did not return an access token. Check your server and reverse proxy configuration.'**
+  String get errorJellyfinMissingAccessToken;
+
+  /// Localized error when a persisted Jellyfin session receives 401 Unauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Jellyfin session has expired. Sign in again to restore access.'**
+  String get errorJellyfinSessionExpired;
+
+  /// Localized error when a Jellyfin user receives 403 Forbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Jellyfin account is disabled or does not have permission for this action.'**
+  String get errorJellyfinInsufficientPermissions;
+
+  /// Localized error when DNS or socket connection to Jellyfin fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to reach the Jellyfin server. Check your network connection and server address.'**
+  String get errorJellyfinServerUnreachable;
+
+  /// Localized error when a Jellyfin HTTP request times out.
+  ///
+  /// In en, this message translates to:
+  /// **'The Jellyfin server took too long to respond. Try again in a moment.'**
+  String get errorJellyfinServerTimeout;
+
+  /// Localized error when TLS certificate verification fails for Jellyfin.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure TLS connection failed. Verify your Jellyfin server has a valid trusted HTTPS certificate.'**
+  String get errorJellyfinTlsCertificateError;
+
+  /// Localized error when Jellyfin returns 5xx or malformed JSON.
+  ///
+  /// In en, this message translates to:
+  /// **'The Jellyfin server returned an unexpected response. Verify the server URL and version.'**
+  String get errorJellyfinUnexpectedResponse;
+
+  /// Localized error when UnconfiguredJellyfinConnectionService handles a request.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin connector is not initialized in this app build.'**
+  String get errorJellyfinConnectorNotConfigured;
 
   /// Fallback localized error message for unclassified Openfin errors.
   ///

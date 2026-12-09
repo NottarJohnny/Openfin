@@ -19,6 +19,7 @@ dependencies:
   go_router: ^15.1.2
   intl: any
   material_ui: ^1.1.0
+  openfin_connector_jellyfin: any
   openfin_connector_seerr: any
   openfin_core: any
   openfin_design_system: any

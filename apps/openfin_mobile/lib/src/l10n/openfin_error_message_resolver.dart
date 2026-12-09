@@ -61,6 +61,26 @@ abstract final class OpenfinErrorMessageResolver {
         localizations.errorSeerrUnexpectedResponse,
       OpenfinErrorLocalizationKeys.seerrConnectorNotConfigured =>
         localizations.errorSeerrConnectorNotConfigured,
+      OpenfinErrorLocalizationKeys.jellyfinServerNotInitialized =>
+        localizations.errorJellyfinServerNotInitialized,
+      OpenfinErrorLocalizationKeys.jellyfinInvalidCredentials =>
+        localizations.errorJellyfinInvalidCredentials,
+      OpenfinErrorLocalizationKeys.jellyfinMissingAccessToken =>
+        localizations.errorJellyfinMissingAccessToken,
+      OpenfinErrorLocalizationKeys.jellyfinSessionExpired =>
+        localizations.errorJellyfinSessionExpired,
+      OpenfinErrorLocalizationKeys.jellyfinInsufficientPermissions =>
+        localizations.errorJellyfinInsufficientPermissions,
+      OpenfinErrorLocalizationKeys.jellyfinServerUnreachable =>
+        localizations.errorJellyfinServerUnreachable,
+      OpenfinErrorLocalizationKeys.jellyfinServerTimeout =>
+        localizations.errorJellyfinServerTimeout,
+      OpenfinErrorLocalizationKeys.jellyfinTlsCertificateError =>
+        localizations.errorJellyfinTlsCertificateError,
+      OpenfinErrorLocalizationKeys.jellyfinUnexpectedResponse =>
+        localizations.errorJellyfinUnexpectedResponse,
+      OpenfinErrorLocalizationKeys.jellyfinConnectorNotConfigured =>
+        localizations.errorJellyfinConnectorNotConfigured,
       _ => localizations.errorUnexpected,
     };
   }

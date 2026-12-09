@@ -116,6 +116,79 @@ class OpenfinMobileLocalizationsFr extends OpenfinMobileLocalizations {
   String get catalogueMetadataVersionLabel => 'Version';
 
   @override
+  String get jellyfinConnectingBadge => 'Connexion…';
+
+  @override
+  String get jellyfinConnectingTitle => 'Restauration de la session Jellyfin';
+
+  @override
+  String get jellyfinConnectingMessage =>
+      'Vérification de votre connexion Jellyfin enregistrée en HTTPS…';
+
+  @override
+  String get jellyfinConnectedBadge => 'Connecté';
+
+  @override
+  String get jellyfinConnectedTitle => 'Jellyfin connecté';
+
+  @override
+  String jellyfinConnectedMessage(String moduleName) {
+    return 'Votre serveur Jellyfin est connecté et prêt pour la navigation dans $moduleName.';
+  }
+
+  @override
+  String get jellyfinConnectedManageAction => 'Gérer dans les Paramètres';
+
+  @override
+  String get jellyfinSessionExpiredBadge => 'Session expirée';
+
+  @override
+  String get jellyfinSessionExpiredTitle => 'Session Jellyfin expirée';
+
+  @override
+  String jellyfinSessionExpiredMessage(String moduleName) {
+    return 'Votre session Jellyfin n\'est plus valide. Reconnectez-vous dans les Paramètres pour restaurer l\'accès à $moduleName.';
+  }
+
+  @override
+  String get jellyfinSessionExpiredAction => 'Reconnecter dans les Paramètres';
+
+  @override
+  String get jellyfinOfflineBadge => 'Hors ligne';
+
+  @override
+  String get jellyfinOfflineTitle => 'Serveur Jellyfin hors ligne';
+
+  @override
+  String jellyfinOfflineMessage(String serverUrl) {
+    return 'Impossible de joindre $serverUrl. Votre session enregistrée est conservée.';
+  }
+
+  @override
+  String get jellyfinOfflineRetryAction => 'Réessayer';
+
+  @override
+  String get jellyfinOpenSettingsAction => 'Ouvrir les intégrations';
+
+  @override
+  String get jellyfinVaultErrorBadge => 'Erreur du trousseau';
+
+  @override
+  String get jellyfinVaultErrorTitle => 'Trousseau chiffré indisponible';
+
+  @override
+  String get jellyfinMetadataServerNameLabel => 'Nom du serveur';
+
+  @override
+  String get jellyfinMetadataServerUrlLabel => 'URL du serveur';
+
+  @override
+  String get jellyfinMetadataUserLabel => 'Compte';
+
+  @override
+  String get jellyfinMetadataVersionLabel => 'Version';
+
+  @override
   String get moduleErrorFallbackTitle => 'Module indisponible';
 
   @override
@@ -230,6 +303,46 @@ class OpenfinMobileLocalizationsFr extends OpenfinMobileLocalizations {
   @override
   String get errorSeerrConnectorNotConfigured =>
       'Le connecteur Seerr n\'est pas initialisé dans cette version de l\'application.';
+
+  @override
+  String get errorJellyfinServerNotInitialized =>
+      'Ce serveur Jellyfin n\'a pas encore terminé sa configuration initiale. Terminez l\'installation côté serveur.';
+
+  @override
+  String get errorJellyfinInvalidCredentials =>
+      'Nom d\'utilisateur ou mot de passe incorrect. Vérifiez vos identifiants Jellyfin et réessayez.';
+
+  @override
+  String get errorJellyfinMissingAccessToken =>
+      'Jellyfin a accepté la connexion sans renvoyer de jeton d\'accès. Vérifiez la configuration de votre serveur et de votre proxy inverse.';
+
+  @override
+  String get errorJellyfinSessionExpired =>
+      'Votre session Jellyfin a expiré. Reconnectez-vous pour restaurer l\'accès.';
+
+  @override
+  String get errorJellyfinInsufficientPermissions =>
+      'Votre compte Jellyfin est désactivé ou ne dispose pas des permissions nécessaires pour cette action.';
+
+  @override
+  String get errorJellyfinServerUnreachable =>
+      'Impossible de joindre le serveur Jellyfin. Vérifiez votre connexion réseau et l\'adresse du serveur.';
+
+  @override
+  String get errorJellyfinServerTimeout =>
+      'Le serveur Jellyfin met trop de temps à répondre. Réessayez dans un instant.';
+
+  @override
+  String get errorJellyfinTlsCertificateError =>
+      'La connexion sécurisée TLS a échoué. Vérifiez que votre serveur Jellyfin dispose d\'un certificat HTTPS valide.';
+
+  @override
+  String get errorJellyfinUnexpectedResponse =>
+      'Le serveur Jellyfin a renvoyé une réponse inattendue. Vérifiez l\'URL et la version du serveur.';
+
+  @override
+  String get errorJellyfinConnectorNotConfigured =>
+      'Le connecteur Jellyfin n\'est pas initialisé dans cette version de l\'application.';
 
   @override
   String get errorUnexpected =>

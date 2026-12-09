@@ -116,6 +116,79 @@ class OpenfinMobileLocalizationsEn extends OpenfinMobileLocalizations {
   String get catalogueMetadataVersionLabel => 'Version';
 
   @override
+  String get jellyfinConnectingBadge => 'Connecting…';
+
+  @override
+  String get jellyfinConnectingTitle => 'Restoring Jellyfin Session';
+
+  @override
+  String get jellyfinConnectingMessage =>
+      'Checking your saved Jellyfin connection over HTTPS…';
+
+  @override
+  String get jellyfinConnectedBadge => 'Connected';
+
+  @override
+  String get jellyfinConnectedTitle => 'Jellyfin Connected';
+
+  @override
+  String jellyfinConnectedMessage(String moduleName) {
+    return 'Your Jellyfin server is connected and ready for $moduleName library browsing.';
+  }
+
+  @override
+  String get jellyfinConnectedManageAction => 'Manage in Settings';
+
+  @override
+  String get jellyfinSessionExpiredBadge => 'Session Expired';
+
+  @override
+  String get jellyfinSessionExpiredTitle => 'Jellyfin Session Expired';
+
+  @override
+  String jellyfinSessionExpiredMessage(String moduleName) {
+    return 'Your Jellyfin session is no longer valid. Reconnect in Settings to restore $moduleName access.';
+  }
+
+  @override
+  String get jellyfinSessionExpiredAction => 'Reconnect in Settings';
+
+  @override
+  String get jellyfinOfflineBadge => 'Offline';
+
+  @override
+  String get jellyfinOfflineTitle => 'Jellyfin Server Offline';
+
+  @override
+  String jellyfinOfflineMessage(String serverUrl) {
+    return 'Could not reach $serverUrl. Your saved session is preserved.';
+  }
+
+  @override
+  String get jellyfinOfflineRetryAction => 'Retry';
+
+  @override
+  String get jellyfinOpenSettingsAction => 'Open Integrations Settings';
+
+  @override
+  String get jellyfinVaultErrorBadge => 'Keyring Error';
+
+  @override
+  String get jellyfinVaultErrorTitle => 'Encrypted Keyring Unavailable';
+
+  @override
+  String get jellyfinMetadataServerNameLabel => 'Server Name';
+
+  @override
+  String get jellyfinMetadataServerUrlLabel => 'Server URL';
+
+  @override
+  String get jellyfinMetadataUserLabel => 'Account';
+
+  @override
+  String get jellyfinMetadataVersionLabel => 'Version';
+
+  @override
   String get moduleErrorFallbackTitle => 'Module unavailable';
 
   @override
@@ -229,6 +302,46 @@ class OpenfinMobileLocalizationsEn extends OpenfinMobileLocalizations {
   @override
   String get errorSeerrConnectorNotConfigured =>
       'Seerr connector is not initialized in this app build.';
+
+  @override
+  String get errorJellyfinServerNotInitialized =>
+      'This Jellyfin server has not completed its initial setup wizard yet. Finish server setup on your host first.';
+
+  @override
+  String get errorJellyfinInvalidCredentials =>
+      'Invalid username or password. Check your Jellyfin credentials and try again.';
+
+  @override
+  String get errorJellyfinMissingAccessToken =>
+      'Jellyfin accepted sign-in but did not return an access token. Check your server and reverse proxy configuration.';
+
+  @override
+  String get errorJellyfinSessionExpired =>
+      'Your Jellyfin session has expired. Sign in again to restore access.';
+
+  @override
+  String get errorJellyfinInsufficientPermissions =>
+      'Your Jellyfin account is disabled or does not have permission for this action.';
+
+  @override
+  String get errorJellyfinServerUnreachable =>
+      'Unable to reach the Jellyfin server. Check your network connection and server address.';
+
+  @override
+  String get errorJellyfinServerTimeout =>
+      'The Jellyfin server took too long to respond. Try again in a moment.';
+
+  @override
+  String get errorJellyfinTlsCertificateError =>
+      'Secure TLS connection failed. Verify your Jellyfin server has a valid trusted HTTPS certificate.';
+
+  @override
+  String get errorJellyfinUnexpectedResponse =>
+      'The Jellyfin server returned an unexpected response. Verify the server URL and version.';
+
+  @override
+  String get errorJellyfinConnectorNotConfigured =>
+      'Jellyfin connector is not initialized in this app build.';
 
   @override
   String get errorUnexpected =>
