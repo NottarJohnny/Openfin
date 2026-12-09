@@ -169,5 +169,114 @@ void main() {
         firstPass,
       );
     });
+
+    // Context: User enters schemeless hostnames with optional custom ports, reverse-proxy subpaths, and trailing slashes.
+    // Expected result: Prepends https://, preserves ports and subpaths, and strips trailing slashes and surrounding whitespace.
+    test(
+      'tryNormalizeUserInputUrl_schemelessHostWithPortAndSubpath_prependsHttpsAndTrimsSlash',
+      () {
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
+            'seerr.example.com',
+          ),
+          'https://seerr.example.com',
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
+            '  seerr.example.com:5055/seerr/  ',
+          ),
+          'https://seerr.example.com:5055/seerr',
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
+            '192.168.1.25:8443/apps/seerr///',
+          ),
+          'https://192.168.1.25:8443/apps/seerr',
+        );
+      },
+    );
+
+    // Context: User explicitly enters a cleartext http:// or http: server URL.
+    // Expected result: Returns null without silently upgrading to https://.
+    test('tryNormalizeUserInputUrl_explicitHttpScheme_returnsNull', () {
+      const List<String> cleartextInputs = <String>[
+        'http://seerr.example.com',
+        'HTTP://seerr.example.com:5055/seerr',
+        '  http://192.168.1.10:5055  ',
+        'http:seerr.example.com',
+      ];
+
+      for (final String cleartextInput in cleartextInputs) {
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeUserInputUrl(cleartextInput),
+          isNull,
+          reason: cleartextInput,
+        );
+      }
+    });
+
+    // Context: Distinguishing explicit cleartext HTTP schemes from HTTPS and schemeless inputs.
+    // Expected result: Returns true for http:// and http: (case-insensitive) and false for https:// and schemeless hosts.
+    test('isExplicitCleartextHttpUrl_httpScheme_returnsTrue', () {
+      expect(
+        OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(
+          'http://seerr.example.com',
+        ),
+        isTrue,
+      );
+      expect(
+        OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(
+          '  HTTP://192.168.1.10:5055 ',
+        ),
+        isTrue,
+      );
+      expect(
+        OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(
+          'http:seerr.example.com',
+        ),
+        isTrue,
+      );
+      expect(
+        OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(
+          'https://seerr.example.com',
+        ),
+        isFalse,
+      );
+      expect(
+        OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(
+          'seerr.example.com:5055',
+        ),
+        isFalse,
+      );
+    });
+
+    // Context: User enters non-HTTPS schemes, embedded credentials, query strings, fragments, leading slashes, or whitespace.
+    // Expected result: Rejects every invalid input and returns null.
+    test(
+      'tryNormalizeUserInputUrl_ftpOrEmbeddedCredentialsOrQueryOrFragment_returnsNull',
+      () {
+        const List<String> invalidUserInputs = <String>[
+          '',
+          '   ',
+          'ftp://seerr.example.com',
+          'ws://seerr.example.com',
+          'user:pass@seerr.example.com',
+          'https://user:pass@seerr.example.com',
+          'seerr.example.com?token=secret',
+          'seerr.example.com/seerr#section',
+          '//seerr.example.com',
+          '/seerr',
+          'seerr example.com',
+        ];
+
+        for (final String invalidInput in invalidUserInputs) {
+          expect(
+            OpenfinServerUrlValidator.tryNormalizeUserInputUrl(invalidInput),
+            isNull,
+            reason: invalidInput,
+          );
+        }
+      },
+    );
   });
 }
