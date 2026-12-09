@@ -58,7 +58,7 @@ void main() {
       final double paneBottomEdge = tester
           .getBottomRight(find.byType(GlassSurfaceWidget).first)
           .dy;
-      expect(720.0 - paneBottomEdge, closeTo(OpenfinSpacing.small, 1.0));
+      expect(720.0 - paneBottomEdge, closeTo(OpenfinSpacing.medium, 1.0));
     });
 
     // Context: Landscape viewport (1200x760) with an item selected.
@@ -207,10 +207,7 @@ void main() {
         final double portraitPaneBottom = tester
             .getBottomRight(find.byType(GlassSurfaceWidget).first)
             .dy;
-        expect(
-          portraitPaneBottom,
-          closeTo(844.0 - 24.0 - OpenfinSpacing.small, 1.0),
-        );
+        expect(portraitPaneBottom, closeTo(844.0 - OpenfinSpacing.small, 1.0));
 
         await tester.tap(find.text('Poster 5'));
         await tester.pumpAndSettle();

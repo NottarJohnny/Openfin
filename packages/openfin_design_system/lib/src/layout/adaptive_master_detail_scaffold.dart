@@ -112,6 +112,7 @@ final class AdaptiveMasterDetailScaffold extends StatelessWidget {
         }
       },
       child: SafeArea(
+        bottom: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             OpenfinSpacing.small,
@@ -256,6 +257,7 @@ final class AdaptiveMasterDetailScaffold extends StatelessWidget {
         detail ?? emptyDetail ?? const SizedBox.shrink();
 
     return SafeArea(
+      bottom: false,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(
@@ -266,7 +268,7 @@ final class AdaptiveMasterDetailScaffold extends StatelessWidget {
               outerHorizontalPadding,
               OpenfinSpacing.small,
               outerHorizontalPadding,
-              OpenfinSpacing.small,
+              OpenfinSpacing.medium,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,

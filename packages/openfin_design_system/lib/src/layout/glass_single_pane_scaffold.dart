@@ -123,6 +123,7 @@ final class GlassSinglePaneScaffold extends StatelessWidget {
               : OpenfinSpacing.medium;
 
           return SafeArea(
+            bottom: false,
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(
@@ -133,7 +134,7 @@ final class GlassSinglePaneScaffold extends StatelessWidget {
                     outerHorizontalPadding,
                     OpenfinSpacing.small,
                     outerHorizontalPadding,
-                    OpenfinSpacing.small,
+                    OpenfinSpacing.medium,
                   ),
                   child: SizedBox.expand(child: glassPane),
                 ),
@@ -143,6 +144,7 @@ final class GlassSinglePaneScaffold extends StatelessWidget {
         }
 
         return SafeArea(
+          bottom: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               OpenfinSpacing.small,

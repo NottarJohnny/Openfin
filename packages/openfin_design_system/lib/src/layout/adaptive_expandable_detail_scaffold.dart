@@ -93,6 +93,7 @@ final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
               : OpenfinSpacing.medium;
 
           return SafeArea(
+            bottom: false,
             child: Stack(
               fit: StackFit.expand,
               children: <Widget>[
@@ -108,7 +109,9 @@ final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
                             ? OpenfinSpacing.small
                             : OpenfinSpacing.extraSmall,
                         horizontalPadding,
-                        OpenfinSpacing.small,
+                        isSplitLayout
+                            ? OpenfinSpacing.medium
+                            : OpenfinSpacing.small,
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,

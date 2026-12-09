@@ -39,7 +39,7 @@ void main() {
         final Rect paneRect = tester.getRect(
           find.byType(GlassSurfaceWidget).first,
         );
-        expect(paneRect.bottom, 844.0 - 24.0 - OpenfinSpacing.small);
+        expect(paneRect.bottom, 844.0 - OpenfinSpacing.small);
         expect(paneRect.left, OpenfinSpacing.small);
         expect(paneRect.right, 390.0 - OpenfinSpacing.small);
       },
@@ -83,7 +83,7 @@ void main() {
           OpenfinSpacing.expandedMaxContentWidth -
               (OpenfinSpacing.extraLarge * 2),
         );
-        expect(paneRect.bottom, 900.0 - OpenfinSpacing.small);
+        expect(paneRect.bottom, 900.0 - OpenfinSpacing.medium);
       },
     );
 
