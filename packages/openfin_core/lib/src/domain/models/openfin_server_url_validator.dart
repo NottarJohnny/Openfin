@@ -44,8 +44,10 @@ abstract final class OpenfinServerUrlValidator {
 
     // Reject embedded `user:pass@host` (or empty `@host`) credentials, query
     // strings (including bare trailing `?`), and URL fragments (including `#`).
+    // `Uri.authority` drops an empty userInfo marker, so the raw authority
+    // segment of the trimmed input is inspected for a literal `@` instead.
     if (parsedUri.userInfo.isNotEmpty ||
-        parsedUri.authority.contains('@') ||
+        _rawAuthoritySegment(trimmedUrl).contains('@') ||
         parsedUri.hasQuery ||
         parsedUri.hasFragment) {
       return null;
@@ -65,5 +67,19 @@ abstract final class OpenfinServerUrlValidator {
     }
 
     return normalizedUrl;
+  }
+
+  /// Extracts the raw authority segment (between `//` and the first `/`, `?`
+  /// or `#`) of [trimmedUrl] exactly as typed, without any `Uri` normalization.
+  static String _rawAuthoritySegment(String trimmedUrl) {
+    final int authorityMarkerIndex = trimmedUrl.indexOf('//');
+    if (authorityMarkerIndex < 0) {
+      return '';
+    }
+    final String afterMarker = trimmedUrl.substring(authorityMarkerIndex + 2);
+    final int authorityEndIndex = afterMarker.indexOf(RegExp(r'[/?#]'));
+    return authorityEndIndex < 0
+        ? afterMarker
+        : afterMarker.substring(0, authorityEndIndex);
   }
 }
