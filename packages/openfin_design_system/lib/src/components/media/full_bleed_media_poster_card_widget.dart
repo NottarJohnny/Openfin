@@ -31,6 +31,7 @@ final class FullBleedMediaPosterCardWidget extends StatelessWidget {
     this.ratingLabel,
     this.statusBadgeLabel,
     this.statusBadgeTone = GlassStatusTone.neutral,
+    this.statusBadgeSemanticsLabel,
     this.progressFraction,
     this.progressSemanticsLabel,
     this.fallbackIcon = Icons.movie_outlined,
@@ -69,6 +70,11 @@ final class FullBleedMediaPosterCardWidget extends StatelessWidget {
 
   /// Semantic tone styling the top-right [statusBadgeLabel] pill.
   final GlassStatusTone statusBadgeTone;
+
+  /// Optional localized screen-reader semantics label overriding the raw
+  /// [statusBadgeLabel] text (for example, expanding a compact unplayed count
+  /// badge `"12"` to `"12 unplayed episodes"`).
+  final String? statusBadgeSemanticsLabel;
 
   /// Optional playback resume progress fraction (`0.0`–`1.0`).
   ///
@@ -198,10 +204,23 @@ final class FullBleedMediaPosterCardWidget extends StatelessWidget {
                           const Spacer(),
                           if (hasStatusBadge)
                             Flexible(
-                              child: GlassStatusBadgeWidget(
-                                label: statusBadgeLabel!,
-                                tone: statusBadgeTone,
-                              ),
+                              child:
+                                  statusBadgeSemanticsLabel != null &&
+                                      statusBadgeSemanticsLabel!
+                                          .trim()
+                                          .isNotEmpty
+                                  ? Semantics(
+                                      label: statusBadgeSemanticsLabel,
+                                      excludeSemantics: true,
+                                      child: GlassStatusBadgeWidget(
+                                        label: statusBadgeLabel!,
+                                        tone: statusBadgeTone,
+                                      ),
+                                    )
+                                  : GlassStatusBadgeWidget(
+                                      label: statusBadgeLabel!,
+                                      tone: statusBadgeTone,
+                                    ),
                             ),
                         ],
                       ),
