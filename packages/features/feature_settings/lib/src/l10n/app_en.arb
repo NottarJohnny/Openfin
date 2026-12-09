@@ -276,6 +276,166 @@
   "@flagSectionSettingsGlassGalleryDescription": {
     "description": "Description for the section.settings.glass_gallery feature flag."
   },
+  "flagSettingsIntegrationJellyfinTitle": "Jellyfin Integration",
+  "@flagSettingsIntegrationJellyfinTitle": {
+    "description": "Display title for the settings.integration.jellyfin feature flag."
+  },
+  "flagSettingsIntegrationJellyfinDescription": "Connect your self-hosted Jellyfin media server in Settings → Integrations.",
+  "@flagSettingsIntegrationJellyfinDescription": {
+    "description": "Description for the settings.integration.jellyfin feature flag."
+  },
+  "jellyfinIntegrationTitle": "Jellyfin",
+  "@jellyfinIntegrationTitle": {
+    "description": "Heading for the Jellyfin integration card in Settings → Integrations."
+  },
+  "jellyfinIntegrationSubtitle": "Connect your Jellyfin media server over HTTPS for Movies and Series libraries.",
+  "@jellyfinIntegrationSubtitle": {
+    "description": "Subtitle describing the Jellyfin integration card."
+  },
+  "jellyfinStatusUnconfigured": "Not Configured",
+  "@jellyfinStatusUnconfigured": {
+    "description": "Status badge label when no Jellyfin server is configured."
+  },
+  "jellyfinStatusConnecting": "Connecting…",
+  "@jellyfinStatusConnecting": {
+    "description": "Status badge label while Jellyfin connection or validation is in flight."
+  },
+  "jellyfinStatusConnected": "Connected",
+  "@jellyfinStatusConnected": {
+    "description": "Status badge label when Jellyfin session is active."
+  },
+  "jellyfinStatusSessionExpired": "Session Expired",
+  "@jellyfinStatusSessionExpired": {
+    "description": "Status badge label when Jellyfin rejected a persisted access token with 401."
+  },
+  "jellyfinStatusOffline": "Offline",
+  "@jellyfinStatusOffline": {
+    "description": "Status badge label when the configured Jellyfin server is unreachable."
+  },
+  "jellyfinStatusVaultError": "Keyring Error",
+  "@jellyfinStatusVaultError": {
+    "description": "Status badge label when reading or writing encrypted Jellyfin credentials failed."
+  },
+  "jellyfinServerUrlLabel": "Server URL",
+  "@jellyfinServerUrlLabel": {
+    "description": "Form label for the Jellyfin server base URL input."
+  },
+  "jellyfinServerUrlHint": "jellyfin.example.com or https://media.example.com:8920/jellyfin",
+  "@jellyfinServerUrlHint": {
+    "description": "Placeholder hint for the Jellyfin server URL field."
+  },
+  "jellyfinServerUrlHelper": "HTTPS is required. If you omit https://, Openfin adds it automatically.",
+  "@jellyfinServerUrlHelper": {
+    "description": "Helper text explaining automatic HTTPS normalization and ADR-0005 security."
+  },
+  "jellyfinUsernameLabel": "Username",
+  "@jellyfinUsernameLabel": {
+    "description": "Input label for Jellyfin username."
+  },
+  "jellyfinUsernameHint": "Enter your Jellyfin username",
+  "@jellyfinUsernameHint": {
+    "description": "Input hint for Jellyfin username."
+  },
+  "jellyfinPasswordLabel": "Password",
+  "@jellyfinPasswordLabel": {
+    "description": "Input label for transient Jellyfin sign-in password."
+  },
+  "jellyfinPasswordHint": "Enter your password",
+  "@jellyfinPasswordHint": {
+    "description": "Input hint for transient Jellyfin sign-in password."
+  },
+  "jellyfinPasswordHelper": "Used only once to sign in and never stored on your device.",
+  "@jellyfinPasswordHelper": {
+    "description": "Helper text reassuring the user that passwords are never persisted."
+  },
+  "jellyfinShowPasswordTooltip": "Show password",
+  "@jellyfinShowPasswordTooltip": {
+    "description": "Tooltip to reveal masked Jellyfin password characters."
+  },
+  "jellyfinHidePasswordTooltip": "Hide password",
+  "@jellyfinHidePasswordTooltip": {
+    "description": "Tooltip to mask visible Jellyfin password characters."
+  },
+  "jellyfinValidationUsernameRequired": "Enter your Jellyfin username.",
+  "@jellyfinValidationUsernameRequired": {
+    "description": "Inline validation error when Jellyfin username is blank."
+  },
+  "jellyfinValidationPasswordRequired": "Enter your password.",
+  "@jellyfinValidationPasswordRequired": {
+    "description": "Inline validation error when Jellyfin password is blank."
+  },
+  "jellyfinConnectButton": "Connect",
+  "@jellyfinConnectButton": {
+    "description": "Primary submit button label for first-time Jellyfin sign-in."
+  },
+  "jellyfinReconnectButton": "Reconnect",
+  "@jellyfinReconnectButton": {
+    "description": "Primary submit button label when re-authenticating an expired Jellyfin session."
+  },
+  "jellyfinConnectingButton": "Connecting…",
+  "@jellyfinConnectingButton": {
+    "description": "Button label while Jellyfin sign-in or health check is in progress."
+  },
+  "jellyfinTestConnectionButton": "Test Connection",
+  "@jellyfinTestConnectionButton": {
+    "description": "Action button triggering an on-demand Jellyfin health check."
+  },
+  "jellyfinRetryConnectionButton": "Retry",
+  "@jellyfinRetryConnectionButton": {
+    "description": "Action button retrying Jellyfin session validation when offline."
+  },
+  "jellyfinDisconnectButton": "Disconnect",
+  "@jellyfinDisconnectButton": {
+    "description": "Action button opening the Jellyfin disconnect confirmation dialog."
+  },
+  "jellyfinSummaryServerNameLabel": "Server Name",
+  "@jellyfinSummaryServerNameLabel": {
+    "description": "Metadata row label for the connected Jellyfin server name."
+  },
+  "jellyfinSummaryServerUrlLabel": "Server URL",
+  "@jellyfinSummaryServerUrlLabel": {
+    "description": "Metadata row label for the connected Jellyfin server URL."
+  },
+  "jellyfinSummaryUserLabel": "Account",
+  "@jellyfinSummaryUserLabel": {
+    "description": "Metadata row label for the signed-in Jellyfin username."
+  },
+  "jellyfinSummaryVersionLabel": "Version",
+  "@jellyfinSummaryVersionLabel": {
+    "description": "Metadata row label for the reported Jellyfin server version."
+  },
+  "jellyfinSessionExpiredBannerTitle": "Session expired",
+  "@jellyfinSessionExpiredBannerTitle": {
+    "description": "Notice banner title shown in Settings when the Jellyfin session expired."
+  },
+  "jellyfinSessionExpiredBannerMessage": "Your Jellyfin session has expired. Re-enter your password to reconnect.",
+  "@jellyfinSessionExpiredBannerMessage": {
+    "description": "Notice banner message explaining how to reconnect an expired Jellyfin session."
+  },
+  "jellyfinVaultErrorBannerTitle": "Encrypted keyring unavailable",
+  "@jellyfinVaultErrorBannerTitle": {
+    "description": "Notice banner title shown when encrypted Jellyfin credentials cannot be read."
+  },
+  "jellyfinVaultErrorRetryButton": "Retry Keyring",
+  "@jellyfinVaultErrorRetryButton": {
+    "description": "Action button retrying reading Jellyfin credentials from the OS keyring."
+  },
+  "jellyfinDisconnectDialogTitle": "Disconnect Jellyfin?",
+  "@jellyfinDisconnectDialogTitle": {
+    "description": "Confirmation dialog title before signing out of Jellyfin."
+  },
+  "jellyfinDisconnectDialogMessage": "This signs out your Jellyfin session and removes Jellyfin credentials from this device. Seerr credentials and preferences remain untouched.",
+  "@jellyfinDisconnectDialogMessage": {
+    "description": "Confirmation dialog body explaining local Jellyfin credential removal."
+  },
+  "jellyfinDisconnectDialogConfirm": "Disconnect",
+  "@jellyfinDisconnectDialogConfirm": {
+    "description": "Confirm button label inside the Jellyfin disconnect dialog."
+  },
+  "jellyfinDisconnectDialogCancel": "Cancel",
+  "@jellyfinDisconnectDialogCancel": {
+    "description": "Cancel button label inside the Jellyfin disconnect dialog."
+  },
   "flagSettingsIntegrationSeerrTitle": "Seerr Integration",
   "@flagSettingsIntegrationSeerrTitle": {
     "description": "Display title for the settings.integration.seerr feature flag."
@@ -756,6 +916,46 @@
   "errorSeerrConnectorNotConfigured": "Seerr connector is not initialized in this app build.",
   "@errorSeerrConnectorNotConfigured": {
     "description": "Localized error when UnconfiguredSeerrConnectionService handles a request."
+  },
+  "errorJellyfinServerNotInitialized": "This Jellyfin server has not completed its initial setup wizard yet. Finish server setup on your host first.",
+  "@errorJellyfinServerNotInitialized": {
+    "description": "Localized error when Jellyfin reports StartupWizardCompleted=false."
+  },
+  "errorJellyfinInvalidCredentials": "Invalid username or password. Check your Jellyfin credentials and try again.",
+  "@errorJellyfinInvalidCredentials": {
+    "description": "Localized error when Jellyfin rejects credentials with 401 during login."
+  },
+  "errorJellyfinMissingAccessToken": "Jellyfin accepted sign-in but did not return an access token. Check your server and reverse proxy configuration.",
+  "@errorJellyfinMissingAccessToken": {
+    "description": "Localized error when HTTP 200 login response lacks AccessToken."
+  },
+  "errorJellyfinSessionExpired": "Your Jellyfin session has expired. Sign in again to restore access.",
+  "@errorJellyfinSessionExpired": {
+    "description": "Localized error when a persisted Jellyfin session receives 401 Unauthorized."
+  },
+  "errorJellyfinInsufficientPermissions": "Your Jellyfin account is disabled or does not have permission for this action.",
+  "@errorJellyfinInsufficientPermissions": {
+    "description": "Localized error when a Jellyfin user receives 403 Forbidden."
+  },
+  "errorJellyfinServerUnreachable": "Unable to reach the Jellyfin server. Check your network connection and server address.",
+  "@errorJellyfinServerUnreachable": {
+    "description": "Localized error when DNS or socket connection to Jellyfin fails."
+  },
+  "errorJellyfinServerTimeout": "The Jellyfin server took too long to respond. Try again in a moment.",
+  "@errorJellyfinServerTimeout": {
+    "description": "Localized error when a Jellyfin HTTP request times out."
+  },
+  "errorJellyfinTlsCertificateError": "Secure TLS connection failed. Verify your Jellyfin server has a valid trusted HTTPS certificate.",
+  "@errorJellyfinTlsCertificateError": {
+    "description": "Localized error when TLS certificate verification fails for Jellyfin."
+  },
+  "errorJellyfinUnexpectedResponse": "The Jellyfin server returned an unexpected response. Verify the server URL and version.",
+  "@errorJellyfinUnexpectedResponse": {
+    "description": "Localized error when Jellyfin returns 5xx or malformed JSON."
+  },
+  "errorJellyfinConnectorNotConfigured": "Jellyfin connector is not initialized in this app build.",
+  "@errorJellyfinConnectorNotConfigured": {
+    "description": "Localized error when UnconfiguredJellyfinConnectionService handles a request."
   },
   "errorUnexpected": "An unexpected error occurred. Safe defaults remain active.",
   "@errorUnexpected": {

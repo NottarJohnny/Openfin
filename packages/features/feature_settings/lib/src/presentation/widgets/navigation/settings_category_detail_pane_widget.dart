@@ -10,6 +10,7 @@ import '../../providers/feature_flags/settings_slot_entries_provider.dart';
 import '../../state/feature_flags_view_state.dart';
 import '../appearance/settings_appearance_detail_view.dart';
 import '../diagnostics/runtime_diagnostics_section_widget.dart';
+import '../integrations/jellyfin_integration_section_widget.dart';
 import '../integrations/seerr_integration_section_widget.dart';
 import '../modules/settings_modules_detail_view.dart';
 import 'settings_slot_category_detail_view.dart';
@@ -52,6 +53,16 @@ final class SettingsCategoryDetailPaneWidget extends ConsumerWidget {
       OpenfinSettingsCategoryIds.integrations => SettingsSlotCategoryDetailView(
         slotId: UiSlotIds.settingsIntegrations,
         entries: <GlassSlotEntry>[
+          if (featureFlagsState.isEffectiveEnabled(
+            FeatureFlagIds.settingsIntegrationJellyfin,
+          ))
+            GlassSlotEntry(
+              id: SettingsModuleManifest.jellyfinIntegrationSectionId,
+              title: localizations.flagSettingsIntegrationJellyfinTitle,
+              priority: 10,
+              builder: (BuildContext sectionContext) =>
+                  const JellyfinIntegrationSectionWidget(),
+            ),
           if (featureFlagsState.isEffectiveEnabled(
             FeatureFlagIds.settingsIntegrationSeerr,
           ))

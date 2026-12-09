@@ -500,6 +500,246 @@ abstract class FeatureSettingsLocalizations {
   /// **'Appends an interactive preview of all four Liquid Glass surface tiers and atomic components in Appearance.'**
   String get flagSectionSettingsGlassGalleryDescription;
 
+  /// Display title for the settings.integration.jellyfin feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin Integration'**
+  String get flagSettingsIntegrationJellyfinTitle;
+
+  /// Description for the settings.integration.jellyfin feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your self-hosted Jellyfin media server in Settings → Integrations.'**
+  String get flagSettingsIntegrationJellyfinDescription;
+
+  /// Heading for the Jellyfin integration card in Settings → Integrations.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin'**
+  String get jellyfinIntegrationTitle;
+
+  /// Subtitle describing the Jellyfin integration card.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your Jellyfin media server over HTTPS for Movies and Series libraries.'**
+  String get jellyfinIntegrationSubtitle;
+
+  /// Status badge label when no Jellyfin server is configured.
+  ///
+  /// In en, this message translates to:
+  /// **'Not Configured'**
+  String get jellyfinStatusUnconfigured;
+
+  /// Status badge label while Jellyfin connection or validation is in flight.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get jellyfinStatusConnecting;
+
+  /// Status badge label when Jellyfin session is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get jellyfinStatusConnected;
+
+  /// Status badge label when Jellyfin rejected a persisted access token with 401.
+  ///
+  /// In en, this message translates to:
+  /// **'Session Expired'**
+  String get jellyfinStatusSessionExpired;
+
+  /// Status badge label when the configured Jellyfin server is unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get jellyfinStatusOffline;
+
+  /// Status badge label when reading or writing encrypted Jellyfin credentials failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyring Error'**
+  String get jellyfinStatusVaultError;
+
+  /// Form label for the Jellyfin server base URL input.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL'**
+  String get jellyfinServerUrlLabel;
+
+  /// Placeholder hint for the Jellyfin server URL field.
+  ///
+  /// In en, this message translates to:
+  /// **'jellyfin.example.com or https://media.example.com:8920/jellyfin'**
+  String get jellyfinServerUrlHint;
+
+  /// Helper text explaining automatic HTTPS normalization and ADR-0005 security.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTPS is required. If you omit https://, Openfin adds it automatically.'**
+  String get jellyfinServerUrlHelper;
+
+  /// Input label for Jellyfin username.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get jellyfinUsernameLabel;
+
+  /// Input hint for Jellyfin username.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your Jellyfin username'**
+  String get jellyfinUsernameHint;
+
+  /// Input label for transient Jellyfin sign-in password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get jellyfinPasswordLabel;
+
+  /// Input hint for transient Jellyfin sign-in password.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get jellyfinPasswordHint;
+
+  /// Helper text reassuring the user that passwords are never persisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Used only once to sign in and never stored on your device.'**
+  String get jellyfinPasswordHelper;
+
+  /// Tooltip to reveal masked Jellyfin password characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get jellyfinShowPasswordTooltip;
+
+  /// Tooltip to mask visible Jellyfin password characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get jellyfinHidePasswordTooltip;
+
+  /// Inline validation error when Jellyfin username is blank.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your Jellyfin username.'**
+  String get jellyfinValidationUsernameRequired;
+
+  /// Inline validation error when Jellyfin password is blank.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password.'**
+  String get jellyfinValidationPasswordRequired;
+
+  /// Primary submit button label for first-time Jellyfin sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get jellyfinConnectButton;
+
+  /// Primary submit button label when re-authenticating an expired Jellyfin session.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get jellyfinReconnectButton;
+
+  /// Button label while Jellyfin sign-in or health check is in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get jellyfinConnectingButton;
+
+  /// Action button triggering an on-demand Jellyfin health check.
+  ///
+  /// In en, this message translates to:
+  /// **'Test Connection'**
+  String get jellyfinTestConnectionButton;
+
+  /// Action button retrying Jellyfin session validation when offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get jellyfinRetryConnectionButton;
+
+  /// Action button opening the Jellyfin disconnect confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get jellyfinDisconnectButton;
+
+  /// Metadata row label for the connected Jellyfin server name.
+  ///
+  /// In en, this message translates to:
+  /// **'Server Name'**
+  String get jellyfinSummaryServerNameLabel;
+
+  /// Metadata row label for the connected Jellyfin server URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL'**
+  String get jellyfinSummaryServerUrlLabel;
+
+  /// Metadata row label for the signed-in Jellyfin username.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get jellyfinSummaryUserLabel;
+
+  /// Metadata row label for the reported Jellyfin server version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get jellyfinSummaryVersionLabel;
+
+  /// Notice banner title shown in Settings when the Jellyfin session expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Session expired'**
+  String get jellyfinSessionExpiredBannerTitle;
+
+  /// Notice banner message explaining how to reconnect an expired Jellyfin session.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Jellyfin session has expired. Re-enter your password to reconnect.'**
+  String get jellyfinSessionExpiredBannerMessage;
+
+  /// Notice banner title shown when encrypted Jellyfin credentials cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted keyring unavailable'**
+  String get jellyfinVaultErrorBannerTitle;
+
+  /// Action button retrying reading Jellyfin credentials from the OS keyring.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry Keyring'**
+  String get jellyfinVaultErrorRetryButton;
+
+  /// Confirmation dialog title before signing out of Jellyfin.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect Jellyfin?'**
+  String get jellyfinDisconnectDialogTitle;
+
+  /// Confirmation dialog body explaining local Jellyfin credential removal.
+  ///
+  /// In en, this message translates to:
+  /// **'This signs out your Jellyfin session and removes Jellyfin credentials from this device. Seerr credentials and preferences remain untouched.'**
+  String get jellyfinDisconnectDialogMessage;
+
+  /// Confirm button label inside the Jellyfin disconnect dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get jellyfinDisconnectDialogConfirm;
+
+  /// Cancel button label inside the Jellyfin disconnect dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get jellyfinDisconnectDialogCancel;
+
   /// Display title for the settings.integration.seerr feature flag.
   ///
   /// In en, this message translates to:
@@ -1183,6 +1423,66 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'Seerr connector is not initialized in this app build.'**
   String get errorSeerrConnectorNotConfigured;
+
+  /// Localized error when Jellyfin reports StartupWizardCompleted=false.
+  ///
+  /// In en, this message translates to:
+  /// **'This Jellyfin server has not completed its initial setup wizard yet. Finish server setup on your host first.'**
+  String get errorJellyfinServerNotInitialized;
+
+  /// Localized error when Jellyfin rejects credentials with 401 during login.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid username or password. Check your Jellyfin credentials and try again.'**
+  String get errorJellyfinInvalidCredentials;
+
+  /// Localized error when HTTP 200 login response lacks AccessToken.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin accepted sign-in but did not return an access token. Check your server and reverse proxy configuration.'**
+  String get errorJellyfinMissingAccessToken;
+
+  /// Localized error when a persisted Jellyfin session receives 401 Unauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Jellyfin session has expired. Sign in again to restore access.'**
+  String get errorJellyfinSessionExpired;
+
+  /// Localized error when a Jellyfin user receives 403 Forbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Jellyfin account is disabled or does not have permission for this action.'**
+  String get errorJellyfinInsufficientPermissions;
+
+  /// Localized error when DNS or socket connection to Jellyfin fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to reach the Jellyfin server. Check your network connection and server address.'**
+  String get errorJellyfinServerUnreachable;
+
+  /// Localized error when a Jellyfin HTTP request times out.
+  ///
+  /// In en, this message translates to:
+  /// **'The Jellyfin server took too long to respond. Try again in a moment.'**
+  String get errorJellyfinServerTimeout;
+
+  /// Localized error when TLS certificate verification fails for Jellyfin.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure TLS connection failed. Verify your Jellyfin server has a valid trusted HTTPS certificate.'**
+  String get errorJellyfinTlsCertificateError;
+
+  /// Localized error when Jellyfin returns 5xx or malformed JSON.
+  ///
+  /// In en, this message translates to:
+  /// **'The Jellyfin server returned an unexpected response. Verify the server URL and version.'**
+  String get errorJellyfinUnexpectedResponse;
+
+  /// Localized error when UnconfiguredJellyfinConnectionService handles a request.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin connector is not initialized in this app build.'**
+  String get errorJellyfinConnectorNotConfigured;
 
   /// Fallback localized error message for unclassified Openfin errors.
   ///

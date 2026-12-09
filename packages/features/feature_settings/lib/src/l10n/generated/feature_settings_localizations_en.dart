@@ -234,6 +234,134 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
       'Appends an interactive preview of all four Liquid Glass surface tiers and atomic components in Appearance.';
 
   @override
+  String get flagSettingsIntegrationJellyfinTitle => 'Jellyfin Integration';
+
+  @override
+  String get flagSettingsIntegrationJellyfinDescription =>
+      'Connect your self-hosted Jellyfin media server in Settings → Integrations.';
+
+  @override
+  String get jellyfinIntegrationTitle => 'Jellyfin';
+
+  @override
+  String get jellyfinIntegrationSubtitle =>
+      'Connect your Jellyfin media server over HTTPS for Movies and Series libraries.';
+
+  @override
+  String get jellyfinStatusUnconfigured => 'Not Configured';
+
+  @override
+  String get jellyfinStatusConnecting => 'Connecting…';
+
+  @override
+  String get jellyfinStatusConnected => 'Connected';
+
+  @override
+  String get jellyfinStatusSessionExpired => 'Session Expired';
+
+  @override
+  String get jellyfinStatusOffline => 'Offline';
+
+  @override
+  String get jellyfinStatusVaultError => 'Keyring Error';
+
+  @override
+  String get jellyfinServerUrlLabel => 'Server URL';
+
+  @override
+  String get jellyfinServerUrlHint =>
+      'jellyfin.example.com or https://media.example.com:8920/jellyfin';
+
+  @override
+  String get jellyfinServerUrlHelper =>
+      'HTTPS is required. If you omit https://, Openfin adds it automatically.';
+
+  @override
+  String get jellyfinUsernameLabel => 'Username';
+
+  @override
+  String get jellyfinUsernameHint => 'Enter your Jellyfin username';
+
+  @override
+  String get jellyfinPasswordLabel => 'Password';
+
+  @override
+  String get jellyfinPasswordHint => 'Enter your password';
+
+  @override
+  String get jellyfinPasswordHelper =>
+      'Used only once to sign in and never stored on your device.';
+
+  @override
+  String get jellyfinShowPasswordTooltip => 'Show password';
+
+  @override
+  String get jellyfinHidePasswordTooltip => 'Hide password';
+
+  @override
+  String get jellyfinValidationUsernameRequired =>
+      'Enter your Jellyfin username.';
+
+  @override
+  String get jellyfinValidationPasswordRequired => 'Enter your password.';
+
+  @override
+  String get jellyfinConnectButton => 'Connect';
+
+  @override
+  String get jellyfinReconnectButton => 'Reconnect';
+
+  @override
+  String get jellyfinConnectingButton => 'Connecting…';
+
+  @override
+  String get jellyfinTestConnectionButton => 'Test Connection';
+
+  @override
+  String get jellyfinRetryConnectionButton => 'Retry';
+
+  @override
+  String get jellyfinDisconnectButton => 'Disconnect';
+
+  @override
+  String get jellyfinSummaryServerNameLabel => 'Server Name';
+
+  @override
+  String get jellyfinSummaryServerUrlLabel => 'Server URL';
+
+  @override
+  String get jellyfinSummaryUserLabel => 'Account';
+
+  @override
+  String get jellyfinSummaryVersionLabel => 'Version';
+
+  @override
+  String get jellyfinSessionExpiredBannerTitle => 'Session expired';
+
+  @override
+  String get jellyfinSessionExpiredBannerMessage =>
+      'Your Jellyfin session has expired. Re-enter your password to reconnect.';
+
+  @override
+  String get jellyfinVaultErrorBannerTitle => 'Encrypted keyring unavailable';
+
+  @override
+  String get jellyfinVaultErrorRetryButton => 'Retry Keyring';
+
+  @override
+  String get jellyfinDisconnectDialogTitle => 'Disconnect Jellyfin?';
+
+  @override
+  String get jellyfinDisconnectDialogMessage =>
+      'This signs out your Jellyfin session and removes Jellyfin credentials from this device. Seerr credentials and preferences remain untouched.';
+
+  @override
+  String get jellyfinDisconnectDialogConfirm => 'Disconnect';
+
+  @override
+  String get jellyfinDisconnectDialogCancel => 'Cancel';
+
+  @override
   String get flagSettingsIntegrationSeerrTitle => 'Seerr Integration';
 
   @override
@@ -628,6 +756,46 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   @override
   String get errorSeerrConnectorNotConfigured =>
       'Seerr connector is not initialized in this app build.';
+
+  @override
+  String get errorJellyfinServerNotInitialized =>
+      'This Jellyfin server has not completed its initial setup wizard yet. Finish server setup on your host first.';
+
+  @override
+  String get errorJellyfinInvalidCredentials =>
+      'Invalid username or password. Check your Jellyfin credentials and try again.';
+
+  @override
+  String get errorJellyfinMissingAccessToken =>
+      'Jellyfin accepted sign-in but did not return an access token. Check your server and reverse proxy configuration.';
+
+  @override
+  String get errorJellyfinSessionExpired =>
+      'Your Jellyfin session has expired. Sign in again to restore access.';
+
+  @override
+  String get errorJellyfinInsufficientPermissions =>
+      'Your Jellyfin account is disabled or does not have permission for this action.';
+
+  @override
+  String get errorJellyfinServerUnreachable =>
+      'Unable to reach the Jellyfin server. Check your network connection and server address.';
+
+  @override
+  String get errorJellyfinServerTimeout =>
+      'The Jellyfin server took too long to respond. Try again in a moment.';
+
+  @override
+  String get errorJellyfinTlsCertificateError =>
+      'Secure TLS connection failed. Verify your Jellyfin server has a valid trusted HTTPS certificate.';
+
+  @override
+  String get errorJellyfinUnexpectedResponse =>
+      'The Jellyfin server returned an unexpected response. Verify the server URL and version.';
+
+  @override
+  String get errorJellyfinConnectorNotConfigured =>
+      'Jellyfin connector is not initialized in this app build.';
 
   @override
   String get errorUnexpected =>

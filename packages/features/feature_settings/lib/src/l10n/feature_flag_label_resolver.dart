@@ -20,6 +20,8 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagSectionSettingsDiagnosticsTitle,
       'flagSectionSettingsGlassGalleryTitle' =>
         localizations.flagSectionSettingsGlassGalleryTitle,
+      'flagSettingsIntegrationJellyfinTitle' =>
+        localizations.flagSettingsIntegrationJellyfinTitle,
       'flagSettingsIntegrationSeerrTitle' =>
         localizations.flagSettingsIntegrationSeerrTitle,
       _ => definition.id,
@@ -44,6 +46,8 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagSectionSettingsDiagnosticsDescription,
       'flagSectionSettingsGlassGalleryDescription' =>
         localizations.flagSectionSettingsGlassGalleryDescription,
+      'flagSettingsIntegrationJellyfinDescription' =>
+        localizations.flagSettingsIntegrationJellyfinDescription,
       'flagSettingsIntegrationSeerrDescription' =>
         localizations.flagSettingsIntegrationSeerrDescription,
       _ => definition.descriptionKey,

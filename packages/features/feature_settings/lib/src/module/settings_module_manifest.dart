@@ -4,10 +4,14 @@ import 'package:openfin_core/openfin_core.dart';
 /// `ModuleRegistry`.
 ///
 /// Marks `settings` as `isCoreRequired: true` (Dock #4, `/settings`) and
-/// contributes two toggleable Level-2 UI sections:
+/// contributes four toggleable Level-2 UI sections:
 /// - **Runtime Diagnostics** (`section.settings.diagnostics`, default ON)
 /// - **Glass Surface Gallery** (`section.settings.glass_gallery`, experimental,
 ///   default OFF)
+/// - **Jellyfin Integration** (`settings.integration.jellyfin`, default ON,
+///   `priority: 10`)
+/// - **Seerr Integration** (`settings.integration.seerr`, default ON,
+///   `priority: 20`)
 abstract final class SettingsModuleManifest {
   /// Semantic version of the Settings module.
   static const String moduleVersion = '0.1.0';
@@ -22,6 +26,10 @@ abstract final class SettingsModuleManifest {
   /// Stable section identifier for the Glass Surface Gallery Level-2 section.
   static const String glassSurfaceGallerySectionId =
       'settings.section.glass_surface_gallery';
+
+  /// Stable section identifier for the Jellyfin Integration Level-2 section.
+  static const String jellyfinIntegrationSectionId =
+      'settings.section.integration_jellyfin';
 
   /// Stable section identifier for the Seerr Integration Level-2 section.
   static const String seerrIntegrationSectionId =
@@ -69,6 +77,15 @@ abstract final class SettingsModuleManifest {
           dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
         ),
         FeatureFlagDefinition(
+          id: FeatureFlagIds.settingsIntegrationJellyfin,
+          scope: FeatureFlagScope.section,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagSettingsIntegrationJellyfinTitle',
+          descriptionKey: 'flagSettingsIntegrationJellyfinDescription',
+          dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
+        ),
+        FeatureFlagDefinition(
           id: FeatureFlagIds.settingsIntegrationSeerr,
           scope: FeatureFlagScope.section,
           lifecycle: FeatureFlagLifecycle.permanent,
@@ -92,6 +109,13 @@ abstract final class SettingsModuleManifest {
           featureFlagId: FeatureFlagIds.sectionSettingsGlassGallery,
           priority: 10,
           titleKey: 'flagSectionSettingsGlassGalleryTitle',
+        ),
+        OpenfinSectionDescriptor(
+          id: jellyfinIntegrationSectionId,
+          slotId: UiSlotIds.settingsIntegrations,
+          featureFlagId: FeatureFlagIds.settingsIntegrationJellyfin,
+          priority: 10,
+          titleKey: 'flagSettingsIntegrationJellyfinTitle',
         ),
         OpenfinSectionDescriptor(
           id: seerrIntegrationSectionId,
