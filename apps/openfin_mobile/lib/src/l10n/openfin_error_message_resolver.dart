@@ -35,6 +35,32 @@ abstract final class OpenfinErrorMessageResolver {
         localizations.errorSecureStorageReadFailed,
       OpenfinErrorLocalizationKeys.secureStorageWriteFailed =>
         localizations.errorSecureStorageWriteFailed,
+      OpenfinErrorLocalizationKeys.insecureHttpUrlRejected =>
+        localizations.errorInsecureHttpUrlRejected,
+      OpenfinErrorLocalizationKeys.seerrServerNotInitialized =>
+        localizations.errorSeerrServerNotInitialized,
+      OpenfinErrorLocalizationKeys.seerrLocalLoginDisabled =>
+        localizations.errorSeerrLocalLoginDisabled,
+      OpenfinErrorLocalizationKeys.seerrJellyfinLoginUnavailable =>
+        localizations.errorSeerrJellyfinLoginUnavailable,
+      OpenfinErrorLocalizationKeys.seerrInvalidCredentials =>
+        localizations.errorSeerrInvalidCredentials,
+      OpenfinErrorLocalizationKeys.seerrMissingSessionCookie =>
+        localizations.errorSeerrMissingSessionCookie,
+      OpenfinErrorLocalizationKeys.seerrSessionExpired =>
+        localizations.errorSeerrSessionExpired,
+      OpenfinErrorLocalizationKeys.seerrInsufficientPermissions =>
+        localizations.errorSeerrInsufficientPermissions,
+      OpenfinErrorLocalizationKeys.seerrServerUnreachable =>
+        localizations.errorSeerrServerUnreachable,
+      OpenfinErrorLocalizationKeys.seerrServerTimeout =>
+        localizations.errorSeerrServerTimeout,
+      OpenfinErrorLocalizationKeys.seerrTlsCertificateError =>
+        localizations.errorSeerrTlsCertificateError,
+      OpenfinErrorLocalizationKeys.seerrUnexpectedResponse =>
+        localizations.errorSeerrUnexpectedResponse,
+      OpenfinErrorLocalizationKeys.seerrConnectorNotConfigured =>
+        localizations.errorSeerrConnectorNotConfigured,
       _ => localizations.errorUnexpected,
     };
   }

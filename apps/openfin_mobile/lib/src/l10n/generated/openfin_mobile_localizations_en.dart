@@ -48,6 +48,74 @@ class OpenfinMobileLocalizationsEn extends OpenfinMobileLocalizations {
   String get unconfiguredServerActionButton => 'Configure in Settings';
 
   @override
+  String get catalogueConnectingBadge => 'Connecting…';
+
+  @override
+  String get catalogueConnectingTitle => 'Restoring Seerr Session';
+
+  @override
+  String get catalogueConnectingMessage =>
+      'Checking your saved Seerr connection over HTTPS…';
+
+  @override
+  String get catalogueConnectedBadge => 'Connected';
+
+  @override
+  String get catalogueConnectedTitle => 'Seerr Connected';
+
+  @override
+  String get catalogueConnectedMessage =>
+      'Your Seerr server is connected and ready for Catalogue discovery and media requests.';
+
+  @override
+  String get catalogueConnectedManageAction => 'Manage in Settings';
+
+  @override
+  String get catalogueSessionExpiredBadge => 'Session Expired';
+
+  @override
+  String get catalogueSessionExpiredTitle => 'Seerr Session Expired';
+
+  @override
+  String get catalogueSessionExpiredMessage =>
+      'Your Seerr session is no longer valid. Reconnect in Settings to restore Catalogue access.';
+
+  @override
+  String get catalogueSessionExpiredAction => 'Reconnect in Settings';
+
+  @override
+  String get catalogueOfflineBadge => 'Offline';
+
+  @override
+  String get catalogueOfflineTitle => 'Seerr Server Offline';
+
+  @override
+  String catalogueOfflineMessage(String serverUrl) {
+    return 'Could not reach $serverUrl. Your saved session is preserved.';
+  }
+
+  @override
+  String get catalogueOfflineRetryAction => 'Retry';
+
+  @override
+  String get catalogueOpenSettingsAction => 'Open Integrations Settings';
+
+  @override
+  String get catalogueVaultErrorBadge => 'Keyring Error';
+
+  @override
+  String get catalogueVaultErrorTitle => 'Encrypted Keyring Unavailable';
+
+  @override
+  String get catalogueMetadataServerLabel => 'Server';
+
+  @override
+  String get catalogueMetadataUserLabel => 'Account';
+
+  @override
+  String get catalogueMetadataVersionLabel => 'Version';
+
+  @override
   String get moduleErrorFallbackTitle => 'Module unavailable';
 
   @override
@@ -109,6 +177,58 @@ class OpenfinMobileLocalizationsEn extends OpenfinMobileLocalizations {
   @override
   String get errorSecureStorageWriteFailed =>
       'Unable to save encrypted credentials to the system keyring. No secrets were written to local storage.';
+
+  @override
+  String get errorInsecureHttpUrlRejected =>
+      'Unencrypted http:// URLs are blocked for security. Use https:// (or omit the scheme to connect over HTTPS).';
+
+  @override
+  String get errorSeerrServerNotInitialized =>
+      'This Seerr server has not completed its initial setup yet. Finish server setup on your host first.';
+
+  @override
+  String get errorSeerrLocalLoginDisabled =>
+      'Local account sign-in is disabled on this Seerr server. Switch to Jellyfin Account sign-in.';
+
+  @override
+  String get errorSeerrJellyfinLoginUnavailable =>
+      'Jellyfin account sign-in is not configured on this Seerr server. Try Local Account sign-in instead.';
+
+  @override
+  String get errorSeerrInvalidCredentials =>
+      'Invalid username, email, or password. Check your credentials and try again.';
+
+  @override
+  String get errorSeerrMissingSessionCookie =>
+      'Seerr accepted sign-in but did not return a session cookie. Check your reverse proxy cookie headers.';
+
+  @override
+  String get errorSeerrSessionExpired =>
+      'Your Seerr session has expired. Sign in again to restore access.';
+
+  @override
+  String get errorSeerrInsufficientPermissions =>
+      'Your Seerr account does not have permission for this action.';
+
+  @override
+  String get errorSeerrServerUnreachable =>
+      'Unable to reach the Seerr server. Check your network connection and server address.';
+
+  @override
+  String get errorSeerrServerTimeout =>
+      'The Seerr server took too long to respond. Try again in a moment.';
+
+  @override
+  String get errorSeerrTlsCertificateError =>
+      'Secure TLS connection failed. Verify your Seerr server has a valid trusted HTTPS certificate.';
+
+  @override
+  String get errorSeerrUnexpectedResponse =>
+      'The Seerr server returned an unexpected response. Verify the server URL and version.';
+
+  @override
+  String get errorSeerrConnectorNotConfigured =>
+      'Seerr connector is not initialized in this app build.';
 
   @override
   String get errorUnexpected =>

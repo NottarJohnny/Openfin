@@ -276,6 +276,186 @@
   "@flagSectionSettingsGlassGalleryDescription": {
     "description": "Description for the section.settings.glass_gallery feature flag."
   },
+  "flagSettingsIntegrationSeerrTitle": "Seerr Integration",
+  "@flagSettingsIntegrationSeerrTitle": {
+    "description": "Display title for the settings.integration.seerr feature flag."
+  },
+  "flagSettingsIntegrationSeerrDescription": "Connect your Seerr, Jellyseerr, or Overseerr server in Settings → Integrations.",
+  "@flagSettingsIntegrationSeerrDescription": {
+    "description": "Description for the settings.integration.seerr feature flag."
+  },
+  "seerrIntegrationTitle": "Seerr",
+  "@seerrIntegrationTitle": {
+    "description": "Heading for the Seerr integration card in Settings → Integrations."
+  },
+  "seerrIntegrationSubtitle": "Connect Seerr, Jellyseerr, or Overseerr over HTTPS for discovery and media requests.",
+  "@seerrIntegrationSubtitle": {
+    "description": "Subtitle describing the Seerr integration card."
+  },
+  "seerrStatusUnconfigured": "Unconfigured",
+  "@seerrStatusUnconfigured": {
+    "description": "Status badge label when no Seerr server is configured."
+  },
+  "seerrStatusConnecting": "Connecting…",
+  "@seerrStatusConnecting": {
+    "description": "Status badge label while Seerr connection or validation is in flight."
+  },
+  "seerrStatusConnected": "Connected",
+  "@seerrStatusConnected": {
+    "description": "Status badge label when Seerr session is active."
+  },
+  "seerrStatusSessionExpired": "Session Expired",
+  "@seerrStatusSessionExpired": {
+    "description": "Status badge label when Seerr rejected a persisted session with 401."
+  },
+  "seerrStatusOffline": "Offline",
+  "@seerrStatusOffline": {
+    "description": "Status badge label when the configured Seerr server is unreachable."
+  },
+  "seerrStatusVaultError": "Keyring Error",
+  "@seerrStatusVaultError": {
+    "description": "Status badge label when reading or writing encrypted Seerr credentials failed."
+  },
+  "seerrServerUrlLabel": "Server URL",
+  "@seerrServerUrlLabel": {
+    "description": "Form label for the Seerr server base URL input."
+  },
+  "seerrServerUrlHint": "seerr.example.com or https://media.example.com/seerr",
+  "@seerrServerUrlHint": {
+    "description": "Placeholder hint for the Seerr server URL field."
+  },
+  "seerrServerUrlHelper": "HTTPS is required. If you omit https://, Openfin adds it automatically.",
+  "@seerrServerUrlHelper": {
+    "description": "Helper text explaining automatic HTTPS normalization and ADR-0005 security."
+  },
+  "seerrAuthModeLabel": "Authentication Mode",
+  "@seerrAuthModeLabel": {
+    "description": "Label above the Seerr authentication mode segmented selector."
+  },
+  "seerrAuthModeJellyfin": "Jellyfin Account",
+  "@seerrAuthModeJellyfin": {
+    "description": "Auth mode label for linked Jellyfin account login."
+  },
+  "seerrAuthModeLocal": "Local Account",
+  "@seerrAuthModeLocal": {
+    "description": "Auth mode label for local Seerr account login."
+  },
+  "seerrUsernameLabel": "Jellyfin Username",
+  "@seerrUsernameLabel": {
+    "description": "Input label for Jellyfin username when signing into Seerr."
+  },
+  "seerrUsernameHint": "Enter your Jellyfin username",
+  "@seerrUsernameHint": {
+    "description": "Input hint for Jellyfin username."
+  },
+  "seerrEmailLabel": "Seerr Email",
+  "@seerrEmailLabel": {
+    "description": "Input label for local Seerr account email."
+  },
+  "seerrEmailHint": "user@example.com",
+  "@seerrEmailHint": {
+    "description": "Input hint for local Seerr account email."
+  },
+  "seerrPasswordLabel": "Password",
+  "@seerrPasswordLabel": {
+    "description": "Input label for transient Seerr sign-in password."
+  },
+  "seerrPasswordHint": "Enter your password",
+  "@seerrPasswordHint": {
+    "description": "Input hint for transient Seerr sign-in password."
+  },
+  "seerrPasswordHelper": "Used only once to sign in and never stored on your device.",
+  "@seerrPasswordHelper": {
+    "description": "Helper text reassuring the user that passwords are never persisted."
+  },
+  "seerrShowPasswordTooltip": "Show password",
+  "@seerrShowPasswordTooltip": {
+    "description": "Tooltip to reveal masked password characters."
+  },
+  "seerrHidePasswordTooltip": "Hide password",
+  "@seerrHidePasswordTooltip": {
+    "description": "Tooltip to mask visible password characters."
+  },
+  "seerrValidationIdentifierRequired": "Enter your username or email address.",
+  "@seerrValidationIdentifierRequired": {
+    "description": "Inline validation error when username or email is blank."
+  },
+  "seerrValidationPasswordRequired": "Enter your password.",
+  "@seerrValidationPasswordRequired": {
+    "description": "Inline validation error when password is blank."
+  },
+  "seerrConnectButton": "Connect",
+  "@seerrConnectButton": {
+    "description": "Primary submit button label for first-time Seerr sign-in."
+  },
+  "seerrReconnectButton": "Reconnect",
+  "@seerrReconnectButton": {
+    "description": "Primary submit button label when re-authenticating an expired Seerr session."
+  },
+  "seerrConnectingButton": "Connecting…",
+  "@seerrConnectingButton": {
+    "description": "Button label while Seerr sign-in request is in progress."
+  },
+  "seerrTestConnectionButton": "Test Connection",
+  "@seerrTestConnectionButton": {
+    "description": "Action button triggering an on-demand Seerr health check."
+  },
+  "seerrRetryConnectionButton": "Retry",
+  "@seerrRetryConnectionButton": {
+    "description": "Action button retrying Seerr session validation when offline."
+  },
+  "seerrDisconnectButton": "Disconnect",
+  "@seerrDisconnectButton": {
+    "description": "Action button opening the Seerr disconnect confirmation dialog."
+  },
+  "seerrSummaryServerLabel": "Server",
+  "@seerrSummaryServerLabel": {
+    "description": "Metadata row label for the connected Seerr server URL."
+  },
+  "seerrSummaryUserLabel": "Account",
+  "@seerrSummaryUserLabel": {
+    "description": "Metadata row label for the signed-in Seerr username."
+  },
+  "seerrSummaryAuthModeLabel": "Sign-In Mode",
+  "@seerrSummaryAuthModeLabel": {
+    "description": "Metadata row label for the active Seerr auth mode."
+  },
+  "seerrSummaryVersionLabel": "Version",
+  "@seerrSummaryVersionLabel": {
+    "description": "Metadata row label for the reported Seerr server version."
+  },
+  "seerrSessionExpiredBannerTitle": "Session expired",
+  "@seerrSessionExpiredBannerTitle": {
+    "description": "Notice banner title shown in Settings when the Seerr session expired."
+  },
+  "seerrSessionExpiredBannerMessage": "Your Seerr session has expired. Re-enter your password to reconnect.",
+  "@seerrSessionExpiredBannerMessage": {
+    "description": "Notice banner message explaining how to reconnect an expired Seerr session."
+  },
+  "seerrVaultErrorBannerTitle": "Encrypted keyring unavailable",
+  "@seerrVaultErrorBannerTitle": {
+    "description": "Notice banner title shown when encrypted Seerr credentials cannot be read."
+  },
+  "seerrVaultErrorRetryButton": "Retry Keyring",
+  "@seerrVaultErrorRetryButton": {
+    "description": "Action button retrying reading Seerr credentials from the OS keyring."
+  },
+  "seerrDisconnectDialogTitle": "Disconnect Seerr?",
+  "@seerrDisconnectDialogTitle": {
+    "description": "Confirmation dialog title before signing out of Seerr."
+  },
+  "seerrDisconnectDialogMessage": "This signs out your Seerr session and removes Seerr credentials from this device. Jellyfin credentials and preferences remain untouched.",
+  "@seerrDisconnectDialogMessage": {
+    "description": "Confirmation dialog body explaining local Seerr credential removal."
+  },
+  "seerrDisconnectDialogConfirm": "Disconnect",
+  "@seerrDisconnectDialogConfirm": {
+    "description": "Confirm button label inside the Seerr disconnect dialog."
+  },
+  "seerrDisconnectDialogCancel": "Cancel",
+  "@seerrDisconnectDialogCancel": {
+    "description": "Cancel button label inside the Seerr disconnect dialog."
+  },
   "integrationsEmptyTitle": "No Integrations Installed Yet",
   "@integrationsEmptyTitle": {
     "description": "Empty-state heading when settings.integrations slot has zero active sections."
@@ -524,6 +704,58 @@
   "errorSecureStorageWriteFailed": "Unable to save encrypted credentials to the system keyring. No secrets were written to local storage.",
   "@errorSecureStorageWriteFailed": {
     "description": "Localized error when writing to or deleting from the host OS encrypted keyring fails."
+  },
+  "errorInsecureHttpUrlRejected": "Unencrypted http:// URLs are blocked for security. Use https:// (or omit the scheme to connect over HTTPS).",
+  "@errorInsecureHttpUrlRejected": {
+    "description": "Localized error when the user explicitly enters an http:// URL."
+  },
+  "errorSeerrServerNotInitialized": "This Seerr server has not completed its initial setup yet. Finish server setup on your host first.",
+  "@errorSeerrServerNotInitialized": {
+    "description": "Localized error when Seerr reports initialized=false."
+  },
+  "errorSeerrLocalLoginDisabled": "Local account sign-in is disabled on this Seerr server. Switch to Jellyfin Account sign-in.",
+  "@errorSeerrLocalLoginDisabled": {
+    "description": "Localized error when localLogin=false on the Seerr server."
+  },
+  "errorSeerrJellyfinLoginUnavailable": "Jellyfin account sign-in is not configured on this Seerr server. Try Local Account sign-in instead.",
+  "@errorSeerrJellyfinLoginUnavailable": {
+    "description": "Localized error when Seerr reports a non-Jellyfin mediaServerType."
+  },
+  "errorSeerrInvalidCredentials": "Invalid username, email, or password. Check your credentials and try again.",
+  "@errorSeerrInvalidCredentials": {
+    "description": "Localized error when Seerr rejects credentials with 401 or 403 during login."
+  },
+  "errorSeerrMissingSessionCookie": "Seerr accepted sign-in but did not return a session cookie. Check your reverse proxy cookie headers.",
+  "@errorSeerrMissingSessionCookie": {
+    "description": "Localized error when HTTP 200 login response lacks connect.sid."
+  },
+  "errorSeerrSessionExpired": "Your Seerr session has expired. Sign in again to restore access.",
+  "@errorSeerrSessionExpired": {
+    "description": "Localized error when a persisted Seerr session receives 401 Unauthorized."
+  },
+  "errorSeerrInsufficientPermissions": "Your Seerr account does not have permission for this action.",
+  "@errorSeerrInsufficientPermissions": {
+    "description": "Localized error when an authenticated Seerr user receives 403 Forbidden."
+  },
+  "errorSeerrServerUnreachable": "Unable to reach the Seerr server. Check your network connection and server address.",
+  "@errorSeerrServerUnreachable": {
+    "description": "Localized error when DNS or socket connection to Seerr fails."
+  },
+  "errorSeerrServerTimeout": "The Seerr server took too long to respond. Try again in a moment.",
+  "@errorSeerrServerTimeout": {
+    "description": "Localized error when a Seerr HTTP request times out."
+  },
+  "errorSeerrTlsCertificateError": "Secure TLS connection failed. Verify your Seerr server has a valid trusted HTTPS certificate.",
+  "@errorSeerrTlsCertificateError": {
+    "description": "Localized error when TLS certificate verification fails."
+  },
+  "errorSeerrUnexpectedResponse": "The Seerr server returned an unexpected response. Verify the server URL and version.",
+  "@errorSeerrUnexpectedResponse": {
+    "description": "Localized error when Seerr returns 5xx or malformed JSON."
+  },
+  "errorSeerrConnectorNotConfigured": "Seerr connector is not initialized in this app build.",
+  "@errorSeerrConnectorNotConfigured": {
+    "description": "Localized error when UnconfiguredSeerrConnectionService handles a request."
   },
   "errorUnexpected": "An unexpected error occurred. Safe defaults remain active.",
   "@errorUnexpected": {

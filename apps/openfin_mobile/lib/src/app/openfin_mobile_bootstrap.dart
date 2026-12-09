@@ -1,6 +1,7 @@
 import 'package:feature_settings/feature_settings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:openfin_connector_seerr/openfin_connector_seerr.dart';
 import 'package:openfin_core/openfin_core.dart';
 
 import '../module/mobile_module_catalog.dart';
@@ -27,6 +28,7 @@ abstract final class OpenfinMobileBootstrap {
   static Future<ProviderScope> createRootScope({
     required LocalKeyValueStore localKeyValueStore,
     SecureKeyValueStore? secureKeyValueStore,
+    SeerrConnectionService? seerrConnectionService,
     ModuleRegistry? moduleRegistry,
     Locale? simulatedOsLocale,
     Key? scopeKey,
@@ -37,6 +39,8 @@ abstract final class OpenfinMobileBootstrap {
         resolvedRegistry.registeredFeatureFlags;
     final SecureKeyValueStore resolvedSecureStore =
         secureKeyValueStore ?? InMemorySecureKeyValueStore();
+    final SeerrConnectionService resolvedSeerrConnectionService =
+        seerrConnectionService ?? DioSeerrConnectionService();
 
     // Pre-create the persistent service instances and run parallel startup
     // hydration through them so their internal memory caches are pre-warmed
@@ -77,6 +81,9 @@ abstract final class OpenfinMobileBootstrap {
       overrides: [
         localKeyValueStoreProvider.overrideWithValue(localKeyValueStore),
         secureKeyValueStoreProvider.overrideWithValue(resolvedSecureStore),
+        seerrConnectionServiceProvider.overrideWithValue(
+          resolvedSeerrConnectionService,
+        ),
         themePreferencesServiceProvider.overrideWithValue(
           themePreferencesService,
         ),

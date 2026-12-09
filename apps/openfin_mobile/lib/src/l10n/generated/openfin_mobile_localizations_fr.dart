@@ -48,6 +48,74 @@ class OpenfinMobileLocalizationsFr extends OpenfinMobileLocalizations {
   String get unconfiguredServerActionButton => 'Configurer dans les Paramètres';
 
   @override
+  String get catalogueConnectingBadge => 'Connexion…';
+
+  @override
+  String get catalogueConnectingTitle => 'Restauration de la session Seerr';
+
+  @override
+  String get catalogueConnectingMessage =>
+      'Vérification de votre connexion Seerr enregistrée en HTTPS…';
+
+  @override
+  String get catalogueConnectedBadge => 'Connecté';
+
+  @override
+  String get catalogueConnectedTitle => 'Seerr connecté';
+
+  @override
+  String get catalogueConnectedMessage =>
+      'Votre serveur Seerr est connecté et prêt pour la découverte et les demandes du Catalogue.';
+
+  @override
+  String get catalogueConnectedManageAction => 'Gérer dans les Paramètres';
+
+  @override
+  String get catalogueSessionExpiredBadge => 'Session expirée';
+
+  @override
+  String get catalogueSessionExpiredTitle => 'Session Seerr expirée';
+
+  @override
+  String get catalogueSessionExpiredMessage =>
+      'Votre session Seerr n\'est plus valide. Reconnectez-vous dans les Paramètres pour restaurer l\'accès au Catalogue.';
+
+  @override
+  String get catalogueSessionExpiredAction => 'Reconnecter dans les Paramètres';
+
+  @override
+  String get catalogueOfflineBadge => 'Hors ligne';
+
+  @override
+  String get catalogueOfflineTitle => 'Serveur Seerr hors ligne';
+
+  @override
+  String catalogueOfflineMessage(String serverUrl) {
+    return 'Impossible de joindre $serverUrl. Votre session enregistrée est conservée.';
+  }
+
+  @override
+  String get catalogueOfflineRetryAction => 'Réessayer';
+
+  @override
+  String get catalogueOpenSettingsAction => 'Ouvrir les intégrations';
+
+  @override
+  String get catalogueVaultErrorBadge => 'Erreur du trousseau';
+
+  @override
+  String get catalogueVaultErrorTitle => 'Trousseau chiffré indisponible';
+
+  @override
+  String get catalogueMetadataServerLabel => 'Serveur';
+
+  @override
+  String get catalogueMetadataUserLabel => 'Compte';
+
+  @override
+  String get catalogueMetadataVersionLabel => 'Version';
+
+  @override
   String get moduleErrorFallbackTitle => 'Module indisponible';
 
   @override
@@ -110,6 +178,58 @@ class OpenfinMobileLocalizationsFr extends OpenfinMobileLocalizations {
   @override
   String get errorSecureStorageWriteFailed =>
       'Impossible d\'enregistrer les identifiants chiffrés dans le trousseau système. Aucun secret n\'a été écrit en clair.';
+
+  @override
+  String get errorInsecureHttpUrlRejected =>
+      'Les URL http:// non chiffrées sont bloquées pour votre sécurité. Utilisez https:// (ou omettez le protocole pour utiliser HTTPS).';
+
+  @override
+  String get errorSeerrServerNotInitialized =>
+      'Ce serveur Seerr n\'a pas encore terminé sa configuration initiale. Terminez l\'installation côté serveur.';
+
+  @override
+  String get errorSeerrLocalLoginDisabled =>
+      'La connexion par compte local est désactivée sur ce serveur Seerr. Utilisez la connexion via compte Jellyfin.';
+
+  @override
+  String get errorSeerrJellyfinLoginUnavailable =>
+      'La connexion par compte Jellyfin n\'est pas configurée sur ce serveur Seerr. Essayez la connexion par compte local.';
+
+  @override
+  String get errorSeerrInvalidCredentials =>
+      'Identifiant, e-mail ou mot de passe incorrect. Vérifiez vos identifiants et réessayez.';
+
+  @override
+  String get errorSeerrMissingSessionCookie =>
+      'Seerr a accepté la connexion sans renvoyer de cookie de session. Vérifiez les en-têtes de votre proxy inverse.';
+
+  @override
+  String get errorSeerrSessionExpired =>
+      'Votre session Seerr a expiré. Reconnectez-vous pour restaurer l\'accès.';
+
+  @override
+  String get errorSeerrInsufficientPermissions =>
+      'Votre compte Seerr ne dispose pas des permissions nécessaires pour cette action.';
+
+  @override
+  String get errorSeerrServerUnreachable =>
+      'Impossible de joindre le serveur Seerr. Vérifiez votre connexion réseau et l\'adresse du serveur.';
+
+  @override
+  String get errorSeerrServerTimeout =>
+      'Le serveur Seerr met trop de temps à répondre. Réessayez dans un instant.';
+
+  @override
+  String get errorSeerrTlsCertificateError =>
+      'La connexion sécurisée TLS a échoué. Vérifiez que votre serveur Seerr dispose d\'un certificat HTTPS valide.';
+
+  @override
+  String get errorSeerrUnexpectedResponse =>
+      'Le serveur Seerr a renvoyé une réponse inattendue. Vérifiez l\'URL et la version du serveur.';
+
+  @override
+  String get errorSeerrConnectorNotConfigured =>
+      'Le connecteur Seerr n\'est pas initialisé dans cette version de l\'application.';
 
   @override
   String get errorUnexpected =>

@@ -1,0 +1,150 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:openfin_core/openfin_core.dart';
+import 'package:openfin_design_system/openfin_design_system.dart';
+
+import '../../l10n/generated/feature_settings_localizations.dart';
+import '../../l10n/settings_error_message_resolver.dart';
+import '../providers/seerr_connection_notifier.dart';
+import '../state/seerr_connection_view_state.dart';
+import '../state/seerr_status_badge_descriptor.dart';
+import 'seerr_connected_summary_widget.dart';
+import 'seerr_connection_form_widget.dart';
+import 'seerr_status_badge_resolver.dart';
+
+/// Level-2 modular Settings section (`settings.integration.seerr`) mounted
+/// inside `UiSlotIds.settingsIntegrations` allowing users to connect, test,
+/// reconnect, and disconnect their Seerr server.
+final class SeerrIntegrationSectionWidget extends ConsumerWidget {
+  /// Creates a [SeerrIntegrationSectionWidget].
+  const SeerrIntegrationSectionWidget({super.key});
+
+  Future<void> _confirmDisconnect(BuildContext context, WidgetRef ref) async {
+    final FeatureSettingsLocalizations localizations =
+        FeatureSettingsLocalizations.of(context);
+    final bool isConfirmed = await GlassConfirmationDialogWidget.show(
+      context: context,
+      icon: Icons.logout_rounded,
+      title: localizations.seerrDisconnectDialogTitle,
+      message: localizations.seerrDisconnectDialogMessage,
+      confirmLabel: localizations.seerrDisconnectDialogConfirm,
+      cancelLabel: localizations.seerrDisconnectDialogCancel,
+    );
+    if (isConfirmed) {
+      await ref.read(seerrConnectionProvider.notifier).disconnect();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final FeatureSettingsLocalizations localizations =
+        FeatureSettingsLocalizations.of(context);
+    final SeerrConnectionViewState connectionState = ref.watch(
+      seerrConnectionProvider,
+    );
+    final SeerrConnectionNotifier connectionNotifier = ref.read(
+      seerrConnectionProvider.notifier,
+    );
+    final SeerrStatusBadgeDescriptor badgeDescriptor =
+        SeerrStatusBadgeResolver.resolve(
+          status: connectionState.status,
+          localizations: localizations,
+        );
+
+    final bool shouldShowSummary =
+        connectionState.credentials != null &&
+        (connectionState.status == SeerrConnectionStatus.connected ||
+            connectionState.status == SeerrConnectionStatus.offline ||
+            connectionState.status == SeerrConnectionStatus.connecting);
+
+    return GlassCardWidget(
+      key: const ValueKey<String>('seerr_integration_section_card'),
+      padding: const EdgeInsets.all(OpenfinSpacing.large),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          GlassSectionHeaderWidget(
+            title: localizations.seerrIntegrationTitle,
+            subtitle: localizations.seerrIntegrationSubtitle,
+            trailing: GlassStatusBadgeWidget(
+              key: const ValueKey<String>('seerr_status_badge'),
+              label: badgeDescriptor.label,
+              tone: badgeDescriptor.tone,
+              icon: badgeDescriptor.icon,
+            ),
+          ),
+          if (connectionState.status ==
+              SeerrConnectionStatus.sessionExpired) ...<Widget>[
+            const SizedBox(height: OpenfinSpacing.medium),
+            GlassNoticeBannerWidget(
+              key: const ValueKey<String>('seerr_session_expired_banner'),
+              icon: Icons.lock_clock_outlined,
+              tone: GlassStatusTone.warning,
+              title: localizations.seerrSessionExpiredBannerTitle,
+              message: localizations.seerrSessionExpiredBannerMessage,
+            ),
+          ] else if (connectionState.status ==
+                  SeerrConnectionStatus.vaultError &&
+              connectionState.lastError != null) ...<Widget>[
+            const SizedBox(height: OpenfinSpacing.medium),
+            GlassNoticeBannerWidget(
+              key: const ValueKey<String>('seerr_vault_error_banner'),
+              icon: Icons.key_off_rounded,
+              tone: GlassStatusTone.danger,
+              title: localizations.seerrVaultErrorBannerTitle,
+              message: SettingsErrorMessageResolver.resolve(
+                localizations: localizations,
+                error: connectionState.lastError!,
+              ),
+              dismissLabel: localizations.seerrVaultErrorRetryButton,
+              onDismiss: connectionState.isActionInFlight
+                  ? null
+                  : connectionNotifier.restoreSession,
+            ),
+          ] else if (connectionState.lastError != null) ...<Widget>[
+            const SizedBox(height: OpenfinSpacing.medium),
+            GlassNoticeBannerWidget(
+              key: const ValueKey<String>('seerr_error_banner'),
+              icon: Icons.error_outline_rounded,
+              tone: connectionState.status == SeerrConnectionStatus.offline
+                  ? GlassStatusTone.warning
+                  : GlassStatusTone.danger,
+              title: localizations.errorBannerTitle,
+              message: SettingsErrorMessageResolver.resolve(
+                localizations: localizations,
+                error: connectionState.lastError!,
+              ),
+              dismissLabel: localizations.errorBannerDismissButton,
+              onDismiss: connectionNotifier.dismissError,
+            ),
+          ],
+          const SizedBox(height: OpenfinSpacing.medium),
+          if (shouldShowSummary)
+            SeerrConnectedSummaryWidget(
+              credentials: connectionState.credentials!,
+              status: connectionState.status,
+              isActionInFlight: connectionState.isActionInFlight,
+              serverStatus: connectionState.serverStatus,
+              userProfile: connectionState.userProfile,
+              onTestConnectionPressed: connectionNotifier.testConnection,
+              onDisconnectConfirmed: connectionNotifier.disconnect,
+            )
+          else
+            SeerrConnectionFormWidget(
+              isReconnectMode:
+                  connectionState.status ==
+                  SeerrConnectionStatus.sessionExpired,
+              isSubmitting: connectionState.isActionInFlight,
+              initialCredentials: connectionState.credentials,
+              onSubmit: connectionNotifier.connect,
+              onDisconnectPressed:
+                  connectionState.status == SeerrConnectionStatus.sessionExpired
+                  ? () => _confirmDisconnect(context, ref)
+                  : null,
+            ),
+        ],
+      ),
+    );
+  }
+}

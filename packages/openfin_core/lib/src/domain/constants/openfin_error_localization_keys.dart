@@ -46,6 +46,51 @@ abstract final class OpenfinErrorLocalizationKeys {
   static const String secureStorageWriteFailed =
       'errorSecureStorageWriteFailed';
 
+  /// Localization key for explicit cleartext `http://` URLs rejected by Openfin.
+  static const String insecureHttpUrlRejected = 'errorInsecureHttpUrlRejected';
+
+  /// Localization key for uninitialized Seerr servers (`initialized: false`).
+  static const String seerrServerNotInitialized =
+      'errorSeerrServerNotInitialized';
+
+  /// Localization key when local login is disabled on the Seerr server.
+  static const String seerrLocalLoginDisabled = 'errorSeerrLocalLoginDisabled';
+
+  /// Localization key when Jellyfin login is unavailable on the Seerr server.
+  static const String seerrJellyfinLoginUnavailable =
+      'errorSeerrJellyfinLoginUnavailable';
+
+  /// Localization key for invalid Seerr sign-in credentials.
+  static const String seerrInvalidCredentials = 'errorSeerrInvalidCredentials';
+
+  /// Localization key when Seerr sign-in omits a usable `connect.sid` cookie.
+  static const String seerrMissingSessionCookie =
+      'errorSeerrMissingSessionCookie';
+
+  /// Localization key when a persisted Seerr session expires (`401`).
+  static const String seerrSessionExpired = 'errorSeerrSessionExpired';
+
+  /// Localization key when an authenticated Seerr user receives `403`.
+  static const String seerrInsufficientPermissions =
+      'errorSeerrInsufficientPermissions';
+
+  /// Localization key when the Seerr server cannot be reached over the network.
+  static const String seerrServerUnreachable = 'errorSeerrServerUnreachable';
+
+  /// Localization key when a Seerr HTTP request times out.
+  static const String seerrServerTimeout = 'errorSeerrServerTimeout';
+
+  /// Localization key when TLS certificate verification fails for Seerr.
+  static const String seerrTlsCertificateError =
+      'errorSeerrTlsCertificateError';
+
+  /// Localization key when Seerr returns a `5xx` or malformed payload.
+  static const String seerrUnexpectedResponse = 'errorSeerrUnexpectedResponse';
+
+  /// Localization key when no Seerr connector implementation is wired.
+  static const String seerrConnectorNotConfigured =
+      'errorSeerrConnectorNotConfigured';
+
   /// Localization key for unexpected fallback errors.
   static const String unexpected = 'errorUnexpected';
 }
