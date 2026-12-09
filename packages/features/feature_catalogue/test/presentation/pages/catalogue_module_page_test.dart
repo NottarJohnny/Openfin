@@ -1,0 +1,373 @@
+import 'package:feature_catalogue/feature_catalogue.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:openfin_core/openfin_core.dart';
+import 'package:openfin_design_system/openfin_design_system.dart';
+
+import '../../support/stub_seerr_catalogue_service.dart';
+
+void main() {
+  group('CatalogueModulePageTest', () {
+    const CatalogueSeerrSessionState configuredSession =
+        CatalogueSeerrSessionState(
+          isConfigured: true,
+          serverUrl: 'https://seerr.example.com',
+          sessionCredential: 'connect.sid=s%3Aactive-session',
+          languageCode: 'en',
+        );
+
+    SeerrCatalogueItem buildItem({
+      required int id,
+      required String title,
+      SeerrMediaType mediaType = SeerrMediaType.movie,
+      String? overview,
+    }) {
+      return SeerrCatalogueItem(
+        tmdbId: id,
+        mediaType: mediaType,
+        title: title,
+        overview: overview,
+        voteAverage: 8.4,
+        releaseYear: 2024,
+        availabilityStatus: SeerrMediaAvailabilityStatus.available,
+      );
+    }
+
+    ThemeData buildDarkTheme() {
+      return OpenfinThemeBuilder.buildThemeData(
+        configuration: const OpenfinThemeConfiguration(),
+        brightness: Brightness.dark,
+      );
+    }
+
+    Widget buildTestHarness({
+      required StubSeerrCatalogueService stubService,
+      CatalogueSeerrSessionState session = configuredSession,
+      ({bool isModuleEnabled, bool isFiltersEnabled, bool isTrendingEnabled})
+      flags = (
+        isModuleEnabled: true,
+        isFiltersEnabled: true,
+        isTrendingEnabled: true,
+      ),
+      List<GlassSlotEntry> detailSlotEntries = const <GlassSlotEntry>[],
+      VoidCallback? onOpenIntegrations,
+      VoidCallback? onOpenModulesSettings,
+      ProviderContainer? parentContainer,
+    }) {
+      final Widget app = MaterialApp(
+        theme: buildDarkTheme(),
+        locale: const Locale('en'),
+        localizationsDelegates:
+            FeatureCatalogueLocalizations.localizationsDelegates,
+        supportedLocales: FeatureCatalogueLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CatalogueModulePage(
+            onOpenIntegrations: onOpenIntegrations ?? () {},
+            onOpenModulesSettings: onOpenModulesSettings ?? () {},
+          ),
+        ),
+      );
+
+      if (parentContainer != null) {
+        return UncontrolledProviderScope(
+          container: parentContainer,
+          child: app,
+        );
+      }
+
+      return ProviderScope(
+        overrides: [
+          seerrCatalogueServiceProvider.overrideWithValue(stubService),
+          catalogueSeerrSessionProvider.overrideWithValue(session),
+          catalogueFeatureFlagsProvider.overrideWithValue(flags),
+          if (detailSlotEntries.isNotEmpty)
+            catalogueSlotEntriesProvider(
+              UiSlotIds.catalogueDetail,
+            ).overrideWithValue(detailSlotEntries),
+        ],
+        child: app,
+      );
+    }
+
+    // Context: Seerr is connected and reachable; user opens Catalogue and switches to Series and For You tabs.
+    // Expected result: Renders the Movies poster grid by default, then loads Series and Trending feeds on tab selection.
+    testWidgets('build_connectedSeerr_rendersMoviesGridAndSwitchesTabs', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 700);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final StubSeerrCatalogueService stubService = StubSeerrCatalogueService(
+        onDiscoverMedia: (DiscoverSeerrCatalogueRequest request) async {
+          return CollectionResult<SeerrCatalogueItem>.success(
+            actionType: request.actionType,
+            items: <SeerrCatalogueItem>[
+              buildItem(
+                id: request.mediaType == SeerrMediaType.movie ? 1 : 2,
+                title: request.mediaType == SeerrMediaType.movie
+                    ? 'Blade Runner 2049'
+                    : 'Andor',
+                mediaType: request.mediaType,
+              ),
+            ],
+            totalCount: 1,
+            page: 1,
+          );
+        },
+        onGetTrending: (GetSeerrTrendingRequest request) async {
+          return CollectionResult<SeerrCatalogueItem>.success(
+            actionType: request.actionType,
+            items: <SeerrCatalogueItem>[
+              buildItem(id: 3, title: 'Trending Sci-Fi'),
+            ],
+            totalCount: 1,
+            page: 1,
+          );
+        },
+      );
+
+      await tester.pumpWidget(buildTestHarness(stubService: stubService));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Blade Runner 2049'), findsOneWidget);
+
+      await tester.tap(find.text('Series'));
+      await tester.pumpAndSettle();
+      expect(find.text('Andor'), findsOneWidget);
+
+      await tester.tap(find.text('For You'));
+      await tester.pumpAndSettle();
+      expect(find.text('Trending Sci-Fi'), findsOneWidget);
+      expect(stubService.trendingRequests.length, 1);
+    });
+
+    // Context: Seerr has not been configured yet.
+    // Expected result: Displays the Seerr setup recovery panel without making any Seerr network calls and deep-links to Integrations on tap.
+    testWidgets('build_unconfiguredSeerr_rendersSetupRecoveryPanel', (
+      WidgetTester tester,
+    ) async {
+      final StubSeerrCatalogueService stubService = StubSeerrCatalogueService();
+      int integrationsOpenedCount = 0;
+
+      await tester.pumpWidget(
+        buildTestHarness(
+          stubService: stubService,
+          session: CatalogueSeerrSessionState.unconfigured,
+          onOpenIntegrations: () {
+            integrationsOpenedCount += 1;
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Seerr is not configured'), findsOneWidget);
+      expect(stubService.discoverRequests, isEmpty);
+      expect(stubService.genreRequests, isEmpty);
+
+      await tester.tap(find.text('Open Integrations'));
+      await tester.pump();
+      expect(integrationsOpenedCount, 1);
+    });
+
+    // Context: Catalogue starts with section.catalogue.filters enabled, then the flag is toggled OFF live.
+    // Expected result: Filter button is initially visible and disappears immediately when the flag switches OFF.
+    testWidgets('build_filtersFlagDisabledLive_hidesFilterButton', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 700);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final StubSeerrCatalogueService stubService = StubSeerrCatalogueService();
+      final ProviderContainer container = ProviderContainer(
+        overrides: [
+          seerrCatalogueServiceProvider.overrideWithValue(stubService),
+          catalogueSeerrSessionProvider.overrideWithValue(configuredSession),
+          catalogueFeatureFlagsProvider.overrideWithValue((
+            isModuleEnabled: true,
+            isFiltersEnabled: true,
+            isTrendingEnabled: true,
+          )),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        buildTestHarness(stubService: stubService, parentContainer: container),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('catalogue_filter_button')),
+        findsOneWidget,
+      );
+
+      container.updateOverrides([
+        seerrCatalogueServiceProvider.overrideWithValue(stubService),
+        catalogueSeerrSessionProvider.overrideWithValue(configuredSession),
+        catalogueFeatureFlagsProvider.overrideWithValue((
+          isModuleEnabled: true,
+          isFiltersEnabled: false,
+          isTrendingEnabled: true,
+        )),
+      ]);
+      container.invalidate(catalogueFeatureFlagsProvider);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('catalogue_filter_button')),
+        findsNothing,
+      );
+    });
+
+    // Context: section.catalogue.trending is disabled live while the user views the For You tab.
+    // Expected result: Displays the localized empty For You hub notice and triggers zero getTrending network calls.
+    testWidgets(
+      'build_trendingFlagDisabledLive_showsEmptyForYouHubWithoutTrendingCall',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(900, 700);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final StubSeerrCatalogueService stubService =
+            StubSeerrCatalogueService();
+        int modulesSettingsOpened = 0;
+
+        await tester.pumpWidget(
+          buildTestHarness(
+            stubService: stubService,
+            flags: (
+              isModuleEnabled: true,
+              isFiltersEnabled: true,
+              isTrendingEnabled: false,
+            ),
+            onOpenModulesSettings: () {
+              modulesSettingsOpened += 1;
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('For You'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('No For You sections enabled'), findsOneWidget);
+        expect(stubService.trendingRequests, isEmpty);
+
+        await tester.tap(find.text('Open Modules Settings'));
+        await tester.pump();
+        expect(modulesSettingsOpened, 1);
+      },
+    );
+
+    // Context: User taps a poster card in portrait (390x844) and in landscape (1100x760).
+    // Expected result: Portrait opens the dismissible Glass Detail popup; landscape opens the 38/62 split Detail pane with temporary preview metadata.
+    testWidgets('build_itemTappedPortraitAndLandscape_opensDetailPreviewSlot', (
+      WidgetTester tester,
+    ) async {
+      final StubSeerrCatalogueService stubService = StubSeerrCatalogueService(
+        onDiscoverMedia: (DiscoverSeerrCatalogueRequest request) async {
+          return CollectionResult<SeerrCatalogueItem>.success(
+            actionType: request.actionType,
+            items: <SeerrCatalogueItem>[
+              buildItem(
+                id: 77,
+                title: 'Arrival',
+                overview:
+                    'A linguist works to communicate with extraterrestrials.',
+              ),
+            ],
+            totalCount: 1,
+            page: 1,
+          );
+        },
+      );
+
+      // 1. Portrait viewport -> dismissible Glass Popup
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildTestHarness(stubService: stubService));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Arrival'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('expandable_compact_detail_popup')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('A linguist works to communicate with extraterrestrials.'),
+        findsOneWidget,
+      );
+
+      // 2. Resize to landscape -> transitions to split Master-Detail pane
+      tester.view.physicalSize = const Size(1100, 760);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('expandable_split_detail_pane')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('A linguist works to communicate with extraterrestrials.'),
+        findsOneWidget,
+      );
+    });
+
+    // Context: An injected catalogue.detail slot entry throws an exception during build.
+    // Expected result: ModuleErrorBoundaryWidget isolates the failure and renders the error fallback without crashing the Catalogue grid.
+    testWidgets('build_detailSlotThrows_isolatedByModuleErrorBoundary', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1100, 760);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final StubSeerrCatalogueService stubService = StubSeerrCatalogueService(
+        onDiscoverMedia: (DiscoverSeerrCatalogueRequest request) async {
+          return CollectionResult<SeerrCatalogueItem>.success(
+            actionType: request.actionType,
+            items: <SeerrCatalogueItem>[
+              buildItem(id: 500, title: 'Crash Test Movie'),
+            ],
+            totalCount: 1,
+            page: 1,
+          );
+        },
+      );
+
+      await tester.pumpWidget(
+        buildTestHarness(
+          stubService: stubService,
+          detailSlotEntries: <GlassSlotEntry>[
+            GlassSlotEntry(
+              id: 'broken.detail.section',
+              title: 'Broken Detail',
+              priority: 0,
+              builder: (BuildContext context) {
+                throw StateError('Simulated detail slot crash');
+              },
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Crash Test Movie'));
+      await tester.pumpAndSettle();
+
+      // Acknowledge the expected error reported by ModuleErrorBoundaryWidget.
+      expect(tester.takeException(), isA<StateError>());
+
+      // Master grid remains mounted and intact alongside the isolated fallback.
+      expect(find.text('Crash Test Movie'), findsWidgets);
+      expect(find.text('Unable to load catalogue'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+    });
+  });
+}

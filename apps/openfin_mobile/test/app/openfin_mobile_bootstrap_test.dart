@@ -60,6 +60,7 @@ void main() {
           localKeyValueStore: localStore,
           secureKeyValueStore: secureStore,
           seerrConnectionService: const UnconfiguredSeerrConnectionService(),
+          seerrCatalogueService: const UnconfiguredSeerrCatalogueService(),
           simulatedOsLocale: simulatedOsLocale,
         ),
       ))!;
@@ -221,7 +222,7 @@ void main() {
         'Séries',
         'Paramètres',
       ]);
-      expect(find.text('Serveur Seerr non configuré'), findsOneWidget);
+      expect(find.text("Seerr n'est pas configuré"), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
 
       final InMemoryKeyValueStore englishStore = InMemoryKeyValueStore();
@@ -246,7 +247,7 @@ void main() {
         'Series',
         'Settings',
       ]);
-      expect(find.text('Seerr Server Not Configured'), findsOneWidget);
+      expect(find.text('Seerr is not configured'), findsOneWidget);
     });
 
     // Context: Catalogue was disabled in a previous session (`module.catalogue=false`) and the app cold-starts.
@@ -275,7 +276,7 @@ void main() {
         ]);
         expect(readCurrentRoutePath(tester), OpenfinRoutePaths.movies);
         expect(find.text('Jellyfin Server Not Configured'), findsOneWidget);
-        expect(find.text('Seerr Server Not Configured'), findsNothing);
+        expect(find.text('Seerr is not configured'), findsNothing);
       },
     );
 
