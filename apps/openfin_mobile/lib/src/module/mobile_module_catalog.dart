@@ -1,4 +1,5 @@
 import 'package:feature_catalogue/feature_catalogue.dart';
+import 'package:feature_movies/feature_movies.dart';
 import 'package:feature_settings/feature_settings.dart';
 import 'package:openfin_core/openfin_core.dart';
 
@@ -30,30 +31,7 @@ abstract final class MobileModuleCatalog {
     return ModuleRegistry(
       modules: <OpenfinModuleDescriptor>[
         CatalogueModuleManifest.buildDescriptor(),
-        OpenfinModuleDescriptor(
-          id: ModuleIds.movies,
-          version: placeholderModuleVersion,
-          featureFlagId: FeatureFlagIds.moduleMovies,
-          routePath: OpenfinRoutePaths.movies,
-          requiredIntegrations: const <IntegrationType>[
-            IntegrationType.jellyfin,
-          ],
-          dockDestination: const DockDestinationDescriptor(
-            iconKey: ModuleIds.movies,
-            labelKey: 'dockDestinationMovies',
-            displayOrder: moviesDockOrder,
-          ),
-          featureFlags: <FeatureFlagDefinition>[
-            FeatureFlagDefinition(
-              id: FeatureFlagIds.moduleMovies,
-              scope: FeatureFlagScope.module,
-              lifecycle: FeatureFlagLifecycle.permanent,
-              defaultEnabled: true,
-              titleKey: 'flagModuleMoviesTitle',
-              descriptionKey: 'flagModuleMoviesDescription',
-            ),
-          ],
-        ),
+        MoviesModuleManifest.buildDescriptor(),
         OpenfinModuleDescriptor(
           id: ModuleIds.series,
           version: placeholderModuleVersion,
