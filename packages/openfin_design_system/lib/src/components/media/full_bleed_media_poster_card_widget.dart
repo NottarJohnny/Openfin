@@ -44,6 +44,10 @@ final class FullBleedMediaPosterCardWidget extends StatelessWidget {
   /// Transparency is inactive.
   static const double _ratingPillAlpha = 0.78;
 
+  /// Subtle alpha attenuation for the secondary subtitle line over the poster
+  /// scrim while preserving WCAG AA contrast.
+  static const double _subtitleTextAlpha = 0.85;
+
   /// Primary media title displayed at the bottom of the poster.
   final String title;
 
@@ -189,12 +193,13 @@ final class FullBleedMediaPosterCardWidget extends StatelessWidget {
                     right: 0,
                     bottom: 0,
                     child: GlassReadabilityScrimWidget(
+                      fadeTopToTransparent: true,
                       borderRadius: const BorderRadius.vertical(
                         bottom: Radius.circular(OpenfinRadius.mediumValue),
                       ),
                       padding: const EdgeInsets.fromLTRB(
                         OpenfinSpacing.small,
-                        OpenfinSpacing.extraLarge,
+                        OpenfinSpacing.extraExtraLarge + OpenfinSpacing.small,
                         OpenfinSpacing.small,
                         OpenfinSpacing.small,
                       ),
@@ -219,7 +224,9 @@ final class FullBleedMediaPosterCardWidget extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: textTheme.bodySmall?.copyWith(
-                                color: scrimTextColor.withValues(alpha: 0.85),
+                                color: scrimTextColor.withValues(
+                                  alpha: _subtitleTextAlpha,
+                                ),
                               ),
                             ),
                           ],

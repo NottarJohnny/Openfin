@@ -108,7 +108,7 @@ final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
                             ? OpenfinSpacing.small
                             : OpenfinSpacing.extraSmall,
                         horizontalPadding,
-                        0,
+                        isSplitLayout ? OpenfinSpacing.small : 0,
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,

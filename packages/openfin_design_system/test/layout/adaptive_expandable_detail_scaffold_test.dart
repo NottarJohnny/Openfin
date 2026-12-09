@@ -54,6 +54,11 @@ void main() {
           )
           .width;
       expect(masterWidth, greaterThan(900.0));
+
+      final double paneBottomEdge = tester
+          .getBottomRight(find.byType(GlassSurfaceWidget).first)
+          .dy;
+      expect(720.0 - paneBottomEdge, closeTo(OpenfinSpacing.small, 1.0));
     });
 
     // Context: Landscape viewport (1200x760) with an item selected.

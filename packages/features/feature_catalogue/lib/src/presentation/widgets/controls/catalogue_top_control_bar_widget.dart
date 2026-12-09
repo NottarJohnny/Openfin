@@ -76,26 +76,30 @@ final class CatalogueTopControlBarWidget extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          GlassSegmentedControlWidget<CatalogueTab>(
-            selectedValue: activeTab,
-            onValueChanged: onTabSelected,
-            options: <GlassSegmentedOption<CatalogueTab>>[
-              GlassSegmentedOption<CatalogueTab>(
-                value: CatalogueTab.movies,
-                label: l10n.catalogueTabMovies,
-                icon: Icons.movie_outlined,
-              ),
-              GlassSegmentedOption<CatalogueTab>(
-                value: CatalogueTab.series,
-                label: l10n.catalogueTabSeries,
-                icon: Icons.tv_outlined,
-              ),
-              GlassSegmentedOption<CatalogueTab>(
-                value: CatalogueTab.forYou,
-                label: l10n.catalogueTabForYou,
-                icon: Icons.auto_awesome_outlined,
-              ),
-            ],
+          Center(
+            child: GlassSegmentedControlWidget<CatalogueTab>(
+              selectedValue: activeTab,
+              onValueChanged: onTabSelected,
+              isPill: true,
+              expandItems: false,
+              options: <GlassSegmentedOption<CatalogueTab>>[
+                GlassSegmentedOption<CatalogueTab>(
+                  value: CatalogueTab.movies,
+                  label: l10n.catalogueTabMovies,
+                  icon: Icons.movie_outlined,
+                ),
+                GlassSegmentedOption<CatalogueTab>(
+                  value: CatalogueTab.series,
+                  label: l10n.catalogueTabSeries,
+                  icon: Icons.tv_outlined,
+                ),
+                GlassSegmentedOption<CatalogueTab>(
+                  value: CatalogueTab.forYou,
+                  label: l10n.catalogueTabForYou,
+                  icon: Icons.auto_awesome_outlined,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: OpenfinSpacing.small),
           Row(

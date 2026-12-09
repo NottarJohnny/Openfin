@@ -45,6 +45,23 @@ void main() {
       expect(find.text('8.3'), findsOneWidget);
       expect(find.text('Available'), findsOneWidget);
       expect(find.byType(GlassReadabilityScrimWidget), findsOneWidget);
+      final GlassReadabilityScrimWidget scrimWidget = tester.widget(
+        find.byType(GlassReadabilityScrimWidget),
+      );
+      expect(scrimWidget.fadeTopToTransparent, isTrue);
+      final DecoratedBox scrimBox = tester.widget(
+        find
+            .descendant(
+              of: find.byType(GlassReadabilityScrimWidget),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      final BoxDecoration scrimDecoration =
+          scrimBox.decoration as BoxDecoration;
+      final LinearGradient scrimGradient =
+          scrimDecoration.gradient! as LinearGradient;
+      expect(scrimGradient.colors.first.a, 0.0);
       expect(find.byType(BackdropFilter), findsNothing);
 
       await tester.tap(find.byType(FullBleedMediaPosterCardWidget));
