@@ -234,6 +234,149 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
       'Appends an interactive preview of all four Liquid Glass surface tiers and atomic components in Appearance.';
 
   @override
+  String get flagSettingsIntegrationSeerrTitle => 'Seerr Integration';
+
+  @override
+  String get flagSettingsIntegrationSeerrDescription =>
+      'Connect your Seerr, Jellyseerr, or Overseerr server in Settings → Integrations.';
+
+  @override
+  String get seerrIntegrationTitle => 'Seerr';
+
+  @override
+  String get seerrIntegrationSubtitle =>
+      'Connect Seerr, Jellyseerr, or Overseerr over HTTPS for discovery and media requests.';
+
+  @override
+  String get seerrStatusUnconfigured => 'Unconfigured';
+
+  @override
+  String get seerrStatusConnecting => 'Connecting…';
+
+  @override
+  String get seerrStatusConnected => 'Connected';
+
+  @override
+  String get seerrStatusSessionExpired => 'Session Expired';
+
+  @override
+  String get seerrStatusOffline => 'Offline';
+
+  @override
+  String get seerrStatusVaultError => 'Keyring Error';
+
+  @override
+  String get seerrServerUrlLabel => 'Server URL';
+
+  @override
+  String get seerrServerUrlHint =>
+      'seerr.example.com or https://media.example.com/seerr';
+
+  @override
+  String get seerrServerUrlHelper =>
+      'HTTPS is required. If you omit https://, Openfin adds it automatically.';
+
+  @override
+  String get seerrAuthModeLabel => 'Authentication Mode';
+
+  @override
+  String get seerrAuthModeJellyfin => 'Jellyfin Account';
+
+  @override
+  String get seerrAuthModeLocal => 'Local Account';
+
+  @override
+  String get seerrUsernameLabel => 'Jellyfin Username';
+
+  @override
+  String get seerrUsernameHint => 'Enter your Jellyfin username';
+
+  @override
+  String get seerrEmailLabel => 'Seerr Email';
+
+  @override
+  String get seerrEmailHint => 'user@example.com';
+
+  @override
+  String get seerrPasswordLabel => 'Password';
+
+  @override
+  String get seerrPasswordHint => 'Enter your password';
+
+  @override
+  String get seerrPasswordHelper =>
+      'Used only once to sign in and never stored on your device.';
+
+  @override
+  String get seerrShowPasswordTooltip => 'Show password';
+
+  @override
+  String get seerrHidePasswordTooltip => 'Hide password';
+
+  @override
+  String get seerrValidationIdentifierRequired =>
+      'Enter your username or email address.';
+
+  @override
+  String get seerrValidationPasswordRequired => 'Enter your password.';
+
+  @override
+  String get seerrConnectButton => 'Connect';
+
+  @override
+  String get seerrReconnectButton => 'Reconnect';
+
+  @override
+  String get seerrConnectingButton => 'Connecting…';
+
+  @override
+  String get seerrTestConnectionButton => 'Test Connection';
+
+  @override
+  String get seerrRetryConnectionButton => 'Retry';
+
+  @override
+  String get seerrDisconnectButton => 'Disconnect';
+
+  @override
+  String get seerrSummaryServerLabel => 'Server';
+
+  @override
+  String get seerrSummaryUserLabel => 'Account';
+
+  @override
+  String get seerrSummaryAuthModeLabel => 'Sign-In Mode';
+
+  @override
+  String get seerrSummaryVersionLabel => 'Version';
+
+  @override
+  String get seerrSessionExpiredBannerTitle => 'Session expired';
+
+  @override
+  String get seerrSessionExpiredBannerMessage =>
+      'Your Seerr session has expired. Re-enter your password to reconnect.';
+
+  @override
+  String get seerrVaultErrorBannerTitle => 'Encrypted keyring unavailable';
+
+  @override
+  String get seerrVaultErrorRetryButton => 'Retry Keyring';
+
+  @override
+  String get seerrDisconnectDialogTitle => 'Disconnect Seerr?';
+
+  @override
+  String get seerrDisconnectDialogMessage =>
+      'This signs out your Seerr session and removes Seerr credentials from this device. Jellyfin credentials and preferences remain untouched.';
+
+  @override
+  String get seerrDisconnectDialogConfirm => 'Disconnect';
+
+  @override
+  String get seerrDisconnectDialogCancel => 'Cancel';
+
+  @override
   String get integrationsEmptyTitle => 'No Integrations Installed Yet';
 
   @override
@@ -433,6 +576,58 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   @override
   String get errorSecureStorageWriteFailed =>
       'Unable to save encrypted credentials to the system keyring. No secrets were written to local storage.';
+
+  @override
+  String get errorInsecureHttpUrlRejected =>
+      'Unencrypted http:// URLs are blocked for security. Use https:// (or omit the scheme to connect over HTTPS).';
+
+  @override
+  String get errorSeerrServerNotInitialized =>
+      'This Seerr server has not completed its initial setup yet. Finish server setup on your host first.';
+
+  @override
+  String get errorSeerrLocalLoginDisabled =>
+      'Local account sign-in is disabled on this Seerr server. Switch to Jellyfin Account sign-in.';
+
+  @override
+  String get errorSeerrJellyfinLoginUnavailable =>
+      'Jellyfin account sign-in is not configured on this Seerr server. Try Local Account sign-in instead.';
+
+  @override
+  String get errorSeerrInvalidCredentials =>
+      'Invalid username, email, or password. Check your credentials and try again.';
+
+  @override
+  String get errorSeerrMissingSessionCookie =>
+      'Seerr accepted sign-in but did not return a session cookie. Check your reverse proxy cookie headers.';
+
+  @override
+  String get errorSeerrSessionExpired =>
+      'Your Seerr session has expired. Sign in again to restore access.';
+
+  @override
+  String get errorSeerrInsufficientPermissions =>
+      'Your Seerr account does not have permission for this action.';
+
+  @override
+  String get errorSeerrServerUnreachable =>
+      'Unable to reach the Seerr server. Check your network connection and server address.';
+
+  @override
+  String get errorSeerrServerTimeout =>
+      'The Seerr server took too long to respond. Try again in a moment.';
+
+  @override
+  String get errorSeerrTlsCertificateError =>
+      'Secure TLS connection failed. Verify your Seerr server has a valid trusted HTTPS certificate.';
+
+  @override
+  String get errorSeerrUnexpectedResponse =>
+      'The Seerr server returned an unexpected response. Verify the server URL and version.';
+
+  @override
+  String get errorSeerrConnectorNotConfigured =>
+      'Seerr connector is not initialized in this app build.';
 
   @override
   String get errorUnexpected =>

@@ -236,6 +236,149 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
       'Ajoute un aperçu interactif des quatre niveaux Liquid Glass et composants atomiques dans Apparence.';
 
   @override
+  String get flagSettingsIntegrationSeerrTitle => 'Intégration Seerr';
+
+  @override
+  String get flagSettingsIntegrationSeerrDescription =>
+      'Connectez votre serveur Seerr, Jellyseerr ou Overseerr dans Paramètres → Intégrations.';
+
+  @override
+  String get seerrIntegrationTitle => 'Seerr';
+
+  @override
+  String get seerrIntegrationSubtitle =>
+      'Connectez Seerr, Jellyseerr ou Overseerr en HTTPS pour la découverte et les demandes.';
+
+  @override
+  String get seerrStatusUnconfigured => 'Non configuré';
+
+  @override
+  String get seerrStatusConnecting => 'Connexion…';
+
+  @override
+  String get seerrStatusConnected => 'Connecté';
+
+  @override
+  String get seerrStatusSessionExpired => 'Session expirée';
+
+  @override
+  String get seerrStatusOffline => 'Hors ligne';
+
+  @override
+  String get seerrStatusVaultError => 'Erreur du trousseau';
+
+  @override
+  String get seerrServerUrlLabel => 'URL du serveur';
+
+  @override
+  String get seerrServerUrlHint =>
+      'seerr.exemple.com ou https://media.exemple.com/seerr';
+
+  @override
+  String get seerrServerUrlHelper =>
+      'HTTPS est obligatoire. Si vous omettez https://, Openfin l\'ajoute automatiquement.';
+
+  @override
+  String get seerrAuthModeLabel => 'Mode d\'authentification';
+
+  @override
+  String get seerrAuthModeJellyfin => 'Compte Jellyfin';
+
+  @override
+  String get seerrAuthModeLocal => 'Compte local';
+
+  @override
+  String get seerrUsernameLabel => 'Nom d\'utilisateur Jellyfin';
+
+  @override
+  String get seerrUsernameHint => 'Saisissez votre nom d\'utilisateur Jellyfin';
+
+  @override
+  String get seerrEmailLabel => 'E-mail Seerr';
+
+  @override
+  String get seerrEmailHint => 'utilisateur@exemple.com';
+
+  @override
+  String get seerrPasswordLabel => 'Mot de passe';
+
+  @override
+  String get seerrPasswordHint => 'Saisissez votre mot de passe';
+
+  @override
+  String get seerrPasswordHelper =>
+      'Utilisé uniquement pour la connexion et jamais stocké sur votre appareil.';
+
+  @override
+  String get seerrShowPasswordTooltip => 'Afficher le mot de passe';
+
+  @override
+  String get seerrHidePasswordTooltip => 'Masquer le mot de passe';
+
+  @override
+  String get seerrValidationIdentifierRequired =>
+      'Saisissez votre nom d\'utilisateur ou votre adresse e-mail.';
+
+  @override
+  String get seerrValidationPasswordRequired => 'Saisissez votre mot de passe.';
+
+  @override
+  String get seerrConnectButton => 'Se connecter';
+
+  @override
+  String get seerrReconnectButton => 'Se reconnecter';
+
+  @override
+  String get seerrConnectingButton => 'Connexion…';
+
+  @override
+  String get seerrTestConnectionButton => 'Tester la connexion';
+
+  @override
+  String get seerrRetryConnectionButton => 'Réessayer';
+
+  @override
+  String get seerrDisconnectButton => 'Déconnecter';
+
+  @override
+  String get seerrSummaryServerLabel => 'Serveur';
+
+  @override
+  String get seerrSummaryUserLabel => 'Compte';
+
+  @override
+  String get seerrSummaryAuthModeLabel => 'Mode de connexion';
+
+  @override
+  String get seerrSummaryVersionLabel => 'Version';
+
+  @override
+  String get seerrSessionExpiredBannerTitle => 'Session expirée';
+
+  @override
+  String get seerrSessionExpiredBannerMessage =>
+      'Votre session Seerr a expiré. Saisissez à nouveau votre mot de passe pour vous reconnecter.';
+
+  @override
+  String get seerrVaultErrorBannerTitle => 'Trousseau chiffré indisponible';
+
+  @override
+  String get seerrVaultErrorRetryButton => 'Réessayer le trousseau';
+
+  @override
+  String get seerrDisconnectDialogTitle => 'Déconnecter Seerr ?';
+
+  @override
+  String get seerrDisconnectDialogMessage =>
+      'Cela ferme votre session Seerr et supprime les identifiants Seerr de cet appareil. Vos identifiants Jellyfin et vos préférences restent intacts.';
+
+  @override
+  String get seerrDisconnectDialogConfirm => 'Déconnecter';
+
+  @override
+  String get seerrDisconnectDialogCancel => 'Annuler';
+
+  @override
   String get integrationsEmptyTitle => 'Aucune intégration installée';
 
   @override
@@ -437,6 +580,58 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
   @override
   String get errorSecureStorageWriteFailed =>
       'Impossible d\'enregistrer les identifiants chiffrés dans le trousseau système. Aucun secret n\'a été écrit en clair.';
+
+  @override
+  String get errorInsecureHttpUrlRejected =>
+      'Les URL http:// non chiffrées sont bloquées pour votre sécurité. Utilisez https:// (ou omettez le protocole pour utiliser HTTPS).';
+
+  @override
+  String get errorSeerrServerNotInitialized =>
+      'Ce serveur Seerr n\'a pas encore terminé sa configuration initiale. Terminez l\'installation côté serveur.';
+
+  @override
+  String get errorSeerrLocalLoginDisabled =>
+      'La connexion par compte local est désactivée sur ce serveur Seerr. Utilisez la connexion via compte Jellyfin.';
+
+  @override
+  String get errorSeerrJellyfinLoginUnavailable =>
+      'La connexion par compte Jellyfin n\'est pas configurée sur ce serveur Seerr. Essayez la connexion par compte local.';
+
+  @override
+  String get errorSeerrInvalidCredentials =>
+      'Identifiant, e-mail ou mot de passe incorrect. Vérifiez vos identifiants et réessayez.';
+
+  @override
+  String get errorSeerrMissingSessionCookie =>
+      'Seerr a accepté la connexion sans renvoyer de cookie de session. Vérifiez les en-têtes de votre proxy inverse.';
+
+  @override
+  String get errorSeerrSessionExpired =>
+      'Votre session Seerr a expiré. Reconnectez-vous pour restaurer l\'accès.';
+
+  @override
+  String get errorSeerrInsufficientPermissions =>
+      'Votre compte Seerr ne dispose pas des permissions nécessaires pour cette action.';
+
+  @override
+  String get errorSeerrServerUnreachable =>
+      'Impossible de joindre le serveur Seerr. Vérifiez votre connexion réseau et l\'adresse du serveur.';
+
+  @override
+  String get errorSeerrServerTimeout =>
+      'Le serveur Seerr met trop de temps à répondre. Réessayez dans un instant.';
+
+  @override
+  String get errorSeerrTlsCertificateError =>
+      'La connexion sécurisée TLS a échoué. Vérifiez que votre serveur Seerr dispose d\'un certificat HTTPS valide.';
+
+  @override
+  String get errorSeerrUnexpectedResponse =>
+      'Le serveur Seerr a renvoyé une réponse inattendue. Vérifiez l\'URL et la version du serveur.';
+
+  @override
+  String get errorSeerrConnectorNotConfigured =>
+      'Le connecteur Seerr n\'est pas initialisé dans cette version de l\'application.';
 
   @override
   String get errorUnexpected =>

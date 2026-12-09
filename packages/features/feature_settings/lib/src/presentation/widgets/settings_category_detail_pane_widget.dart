@@ -9,6 +9,7 @@ import '../providers/feature_flags_notifier.dart';
 import '../providers/settings_slot_entries_provider.dart';
 import '../state/feature_flags_view_state.dart';
 import 'runtime_diagnostics_section_widget.dart';
+import 'seerr_integration_section_widget.dart';
 import 'settings_appearance_detail_view.dart';
 import 'settings_modules_detail_view.dart';
 import 'settings_slot_category_detail_view.dart';
@@ -50,9 +51,21 @@ final class SettingsCategoryDetailPaneWidget extends ConsumerWidget {
       OpenfinSettingsCategoryIds.modules => const SettingsModulesDetailView(),
       OpenfinSettingsCategoryIds.integrations => SettingsSlotCategoryDetailView(
         slotId: UiSlotIds.settingsIntegrations,
-        entries: ref.watch(
-          settingsSlotEntriesProvider(UiSlotIds.settingsIntegrations),
-        ),
+        entries: <GlassSlotEntry>[
+          if (featureFlagsState.isEffectiveEnabled(
+            FeatureFlagIds.settingsIntegrationSeerr,
+          ))
+            GlassSlotEntry(
+              id: SettingsModuleManifest.seerrIntegrationSectionId,
+              title: localizations.flagSettingsIntegrationSeerrTitle,
+              priority: 20,
+              builder: (BuildContext sectionContext) =>
+                  const SeerrIntegrationSectionWidget(),
+            ),
+          ...ref.watch(
+            settingsSlotEntriesProvider(UiSlotIds.settingsIntegrations),
+          ),
+        ],
         emptyIcon: Icons.dns_outlined,
         emptyTitle: localizations.integrationsEmptyTitle,
         emptyMessage: localizations.integrationsEmptyMessage,

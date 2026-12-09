@@ -73,7 +73,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Back'), findsOneWidget);
-        expect(find.text('No Integrations Installed Yet'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('seerr_integration_section_card')),
+          findsOneWidget,
+        );
 
         await tester.tap(find.text('Back'));
         await tester.pumpAndSettle();

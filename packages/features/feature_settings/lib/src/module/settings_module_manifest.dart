@@ -23,6 +23,10 @@ abstract final class SettingsModuleManifest {
   static const String glassSurfaceGallerySectionId =
       'settings.section.glass_surface_gallery';
 
+  /// Stable section identifier for the Seerr Integration Level-2 section.
+  static const String seerrIntegrationSectionId =
+      'settings.section.integration_seerr';
+
   /// Builds the canonical [OpenfinModuleDescriptor] for `feature_settings`.
   static OpenfinModuleDescriptor buildDescriptor() {
     return OpenfinModuleDescriptor(
@@ -64,6 +68,15 @@ abstract final class SettingsModuleManifest {
           descriptionKey: 'flagSectionSettingsGlassGalleryDescription',
           dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
         ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.settingsIntegrationSeerr,
+          scope: FeatureFlagScope.section,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagSettingsIntegrationSeerrTitle',
+          descriptionKey: 'flagSettingsIntegrationSeerrDescription',
+          dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
+        ),
       ],
       sections: <OpenfinSectionDescriptor>[
         OpenfinSectionDescriptor(
@@ -79,6 +92,13 @@ abstract final class SettingsModuleManifest {
           featureFlagId: FeatureFlagIds.sectionSettingsGlassGallery,
           priority: 10,
           titleKey: 'flagSectionSettingsGlassGalleryTitle',
+        ),
+        OpenfinSectionDescriptor(
+          id: seerrIntegrationSectionId,
+          slotId: UiSlotIds.settingsIntegrations,
+          featureFlagId: FeatureFlagIds.settingsIntegrationSeerr,
+          priority: 20,
+          titleKey: 'flagSettingsIntegrationSeerrTitle',
         ),
       ],
     );

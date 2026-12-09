@@ -500,6 +500,276 @@ abstract class FeatureSettingsLocalizations {
   /// **'Appends an interactive preview of all four Liquid Glass surface tiers and atomic components in Appearance.'**
   String get flagSectionSettingsGlassGalleryDescription;
 
+  /// Display title for the settings.integration.seerr feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Seerr Integration'**
+  String get flagSettingsIntegrationSeerrTitle;
+
+  /// Description for the settings.integration.seerr feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your Seerr, Jellyseerr, or Overseerr server in Settings → Integrations.'**
+  String get flagSettingsIntegrationSeerrDescription;
+
+  /// Heading for the Seerr integration card in Settings → Integrations.
+  ///
+  /// In en, this message translates to:
+  /// **'Seerr'**
+  String get seerrIntegrationTitle;
+
+  /// Subtitle describing the Seerr integration card.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Seerr, Jellyseerr, or Overseerr over HTTPS for discovery and media requests.'**
+  String get seerrIntegrationSubtitle;
+
+  /// Status badge label when no Seerr server is configured.
+  ///
+  /// In en, this message translates to:
+  /// **'Unconfigured'**
+  String get seerrStatusUnconfigured;
+
+  /// Status badge label while Seerr connection or validation is in flight.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get seerrStatusConnecting;
+
+  /// Status badge label when Seerr session is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get seerrStatusConnected;
+
+  /// Status badge label when Seerr rejected a persisted session with 401.
+  ///
+  /// In en, this message translates to:
+  /// **'Session Expired'**
+  String get seerrStatusSessionExpired;
+
+  /// Status badge label when the configured Seerr server is unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get seerrStatusOffline;
+
+  /// Status badge label when reading or writing encrypted Seerr credentials failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyring Error'**
+  String get seerrStatusVaultError;
+
+  /// Form label for the Seerr server base URL input.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL'**
+  String get seerrServerUrlLabel;
+
+  /// Placeholder hint for the Seerr server URL field.
+  ///
+  /// In en, this message translates to:
+  /// **'seerr.example.com or https://media.example.com/seerr'**
+  String get seerrServerUrlHint;
+
+  /// Helper text explaining automatic HTTPS normalization and ADR-0005 security.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTPS is required. If you omit https://, Openfin adds it automatically.'**
+  String get seerrServerUrlHelper;
+
+  /// Label above the Seerr authentication mode segmented selector.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication Mode'**
+  String get seerrAuthModeLabel;
+
+  /// Auth mode label for linked Jellyfin account login.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin Account'**
+  String get seerrAuthModeJellyfin;
+
+  /// Auth mode label for local Seerr account login.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Account'**
+  String get seerrAuthModeLocal;
+
+  /// Input label for Jellyfin username when signing into Seerr.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin Username'**
+  String get seerrUsernameLabel;
+
+  /// Input hint for Jellyfin username.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your Jellyfin username'**
+  String get seerrUsernameHint;
+
+  /// Input label for local Seerr account email.
+  ///
+  /// In en, this message translates to:
+  /// **'Seerr Email'**
+  String get seerrEmailLabel;
+
+  /// Input hint for local Seerr account email.
+  ///
+  /// In en, this message translates to:
+  /// **'user@example.com'**
+  String get seerrEmailHint;
+
+  /// Input label for transient Seerr sign-in password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get seerrPasswordLabel;
+
+  /// Input hint for transient Seerr sign-in password.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get seerrPasswordHint;
+
+  /// Helper text reassuring the user that passwords are never persisted.
+  ///
+  /// In en, this message translates to:
+  /// **'Used only once to sign in and never stored on your device.'**
+  String get seerrPasswordHelper;
+
+  /// Tooltip to reveal masked password characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get seerrShowPasswordTooltip;
+
+  /// Tooltip to mask visible password characters.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get seerrHidePasswordTooltip;
+
+  /// Inline validation error when username or email is blank.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your username or email address.'**
+  String get seerrValidationIdentifierRequired;
+
+  /// Inline validation error when password is blank.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password.'**
+  String get seerrValidationPasswordRequired;
+
+  /// Primary submit button label for first-time Seerr sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get seerrConnectButton;
+
+  /// Primary submit button label when re-authenticating an expired Seerr session.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get seerrReconnectButton;
+
+  /// Button label while Seerr sign-in request is in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get seerrConnectingButton;
+
+  /// Action button triggering an on-demand Seerr health check.
+  ///
+  /// In en, this message translates to:
+  /// **'Test Connection'**
+  String get seerrTestConnectionButton;
+
+  /// Action button retrying Seerr session validation when offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get seerrRetryConnectionButton;
+
+  /// Action button opening the Seerr disconnect confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get seerrDisconnectButton;
+
+  /// Metadata row label for the connected Seerr server URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get seerrSummaryServerLabel;
+
+  /// Metadata row label for the signed-in Seerr username.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get seerrSummaryUserLabel;
+
+  /// Metadata row label for the active Seerr auth mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-In Mode'**
+  String get seerrSummaryAuthModeLabel;
+
+  /// Metadata row label for the reported Seerr server version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get seerrSummaryVersionLabel;
+
+  /// Notice banner title shown in Settings when the Seerr session expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Session expired'**
+  String get seerrSessionExpiredBannerTitle;
+
+  /// Notice banner message explaining how to reconnect an expired Seerr session.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Seerr session has expired. Re-enter your password to reconnect.'**
+  String get seerrSessionExpiredBannerMessage;
+
+  /// Notice banner title shown when encrypted Seerr credentials cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted keyring unavailable'**
+  String get seerrVaultErrorBannerTitle;
+
+  /// Action button retrying reading Seerr credentials from the OS keyring.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry Keyring'**
+  String get seerrVaultErrorRetryButton;
+
+  /// Confirmation dialog title before signing out of Seerr.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect Seerr?'**
+  String get seerrDisconnectDialogTitle;
+
+  /// Confirmation dialog body explaining local Seerr credential removal.
+  ///
+  /// In en, this message translates to:
+  /// **'This signs out your Seerr session and removes Seerr credentials from this device. Jellyfin credentials and preferences remain untouched.'**
+  String get seerrDisconnectDialogMessage;
+
+  /// Confirm button label inside the Seerr disconnect dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get seerrDisconnectDialogConfirm;
+
+  /// Cancel button label inside the Seerr disconnect dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get seerrDisconnectDialogCancel;
+
   /// Empty-state heading when settings.integrations slot has zero active sections.
   ///
   /// In en, this message translates to:
@@ -835,6 +1105,84 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'Unable to save encrypted credentials to the system keyring. No secrets were written to local storage.'**
   String get errorSecureStorageWriteFailed;
+
+  /// Localized error when the user explicitly enters an http:// URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Unencrypted http:// URLs are blocked for security. Use https:// (or omit the scheme to connect over HTTPS).'**
+  String get errorInsecureHttpUrlRejected;
+
+  /// Localized error when Seerr reports initialized=false.
+  ///
+  /// In en, this message translates to:
+  /// **'This Seerr server has not completed its initial setup yet. Finish server setup on your host first.'**
+  String get errorSeerrServerNotInitialized;
+
+  /// Localized error when localLogin=false on the Seerr server.
+  ///
+  /// In en, this message translates to:
+  /// **'Local account sign-in is disabled on this Seerr server. Switch to Jellyfin Account sign-in.'**
+  String get errorSeerrLocalLoginDisabled;
+
+  /// Localized error when Seerr reports a non-Jellyfin mediaServerType.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin account sign-in is not configured on this Seerr server. Try Local Account sign-in instead.'**
+  String get errorSeerrJellyfinLoginUnavailable;
+
+  /// Localized error when Seerr rejects credentials with 401 or 403 during login.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid username, email, or password. Check your credentials and try again.'**
+  String get errorSeerrInvalidCredentials;
+
+  /// Localized error when HTTP 200 login response lacks connect.sid.
+  ///
+  /// In en, this message translates to:
+  /// **'Seerr accepted sign-in but did not return a session cookie. Check your reverse proxy cookie headers.'**
+  String get errorSeerrMissingSessionCookie;
+
+  /// Localized error when a persisted Seerr session receives 401 Unauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Seerr session has expired. Sign in again to restore access.'**
+  String get errorSeerrSessionExpired;
+
+  /// Localized error when an authenticated Seerr user receives 403 Forbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Seerr account does not have permission for this action.'**
+  String get errorSeerrInsufficientPermissions;
+
+  /// Localized error when DNS or socket connection to Seerr fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to reach the Seerr server. Check your network connection and server address.'**
+  String get errorSeerrServerUnreachable;
+
+  /// Localized error when a Seerr HTTP request times out.
+  ///
+  /// In en, this message translates to:
+  /// **'The Seerr server took too long to respond. Try again in a moment.'**
+  String get errorSeerrServerTimeout;
+
+  /// Localized error when TLS certificate verification fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure TLS connection failed. Verify your Seerr server has a valid trusted HTTPS certificate.'**
+  String get errorSeerrTlsCertificateError;
+
+  /// Localized error when Seerr returns 5xx or malformed JSON.
+  ///
+  /// In en, this message translates to:
+  /// **'The Seerr server returned an unexpected response. Verify the server URL and version.'**
+  String get errorSeerrUnexpectedResponse;
+
+  /// Localized error when UnconfiguredSeerrConnectionService handles a request.
+  ///
+  /// In en, this message translates to:
+  /// **'Seerr connector is not initialized in this app build.'**
+  String get errorSeerrConnectorNotConfigured;
 
   /// Fallback localized error message for unclassified Openfin errors.
   ///
