@@ -12,8 +12,9 @@ import '../../l10n/openfin_error_message_resolver.dart';
 /// and rendering the live Seerr integration status (`unconfigured`,
 /// `connecting`, `sessionExpired`, `offline`, `vaultError`, or `connected`).
 ///
-/// Uses [GlassIntegrationStatusPanelWidget] inside a floating Glass pane with
-/// full Floating Glass Dock bottom inset clearance and direct deep-links to
+/// Uses [GlassIntegrationStatusPanelWidget] inside a full-bleed
+/// [GlassSinglePaneScaffold] that extends behind `FloatingGlassDockWidget`
+/// while reserving dock clearance internally, with direct deep-links to
 /// `/settings/integrations`.
 final class CatalogueStatusModulePage extends ConsumerWidget {
   /// Creates a [CatalogueStatusModulePage].
@@ -29,7 +30,6 @@ final class CatalogueStatusModulePage extends ConsumerWidget {
     final SeerrConnectionNotifier connectionNotifier = ref.read(
       seerrConnectionProvider.notifier,
     );
-    final double bottomDockInset = context.openfinDockBottomInset;
     final String integrationName = localizations.integrationNameSeerr;
     final String moduleName = localizations.dockDestinationCatalogue;
     final SeerrSessionCredentials? credentials = connectionState.credentials;
@@ -193,40 +193,24 @@ final class CatalogueStatusModulePage extends ConsumerWidget {
       ),
     };
 
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          OpenfinSpacing.medium,
-          OpenfinSpacing.medium,
-          OpenfinSpacing.medium,
-          OpenfinSpacing.medium + bottomDockInset,
-        ),
-        child: GlassSurfaceWidget(
-          borderRadius: OpenfinRadius.pane,
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(OpenfinSpacing.medium),
-              child: GlassIntegrationStatusPanelWidget(
-                key: panelConfig.panelKey,
-                icon: panelConfig.icon,
-                statusTone: panelConfig.tone,
-                badgeLabel: panelConfig.badgeLabel,
-                badgeIcon: panelConfig.badgeIcon,
-                title: panelConfig.title,
-                message: panelConfig.message,
-                metadataRows: metadataRows,
-                isLoading: panelConfig.isLoading,
-                primaryActionLabel: panelConfig.primaryActionLabel,
-                primaryActionIcon: panelConfig.primaryActionIcon,
-                onPrimaryActionPressed: panelConfig.onPrimaryAction,
-                secondaryActionLabel: panelConfig.secondaryActionLabel,
-                secondaryActionIcon: panelConfig.secondaryActionIcon,
-                onSecondaryActionPressed: panelConfig.onSecondaryAction,
-              ),
-            ),
-          ),
-        ),
+    return GlassSinglePaneScaffold(
+      centerContent: true,
+      child: GlassIntegrationStatusPanelWidget(
+        key: panelConfig.panelKey,
+        icon: panelConfig.icon,
+        statusTone: panelConfig.tone,
+        badgeLabel: panelConfig.badgeLabel,
+        badgeIcon: panelConfig.badgeIcon,
+        title: panelConfig.title,
+        message: panelConfig.message,
+        metadataRows: metadataRows,
+        isLoading: panelConfig.isLoading,
+        primaryActionLabel: panelConfig.primaryActionLabel,
+        primaryActionIcon: panelConfig.primaryActionIcon,
+        onPrimaryActionPressed: panelConfig.onPrimaryAction,
+        secondaryActionLabel: panelConfig.secondaryActionLabel,
+        secondaryActionIcon: panelConfig.secondaryActionIcon,
+        onSecondaryActionPressed: panelConfig.onSecondaryAction,
       ),
     );
   }
