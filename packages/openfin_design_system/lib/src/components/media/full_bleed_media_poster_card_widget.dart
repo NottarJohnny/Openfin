@@ -7,6 +7,7 @@ import '../../tokens/glass_status_tone.dart';
 import '../../tokens/glass_surface_level.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../feedback/glass_progress_bar_widget.dart';
 import '../feedback/glass_status_badge_widget.dart';
 import '../surfaces/glass_readability_scrim_widget.dart';
 import '../surfaces/glass_surface_widget.dart';
@@ -30,6 +31,8 @@ final class FullBleedMediaPosterCardWidget extends StatelessWidget {
     this.ratingLabel,
     this.statusBadgeLabel,
     this.statusBadgeTone = GlassStatusTone.neutral,
+    this.progressFraction,
+    this.progressSemanticsLabel,
     this.fallbackIcon = Icons.movie_outlined,
     this.isSelected = false,
     this.semanticLabel,
@@ -67,6 +70,17 @@ final class FullBleedMediaPosterCardWidget extends StatelessWidget {
   /// Semantic tone styling the top-right [statusBadgeLabel] pill.
   final GlassStatusTone statusBadgeTone;
 
+  /// Optional playback resume progress fraction (`0.0`–`1.0`).
+  ///
+  /// Renders a subtle [GlassProgressBarWidget] at the bottom of the poster
+  /// strictly when `0.0 < progressFraction < 1.0`. Values at or below `0.0`
+  /// or at or above `1.0` are omitted cleanly.
+  final double? progressFraction;
+
+  /// Optional localized screen-reader label attached to the resume progress
+  /// bar when [progressFraction] is rendered.
+  final String? progressSemanticsLabel;
+
   /// Fallback icon shown when [imageUrl] is missing or fails to load.
   final IconData fallbackIcon;
 
@@ -92,6 +106,10 @@ final class FullBleedMediaPosterCardWidget extends StatelessWidget {
     final bool hasStatusBadge =
         statusBadgeLabel != null && statusBadgeLabel!.trim().isNotEmpty;
     final bool hasSubtitle = subtitle != null && subtitle!.trim().isNotEmpty;
+    final bool hasPartialProgress =
+        progressFraction != null &&
+        progressFraction! > 0.0 &&
+        progressFraction! < 1.0;
 
     final Color ratingPillBackground = isReducedTransparencyActive
         ? glassTheme.elevatedSurface.resolveFillColor(
@@ -228,6 +246,13 @@ final class FullBleedMediaPosterCardWidget extends StatelessWidget {
                                   alpha: _subtitleTextAlpha,
                                 ),
                               ),
+                            ),
+                          ],
+                          if (hasPartialProgress) ...<Widget>[
+                            const SizedBox(height: OpenfinSpacing.extraSmall),
+                            GlassProgressBarWidget(
+                              progress: progressFraction!,
+                              semanticsLabel: progressSemanticsLabel,
                             ),
                           ],
                         ],
