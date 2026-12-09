@@ -30,7 +30,7 @@ abstract final class OpenfinErrorCodes {
   static const String preferencesStorageWriteFailed =
       'OPENFIN_PREFERENCES_STORAGE_WRITE_FAILED';
 
-  /// Supplied server base URL was blank, lacked an `http`/`https` scheme, or
+  /// Supplied server base URL was blank, lacked an `https` scheme, or
   /// contained disallowed userInfo, query, or fragment components.
   static const String invalidServerUrl = 'OPENFIN_INVALID_SERVER_URL';
 

@@ -505,9 +505,9 @@
   "@errorPreferencesStorageWriteFailed": {
     "description": "Localized error message when persisting preferences fails."
   },
-  "errorInvalidServerUrl": "Enter a valid HTTP or HTTPS server URL.",
+  "errorInvalidServerUrl": "Enter a valid HTTPS server URL (https://...). Unencrypted HTTP connections are not permitted.",
   "@errorInvalidServerUrl": {
-    "description": "Localized validation error when a server URL is blank or not a clean HTTP/HTTPS base URL."
+    "description": "Localized validation error when a server URL is blank, cleartext HTTP, or not a clean HTTPS base URL."
   },
   "errorInvalidServerCredentials": "Server credentials are incomplete. Check the required account and token fields.",
   "@errorInvalidServerCredentials": {

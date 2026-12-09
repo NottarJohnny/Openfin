@@ -93,7 +93,7 @@ class OpenfinMobileLocalizationsFr extends OpenfinMobileLocalizations {
 
   @override
   String get errorInvalidServerUrl =>
-      'Saisissez une URL de serveur HTTP ou HTTPS valide.';
+      'Saisissez une URL de serveur HTTPS valide (https://...). Les connexions HTTP non chiffrées ne sont pas autorisées.';
 
   @override
   String get errorInvalidServerCredentials =>

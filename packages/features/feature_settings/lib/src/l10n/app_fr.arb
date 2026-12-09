@@ -118,7 +118,7 @@
   "errorFeatureFlagNotFound": "Le drapeau de fonctionnalité demandé est introuvable.",
   "errorPreferencesStorageCorrupted": "Certaines préférences locales enregistrées étaient corrompues et ont été restaurées par défaut.",
   "errorPreferencesStorageWriteFailed": "Impossible d'enregistrer votre préférence localement. Le réglage précédent reste actif.",
-  "errorInvalidServerUrl": "Saisissez une URL de serveur HTTP ou HTTPS valide.",
+  "errorInvalidServerUrl": "Saisissez une URL de serveur HTTPS valide (https://...). Les connexions HTTP non chiffrées ne sont pas autorisées.",
   "errorInvalidServerCredentials": "Les identifiants du serveur sont incomplets. Vérifiez les champs de compte et de jeton requis.",
   "errorSecureCredentialsCorrupted": "Les identifiants de session enregistrés étaient corrompus. Veuillez vous reconnecter.",
   "errorSecureStorageReadFailed": "Impossible de lire les identifiants chiffrés du trousseau système. Déverrouillez le stockage de l'appareil et réessayez.",

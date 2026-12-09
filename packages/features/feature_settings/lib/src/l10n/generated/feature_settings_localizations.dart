@@ -806,10 +806,10 @@ abstract class FeatureSettingsLocalizations {
   /// **'Unable to save your preference locally. Your previous setting remains active.'**
   String get errorPreferencesStorageWriteFailed;
 
-  /// Localized validation error when a server URL is blank or not a clean HTTP/HTTPS base URL.
+  /// Localized validation error when a server URL is blank, cleartext HTTP, or not a clean HTTPS base URL.
   ///
   /// In en, this message translates to:
-  /// **'Enter a valid HTTP or HTTPS server URL.'**
+  /// **'Enter a valid HTTPS server URL (https://...). Unencrypted HTTP connections are not permitted.'**
   String get errorInvalidServerUrl;
 
   /// Localized validation error when required server session identity or token fields are blank.

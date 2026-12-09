@@ -28,7 +28,7 @@ abstract final class OpenfinErrorLocalizationKeys {
   static const String preferencesStorageWriteFailed =
       'errorPreferencesStorageWriteFailed';
 
-  /// Localization key for blank or non-HTTP(S) server base URLs.
+  /// Localization key for blank or non-HTTPS server base URLs.
   static const String invalidServerUrl = 'errorInvalidServerUrl';
 
   /// Localization key for incomplete server session identity or token fields.

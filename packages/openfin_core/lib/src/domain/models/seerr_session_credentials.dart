@@ -25,7 +25,7 @@ final class SeerrSessionCredentials {
   /// Placeholder emitted in [toString] instead of [sessionCredential].
   static const String redactedSecretPlaceholder = '<redacted>';
 
-  /// Canonical HTTP or HTTPS Seerr server base URL (without trailing `/`).
+  /// Canonical HTTPS Seerr server base URL (without trailing `/`).
   final String serverUrl;
 
   /// Authentication mode (`jellyfin` or `local`) used to establish the session.

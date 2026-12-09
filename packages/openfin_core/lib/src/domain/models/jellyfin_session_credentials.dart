@@ -24,7 +24,7 @@ final class JellyfinSessionCredentials {
   /// Placeholder emitted in [toString] instead of [accessToken].
   static const String redactedSecretPlaceholder = '<redacted>';
 
-  /// Canonical HTTP or HTTPS Jellyfin server base URL (without trailing `/`).
+  /// Canonical HTTPS Jellyfin server base URL (without trailing `/`).
   final String serverUrl;
 
   /// Unique Jellyfin server identifier returned during authentication.

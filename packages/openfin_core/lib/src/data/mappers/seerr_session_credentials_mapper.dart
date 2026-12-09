@@ -42,7 +42,7 @@ final class SeerrSessionCredentialsMapper {
   ///
   /// Returns `ResultStatus.validationError` with
   /// [OpenfinErrorCodes.invalidServerUrl] when `serverUrl` is not a canonical
-  /// HTTP/HTTPS base URL, or [OpenfinErrorCodes.invalidServerCredentials] when
+  /// HTTPS base URL, or [OpenfinErrorCodes.invalidServerCredentials] when
   /// `userId`, `username`, or `sessionCredential` is blank after trimming.
   ObjectResult<SeerrSessionCredentials> validateAndNormalize(
     SeerrSessionCredentials candidate,
@@ -58,7 +58,7 @@ final class SeerrSessionCredentialsMapper {
           code: OpenfinErrorCodes.invalidServerUrl,
           localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
           technicalMessage:
-              'Seerr serverUrl must be a valid HTTP or HTTPS base URL without '
+              'Seerr serverUrl must be a valid HTTPS base URL without '
               'userInfo, query parameters, or fragments.',
         ),
       );

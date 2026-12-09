@@ -1,28 +1,29 @@
-/// Pure-Dart HTTP and HTTPS base URL validator and canonical normalizer for
+/// Pure-Dart HTTPS-only base URL validator and canonical normalizer for
 /// Jellyfin and Seerr server connections.
 ///
-/// Enforces clean server root URLs (including custom ports and reverse-proxy
-/// subpaths such as `https://media.example.com:8443/jellyfin`) while rejecting
-/// non-HTTP(S) schemes, embedded `user:password@` credentials, query strings,
-/// and `#fragment` suffixes.
+/// Enforces encrypted `https://` server root URLs (including custom ports and
+/// reverse-proxy subpaths such as `https://media.example.com:8443/jellyfin`)
+/// while strictly rejecting cleartext `http://` and all other schemes, embedded
+/// `user:password@` credentials, query strings, and `#fragment` suffixes so
+/// bearer tokens and session cookies never traverse networks unencrypted.
 abstract final class OpenfinServerUrlValidator {
-  static const String _httpScheme = 'http';
   static const String _httpsScheme = 'https';
   static const int _minimumTcpPort = 1;
   static const int _maximumTcpPort = 65535;
 
-  /// Returns `true` when [rawUrl] is a valid `http` or `https` server base URL
-  /// with a non-empty host, empty `userInfo`, no query parameters, and no
-  /// fragment identifier.
-  static bool isValidHttpOrHttpsUrl(String rawUrl) {
+  /// Returns `true` when [rawUrl] is a valid `https` server base URL with a
+  /// non-empty host, empty `userInfo`, no query parameters, and no fragment
+  /// identifier.
+  static bool isValidHttpsUrl(String rawUrl) {
     return tryNormalizeBaseUrl(rawUrl) != null;
   }
 
-  /// Trims surrounding whitespace, validates [rawUrl] as an `http` or `https`
-  /// server base URL, and strips trailing `/` characters so connectors always
-  /// persist canonical base URLs.
+  /// Trims surrounding whitespace, validates [rawUrl] as an `https` server base
+  /// URL, and strips trailing `/` characters so connectors always persist
+  /// canonical HTTPS base URLs.
   ///
-  /// Returns `null` when [rawUrl] fails validation.
+  /// Returns `null` when [rawUrl] fails validation (including cleartext
+  /// `http://` URLs).
   static String? tryNormalizeBaseUrl(String rawUrl) {
     final String trimmedUrl = rawUrl.trim();
     if (trimmedUrl.isEmpty) {
@@ -34,11 +35,10 @@ abstract final class OpenfinServerUrlValidator {
       return null;
     }
 
-    final bool hasAllowedScheme =
-        parsedUri.scheme == _httpScheme || parsedUri.scheme == _httpsScheme;
-    if (!hasAllowedScheme ||
-        !parsedUri.hasAuthority ||
-        parsedUri.host.isEmpty) {
+    // Enforce HTTPS exclusively so authentication tokens, session cookies, and
+    // media metadata cannot be transmitted over cleartext HTTP on LAN or WAN.
+    final bool hasHttpsScheme = parsedUri.scheme == _httpsScheme;
+    if (!hasHttpsScheme || !parsedUri.hasAuthority || parsedUri.host.isEmpty) {
       return null;
     }
 

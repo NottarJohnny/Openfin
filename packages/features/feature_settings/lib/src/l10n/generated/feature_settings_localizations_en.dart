@@ -415,7 +415,8 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
       'Unable to save your preference locally. Your previous setting remains active.';
 
   @override
-  String get errorInvalidServerUrl => 'Enter a valid HTTP or HTTPS server URL.';
+  String get errorInvalidServerUrl =>
+      'Enter a valid HTTPS server URL (https://...). Unencrypted HTTP connections are not permitted.';
 
   @override
   String get errorInvalidServerCredentials =>

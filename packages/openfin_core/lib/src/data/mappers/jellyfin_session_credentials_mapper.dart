@@ -44,7 +44,7 @@ final class JellyfinSessionCredentialsMapper {
   ///
   /// Returns `ResultStatus.validationError` with
   /// [OpenfinErrorCodes.invalidServerUrl] when `serverUrl` is not a canonical
-  /// HTTP/HTTPS base URL, or [OpenfinErrorCodes.invalidServerCredentials] when
+  /// HTTPS base URL, or [OpenfinErrorCodes.invalidServerCredentials] when
   /// any required string identifier or token is blank after trimming.
   ObjectResult<JellyfinSessionCredentials> validateAndNormalize(
     JellyfinSessionCredentials candidate,
@@ -60,8 +60,8 @@ final class JellyfinSessionCredentialsMapper {
           code: OpenfinErrorCodes.invalidServerUrl,
           localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
           technicalMessage:
-              'Jellyfin serverUrl must be a valid HTTP or HTTPS base URL '
-              'without userInfo, query parameters, or fragments.',
+              'Jellyfin serverUrl must be a valid HTTPS base URL without '
+              'userInfo, query parameters, or fragments.',
         ),
       );
     }
