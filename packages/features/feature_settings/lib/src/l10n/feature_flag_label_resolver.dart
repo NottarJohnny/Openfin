@@ -24,6 +24,10 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagSettingsIntegrationJellyfinTitle,
       'flagSettingsIntegrationSeerrTitle' =>
         localizations.flagSettingsIntegrationSeerrTitle,
+      'flagSettingsSectionComponentVariantsTitle' =>
+        localizations.flagSettingsSectionComponentVariantsTitle,
+      'flagComponentCarouselSpotlightBackdropTitle' =>
+        localizations.flagComponentCarouselSpotlightBackdropTitle,
       _ => definition.id,
     };
   }
@@ -50,6 +54,10 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagSettingsIntegrationJellyfinDescription,
       'flagSettingsIntegrationSeerrDescription' =>
         localizations.flagSettingsIntegrationSeerrDescription,
+      'flagSettingsSectionComponentVariantsDescription' =>
+        localizations.flagSettingsSectionComponentVariantsDescription,
+      'flagComponentCarouselSpotlightBackdropDescription' =>
+        localizations.flagComponentCarouselSpotlightBackdropDescription,
       _ => definition.descriptionKey,
     };
   }

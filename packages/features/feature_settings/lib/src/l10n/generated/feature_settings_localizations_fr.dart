@@ -804,6 +804,160 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
       'Le connecteur Jellyfin n\'est pas initialisé dans cette version de l\'application.';
 
   @override
+  String get flagSettingsSectionComponentVariantsTitle =>
+      'Personnalisation des composants UI';
+
+  @override
+  String get flagSettingsSectionComponentVariantsDescription =>
+      'Active le changement en direct des variantes visuelles et l\'aperçu interactif dans Paramètres → Composants UI.';
+
+  @override
+  String get flagComponentCarouselSpotlightBackdropTitle =>
+      'Carrousel Vedette (16:9)';
+
+  @override
+  String get flagComponentCarouselSpotlightBackdropDescription =>
+      'Débloque la variante cinématique large 16:9 pour les carrousels multimédias.';
+
+  @override
+  String get componentSlotMediaCarouselTitle => 'Carrousel multimédia';
+
+  @override
+  String get componentSlotMediaCarouselDescription =>
+      'Choisissez l\'affichage des rangées horizontales dans vos bibliothèques, découvertes et écrans d\'accueil.';
+
+  @override
+  String get componentVariantCarouselClassicPosterTitle =>
+      'Rail d\'affiches classique';
+
+  @override
+  String get componentVariantCarouselClassicPosterDescription =>
+      'Rangée horizontale dense d\'affiches verticales 2:3 avec bordures spéculaires fines et métadonnées compactes.';
+
+  @override
+  String get componentVariantCarouselClassicPosterRatioBadge => 'Affiche 2:3';
+
+  @override
+  String get componentVariantCarouselSpotlightBackdropTitle =>
+      'Carrousel Vedette';
+
+  @override
+  String get componentVariantCarouselSpotlightBackdropDescription =>
+      'Cartes cinématiques larges 16:9 avec voile de lisibilité calibré, titres mis en avant et mise au point progressive.';
+
+  @override
+  String get componentVariantCarouselSpotlightBackdropRatioBadge => 'Fond 16:9';
+
+  @override
+  String get componentVariantsSectionTitle => 'Composants UI';
+
+  @override
+  String get componentVariantsSectionSubtitle =>
+      'Changez les mises en page visuelles en direct dans tout Openfin sans recharger les données ni perdre l\'état.';
+
+  @override
+  String get componentVariantActiveBadge => 'Actif';
+
+  @override
+  String get componentVariantDefaultBadge => 'Par défaut';
+
+  @override
+  String get componentVariantResetToDefaultButton => 'Rétablir par défaut';
+
+  @override
+  String get componentVariantErrorResetToDefaultButton =>
+      'Rétablir la variante par défaut';
+
+  @override
+  String get componentsEmptyAction => 'Ouvrir Modules et drapeaux';
+
+  @override
+  String get componentPreviewTitle => 'Aperçu interactif en direct';
+
+  @override
+  String get componentPreviewSubtitle =>
+      'Changez de variante ou d\'état pour vérifier la mise en page, les squelettes, l\'état vide et les interactions en direct.';
+
+  @override
+  String get componentPreviewModePopulated => 'Rempli';
+
+  @override
+  String get componentPreviewModeLoading => 'Chargement';
+
+  @override
+  String get componentPreviewModeEmpty => 'Vide';
+
+  @override
+  String get componentPreviewCarouselTitle => 'Bibliothèque à la une';
+
+  @override
+  String get componentPreviewCarouselSubtitle =>
+      'Éléments d\'aperçu déterministes hors ligne';
+
+  @override
+  String get componentPreviewEmptyTitle => 'Aucun média pour le moment';
+
+  @override
+  String get componentPreviewEmptyMessage =>
+      'Connectez un serveur Jellyfin ou Seerr ou ajoutez des éléments à cette collection pour remplir le carrousel.';
+
+  @override
+  String get componentPreviewSeeAllLabel => 'Tout voir';
+
+  @override
+  String get componentPreviewSeeAllTappedMessage =>
+      'Action « Tout voir » déclenchée depuis la variante active du carrousel multimédia.';
+
+  @override
+  String componentPreviewItemTappedMessage(String itemTitle) {
+    return '« $itemTitle » sélectionné via le contrat partagé du carrousel multimédia.';
+  }
+
+  @override
+  String get componentPreviewSampleOneTitle => 'Horizon Solaris';
+
+  @override
+  String get componentPreviewSampleOneSubtitle => '2024 • Science-fiction';
+
+  @override
+  String get componentPreviewSampleOneBadge => 'Disponible';
+
+  @override
+  String get componentPreviewSampleTwoTitle => 'Port de Minuit';
+
+  @override
+  String get componentPreviewSampleTwoSubtitle => '2023 • Thriller';
+
+  @override
+  String get componentPreviewSampleTwoBadge => 'En cours';
+
+  @override
+  String get componentPreviewSampleThreeTitle => 'Observatoire de Verre';
+
+  @override
+  String get componentPreviewSampleThreeSubtitle => '2025 • Documentaire';
+
+  @override
+  String get componentPreviewSampleThreeBadge => 'Demandé';
+
+  @override
+  String get componentPreviewSampleFourTitle => 'Orbite de Velours';
+
+  @override
+  String get componentPreviewSampleFourSubtitle => '2022 • Drame';
+
+  @override
+  String get componentPreviewSampleFourBadge => '4K HDR';
+
+  @override
+  String get errorInvalidComponentSlotId =>
+      'L\'identifiant d\'emplacement du composant UI sélectionné est invalide.';
+
+  @override
+  String get errorInvalidComponentVariantId =>
+      'L\'identifiant de variante du composant UI sélectionné est invalide.';
+
+  @override
   String get errorUnexpected =>
       'Une erreur inattendue s\'est produite. Les paramètres sûrs restent actifs.';
 }

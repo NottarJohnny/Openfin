@@ -81,6 +81,10 @@ abstract final class SettingsErrorMessageResolver {
         localizations.errorJellyfinUnexpectedResponse,
       OpenfinErrorLocalizationKeys.jellyfinConnectorNotConfigured =>
         localizations.errorJellyfinConnectorNotConfigured,
+      OpenfinErrorLocalizationKeys.invalidComponentSlotId =>
+        localizations.errorInvalidComponentSlotId,
+      OpenfinErrorLocalizationKeys.invalidComponentVariantId =>
+        localizations.errorInvalidComponentVariantId,
       _ => localizations.errorUnexpected,
     };
   }

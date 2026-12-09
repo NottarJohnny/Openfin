@@ -798,6 +798,161 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
       'Jellyfin connector is not initialized in this app build.';
 
   @override
+  String get flagSettingsSectionComponentVariantsTitle =>
+      'UI Component Customization';
+
+  @override
+  String get flagSettingsSectionComponentVariantsDescription =>
+      'Enables live visual component variant customization and interactive preview in Settings → UI Components.';
+
+  @override
+  String get flagComponentCarouselSpotlightBackdropTitle =>
+      'Spotlight Backdrop Carousel (16:9)';
+
+  @override
+  String get flagComponentCarouselSpotlightBackdropDescription =>
+      'Unlocks the wide 16:9 cinematic spotlight backdrop variant for Media Carousels.';
+
+  @override
+  String get componentSlotMediaCarouselTitle => 'Media Carousel';
+
+  @override
+  String get componentSlotMediaCarouselDescription =>
+      'Choose how horizontal media rails render across libraries, discovery rows, and home sections.';
+
+  @override
+  String get componentVariantCarouselClassicPosterTitle =>
+      'Classic Poster Rail';
+
+  @override
+  String get componentVariantCarouselClassicPosterDescription =>
+      'Dense horizontal scrolling rail with vertical 2:3 cinema posters, crisp specular borders, and compact metadata.';
+
+  @override
+  String get componentVariantCarouselClassicPosterRatioBadge => '2:3 Poster';
+
+  @override
+  String get componentVariantCarouselSpotlightBackdropTitle =>
+      'Spotlight Backdrop Carousel';
+
+  @override
+  String get componentVariantCarouselSpotlightBackdropDescription =>
+      'Wide 16:9 cinematic backdrop cards with calibrated readability scrims, prominent titles, and peeking focus scale.';
+
+  @override
+  String get componentVariantCarouselSpotlightBackdropRatioBadge =>
+      '16:9 Backdrop';
+
+  @override
+  String get componentVariantsSectionTitle => 'UI Components';
+
+  @override
+  String get componentVariantsSectionSubtitle =>
+      'Hot-swap visual layouts live across Openfin without reloading data or losing state.';
+
+  @override
+  String get componentVariantActiveBadge => 'Active';
+
+  @override
+  String get componentVariantDefaultBadge => 'Default';
+
+  @override
+  String get componentVariantResetToDefaultButton => 'Reset to Default';
+
+  @override
+  String get componentVariantErrorResetToDefaultButton =>
+      'Reset to Default Variant';
+
+  @override
+  String get componentsEmptyAction => 'Open Modules & Flags';
+
+  @override
+  String get componentPreviewTitle => 'Interactive Live Preview';
+
+  @override
+  String get componentPreviewSubtitle =>
+      'Switch variants or preview states to inspect layout, skeletons, empty states, and tap behavior live.';
+
+  @override
+  String get componentPreviewModePopulated => 'Populated';
+
+  @override
+  String get componentPreviewModeLoading => 'Loading';
+
+  @override
+  String get componentPreviewModeEmpty => 'Empty';
+
+  @override
+  String get componentPreviewCarouselTitle => 'Featured Library';
+
+  @override
+  String get componentPreviewCarouselSubtitle =>
+      'Offline deterministic preview items';
+
+  @override
+  String get componentPreviewEmptyTitle => 'No media items yet';
+
+  @override
+  String get componentPreviewEmptyMessage =>
+      'Connect a Jellyfin or Seerr server or add items to this collection to populate the carousel.';
+
+  @override
+  String get componentPreviewSeeAllLabel => 'See all';
+
+  @override
+  String get componentPreviewSeeAllTappedMessage =>
+      'Triggered See All callback from the active Media Carousel variant.';
+
+  @override
+  String componentPreviewItemTappedMessage(String itemTitle) {
+    return 'Selected \"$itemTitle\" via the shared Media Carousel contract.';
+  }
+
+  @override
+  String get componentPreviewSampleOneTitle => 'Solaris Horizon';
+
+  @override
+  String get componentPreviewSampleOneSubtitle => '2024 • Sci-Fi';
+
+  @override
+  String get componentPreviewSampleOneBadge => 'Available';
+
+  @override
+  String get componentPreviewSampleTwoTitle => 'Midnight Harbour';
+
+  @override
+  String get componentPreviewSampleTwoSubtitle => '2023 • Thriller';
+
+  @override
+  String get componentPreviewSampleTwoBadge => 'In Progress';
+
+  @override
+  String get componentPreviewSampleThreeTitle => 'Glass Observatory';
+
+  @override
+  String get componentPreviewSampleThreeSubtitle => '2025 • Documentary';
+
+  @override
+  String get componentPreviewSampleThreeBadge => 'Requested';
+
+  @override
+  String get componentPreviewSampleFourTitle => 'Velvet Orbit';
+
+  @override
+  String get componentPreviewSampleFourSubtitle => '2022 • Drama';
+
+  @override
+  String get componentPreviewSampleFourBadge => '4K HDR';
+
+  @override
+  String get errorInvalidComponentSlotId =>
+      'The selected UI component slot identifier is invalid.';
+
+  @override
+  String get errorInvalidComponentVariantId =>
+      'The selected UI component variant identifier is invalid.';
+
+  @override
   String get errorUnexpected =>
       'An unexpected error occurred. Safe defaults remain active.';
 }

@@ -9,6 +9,7 @@ import '../../providers/feature_flags/feature_flags_notifier.dart';
 import '../../providers/feature_flags/settings_slot_entries_provider.dart';
 import '../../state/feature_flags_view_state.dart';
 import '../appearance/settings_appearance_detail_view.dart';
+import '../components/component_variants_section_widget.dart';
 import '../diagnostics/runtime_diagnostics_section_widget.dart';
 import '../integrations/jellyfin_integration_section_widget.dart';
 import '../integrations/seerr_integration_section_widget.dart';
@@ -83,12 +84,27 @@ final class SettingsCategoryDetailPaneWidget extends ConsumerWidget {
       ),
       OpenfinSettingsCategoryIds.components => SettingsSlotCategoryDetailView(
         slotId: UiSlotIds.settingsComponents,
-        entries: ref.watch(
-          settingsSlotEntriesProvider(UiSlotIds.settingsComponents),
-        ),
+        entries: <GlassSlotEntry>[
+          if (featureFlagsState.isEffectiveEnabled(
+            FeatureFlagIds.settingsSectionComponentVariants,
+          ))
+            GlassSlotEntry(
+              id: SettingsModuleManifest.componentVariantsSectionId,
+              title: localizations.flagSettingsSectionComponentVariantsTitle,
+              priority: 10,
+              builder: (BuildContext sectionContext) =>
+                  const ComponentVariantsSectionWidget(),
+            ),
+          ...ref.watch(
+            settingsSlotEntriesProvider(UiSlotIds.settingsComponents),
+          ),
+        ],
         emptyIcon: Icons.widgets_outlined,
         emptyTitle: localizations.componentsEmptyTitle,
         emptyMessage: localizations.componentsEmptyMessage,
+        emptyActionLabel: localizations.componentsEmptyAction,
+        onEmptyActionPressed: () =>
+            onNavigateToCategory(OpenfinSettingsCategoryIds.modules),
       ),
       OpenfinSettingsCategoryIds.diagnostics => SettingsSlotCategoryDetailView(
         slotId: UiSlotIds.settingsDiagnostics,

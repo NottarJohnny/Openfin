@@ -4,7 +4,8 @@ import 'package:openfin_core/openfin_core.dart';
 /// `ModuleRegistry`.
 ///
 /// Marks `settings` as `isCoreRequired: true` (Dock #4, `/settings`) and
-/// contributes four toggleable Level-2 UI sections:
+/// contributes five toggleable Level-2 UI sections plus the Spotlight Backdrop
+/// capability flag:
 /// - **Runtime Diagnostics** (`section.settings.diagnostics`, default ON)
 /// - **Glass Surface Gallery** (`section.settings.glass_gallery`, experimental,
 ///   default OFF)
@@ -12,6 +13,10 @@ import 'package:openfin_core/openfin_core.dart';
 ///   `priority: 10`)
 /// - **Seerr Integration** (`settings.integration.seerr`, default ON,
 ///   `priority: 20`)
+/// - **UI Components Customization** (`settings.section.component_variants`,
+///   default ON, `priority: 10`)
+/// - **Spotlight Backdrop Carousel (`16:9`)**
+///   (`component.carousel.spotlight_backdrop`, capability, default ON)
 abstract final class SettingsModuleManifest {
   /// Semantic version of the Settings module.
   static const String moduleVersion = '0.1.0';
@@ -34,6 +39,11 @@ abstract final class SettingsModuleManifest {
   /// Stable section identifier for the Seerr Integration Level-2 section.
   static const String seerrIntegrationSectionId =
       'settings.section.integration_seerr';
+
+  /// Stable section identifier for the UI Components customization Level-2
+  /// section rendered inside `UiSlotIds.settingsComponents`.
+  static const String componentVariantsSectionId =
+      'settings.section.component_variants';
 
   /// Builds the canonical [OpenfinModuleDescriptor] for `feature_settings`.
   static OpenfinModuleDescriptor buildDescriptor() {
@@ -94,6 +104,26 @@ abstract final class SettingsModuleManifest {
           descriptionKey: 'flagSettingsIntegrationSeerrDescription',
           dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
         ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.settingsSectionComponentVariants,
+          scope: FeatureFlagScope.section,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagSettingsSectionComponentVariantsTitle',
+          descriptionKey: 'flagSettingsSectionComponentVariantsDescription',
+          dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
+        ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.componentCarouselSpotlightBackdrop,
+          scope: FeatureFlagScope.capability,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagComponentCarouselSpotlightBackdropTitle',
+          descriptionKey: 'flagComponentCarouselSpotlightBackdropDescription',
+          dependsOnFlags: const <String>[
+            FeatureFlagIds.settingsSectionComponentVariants,
+          ],
+        ),
       ],
       sections: <OpenfinSectionDescriptor>[
         OpenfinSectionDescriptor(
@@ -123,6 +153,13 @@ abstract final class SettingsModuleManifest {
           featureFlagId: FeatureFlagIds.settingsIntegrationSeerr,
           priority: 20,
           titleKey: 'flagSettingsIntegrationSeerrTitle',
+        ),
+        OpenfinSectionDescriptor(
+          id: componentVariantsSectionId,
+          slotId: UiSlotIds.settingsComponents,
+          featureFlagId: FeatureFlagIds.settingsSectionComponentVariants,
+          priority: 10,
+          titleKey: 'flagSettingsSectionComponentVariantsTitle',
         ),
       ],
     );
