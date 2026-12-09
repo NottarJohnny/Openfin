@@ -180,5 +180,61 @@ void main() {
         expect(find.byType(GlassProgressBarWidget), findsNothing);
       }
     });
+
+    // Context: Poster card renders a compact numeric status badge ('12') with an explicit statusBadgeSemanticsLabel ('12 unplayed episodes').
+    // Expected result: Displays the compact visual badge while wrapping GlassStatusBadgeWidget in Semantics with the custom label and zero BackdropFilter layers.
+    testWidgets(
+      'build_statusBadgeSemanticsLabel_appliesCustomSemanticsWithZeroBlur',
+      (WidgetTester tester) async {
+        final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
+          configuration: const OpenfinThemeConfiguration(),
+          brightness: Brightness.dark,
+        );
+
+        final SemanticsHandle semanticsHandle = tester.ensureSemantics();
+        try {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: darkTheme,
+              home: const Scaffold(
+                body: Center(
+                  child: SizedBox(
+                    width: 180,
+                    child: FullBleedMediaPosterCardWidget(
+                      title: 'Severance',
+                      subtitle: '2022',
+                      ratingLabel: '8.7',
+                      statusBadgeLabel: '12',
+                      statusBadgeTone: GlassStatusTone.info,
+                      statusBadgeSemanticsLabel: '12 unplayed episodes',
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.text('12'), findsOneWidget);
+          final Semantics badgeSemantics = tester.widget<Semantics>(
+            find
+                .ancestor(
+                  of: find.byType(GlassStatusBadgeWidget),
+                  matching: find.byType(Semantics),
+                )
+                .first,
+          );
+          expect(badgeSemantics.properties.label, '12 unplayed episodes');
+          expect(badgeSemantics.excludeSemantics, isTrue);
+          expect(
+            find.bySemanticsLabel(RegExp('12 unplayed episodes')),
+            findsOneWidget,
+          );
+          expect(find.byType(BackdropFilter), findsNothing);
+        } finally {
+          semanticsHandle.dispose();
+        }
+      },
+    );
   });
 }
