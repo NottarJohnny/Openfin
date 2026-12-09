@@ -8,14 +8,73 @@
 /// bearer tokens and session cookies never traverse networks unencrypted.
 abstract final class OpenfinServerUrlValidator {
   static const String _httpsScheme = 'https';
+  static const String _httpsSchemePrefix = 'https://';
+  static const String _cleartextHttpSchemeMarker = 'http:';
+  static const String _schemeAuthoritySeparator = '://';
   static const int _minimumTcpPort = 1;
   static const int _maximumTcpPort = 65535;
+  static final RegExp _whitespacePattern = RegExp(r'\s');
 
   /// Returns `true` when [rawUrl] is a valid `https` server base URL with a
   /// non-empty host, empty `userInfo`, no query parameters, and no fragment
   /// identifier.
   static bool isValidHttpsUrl(String rawUrl) {
     return tryNormalizeBaseUrl(rawUrl) != null;
+  }
+
+  /// Returns `true` when [rawUrl] explicitly specifies the cleartext `http:`
+  /// or `http://` scheme (case-insensitive) rather than `https://`.
+  ///
+  /// Connectors and UI validators use this distinction to present a dedicated
+  /// HTTPS-required security message instead of silently upgrading explicit
+  /// cleartext URLs or treating them as generic syntax errors.
+  static bool isExplicitCleartextHttpUrl(String rawUrl) {
+    final String normalizedLower = rawUrl.trim().toLowerCase();
+    // Checking `http:` covers both `http://host` and malformed `http:host`
+    // while never matching `https:` because the fifth character is `s`.
+    return normalizedLower.startsWith(_cleartextHttpSchemeMarker);
+  }
+
+  /// Normalizes user-entered server URLs by automatically prepending `https://`
+  /// when no scheme is present, while strictly preserving all `ADR-0005`
+  /// security invariants.
+  ///
+  /// Examples:
+  /// - `seerr.example.com` → `https://seerr.example.com`
+  /// - `seerr.example.com:5055/seerr/` → `https://seerr.example.com:5055/seerr`
+  /// - `https://seerr.example.com/seerr/` → `https://seerr.example.com/seerr`
+  /// - `http://seerr.example.com` → `null` (never silently upgraded)
+  /// - `ftp://seerr.example.com` → `null`
+  static String? tryNormalizeUserInputUrl(String rawUrl) {
+    final String trimmedUrl = rawUrl.trim();
+    if (trimmedUrl.isEmpty) {
+      return null;
+    }
+
+    // WHY: Explicit cleartext `http://` or `http:` input must be rejected
+    // outright rather than silently rewritten to `https://` so users receive a
+    // clear security explanation conforming to ADR-0005.
+    if (isExplicitCleartextHttpUrl(trimmedUrl)) {
+      return null;
+    }
+
+    // WHY: When the input already contains a `://` scheme delimiter (such as
+    // `https://` or `ftp://`), delegate directly to `tryNormalizeBaseUrl` so
+    // non-HTTPS schemes are rejected without prepending `https://`.
+    if (trimmedUrl.contains(_schemeAuthoritySeparator)) {
+      return tryNormalizeBaseUrl(trimmedUrl);
+    }
+
+    // WHY: Reject leading `/` (protocol-relative `//host` or bare `/path`) and
+    // any embedded whitespace before prepending `https://`. Prepending
+    // `https://` directly here also avoids Dart's `Uri.tryParse` trap where
+    // `seerr.example.com:5055/seerr` would otherwise be misinterpreted as
+    // scheme `seerr.example.com` with opaque path `5055/seerr`.
+    if (trimmedUrl.startsWith('/') || _whitespacePattern.hasMatch(trimmedUrl)) {
+      return null;
+    }
+
+    return tryNormalizeBaseUrl('$_httpsSchemePrefix$trimmedUrl');
   }
 
   /// Trims surrounding whitespace, validates [rawUrl] as an `https` server base

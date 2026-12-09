@@ -50,6 +50,65 @@ abstract final class OpenfinErrorCodes {
   static const String secureStorageWriteFailed =
       'OPENFIN_SECURE_STORAGE_WRITE_FAILED';
 
+  /// User explicitly entered a cleartext `http://` server URL, which Openfin
+  /// blocks to enforce mandatory HTTPS transport (`ADR-0005`).
+  static const String insecureHttpUrlRejected =
+      'OPENFIN_INSECURE_HTTP_URL_REJECTED';
+
+  /// Target Seerr server reported `initialized: false` during public probing.
+  static const String seerrServerNotInitialized =
+      'OPENFIN_SEERR_SERVER_NOT_INITIALIZED';
+
+  /// Target Seerr server reported `localLogin: false` while attempting local
+  /// account authentication.
+  static const String seerrLocalLoginDisabled =
+      'OPENFIN_SEERR_LOCAL_LOGIN_DISABLED';
+
+  /// Target Seerr server explicitly reported a non-Jellyfin media server type
+  /// (for example Plex or Emby) while attempting Jellyfin account sign-in.
+  static const String seerrJellyfinLoginUnavailable =
+      'OPENFIN_SEERR_JELLYFIN_LOGIN_UNAVAILABLE';
+
+  /// Seerr rejected the supplied account credentials during sign-in (`401` or
+  /// `403`).
+  static const String seerrInvalidCredentials =
+      'OPENFIN_SEERR_INVALID_CREDENTIALS';
+
+  /// Seerr returned HTTP `200` on sign-in without a usable `connect.sid`
+  /// session cookie header.
+  static const String seerrMissingSessionCookie =
+      'OPENFIN_SEERR_MISSING_SESSION_COOKIE';
+
+  /// Persisted Seerr session cookie was rejected with `401 Unauthorized`.
+  static const String seerrSessionExpired = 'OPENFIN_SEERR_SESSION_EXPIRED';
+
+  /// Authenticated Seerr user lacks required permissions (`403 Forbidden`).
+  static const String seerrInsufficientPermissions =
+      'OPENFIN_SEERR_INSUFFICIENT_PERMISSIONS';
+
+  /// Seerr server could not be reached due to network, DNS, or socket failure.
+  static const String seerrServerUnreachable =
+      'OPENFIN_SEERR_SERVER_UNREACHABLE';
+
+  /// Seerr HTTP request exceeded the configured connection, send, or receive
+  /// timeout.
+  static const String seerrServerTimeout = 'OPENFIN_SEERR_SERVER_TIMEOUT';
+
+  /// TLS handshake or server certificate verification failed while connecting
+  /// to the Seerr endpoint.
+  static const String seerrTlsCertificateError =
+      'OPENFIN_SEERR_TLS_CERTIFICATE_ERROR';
+
+  /// Seerr returned a `5xx` status or malformed response payload that could
+  /// not be parsed into a valid domain model.
+  static const String seerrUnexpectedResponse =
+      'OPENFIN_SEERR_UNEXPECTED_RESPONSE';
+
+  /// No concrete [SeerrConnectionService] implementation was wired into the
+  /// composition root.
+  static const String seerrConnectorNotConfigured =
+      'OPENFIN_SEERR_CONNECTOR_NOT_CONFIGURED';
+
   /// Fallback code used when an unexpected internal failure occurs.
   static const String unexpected = 'OPENFIN_UNEXPECTED_ERROR';
 }

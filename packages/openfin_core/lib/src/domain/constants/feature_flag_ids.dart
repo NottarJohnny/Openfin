@@ -24,4 +24,8 @@ abstract final class FeatureFlagIds {
   /// inside Settings → Appearance & Language.
   static const String sectionSettingsGlassGallery =
       'section.settings.glass_gallery';
+
+  /// Level-2 section flag controlling the Seerr integration card inside
+  /// Settings → Integrations (`UiSlotIds.settingsIntegrations`).
+  static const String settingsIntegrationSeerr = 'settings.integration.seerr';
 }
