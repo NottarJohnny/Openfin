@@ -345,6 +345,14 @@ class OpenfinMobileLocalizationsFr extends OpenfinMobileLocalizations {
       'Le connecteur Jellyfin n\'est pas initialisé dans cette version de l\'application.';
 
   @override
+  String get errorInvalidComponentSlotId =>
+      'L\'identifiant d\'emplacement du composant UI sélectionné est invalide.';
+
+  @override
+  String get errorInvalidComponentVariantId =>
+      'L\'identifiant de variante du composant UI sélectionné est invalide.';
+
+  @override
   String get errorUnexpected =>
       'Une erreur inattendue s\'est produite. Les paramètres sûrs restent actifs.';
 }

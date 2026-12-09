@@ -344,6 +344,14 @@ class OpenfinMobileLocalizationsEn extends OpenfinMobileLocalizations {
       'Jellyfin connector is not initialized in this app build.';
 
   @override
+  String get errorInvalidComponentSlotId =>
+      'The selected UI component slot identifier is invalid.';
+
+  @override
+  String get errorInvalidComponentVariantId =>
+      'The selected UI component variant identifier is invalid.';
+
+  @override
   String get errorUnexpected =>
       'An unexpected error occurred. Safe defaults remain active.';
 }
