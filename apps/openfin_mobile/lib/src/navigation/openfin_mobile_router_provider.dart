@@ -8,6 +8,7 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 import '../l10n/generated/openfin_mobile_localizations.dart';
 import '../module/mobile_dock_icon_resolver.dart';
 import '../module/mobile_module_registry_provider.dart';
+import '../presentation/pages/catalogue_status_module_page.dart';
 import '../presentation/pages/openfin_modular_shell_page.dart';
 import '../presentation/pages/unconfigured_server_module_page.dart';
 import 'router_refresh_listenable.dart';
@@ -98,10 +99,7 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
                   fallbackMessage: localizations.moduleErrorFallbackMessage,
                   retryLabel: localizations.moduleErrorRetryButton,
                   builder: (BuildContext boundaryContext) =>
-                      const UnconfiguredServerModulePage(
-                        moduleId: ModuleIds.catalogue,
-                        requiredIntegration: IntegrationType.seerr,
-                      ),
+                      const CatalogueStatusModulePage(),
                 ),
               );
             },

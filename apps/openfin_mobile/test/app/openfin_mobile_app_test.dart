@@ -67,7 +67,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(SettingsModulePage), findsOneWidget);
-        expect(find.text('No Integrations Installed Yet'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('seerr_integration_section_card')),
+          findsOneWidget,
+        );
       },
     );
 

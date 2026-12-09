@@ -164,6 +164,132 @@ abstract class OpenfinMobileLocalizations {
   /// **'Configure in Settings'**
   String get unconfiguredServerActionButton;
 
+  /// Status badge shown in Catalogue while restoring a saved Seerr session.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get catalogueConnectingBadge;
+
+  /// Heading shown in Catalogue while verifying a persisted Seerr session.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring Seerr Session'**
+  String get catalogueConnectingTitle;
+
+  /// Body message shown in Catalogue while verifying a persisted Seerr session.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your saved Seerr connection over HTTPS…'**
+  String get catalogueConnectingMessage;
+
+  /// Status badge shown in Catalogue when Seerr is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get catalogueConnectedBadge;
+
+  /// Heading shown in Catalogue when Seerr is connected and ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Seerr Connected'**
+  String get catalogueConnectedTitle;
+
+  /// Body message shown in Catalogue when Seerr is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Seerr server is connected and ready for Catalogue discovery and media requests.'**
+  String get catalogueConnectedMessage;
+
+  /// Secondary CTA navigating from connected Catalogue state to Settings -> Integrations.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage in Settings'**
+  String get catalogueConnectedManageAction;
+
+  /// Status badge shown in Catalogue when the persisted Seerr session returned 401.
+  ///
+  /// In en, this message translates to:
+  /// **'Session Expired'**
+  String get catalogueSessionExpiredBadge;
+
+  /// Heading shown in Catalogue when the persisted Seerr session expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Seerr Session Expired'**
+  String get catalogueSessionExpiredTitle;
+
+  /// Body message shown in Catalogue when the persisted Seerr session expired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Seerr session is no longer valid. Reconnect in Settings to restore Catalogue access.'**
+  String get catalogueSessionExpiredMessage;
+
+  /// Primary CTA navigating from expired Catalogue state to Settings -> Integrations.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect in Settings'**
+  String get catalogueSessionExpiredAction;
+
+  /// Status badge shown in Catalogue when the configured Seerr server is unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get catalogueOfflineBadge;
+
+  /// Heading shown in Catalogue when the configured Seerr server is unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Seerr Server Offline'**
+  String get catalogueOfflineTitle;
+
+  /// Body message shown in Catalogue when the configured Seerr server is unreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach {serverUrl}. Your saved session is preserved.'**
+  String catalogueOfflineMessage(String serverUrl);
+
+  /// Primary CTA retrying Seerr session validation from Catalogue.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get catalogueOfflineRetryAction;
+
+  /// Secondary CTA navigating to Settings -> Integrations from offline or error Catalogue states.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Integrations Settings'**
+  String get catalogueOpenSettingsAction;
+
+  /// Status badge shown in Catalogue when encrypted Seerr credentials cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyring Error'**
+  String get catalogueVaultErrorBadge;
+
+  /// Heading shown in Catalogue when reading encrypted Seerr credentials fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted Keyring Unavailable'**
+  String get catalogueVaultErrorTitle;
+
+  /// Metadata row label for the connected Seerr server URL in Catalogue.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get catalogueMetadataServerLabel;
+
+  /// Metadata row label for the signed-in Seerr user in Catalogue.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get catalogueMetadataUserLabel;
+
+  /// Metadata row label for the reported Seerr server version in Catalogue.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get catalogueMetadataVersionLabel;
+
   /// Fallback heading shown when ModuleErrorBoundaryWidget catches a Level-1 module crash.
   ///
   /// In en, this message translates to:
@@ -265,6 +391,84 @@ abstract class OpenfinMobileLocalizations {
   /// In en, this message translates to:
   /// **'Unable to save encrypted credentials to the system keyring. No secrets were written to local storage.'**
   String get errorSecureStorageWriteFailed;
+
+  /// Localized error when the user explicitly enters an http:// URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Unencrypted http:// URLs are blocked for security. Use https:// (or omit the scheme to connect over HTTPS).'**
+  String get errorInsecureHttpUrlRejected;
+
+  /// Localized error when Seerr reports initialized=false.
+  ///
+  /// In en, this message translates to:
+  /// **'This Seerr server has not completed its initial setup yet. Finish server setup on your host first.'**
+  String get errorSeerrServerNotInitialized;
+
+  /// Localized error when localLogin=false on the Seerr server.
+  ///
+  /// In en, this message translates to:
+  /// **'Local account sign-in is disabled on this Seerr server. Switch to Jellyfin Account sign-in.'**
+  String get errorSeerrLocalLoginDisabled;
+
+  /// Localized error when Seerr reports a non-Jellyfin mediaServerType.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin account sign-in is not configured on this Seerr server. Try Local Account sign-in instead.'**
+  String get errorSeerrJellyfinLoginUnavailable;
+
+  /// Localized error when Seerr rejects credentials with 401 or 403 during login.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid username, email, or password. Check your credentials and try again.'**
+  String get errorSeerrInvalidCredentials;
+
+  /// Localized error when HTTP 200 login response lacks connect.sid.
+  ///
+  /// In en, this message translates to:
+  /// **'Seerr accepted sign-in but did not return a session cookie. Check your reverse proxy cookie headers.'**
+  String get errorSeerrMissingSessionCookie;
+
+  /// Localized error when a persisted Seerr session receives 401 Unauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Seerr session has expired. Sign in again to restore access.'**
+  String get errorSeerrSessionExpired;
+
+  /// Localized error when an authenticated Seerr user receives 403 Forbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Seerr account does not have permission for this action.'**
+  String get errorSeerrInsufficientPermissions;
+
+  /// Localized error when DNS or socket connection to Seerr fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to reach the Seerr server. Check your network connection and server address.'**
+  String get errorSeerrServerUnreachable;
+
+  /// Localized error when a Seerr HTTP request times out.
+  ///
+  /// In en, this message translates to:
+  /// **'The Seerr server took too long to respond. Try again in a moment.'**
+  String get errorSeerrServerTimeout;
+
+  /// Localized error when TLS certificate verification fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure TLS connection failed. Verify your Seerr server has a valid trusted HTTPS certificate.'**
+  String get errorSeerrTlsCertificateError;
+
+  /// Localized error when Seerr returns 5xx or malformed JSON.
+  ///
+  /// In en, this message translates to:
+  /// **'The Seerr server returned an unexpected response. Verify the server URL and version.'**
+  String get errorSeerrUnexpectedResponse;
+
+  /// Localized error when UnconfiguredSeerrConnectionService handles a request.
+  ///
+  /// In en, this message translates to:
+  /// **'Seerr connector is not initialized in this app build.'**
+  String get errorSeerrConnectorNotConfigured;
 
   /// Fallback localized error message for unclassified Openfin errors.
   ///

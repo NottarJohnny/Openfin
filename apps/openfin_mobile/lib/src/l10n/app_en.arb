@@ -62,6 +62,95 @@
   "@unconfiguredServerActionButton": {
     "description": "Primary CTA button navigating directly to Settings -> Integrations."
   },
+  "catalogueConnectingBadge": "Connecting…",
+  "@catalogueConnectingBadge": {
+    "description": "Status badge shown in Catalogue while restoring a saved Seerr session."
+  },
+  "catalogueConnectingTitle": "Restoring Seerr Session",
+  "@catalogueConnectingTitle": {
+    "description": "Heading shown in Catalogue while verifying a persisted Seerr session."
+  },
+  "catalogueConnectingMessage": "Checking your saved Seerr connection over HTTPS…",
+  "@catalogueConnectingMessage": {
+    "description": "Body message shown in Catalogue while verifying a persisted Seerr session."
+  },
+  "catalogueConnectedBadge": "Connected",
+  "@catalogueConnectedBadge": {
+    "description": "Status badge shown in Catalogue when Seerr is connected."
+  },
+  "catalogueConnectedTitle": "Seerr Connected",
+  "@catalogueConnectedTitle": {
+    "description": "Heading shown in Catalogue when Seerr is connected and ready."
+  },
+  "catalogueConnectedMessage": "Your Seerr server is connected and ready for Catalogue discovery and media requests.",
+  "@catalogueConnectedMessage": {
+    "description": "Body message shown in Catalogue when Seerr is connected."
+  },
+  "catalogueConnectedManageAction": "Manage in Settings",
+  "@catalogueConnectedManageAction": {
+    "description": "Secondary CTA navigating from connected Catalogue state to Settings -> Integrations."
+  },
+  "catalogueSessionExpiredBadge": "Session Expired",
+  "@catalogueSessionExpiredBadge": {
+    "description": "Status badge shown in Catalogue when the persisted Seerr session returned 401."
+  },
+  "catalogueSessionExpiredTitle": "Seerr Session Expired",
+  "@catalogueSessionExpiredTitle": {
+    "description": "Heading shown in Catalogue when the persisted Seerr session expired."
+  },
+  "catalogueSessionExpiredMessage": "Your Seerr session is no longer valid. Reconnect in Settings to restore Catalogue access.",
+  "@catalogueSessionExpiredMessage": {
+    "description": "Body message shown in Catalogue when the persisted Seerr session expired."
+  },
+  "catalogueSessionExpiredAction": "Reconnect in Settings",
+  "@catalogueSessionExpiredAction": {
+    "description": "Primary CTA navigating from expired Catalogue state to Settings -> Integrations."
+  },
+  "catalogueOfflineBadge": "Offline",
+  "@catalogueOfflineBadge": {
+    "description": "Status badge shown in Catalogue when the configured Seerr server is unreachable."
+  },
+  "catalogueOfflineTitle": "Seerr Server Offline",
+  "@catalogueOfflineTitle": {
+    "description": "Heading shown in Catalogue when the configured Seerr server is unreachable."
+  },
+  "catalogueOfflineMessage": "Could not reach {serverUrl}. Your saved session is preserved.",
+  "@catalogueOfflineMessage": {
+    "description": "Body message shown in Catalogue when the configured Seerr server is unreachable.",
+    "placeholders": {
+      "serverUrl": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueOfflineRetryAction": "Retry",
+  "@catalogueOfflineRetryAction": {
+    "description": "Primary CTA retrying Seerr session validation from Catalogue."
+  },
+  "catalogueOpenSettingsAction": "Open Integrations Settings",
+  "@catalogueOpenSettingsAction": {
+    "description": "Secondary CTA navigating to Settings -> Integrations from offline or error Catalogue states."
+  },
+  "catalogueVaultErrorBadge": "Keyring Error",
+  "@catalogueVaultErrorBadge": {
+    "description": "Status badge shown in Catalogue when encrypted Seerr credentials cannot be read."
+  },
+  "catalogueVaultErrorTitle": "Encrypted Keyring Unavailable",
+  "@catalogueVaultErrorTitle": {
+    "description": "Heading shown in Catalogue when reading encrypted Seerr credentials fails."
+  },
+  "catalogueMetadataServerLabel": "Server",
+  "@catalogueMetadataServerLabel": {
+    "description": "Metadata row label for the connected Seerr server URL in Catalogue."
+  },
+  "catalogueMetadataUserLabel": "Account",
+  "@catalogueMetadataUserLabel": {
+    "description": "Metadata row label for the signed-in Seerr user in Catalogue."
+  },
+  "catalogueMetadataVersionLabel": "Version",
+  "@catalogueMetadataVersionLabel": {
+    "description": "Metadata row label for the reported Seerr server version in Catalogue."
+  },
   "moduleErrorFallbackTitle": "Module unavailable",
   "@moduleErrorFallbackTitle": {
     "description": "Fallback heading shown when ModuleErrorBoundaryWidget catches a Level-1 module crash."
@@ -129,6 +218,58 @@
   "errorSecureStorageWriteFailed": "Unable to save encrypted credentials to the system keyring. No secrets were written to local storage.",
   "@errorSecureStorageWriteFailed": {
     "description": "Localized error when writing to or deleting from the host OS encrypted keyring fails."
+  },
+  "errorInsecureHttpUrlRejected": "Unencrypted http:// URLs are blocked for security. Use https:// (or omit the scheme to connect over HTTPS).",
+  "@errorInsecureHttpUrlRejected": {
+    "description": "Localized error when the user explicitly enters an http:// URL."
+  },
+  "errorSeerrServerNotInitialized": "This Seerr server has not completed its initial setup yet. Finish server setup on your host first.",
+  "@errorSeerrServerNotInitialized": {
+    "description": "Localized error when Seerr reports initialized=false."
+  },
+  "errorSeerrLocalLoginDisabled": "Local account sign-in is disabled on this Seerr server. Switch to Jellyfin Account sign-in.",
+  "@errorSeerrLocalLoginDisabled": {
+    "description": "Localized error when localLogin=false on the Seerr server."
+  },
+  "errorSeerrJellyfinLoginUnavailable": "Jellyfin account sign-in is not configured on this Seerr server. Try Local Account sign-in instead.",
+  "@errorSeerrJellyfinLoginUnavailable": {
+    "description": "Localized error when Seerr reports a non-Jellyfin mediaServerType."
+  },
+  "errorSeerrInvalidCredentials": "Invalid username, email, or password. Check your credentials and try again.",
+  "@errorSeerrInvalidCredentials": {
+    "description": "Localized error when Seerr rejects credentials with 401 or 403 during login."
+  },
+  "errorSeerrMissingSessionCookie": "Seerr accepted sign-in but did not return a session cookie. Check your reverse proxy cookie headers.",
+  "@errorSeerrMissingSessionCookie": {
+    "description": "Localized error when HTTP 200 login response lacks connect.sid."
+  },
+  "errorSeerrSessionExpired": "Your Seerr session has expired. Sign in again to restore access.",
+  "@errorSeerrSessionExpired": {
+    "description": "Localized error when a persisted Seerr session receives 401 Unauthorized."
+  },
+  "errorSeerrInsufficientPermissions": "Your Seerr account does not have permission for this action.",
+  "@errorSeerrInsufficientPermissions": {
+    "description": "Localized error when an authenticated Seerr user receives 403 Forbidden."
+  },
+  "errorSeerrServerUnreachable": "Unable to reach the Seerr server. Check your network connection and server address.",
+  "@errorSeerrServerUnreachable": {
+    "description": "Localized error when DNS or socket connection to Seerr fails."
+  },
+  "errorSeerrServerTimeout": "The Seerr server took too long to respond. Try again in a moment.",
+  "@errorSeerrServerTimeout": {
+    "description": "Localized error when a Seerr HTTP request times out."
+  },
+  "errorSeerrTlsCertificateError": "Secure TLS connection failed. Verify your Seerr server has a valid trusted HTTPS certificate.",
+  "@errorSeerrTlsCertificateError": {
+    "description": "Localized error when TLS certificate verification fails."
+  },
+  "errorSeerrUnexpectedResponse": "The Seerr server returned an unexpected response. Verify the server URL and version.",
+  "@errorSeerrUnexpectedResponse": {
+    "description": "Localized error when Seerr returns 5xx or malformed JSON."
+  },
+  "errorSeerrConnectorNotConfigured": "Seerr connector is not initialized in this app build.",
+  "@errorSeerrConnectorNotConfigured": {
+    "description": "Localized error when UnconfiguredSeerrConnectionService handles a request."
   },
   "errorUnexpected": "An unexpected error occurred. Safe defaults remain active.",
   "@errorUnexpected": {

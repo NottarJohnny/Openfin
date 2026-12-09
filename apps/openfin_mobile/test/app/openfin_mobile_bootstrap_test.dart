@@ -59,6 +59,7 @@ void main() {
         () => OpenfinMobileBootstrap.createRootScope(
           localKeyValueStore: localStore,
           secureKeyValueStore: secureStore,
+          seerrConnectionService: const UnconfiguredSeerrConnectionService(),
           simulatedOsLocale: simulatedOsLocale,
         ),
       ))!;
