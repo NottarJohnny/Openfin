@@ -1,0 +1,212 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../theme/openfin_theme_context_extension.dart';
+import '../../tokens/glass_button_variant.dart';
+import '../../tokens/openfin_breakpoint.dart';
+import '../../tokens/openfin_spacing.dart';
+import '../controls/glass_action_button_widget.dart';
+import '../feedback/glass_empty_state_widget.dart';
+import '../surfaces/glass_section_header_widget.dart';
+import 'media_carousel_contract.dart';
+import 'media_carousel_item_data.dart';
+import 'media_spotlight_backdrop_card_widget.dart';
+import 'media_spotlight_skeleton_card_widget.dart';
+
+/// Built-in Variant 2 of Openfin's injectable `MediaCarousel` component family:
+/// **Spotlight Backdrop Carousel (`16:9`)**.
+///
+/// Renders wide `16:9` cinematic backdrop cards
+/// ([MediaSpotlightBackdropCardWidget]) inside a peeking [PageView] with a
+/// subtle active focus scale (respecting `context.isReducedMotionActive`),
+/// calibrated WCAG AA readability scrims, zero `BackdropFilter` layers inside
+/// cards, and geometry-matched `16:9` loading skeletons.
+final class SpotlightBackdropCarouselWidget extends StatefulWidget {
+  /// Creates a [SpotlightBackdropCarouselWidget] bound to [contract].
+  const SpotlightBackdropCarouselWidget({required this.contract, super.key});
+
+  /// Headless UI contract shared identically across all `MediaCarousel`
+  /// variants.
+  final MediaCarouselContract contract;
+
+  @override
+  State<SpotlightBackdropCarouselWidget> createState() =>
+      _SpotlightBackdropCarouselWidgetState();
+}
+
+final class _SpotlightBackdropCarouselWidgetState
+    extends State<SpotlightBackdropCarouselWidget> {
+  /// Number of `16:9` skeleton cards rendered while `contract.isLoading` is
+  /// `true`.
+  static const int _skeletonItemCount = 3;
+
+  /// Responsive `PageController.viewportFraction` values so neighboring `16:9`
+  /// spotlight cards visibly peek at the edges across every breakpoint.
+  static const double _compactViewportFraction = 0.86;
+  static const double _mediumViewportFraction = 0.72;
+  static const double _expandedViewportFraction = 0.56;
+
+  /// Lower and upper width bounds for `16:9` card height calculation so cards
+  /// remain legible on narrow phones and never become overly tall on ultrawide
+  /// monitors.
+  static const double _minimumCardWidth = 220.0;
+  static const double _maximumCardWidth = 520.0;
+
+  /// Minimum card height (`168dp`) ensuring overlaid badges, titles, and
+  /// subtitles never clip even on very compact viewports.
+  static const double _minimumCardHeight = 168.0;
+
+  PageController? _pageController;
+  double? _activeViewportFraction;
+  int _activePageIndex = 0;
+  int _lastEndReachedItemCount = -1;
+
+  double _resolveViewportFraction(OpenfinBreakpoint breakpoint) {
+    return switch (breakpoint) {
+      OpenfinBreakpoint.compact => _compactViewportFraction,
+      OpenfinBreakpoint.medium => _mediumViewportFraction,
+      OpenfinBreakpoint.expanded => _expandedViewportFraction,
+    };
+  }
+
+  /// Lazily initializes or recreates [_pageController] when the responsive
+  /// [viewportFraction] changes across breakpoints while preserving
+  /// [_activePageIndex].
+  PageController _ensurePageController(double viewportFraction) {
+    if (_pageController != null &&
+        _activeViewportFraction == viewportFraction) {
+      return _pageController!;
+    }
+    _pageController?.dispose();
+    _activeViewportFraction = viewportFraction;
+    final int clampedInitialPage = widget.contract.items.isEmpty
+        ? 0
+        : _activePageIndex.clamp(0, widget.contract.items.length - 1);
+    _pageController = PageController(
+      initialPage: clampedInitialPage,
+      viewportFraction: viewportFraction,
+    );
+    return _pageController!;
+  }
+
+  void _handlePageChanged(int newPageIndex) {
+    setState(() {
+      _activePageIndex = newPageIndex;
+    });
+    final VoidCallback? onEndReached = widget.contract.onEndReached;
+    final int itemCount = widget.contract.items.length;
+    if (onEndReached != null &&
+        itemCount > 0 &&
+        newPageIndex >= itemCount - 1 &&
+        _lastEndReachedItemCount != itemCount) {
+      _lastEndReachedItemCount = itemCount;
+      onEndReached();
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final MediaCarouselContract contract = widget.contract;
+    final double viewportFraction = _resolveViewportFraction(
+      context.openfinBreakpoint,
+    );
+
+    final Widget? headerTrailing =
+        contract.seeAllLabel != null && contract.onSeeAllPressed != null
+        ? GlassActionButtonWidget(
+            label: contract.seeAllLabel!,
+            variant: GlassButtonVariant.ghost,
+            onPressed: contract.onSeeAllPressed,
+          )
+        : null;
+
+    return Column(
+      key: const ValueKey<String>('spotlight_backdrop_carousel'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        GlassSectionHeaderWidget(
+          title: contract.sectionTitle,
+          subtitle: contract.sectionSubtitle,
+          trailing: headerTrailing,
+        ),
+        const SizedBox(height: OpenfinSpacing.small),
+        if (!contract.isLoading && contract.items.isEmpty)
+          GlassEmptyStateWidget(
+            icon: contract.emptyIcon,
+            title: contract.emptyTitle,
+            message: contract.emptyMessage,
+          )
+        else
+          LayoutBuilder(
+            builder: (BuildContext _, BoxConstraints constraints) {
+              final double availableWidth = constraints.maxWidth.isFinite
+                  ? constraints.maxWidth
+                  : MediaQuery.sizeOf(context).width;
+              final double cardWidth = (availableWidth * viewportFraction)
+                  .clamp(_minimumCardWidth, _maximumCardWidth);
+              final double cardHeight =
+                  (cardWidth /
+                          MediaSpotlightBackdropCardWidget.backdropAspectRatio)
+                      .clamp(_minimumCardHeight, double.infinity);
+
+              if (contract.isLoading) {
+                return SizedBox(
+                  height: cardHeight,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: _skeletonItemCount,
+                    separatorBuilder: (BuildContext _, int _) =>
+                        const SizedBox(width: OpenfinSpacing.small),
+                    itemBuilder: (BuildContext _, int _) =>
+                        MediaSpotlightSkeletonCardWidget(
+                          width: cardWidth,
+                          height: cardHeight,
+                        ),
+                  ),
+                );
+              }
+
+              final PageController pageController = _ensurePageController(
+                viewportFraction,
+              );
+              return SizedBox(
+                height: cardHeight,
+                child: PageView.builder(
+                  controller: pageController,
+                  padEnds: false,
+                  physics: const BouncingScrollPhysics(),
+                  itemCount: contract.items.length,
+                  onPageChanged: _handlePageChanged,
+                  itemBuilder: (BuildContext _, int itemIndex) {
+                    final MediaCarouselItemData item =
+                        contract.items[itemIndex];
+                    final ValueChanged<MediaCarouselItemData>? onItemSelected =
+                        contract.onItemSelected;
+                    return Padding(
+                      padding: const EdgeInsets.only(
+                        right: OpenfinSpacing.small,
+                      ),
+                      child: MediaSpotlightBackdropCardWidget(
+                        item: item,
+                        isFocused: itemIndex == _activePageIndex,
+                        onPressed: onItemSelected != null
+                            ? () => onItemSelected(item)
+                            : null,
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+      ],
+    );
+  }
+}
