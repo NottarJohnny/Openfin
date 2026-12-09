@@ -17,4 +17,22 @@ abstract final class JellyfinApiPaths {
 
   /// Best-effort remote session termination endpoint.
   static const String logout = 'Sessions/Logout';
+
+  /// Movie/media genres listing endpoint (`GET Genres`).
+  static const String genres = 'Genres';
+
+  /// Relative path for fetching a user's top-level Jellyfin libraries
+  /// (`GET Users/{userId}/Views`).
+  static String userViews(String userId) =>
+      'Users/${Uri.encodeComponent(userId)}/Views';
+
+  /// Relative path for querying a user's paginated media items
+  /// (`GET Users/{userId}/Items`).
+  static String userItems(String userId) =>
+      'Users/${Uri.encodeComponent(userId)}/Items';
+
+  /// Relative path for a media item's primary poster image
+  /// (`GET Items/{itemId}/Images/Primary`).
+  static String itemPrimaryImage(String itemId) =>
+      'Items/${Uri.encodeComponent(itemId)}/Images/Primary';
 }
