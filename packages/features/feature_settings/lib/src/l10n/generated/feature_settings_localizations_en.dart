@@ -199,18 +199,11 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
       'Seerr discovery and media request destination in the Floating Glass Dock.';
 
   @override
-  String get flagModuleMoviesTitle => 'Movies';
+  String get flagModuleLibraryTitle => 'Library';
 
   @override
-  String get flagModuleMoviesDescription =>
-      'Jellyfin movies library destination in the Floating Glass Dock.';
-
-  @override
-  String get flagModuleSeriesTitle => 'Series';
-
-  @override
-  String get flagModuleSeriesDescription =>
-      'Jellyfin TV series library destination in the Floating Glass Dock.';
+  String get flagModuleLibraryDescription =>
+      'Unified Jellyfin Movies and Series library destination in the Floating Glass Dock.';
 
   @override
   String get flagModuleSettingsTitle => 'Settings';
@@ -972,16 +965,9 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
       'Displays Seerr Trending movies and series inside the Catalogue For You discovery hub.';
 
   @override
-  String get flagSectionMoviesFiltersTitle => 'Movies Sort & Filters';
+  String get flagSectionLibraryFiltersTitle => 'Library Sort & Filters';
 
   @override
-  String get flagSectionMoviesFiltersDescription =>
-      'Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Movies library.';
-
-  @override
-  String get flagSectionSeriesFiltersTitle => 'Series Sort & Filters';
-
-  @override
-  String get flagSectionSeriesFiltersDescription =>
-      'Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Series library.';
+  String get flagSectionLibraryFiltersDescription =>
+      'Shows the Filter trigger button and unified Glass Filter Popup inside the Jellyfin Library.';
 }

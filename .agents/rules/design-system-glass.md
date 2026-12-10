@@ -58,7 +58,7 @@ You **MUST** extract a UI element into a distinct `Widget` class as soon as **ei
 ## 4. Adaptive Master-Detail, Single-Pane Glass Shell & Floating Glass Dock
 
 ### 4.1 Floating Bottom Glass Dock & Full-Bleed Underlay Invariant
-- Driven **100% dynamically** from active `ModuleRegistry` destinations (`Catalogue`, `Movies`, `Series`, `Settings` by default).
+- Driven **100% dynamically** from active `ModuleRegistry` destinations (`Catalogue`, `Library`, `Settings` by default).
 - Floats above content with safe-area padding, translucent glass pill styling, crisp luminous border, smooth active-indicator transition, and haptic feedback on mobile.
 - **Mandatory Safe-Area Glass Underlay + Internal Dock-Inset Clearance**:
   - Every top-level destination page — whether split-capable (`AdaptiveMasterDetailScaffold`, `AdaptiveExpandableDetailScaffold`) or single-pane (`GlassSinglePaneScaffold`) — **MUST** extend its outer `GlassSurfaceWidget` (`Layer 1` of the GPU blur budget) beneath `FloatingGlassDockWidget` down to the bottom `SafeArea` with `OpenfinSpacing.small` outer bottom margin (matching `FloatingGlassDockWidget`'s safe-area bottom margin across portrait and landscape).
@@ -66,8 +66,8 @@ You **MUST** extract a UI element into a distinct `Widget` class as soon as **ei
   - Always apply `context.openfinDockBottomInset` (published by `GlassDockInsetScope`) strictly inside inner scrollable padding or centered content clearance (handled automatically by `GlassSinglePaneScaffold(centerContent: true)`) so scrolling content glides visibly behind the translucent blurred dock while the last item and all action buttons remain fully readable and tappable above the dock (including under Reduced Transparency mode).
 
 ### 4.2 Adaptive Master-Detail (`AdaptiveMasterDetailScaffold`) & Single-Pane Shell (`GlassSinglePaneScaffold`)
-All content pages (`Catalogue`, `Movies`, `Series`, `Settings`) use unified layout shells from `openfin_design_system` driven by centralized breakpoints and orientation (`OpenfinBreakpoint.isSplitLayoutForViewport`):
-- **`AdaptiveMasterDetailScaffold`** (for Master-Detail destinations such as `Settings`, `Movies`, `Series`, `Catalogue` browsing):
+All content pages (`Catalogue`, `Library`, `Settings`) use unified layout shells from `openfin_design_system` driven by centralized breakpoints and orientation (`OpenfinBreakpoint.isSplitLayoutForViewport`):
+- **`AdaptiveMasterDetailScaffold`** (for Master-Detail destinations such as `Settings`, `Library`, `Catalogue` browsing):
   - **Single-Pane Stacked Layout (`compact` `< 600dp` OR any portrait viewport `width <= height`, including portrait tablets)**: Displays the Master view full-screen; selecting an item transitions smoothly to the Detail view (full-screen Glass pane with back navigation), preserving Master scroll position.
   - **Side-by-Side Split Layout (exclusive to landscape viewports `width >= 600dp` AND `width > height`)**:
     - **`medium` landscape (`600dp – 1024dp`, `width > height` — Foldables / Tablets / Landscape phones)**: Split Master-Detail layout (`38% / 62%`) with two floating Glass panes side by side extending full-bleed behind the dock.

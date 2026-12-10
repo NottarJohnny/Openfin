@@ -8,13 +8,9 @@
   "@dockDestinationCatalogue": {
     "description": "Floating Glass Dock label for the Catalogue module."
   },
-  "dockDestinationMovies": "Movies",
-  "@dockDestinationMovies": {
-    "description": "Floating Glass Dock label for the Movies module."
-  },
-  "dockDestinationSeries": "Series",
-  "@dockDestinationSeries": {
-    "description": "Floating Glass Dock label for the Series module."
+  "dockDestinationLibrary": "Library",
+  "@dockDestinationLibrary": {
+    "description": "Floating Glass Dock label for the unified Jellyfin Library module."
   },
   "dockDestinationSettings": "Settings",
   "@dockDestinationSettings": {

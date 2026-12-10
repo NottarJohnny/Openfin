@@ -17,12 +17,9 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagSectionCatalogueFiltersTitle,
       'flagSectionCatalogueTrendingTitle' =>
         localizations.flagSectionCatalogueTrendingTitle,
-      'flagModuleMoviesTitle' => localizations.flagModuleMoviesTitle,
-      'flagSectionMoviesFiltersTitle' =>
-        localizations.flagSectionMoviesFiltersTitle,
-      'flagModuleSeriesTitle' => localizations.flagModuleSeriesTitle,
-      'flagSectionSeriesFiltersTitle' =>
-        localizations.flagSectionSeriesFiltersTitle,
+      'flagModuleLibraryTitle' => localizations.flagModuleLibraryTitle,
+      'flagSectionLibraryFiltersTitle' =>
+        localizations.flagSectionLibraryFiltersTitle,
       'flagModuleSettingsTitle' => localizations.flagModuleSettingsTitle,
       'flagSectionSettingsDiagnosticsTitle' =>
         localizations.flagSectionSettingsDiagnosticsTitle,
@@ -52,14 +49,10 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagSectionCatalogueFiltersDescription,
       'flagSectionCatalogueTrendingDescription' =>
         localizations.flagSectionCatalogueTrendingDescription,
-      'flagModuleMoviesDescription' =>
-        localizations.flagModuleMoviesDescription,
-      'flagSectionMoviesFiltersDescription' =>
-        localizations.flagSectionMoviesFiltersDescription,
-      'flagModuleSeriesDescription' =>
-        localizations.flagModuleSeriesDescription,
-      'flagSectionSeriesFiltersDescription' =>
-        localizations.flagSectionSeriesFiltersDescription,
+      'flagModuleLibraryDescription' =>
+        localizations.flagModuleLibraryDescription,
+      'flagSectionLibraryFiltersDescription' =>
+        localizations.flagSectionLibraryFiltersDescription,
       'flagModuleSettingsDescription' =>
         localizations.flagModuleSettingsDescription,
       'flagSectionSettingsDiagnosticsDescription' =>

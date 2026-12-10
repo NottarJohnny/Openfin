@@ -1,0 +1,277 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:openfin_design_system/openfin_design_system.dart';
+
+enum _BrowseTestTab { movies, series }
+
+List<GlassSegmentedOption<_BrowseTestTab>> _buildBrowseTabOptions() {
+  return const <GlassSegmentedOption<_BrowseTestTab>>[
+    GlassSegmentedOption<_BrowseTestTab>(
+      value: _BrowseTestTab.movies,
+      label: 'Movies',
+      icon: Icons.movie_outlined,
+      selectedIcon: Icons.movie_rounded,
+      itemKey: ValueKey<String>('browse_tab_movies'),
+    ),
+    GlassSegmentedOption<_BrowseTestTab>(
+      value: _BrowseTestTab.series,
+      label: 'Series',
+      icon: Icons.tv_outlined,
+      selectedIcon: Icons.tv_rounded,
+      itemKey: ValueKey<String>('browse_tab_series'),
+    ),
+  ];
+}
+
+void main() {
+  group('GlassBrowseTopControlBarWidgetTest', () {
+    ThemeData buildDarkTheme() {
+      return OpenfinThemeBuilder.buildThemeData(
+        configuration: const OpenfinThemeConfiguration(),
+        brightness: Brightness.dark,
+      );
+    }
+
+    // Context: GlassBrowseTopControlBarWidget renders with Movies selected, filters visible with 2 active filters, and search collapsed.
+    // Expected result: Displays label only for Movies, shows circular Filter button with badge '2', hides search field, and invokes onOpenFilters on tap.
+    testWidgets(
+      'build_collapsedSearchWithActiveFilters_rendersActiveTabLabelAndFilterBadge',
+      (WidgetTester tester) async {
+        final TextEditingController controller = TextEditingController();
+        addTearDown(controller.dispose);
+        int openFilterCount = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildDarkTheme(),
+            home: Scaffold(
+              body: GlassBrowseTopControlBarWidget<_BrowseTestTab>(
+                selectedTab: _BrowseTestTab.movies,
+                tabOptions: _buildBrowseTabOptions(),
+                onTabSelected: (_BrowseTestTab _) {},
+                searchController: controller,
+                isSearchActive: false,
+                searchHintText: 'Search library',
+                searchClearTooltip: 'Clear search',
+                onSearchChanged: (String _) {},
+                onSearchClear: () {},
+                activeFilterCount: 2,
+                filterTooltip: 'Filters',
+                onOpenFilters: () => openFilterCount += 1,
+                filterButtonKey: const ValueKey<String>('browse_filter_button'),
+                searchToggleButtonKey: const ValueKey<String>(
+                  'browse_search_toggle',
+                ),
+                searchFieldKey: const ValueKey<String>('browse_search_field'),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('Movies'), findsOneWidget);
+        expect(find.text('Series'), findsNothing);
+        expect(
+          find.byKey(const ValueKey<String>('browse_filter_button')),
+          findsOneWidget,
+        );
+        expect(find.text('2'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey<String>('browse_search_field')),
+          findsNothing,
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('browse_filter_button')),
+        );
+        await tester.pump();
+        expect(openFilterCount, 1);
+      },
+    );
+
+    // Context: Filter section flag is turned off (isFiltersVisible: false) or disabled (isFiltersEnabled: false).
+    // Expected result: Hides the filter button completely when isFiltersVisible is false, and suppresses badge and tap callback when disabled.
+    testWidgets('build_filtersHiddenOrDisabled_hidesOrDisablesFilterButton', (
+      WidgetTester tester,
+    ) async {
+      final TextEditingController controller = TextEditingController();
+      addTearDown(controller.dispose);
+      int openFilterCount = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildDarkTheme(),
+          home: Scaffold(
+            body: GlassBrowseTopControlBarWidget<_BrowseTestTab>(
+              selectedTab: _BrowseTestTab.movies,
+              tabOptions: _buildBrowseTabOptions(),
+              onTabSelected: (_BrowseTestTab _) {},
+              searchController: controller,
+              isSearchActive: false,
+              searchHintText: 'Search library',
+              searchClearTooltip: 'Clear search',
+              onSearchChanged: (String _) {},
+              onSearchClear: () {},
+              isFiltersVisible: false,
+              activeFilterCount: 3,
+              filterButtonKey: const ValueKey<String>('browse_filter_button'),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.byKey(const ValueKey<String>('browse_filter_button')),
+        findsNothing,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildDarkTheme(),
+          home: Scaffold(
+            body: GlassBrowseTopControlBarWidget<_BrowseTestTab>(
+              selectedTab: _BrowseTestTab.movies,
+              tabOptions: _buildBrowseTabOptions(),
+              onTabSelected: (_BrowseTestTab _) {},
+              searchController: controller,
+              isSearchActive: false,
+              searchHintText: 'Search library',
+              searchClearTooltip: 'Clear search',
+              onSearchChanged: (String _) {},
+              onSearchClear: () {},
+              isFiltersEnabled: false,
+              activeFilterCount: 3,
+              filterDisabledTooltip: 'Unavailable',
+              onOpenFilters: () => openFilterCount += 1,
+              filterButtonKey: const ValueKey<String>('browse_filter_button'),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.byKey(const ValueKey<String>('browse_filter_button')),
+        findsOneWidget,
+      );
+      expect(find.text('3'), findsNothing);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('browse_filter_button')),
+      );
+      await tester.pump();
+      expect(openFilterCount, 0);
+    });
+
+    // Context: User taps the search toggle to expand, types a query, and taps the close toggle to collapse.
+    // Expected result: Expands GlassSearchFieldWidget, emits onSearchChanged, and on collapse clears the controller and invokes onSearchClear.
+    testWidgets(
+      'toggleSearch_expandTypeAndCollapse_updatesSearchAndClearsQuery',
+      (WidgetTester tester) async {
+        final TextEditingController controller = TextEditingController();
+        addTearDown(controller.dispose);
+        final List<String> typedQueries = <String>[];
+        int clearCalls = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildDarkTheme(),
+            home: StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) {
+                return Scaffold(
+                  body: GlassBrowseTopControlBarWidget<_BrowseTestTab>(
+                    selectedTab: _BrowseTestTab.movies,
+                    tabOptions: _buildBrowseTabOptions(),
+                    onTabSelected: (_BrowseTestTab _) {},
+                    searchController: controller,
+                    isSearchActive: controller.text.isNotEmpty,
+                    searchHintText: 'Search library',
+                    searchClearTooltip: 'Clear search',
+                    onSearchChanged: (String value) {
+                      typedQueries.add(value);
+                      setState(() {});
+                    },
+                    onSearchClear: () {
+                      clearCalls += 1;
+                      setState(() {});
+                    },
+                    searchToggleButtonKey: const ValueKey<String>(
+                      'browse_search_toggle',
+                    ),
+                    searchFieldKey: const ValueKey<String>(
+                      'browse_search_field',
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('browse_search_toggle')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('browse_search_field')),
+          findsOneWidget,
+        );
+
+        await tester.enterText(
+          find.byKey(const ValueKey<String>('browse_search_field')),
+          'Dune',
+        );
+        await tester.pump();
+        expect(typedQueries, <String>['Dune']);
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('browse_search_toggle')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(clearCalls, 1);
+        expect(controller.text, isEmpty);
+        expect(
+          find.byKey(const ValueKey<String>('browse_search_field')),
+          findsNothing,
+        );
+      },
+    );
+
+    // Context: MediaQuery has disableAnimations enabled (Reduced Motion).
+    // Expected result: AnimatedSize uses OpenfinMotion.instant (Duration.zero) for search expand/collapse.
+    testWidgets('build_reducedMotionEnabled_usesInstantAnimationDuration', (
+      WidgetTester tester,
+    ) async {
+      final TextEditingController controller = TextEditingController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            theme: buildDarkTheme(),
+            home: Scaffold(
+              body: GlassBrowseTopControlBarWidget<_BrowseTestTab>(
+                selectedTab: _BrowseTestTab.movies,
+                tabOptions: _buildBrowseTabOptions(),
+                onTabSelected: (_BrowseTestTab _) {},
+                searchController: controller,
+                isSearchActive: false,
+                searchHintText: 'Search library',
+                searchClearTooltip: 'Clear search',
+                onSearchChanged: (String _) {},
+                onSearchClear: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final Iterable<AnimatedSize> animatedSizes = tester
+          .widgetList<AnimatedSize>(find.byType(AnimatedSize));
+      expect(animatedSizes, isNotEmpty);
+      for (final AnimatedSize animatedSize in animatedSizes) {
+        expect(animatedSize.duration, OpenfinMotion.instant);
+      }
+    });
+  });
+}

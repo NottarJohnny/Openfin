@@ -8,12 +8,12 @@ void main() {
     List<FeatureFlagDefinition> buildTestDefinitions() {
       return <FeatureFlagDefinition>[
         FeatureFlagDefinition(
-          id: FeatureFlagIds.moduleMovies,
+          id: FeatureFlagIds.moduleLibrary,
           scope: FeatureFlagScope.module,
           lifecycle: FeatureFlagLifecycle.permanent,
           defaultEnabled: true,
-          titleKey: 'movies',
-          descriptionKey: 'moviesDesc',
+          titleKey: 'library',
+          descriptionKey: 'libraryDesc',
         ),
         FeatureFlagDefinition(
           id: FeatureFlagIds.moduleSettings,
@@ -34,13 +34,13 @@ void main() {
           dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
         ),
         FeatureFlagDefinition(
-          id: 'section.movies.recommendations',
+          id: FeatureFlagIds.sectionLibraryFilters,
           scope: FeatureFlagScope.section,
-          lifecycle: FeatureFlagLifecycle.experimental,
+          lifecycle: FeatureFlagLifecycle.permanent,
           defaultEnabled: true,
-          titleKey: 'recs',
-          descriptionKey: 'recsDesc',
-          dependsOnFlags: const <String>[FeatureFlagIds.moduleMovies],
+          titleKey: 'filters',
+          descriptionKey: 'filtersDesc',
+          dependsOnFlags: const <String>[FeatureFlagIds.moduleLibrary],
         ),
       ];
     }
@@ -68,7 +68,7 @@ void main() {
         featureFlagsProvider,
       );
       expect(
-        initialState.isEffectiveEnabled(FeatureFlagIds.moduleMovies),
+        initialState.isEffectiveEnabled(FeatureFlagIds.moduleLibrary),
         isTrue,
       );
       expect(
@@ -86,7 +86,7 @@ void main() {
       expect(hydratedState.areAllDefaults, isTrue);
     });
 
-    // Context: User toggles module.movies OFF and then back ON via FeatureFlagsNotifier.
+    // Context: User toggles module.library OFF and then back ON via FeatureFlagsNotifier.
     // Expected result: Parent toggle cascades to dependent child section and restores it when re-enabled.
     test(
       'setFlag_toggleParentOffAndOn_updatesEffectiveStateAndCascades',
@@ -98,25 +98,25 @@ void main() {
         );
 
         await notifier.setFlag(
-          flagId: FeatureFlagIds.moduleMovies,
+          flagId: FeatureFlagIds.moduleLibrary,
           isEnabled: false,
         );
         FeatureFlagsViewState state = container.read(featureFlagsProvider);
-        expect(state.isEffectiveEnabled(FeatureFlagIds.moduleMovies), isFalse);
+        expect(state.isEffectiveEnabled(FeatureFlagIds.moduleLibrary), isFalse);
         expect(
-          state.isEffectiveEnabled('section.movies.recommendations'),
+          state.isEffectiveEnabled(FeatureFlagIds.sectionLibraryFilters),
           isFalse,
         );
         expect(state.areAllDefaults, isFalse);
 
         await notifier.setFlag(
-          flagId: FeatureFlagIds.moduleMovies,
+          flagId: FeatureFlagIds.moduleLibrary,
           isEnabled: true,
         );
         state = container.read(featureFlagsProvider);
-        expect(state.isEffectiveEnabled(FeatureFlagIds.moduleMovies), isTrue);
+        expect(state.isEffectiveEnabled(FeatureFlagIds.moduleLibrary), isTrue);
         expect(
-          state.isEffectiveEnabled('section.movies.recommendations'),
+          state.isEffectiveEnabled(FeatureFlagIds.sectionLibraryFilters),
           isTrue,
         );
         expect(state.lastError, isNull);

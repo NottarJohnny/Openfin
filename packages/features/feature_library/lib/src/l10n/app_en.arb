@@ -1,0 +1,170 @@
+{
+  "@@locale": "en",
+  "libraryTabMovies": "Movies",
+  "libraryTabSeries": "Series",
+  "librarySearchHint": "Search your library",
+  "librarySearchClearTooltip": "Clear search",
+  "libraryFilterButtonTooltip": "Sort & filter library",
+  "libraryFilterDialogTitle": "Sort & Filter",
+  "libraryFilterDialogCloseTooltip": "Close filters",
+  "libraryFilterScopeSectionTitle": "Library Scope",
+  "libraryFilterAllLibrariesOption": "All Libraries",
+  "libraryFilterSortSectionTitle": "Sort By",
+  "librarySortTitleAsc": "Title (A–Z)",
+  "librarySortTitleDesc": "Title (Z–A)",
+  "librarySortDateAddedDesc": "Date Added (Newest)",
+  "librarySortDateAddedAsc": "Date Added (Oldest)",
+  "librarySortReleaseDateDesc": "Release Date (Newest)",
+  "librarySortReleaseDateAsc": "Release Date (Oldest)",
+  "librarySortPremiereDateDesc": "Premiere Date (Newest)",
+  "librarySortPremiereDateAsc": "Premiere Date (Oldest)",
+  "librarySortRatingDesc": "Rating (Highest)",
+  "librarySortRatingAsc": "Rating (Lowest)",
+  "libraryFilterGenreSectionTitle": "Genre",
+  "libraryFilterAllGenresOption": "All Genres",
+  "libraryFilterGenreLoading": "Loading genres…",
+  "libraryFilterGenreLoadFailed": "Could not load genres.",
+  "libraryFilterGenreRetryAction": "Retry",
+  "libraryFilterReleaseYearSectionTitle": "Release Year",
+  "libraryFilterPremiereYearSectionTitle": "Premiere Year",
+  "libraryFilterYearFromLabel": "From",
+  "libraryFilterYearToLabel": "To",
+  "libraryFilterYearHint": "e.g. 2015",
+  "libraryFilterMinRatingLabel": "Minimum Rating (0–10)",
+  "libraryFilterMinRatingHint": "e.g. 7.5",
+  "libraryFilterWatchStatusSectionTitle": "Watch Status",
+  "libraryFilterWatchStatusAll": "All",
+  "libraryFilterWatchStatusUnplayed": "Unplayed",
+  "libraryFilterWatchStatusPlayed": "Played",
+  "libraryFilterFavoritesOnlyTitle": "Favorites Only",
+  "libraryFilterFavoritesOnlySubtitle": "Show only items marked as favorite on Jellyfin",
+  "libraryFilterResetAction": "Reset",
+  "libraryFilterApplyAction": "Apply",
+  "libraryValidationInvalidYear": "Enter a valid whole year.",
+  "libraryValidationYearOutOfBounds": "Year must be between {minYear} and {maxYear}.",
+  "@libraryValidationYearOutOfBounds": {
+    "placeholders": {
+      "minYear": {
+        "type": "int"
+      },
+      "maxYear": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryValidationYearRangeInverted": "Start year must be less than or equal to end year.",
+  "libraryValidationInvalidRating": "Enter a valid numeric rating.",
+  "libraryValidationRatingOutOfBounds": "Rating must be between 0.0 and 10.0.",
+  "libraryUnconfiguredTitle": "Jellyfin is not configured",
+  "libraryUnconfiguredMessage": "Connect your Jellyfin server in Settings to browse your personal Movies and Series library.",
+  "libraryOpenIntegrationsAction": "Open Settings → Integrations",
+  "libraryErrorTitle": "Unable to load library",
+  "libraryErrorOffline": "Your Jellyfin server appears unreachable. Check your connection and try again.",
+  "libraryErrorTimeout": "The request to your Jellyfin server timed out. Please try again.",
+  "libraryErrorTls": "A secure HTTPS connection could not be verified with your Jellyfin server.",
+  "libraryErrorUnexpected": "An unexpected error occurred while loading your Jellyfin library.",
+  "libraryAuthExpiredTitle": "Jellyfin session expired",
+  "libraryAuthExpiredMessage": "Your Jellyfin access token is no longer valid or lacks permissions. Re-authenticate in Settings to continue.",
+  "libraryReauthenticateAction": "Go to Settings",
+  "libraryRetryAction": "Retry",
+  "libraryRefreshAction": "Refresh",
+  "libraryNoMovieLibrariesTitle": "No movie libraries found",
+  "libraryNoMovieLibrariesMessage": "No Jellyfin movie libraries are available for your account.",
+  "libraryNoSeriesLibrariesTitle": "No series libraries found",
+  "libraryNoSeriesLibrariesMessage": "No Jellyfin TV series libraries are available for your account.",
+  "libraryEmptyMoviesTitle": "Your Movies library is empty",
+  "libraryEmptyMoviesMessage": "Movies added to your Jellyfin server will appear here.",
+  "libraryEmptySeriesTitle": "Your Series library is empty",
+  "libraryEmptySeriesMessage": "TV series added to your Jellyfin server will appear here.",
+  "libraryEmptyMatchesTitle": "No matching titles",
+  "libraryEmptyMatchesMessage": "No items match your current search or filter criteria.",
+  "libraryClearSearchAction": "Clear Search",
+  "libraryResetFiltersAction": "Reset Filters",
+  "libraryPaginationLoading": "Loading more items…",
+  "libraryPaginationError": "Could not load more items.",
+  "libraryPaginationRetryAction": "Retry",
+  "libraryPosterWatchedBadge": "Watched",
+  "libraryPosterResumeSemanticLabel": "{percent}% watched",
+  "@libraryPosterResumeSemanticLabel": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryPosterUnplayedEpisodesSemanticLabel": "{count, plural, =1{1 unwatched episode} other{{count} unwatched episodes}}",
+  "@libraryPosterUnplayedEpisodesSemanticLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailCloseLabel": "Close",
+  "libraryDetailCloseTooltip": "Close detail view",
+  "libraryDetailUnselectedTitle": "Select a title",
+  "libraryDetailUnselectedMessage": "Choose a movie or series from your library to inspect its details.",
+  "libraryDetailUnrated": "Unrated",
+  "libraryDetailNoOverview": "No overview is available for this title on Jellyfin.",
+  "libraryDetailStatusWatched": "Watched",
+  "libraryDetailStatusInProgress": "In progress ({percent}%)",
+  "@libraryDetailStatusInProgress": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailRuntimeHoursMinutes": "{hours}h {minutes}m",
+  "@libraryDetailRuntimeHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailRuntimeMinutesOnly": "{minutes}m",
+  "@libraryDetailRuntimeMinutesOnly": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailYearRange": "{startYear}–{endYear}",
+  "@libraryDetailYearRange": {
+    "placeholders": {
+      "startYear": {
+        "type": "int"
+      },
+      "endYear": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailYearRangeOngoing": "{startYear}–Present",
+  "@libraryDetailYearRangeOngoing": {
+    "placeholders": {
+      "startYear": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailSeriesStatusContinuing": "Continuing",
+  "libraryDetailSeriesStatusEnded": "Ended",
+  "libraryDetailSeriesUnplayedSummary": "{count, plural, =1{1 unwatched episode} other{{count} unwatched episodes}}",
+  "@libraryDetailSeriesUnplayedSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailMoviePreviewTitle": "Movie preview",
+  "libraryDetailMoviePreviewNotice": "Temporary Library movie preview. Full Movie Detail view, cast, technical specs, and video playback are coming in upcoming updates.",
+  "libraryDetailSeriesPreviewTitle": "Series preview",
+  "libraryDetailSeriesPreviewNotice": "Temporary Library series preview. Full Series Detail view, seasons, episodes, cast, and playback are coming in upcoming updates."
+}

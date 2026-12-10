@@ -41,7 +41,7 @@ void main() {
     }
 
     // Context: OpenfinMobileApp launches with default flags on an unconfigured device.
-    // Expected result: Floating Glass Dock populates Catalogue, Movies, Series, and Settings in canonical order; Catalogue shows Seerr unconfigured state and tapping "Configure in Settings" navigates directly to Settings -> Integrations.
+    // Expected result: Floating Glass Dock populates Catalogue, Library, and Settings in canonical order; Catalogue shows Seerr unconfigured state and tapping "Open Integrations" navigates directly to Settings -> Integrations.
     testWidgets(
       'startup_defaultFlags_populatesDynamicDockAndRoutesUnconfiguredCtaToIntegrations',
       (WidgetTester tester) async {
@@ -56,8 +56,7 @@ void main() {
 
         expect(readDockLabels(tester), <String>[
           'Catalogue',
-          'Movies',
-          'Series',
+          'Library',
           'Settings',
         ]);
         expect(find.text('Seerr is not configured'), findsOneWidget);
@@ -74,9 +73,9 @@ void main() {
       },
     );
 
-    // Context: User opens Settings -> Modules & Feature Flags and toggles Movies OFF, then back ON.
-    // Expected result: Movies immediately disappears from the Floating Glass Dock without restart and reappears in its canonical second position when re-enabled.
-    testWidgets('toggleModuleFlag_moviesOffAndOn_updatesFloatingGlassDockLive', (
+    // Context: User opens Settings -> Modules & Feature Flags and toggles Library OFF, then back ON.
+    // Expected result: Library immediately disappears from the Floating Glass Dock without restart and reappears in its canonical second position when re-enabled.
+    testWidgets('toggleModuleFlag_libraryOffAndOn_updatesFloatingGlassDockLive', (
       WidgetTester tester,
     ) async {
       tester.view.physicalSize = const Size(1200, 800);
@@ -97,34 +96,29 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final Finder moviesSwitch = find.byKey(
+      final Finder librarySwitch = find.byKey(
         const ValueKey<String>(
-          'feature_flag_switch_${FeatureFlagIds.moduleMovies}',
+          'feature_flag_switch_${FeatureFlagIds.moduleLibrary}',
         ),
       );
-      await tester.ensureVisible(moviesSwitch);
-      await tester.tap(moviesSwitch);
+      await tester.ensureVisible(librarySwitch);
+      await tester.tap(librarySwitch);
+      await tester.pumpAndSettle();
+
+      expect(readDockLabels(tester), <String>['Catalogue', 'Settings']);
+
+      await tester.tap(librarySwitch);
       await tester.pumpAndSettle();
 
       expect(readDockLabels(tester), <String>[
         'Catalogue',
-        'Series',
-        'Settings',
-      ]);
-
-      await tester.tap(moviesSwitch);
-      await tester.pumpAndSettle();
-
-      expect(readDockLabels(tester), <String>[
-        'Catalogue',
-        'Movies',
-        'Series',
+        'Library',
         'Settings',
       ]);
     });
 
-    // Context: User disables Catalogue, Movies, and Series in Settings and then attempts to navigate to disabled route /movies.
-    // Expected result: Floating Glass Dock shrinks smoothly to a single Settings pill with zero errors, and navigating to /movies redirects cleanly back to /settings.
+    // Context: User disables Catalogue and Library in Settings and then attempts to navigate to disabled route /library.
+    // Expected result: Floating Glass Dock shrinks smoothly to a single Settings pill with zero errors, and navigating to /library redirects cleanly back to /settings.
     testWidgets(
       'disableAllNonCoreModules_andNavigateToDisabledRoute_showsSingleSettingsDockAndRedirects',
       (WidgetTester tester) async {
@@ -146,8 +140,7 @@ void main() {
 
         for (final String flagId in const <String>[
           FeatureFlagIds.moduleCatalogue,
-          FeatureFlagIds.moduleMovies,
-          FeatureFlagIds.moduleSeries,
+          FeatureFlagIds.moduleLibrary,
         ]) {
           final Finder flagSwitch = find.byKey(
             ValueKey<String>('feature_flag_switch_$flagId'),
@@ -159,22 +152,22 @@ void main() {
 
         expect(readDockLabels(tester), <String>['Settings']);
 
-        // Attempt direct navigation to disabled route `/movies`.
+        // Attempt direct navigation to disabled route `/library`.
         final BuildContext settingsContext = tester.element(
           find.byType(SettingsModulePage),
         );
-        GoRouter.of(settingsContext).go(OpenfinRoutePaths.movies);
+        GoRouter.of(settingsContext).go(OpenfinRoutePaths.library);
         await tester.pumpAndSettle();
 
         expect(find.byType(SettingsModulePage), findsOneWidget);
-        expect(find.text('Jellyfin Server Not Configured'), findsNothing);
+        expect(find.text('Jellyfin is not configured'), findsNothing);
       },
     );
 
-    // Context: User disables Series and switches Language to Français in Settings, then restarts the app sharing the same LocalKeyValueStore.
-    // Expected result: Dock labels and Settings strings immediately update to French, and after restart Series stays disabled while the app launches in French.
+    // Context: User switches Language to Français and disables Library in Settings, then restarts the app sharing the same LocalKeyValueStore.
+    // Expected result: Dock labels immediately update to French (`Catalogue`, `Bibliothèque`, `Paramètres`), and after restart Library stays disabled while the app launches in French.
     testWidgets(
-      'switchLanguageAndFlags_frenchAndSeriesOff_updatesLiveAndPersistsAcrossRestart',
+      'switchLanguageAndFlags_frenchAndLibraryOff_updatesLiveAndPersistsAcrossRestart',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(1200, 800);
         tester.view.devicePixelRatio = 1.0;
@@ -199,32 +192,27 @@ void main() {
 
         expect(readDockLabels(tester), <String>[
           'Catalogue',
-          'Films',
-          'Séries',
+          'Bibliothèque',
           'Paramètres',
         ]);
         expect(find.text('Modules et drapeaux'), findsOneWidget);
 
-        // Disable Series in Modules & Feature Flags.
+        // Disable Library in Modules & Feature Flags.
         await tester.tap(
           find.byKey(const ValueKey<String>('settings_category_modules')),
         );
         await tester.pumpAndSettle();
 
-        final Finder seriesSwitch = find.byKey(
+        final Finder librarySwitch = find.byKey(
           const ValueKey<String>(
-            'feature_flag_switch_${FeatureFlagIds.moduleSeries}',
+            'feature_flag_switch_${FeatureFlagIds.moduleLibrary}',
           ),
         );
-        await tester.ensureVisible(seriesSwitch);
-        await tester.tap(seriesSwitch);
+        await tester.ensureVisible(librarySwitch);
+        await tester.tap(librarySwitch);
         await tester.pumpAndSettle();
 
-        expect(readDockLabels(tester), <String>[
-          'Catalogue',
-          'Films',
-          'Paramètres',
-        ]);
+        expect(readDockLabels(tester), <String>['Catalogue', 'Paramètres']);
 
         // Simulate full app restart with a new ProviderScope backed by the same store.
         await tester.pumpWidget(
@@ -235,11 +223,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(readDockLabels(tester), <String>[
-          'Catalogue',
-          'Films',
-          'Paramètres',
-        ]);
+        expect(readDockLabels(tester), <String>['Catalogue', 'Paramètres']);
         expect(find.text("Seerr n'est pas configuré"), findsOneWidget);
       },
     );

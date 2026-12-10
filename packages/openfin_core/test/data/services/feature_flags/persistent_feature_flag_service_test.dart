@@ -8,12 +8,12 @@ void main() {
     List<FeatureFlagDefinition> buildDefinitions() {
       return <FeatureFlagDefinition>[
         FeatureFlagDefinition(
-          id: FeatureFlagIds.moduleMovies,
+          id: FeatureFlagIds.moduleLibrary,
           scope: FeatureFlagScope.module,
           lifecycle: FeatureFlagLifecycle.permanent,
           defaultEnabled: true,
-          titleKey: 'movies',
-          descriptionKey: 'moviesDesc',
+          titleKey: 'library',
+          descriptionKey: 'libraryDesc',
         ),
         FeatureFlagDefinition(
           id: FeatureFlagIds.moduleSettings,
@@ -25,13 +25,13 @@ void main() {
           isCoreRequired: true,
         ),
         FeatureFlagDefinition(
-          id: 'section.movies.recommendations',
+          id: FeatureFlagIds.sectionLibraryFilters,
           scope: FeatureFlagScope.section,
-          lifecycle: FeatureFlagLifecycle.experimental,
+          lifecycle: FeatureFlagLifecycle.permanent,
           defaultEnabled: true,
-          titleKey: 'recs',
-          descriptionKey: 'recsDesc',
-          dependsOnFlags: const <String>[FeatureFlagIds.moduleMovies],
+          titleKey: 'filters',
+          descriptionKey: 'filtersDesc',
+          dependsOnFlags: const <String>[FeatureFlagIds.moduleLibrary],
         ),
         FeatureFlagDefinition(
           id: FeatureFlagIds.sectionSettingsGlassGallery,
@@ -68,7 +68,7 @@ void main() {
       expect(result.isSuccess, isTrue);
       expect(result.status, ResultStatus.success);
       expect(
-        findFlag(result, FeatureFlagIds.moduleMovies).effectiveEnabled,
+        findFlag(result, FeatureFlagIds.moduleLibrary).effectiveEnabled,
         isTrue,
       );
       expect(
@@ -126,7 +126,7 @@ void main() {
       expect(result.error?.code, OpenfinErrorCodes.featureFlagNotFound);
     });
 
-    // Context: Parent module flag (module.movies) is disabled while its child section is stored enabled, then re-enabled.
+    // Context: Parent module flag (module.library) is disabled while its child section is stored enabled, then re-enabled.
     // Expected result: Disabling parent cascades effectiveEnabled to false with disabledByParentFlagIds populated while preserving storedEnabled; re-enabling parent restores child effectiveEnabled to true.
     test(
       'setFeatureFlag_parentDisabledAndReEnabled_cascadesAndRestoresChild',
@@ -141,7 +141,7 @@ void main() {
         final CollectionResult<FeatureFlagState> disabledResult = await service
             .setFeatureFlag(
               const SetFeatureFlagRequest(
-                flagId: FeatureFlagIds.moduleMovies,
+                flagId: FeatureFlagIds.moduleLibrary,
                 isEnabled: false,
               ),
             );
@@ -149,13 +149,13 @@ void main() {
         expect(disabledResult.isSuccess, isTrue);
         final FeatureFlagState childWhileParentOff = findFlag(
           disabledResult,
-          'section.movies.recommendations',
+          FeatureFlagIds.sectionLibraryFilters,
         );
         expect(childWhileParentOff.storedEnabled, isTrue);
         expect(childWhileParentOff.effectiveEnabled, isFalse);
         expect(childWhileParentOff.isLockedByParentDependency, isTrue);
         expect(childWhileParentOff.disabledByParentFlagIds, <String>[
-          FeatureFlagIds.moduleMovies,
+          FeatureFlagIds.moduleLibrary,
         ]);
 
         // Re-create service on the same backing store to verify persistence across restarts.
@@ -167,14 +167,14 @@ void main() {
         final CollectionResult<FeatureFlagState> reEnabledResult =
             await restartedService.setFeatureFlag(
               const SetFeatureFlagRequest(
-                flagId: FeatureFlagIds.moduleMovies,
+                flagId: FeatureFlagIds.moduleLibrary,
                 isEnabled: true,
               ),
             );
 
         final FeatureFlagState childAfterParentOn = findFlag(
           reEnabledResult,
-          'section.movies.recommendations',
+          FeatureFlagIds.sectionLibraryFilters,
         );
         expect(childAfterParentOn.effectiveEnabled, isTrue);
         expect(childAfterParentOn.isLockedByParentDependency, isFalse);
@@ -192,7 +192,7 @@ void main() {
 
       await service.setFeatureFlag(
         const SetFeatureFlagRequest(
-          flagId: FeatureFlagIds.moduleMovies,
+          flagId: FeatureFlagIds.moduleLibrary,
           isEnabled: false,
         ),
       );
@@ -208,7 +208,7 @@ void main() {
 
       expect(resetResult.isSuccess, isTrue);
       expect(
-        findFlag(resetResult, FeatureFlagIds.moduleMovies).effectiveEnabled,
+        findFlag(resetResult, FeatureFlagIds.moduleLibrary).effectiveEnabled,
         isTrue,
       );
       expect(
@@ -240,7 +240,7 @@ void main() {
       expect(result.status, ResultStatus.partialSuccess);
       expect(result.error?.code, OpenfinErrorCodes.preferencesStorageCorrupted);
       expect(
-        findFlag(result, FeatureFlagIds.moduleMovies).effectiveEnabled,
+        findFlag(result, FeatureFlagIds.moduleLibrary).effectiveEnabled,
         isTrue,
       );
     });
@@ -256,7 +256,7 @@ void main() {
       final CollectionResult<FeatureFlagState> result = await service
           .setFeatureFlag(
             const SetFeatureFlagRequest(
-              flagId: FeatureFlagIds.moduleMovies,
+              flagId: FeatureFlagIds.moduleLibrary,
               isEnabled: false,
             ),
           );

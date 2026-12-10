@@ -78,10 +78,10 @@ void main() {
           modules: <OpenfinModuleDescriptor>[
             buildSettingsModule(),
             buildMediaModule(
-              id: ModuleIds.series,
-              flagId: FeatureFlagIds.moduleSeries,
-              routePath: OpenfinRoutePaths.series,
-              displayOrder: 30,
+              id: ModuleIds.library,
+              flagId: FeatureFlagIds.moduleLibrary,
+              routePath: OpenfinRoutePaths.library,
+              displayOrder: 20,
             ),
             buildMediaModule(
               id: ModuleIds.catalogue,
@@ -90,10 +90,10 @@ void main() {
               displayOrder: 10,
             ),
             buildMediaModule(
-              id: ModuleIds.movies,
-              flagId: FeatureFlagIds.moduleMovies,
-              routePath: OpenfinRoutePaths.movies,
-              displayOrder: 20,
+              id: 'downloads',
+              flagId: 'module.downloads',
+              routePath: '/downloads',
+              displayOrder: 30,
             ),
             buildMediaModule(
               id: 'headless_sync',
@@ -109,8 +109,8 @@ void main() {
             .resolveActiveDockModules(
               effectiveFlags: const <String, bool>{
                 FeatureFlagIds.moduleCatalogue: true,
-                FeatureFlagIds.moduleMovies: false,
-                FeatureFlagIds.moduleSeries: true,
+                FeatureFlagIds.moduleLibrary: false,
+                'module.downloads': true,
                 FeatureFlagIds.moduleSettings: false,
                 'module.headless_sync': true,
               },
@@ -120,7 +120,7 @@ void main() {
           activeDock
               .map((OpenfinModuleDescriptor module) => module.id)
               .toList(),
-          <String>[ModuleIds.catalogue, ModuleIds.series, ModuleIds.settings],
+          <String>[ModuleIds.catalogue, 'downloads', ModuleIds.settings],
         );
       },
     );
@@ -132,16 +132,16 @@ void main() {
         () => ModuleRegistry(
           modules: <OpenfinModuleDescriptor>[
             buildMediaModule(
-              id: ModuleIds.movies,
-              flagId: FeatureFlagIds.moduleMovies,
-              routePath: OpenfinRoutePaths.movies,
+              id: ModuleIds.library,
+              flagId: FeatureFlagIds.moduleLibrary,
+              routePath: OpenfinRoutePaths.library,
               displayOrder: 20,
             ),
             buildMediaModule(
-              id: ModuleIds.movies,
-              flagId: FeatureFlagIds.moduleSeries,
-              routePath: OpenfinRoutePaths.series,
-              displayOrder: 30,
+              id: ModuleIds.library,
+              flagId: FeatureFlagIds.moduleCatalogue,
+              routePath: OpenfinRoutePaths.catalogue,
+              displayOrder: 10,
             ),
           ],
         ),
@@ -156,16 +156,16 @@ void main() {
         () => ModuleRegistry(
           modules: <OpenfinModuleDescriptor>[
             buildMediaModule(
-              id: ModuleIds.movies,
-              flagId: FeatureFlagIds.moduleMovies,
-              routePath: OpenfinRoutePaths.movies,
+              id: ModuleIds.library,
+              flagId: FeatureFlagIds.moduleLibrary,
+              routePath: OpenfinRoutePaths.library,
               displayOrder: 20,
             ),
             buildMediaModule(
-              id: ModuleIds.series,
-              flagId: FeatureFlagIds.moduleMovies,
-              routePath: OpenfinRoutePaths.series,
-              displayOrder: 30,
+              id: ModuleIds.catalogue,
+              flagId: FeatureFlagIds.moduleLibrary,
+              routePath: OpenfinRoutePaths.catalogue,
+              displayOrder: 10,
             ),
           ],
         ),
@@ -279,50 +279,50 @@ void main() {
               displayOrder: 10,
             ),
             buildMediaModule(
-              id: ModuleIds.movies,
-              flagId: FeatureFlagIds.moduleMovies,
-              routePath: OpenfinRoutePaths.movies,
+              id: ModuleIds.library,
+              flagId: FeatureFlagIds.moduleLibrary,
+              routePath: OpenfinRoutePaths.library,
               displayOrder: 20,
             ),
             buildSettingsModule(),
           ],
         );
 
-        const Map<String, bool> moviesOnlyFlags = <String, bool>{
+        const Map<String, bool> libraryOnlyFlags = <String, bool>{
           FeatureFlagIds.moduleCatalogue: false,
-          FeatureFlagIds.moduleMovies: true,
+          FeatureFlagIds.moduleLibrary: true,
         };
 
         expect(
           registry.isRouteLocationEnabled(
-            routeLocation: '/settings/integrations?source=movies',
-            effectiveFlags: moviesOnlyFlags,
+            routeLocation: '/settings/integrations?source=library',
+            effectiveFlags: libraryOnlyFlags,
           ),
           isTrue,
         );
         expect(
           registry.isRouteLocationEnabled(
             routeLocation: '/catalogue/',
-            effectiveFlags: moviesOnlyFlags,
+            effectiveFlags: libraryOnlyFlags,
           ),
           isFalse,
         );
         expect(
           registry.isRouteLocationEnabled(
             routeLocation: '/unknown',
-            effectiveFlags: moviesOnlyFlags,
+            effectiveFlags: libraryOnlyFlags,
           ),
           isFalse,
         );
         expect(
-          registry.resolveFallbackRoutePath(effectiveFlags: moviesOnlyFlags),
-          OpenfinRoutePaths.movies,
+          registry.resolveFallbackRoutePath(effectiveFlags: libraryOnlyFlags),
+          OpenfinRoutePaths.library,
         );
         expect(
           registry.resolveFallbackRoutePath(
             effectiveFlags: const <String, bool>{
               FeatureFlagIds.moduleCatalogue: false,
-              FeatureFlagIds.moduleMovies: false,
+              FeatureFlagIds.moduleLibrary: false,
             },
           ),
           OpenfinRoutePaths.settings,

@@ -1,6 +1,5 @@
 import 'package:feature_catalogue/feature_catalogue.dart';
-import 'package:feature_movies/feature_movies.dart';
-import 'package:feature_series/feature_series.dart';
+import 'package:feature_library/feature_library.dart';
 import 'package:feature_settings/feature_settings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -111,46 +110,13 @@ abstract final class OpenfinMobileBootstrap {
         jellyfinConnectionServiceProvider.overrideWithValue(
           resolvedJellyfinConnectionService,
         ),
-        jellyfinMoviesServiceProvider.overrideWithValue(
+        jellyfinLibraryMoviesServiceProvider.overrideWithValue(
           resolvedJellyfinMoviesService,
         ),
-        moviesJellyfinSessionProvider.overrideWith((Ref ref) {
-          final JellyfinConnectionViewState connectionState = ref.watch(
-            jellyfinConnectionProvider,
-          );
-          final JellyfinSessionCredentials? credentials =
-              connectionState.credentials;
-          final bool isRestoring =
-              connectionState.status == JellyfinConnectionStatus.connecting &&
-              credentials == null;
-          return MoviesJellyfinSessionState(
-            isConfigured:
-                credentials != null &&
-                connectionState.status != JellyfinConnectionStatus.unconfigured,
-            serverUrl: credentials?.serverUrl,
-            userId: credentials?.userId,
-            deviceId: credentials?.deviceId,
-            accessToken: credentials?.accessToken,
-            isRestoring: isRestoring,
-          );
-        }),
-        moviesFeatureFlagsProvider.overrideWith((Ref ref) {
-          final Map<String, bool> effectiveFlags = ref
-              .watch(featureFlagsProvider)
-              .effectiveFlagsMap;
-          final bool isModuleEnabled =
-              effectiveFlags[FeatureFlagIds.moduleMovies] ?? true;
-          return (
-            isModuleEnabled: isModuleEnabled,
-            isFiltersEnabled:
-                isModuleEnabled &&
-                (effectiveFlags[FeatureFlagIds.sectionMoviesFilters] ?? true),
-          );
-        }),
-        jellyfinSeriesServiceProvider.overrideWithValue(
+        jellyfinLibrarySeriesServiceProvider.overrideWithValue(
           resolvedJellyfinSeriesService,
         ),
-        seriesJellyfinSessionProvider.overrideWith((Ref ref) {
+        libraryJellyfinSessionProvider.overrideWith((Ref ref) {
           final JellyfinConnectionViewState connectionState = ref.watch(
             jellyfinConnectionProvider,
           );
@@ -159,7 +125,7 @@ abstract final class OpenfinMobileBootstrap {
           final bool isRestoring =
               connectionState.status == JellyfinConnectionStatus.connecting &&
               credentials == null;
-          return SeriesJellyfinSessionState(
+          return LibraryJellyfinSessionState(
             isConfigured:
                 credentials != null &&
                 connectionState.status != JellyfinConnectionStatus.unconfigured,
@@ -170,17 +136,17 @@ abstract final class OpenfinMobileBootstrap {
             isRestoring: isRestoring,
           );
         }),
-        seriesFeatureFlagsProvider.overrideWith((Ref ref) {
+        libraryFeatureFlagsProvider.overrideWith((Ref ref) {
           final Map<String, bool> effectiveFlags = ref
               .watch(featureFlagsProvider)
               .effectiveFlagsMap;
           final bool isModuleEnabled =
-              effectiveFlags[FeatureFlagIds.moduleSeries] ?? true;
+              effectiveFlags[FeatureFlagIds.moduleLibrary] ?? true;
           return (
             isModuleEnabled: isModuleEnabled,
             isFiltersEnabled:
                 isModuleEnabled &&
-                (effectiveFlags[FeatureFlagIds.sectionSeriesFilters] ?? true),
+                (effectiveFlags[FeatureFlagIds.sectionLibraryFilters] ?? true),
           );
         }),
         seerrConnectionServiceProvider.overrideWithValue(

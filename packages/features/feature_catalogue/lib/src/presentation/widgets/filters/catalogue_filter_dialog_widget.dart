@@ -7,7 +7,6 @@ import '../../../domain/catalogue_filter_validator.dart';
 import '../../../l10n/catalogue_language_label_resolver.dart';
 import '../../../l10n/generated/feature_catalogue_localizations.dart';
 import 'catalogue_filter_chip_selector_widget.dart';
-import 'catalogue_range_input_row_widget.dart';
 
 /// Glass Filter Popup (Dialog) exposing core Seerr/TMDB sort and discovery
 /// filters with inline range validation, Apply, Close, and one-tap Reset
@@ -309,7 +308,7 @@ final class _CatalogueFilterDialogWidgetState
             },
           ),
           const SizedBox(height: OpenfinSpacing.large),
-          CatalogueRangeInputRowWidget(
+          GlassRangeInputRowWidget(
             sectionTitle: l10n.catalogueFilterReleaseYearSectionTitle,
             minLabel: l10n.catalogueFilterYearFromLabel,
             maxLabel: l10n.catalogueFilterYearToLabel,
@@ -323,7 +322,7 @@ final class _CatalogueFilterDialogWidgetState
             ),
           ),
           const SizedBox(height: OpenfinSpacing.large),
-          CatalogueRangeInputRowWidget(
+          GlassRangeInputRowWidget(
             sectionTitle: l10n.catalogueFilterRatingSectionTitle,
             minLabel: l10n.catalogueFilterRatingMinLabel,
             maxLabel: l10n.catalogueFilterRatingMaxLabel,
@@ -349,7 +348,7 @@ final class _CatalogueFilterDialogWidgetState
             ),
           ),
           const SizedBox(height: OpenfinSpacing.large),
-          CatalogueRangeInputRowWidget(
+          GlassRangeInputRowWidget(
             sectionTitle: l10n.catalogueFilterRuntimeSectionTitle,
             minLabel: l10n.catalogueFilterRuntimeMinLabel,
             maxLabel: l10n.catalogueFilterRuntimeMaxLabel,

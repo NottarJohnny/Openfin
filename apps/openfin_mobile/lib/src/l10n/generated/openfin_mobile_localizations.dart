@@ -110,17 +110,11 @@ abstract class OpenfinMobileLocalizations {
   /// **'Catalogue'**
   String get dockDestinationCatalogue;
 
-  /// Floating Glass Dock label for the Movies module.
+  /// Floating Glass Dock label for the unified Jellyfin Library module.
   ///
   /// In en, this message translates to:
-  /// **'Movies'**
-  String get dockDestinationMovies;
-
-  /// Floating Glass Dock label for the Series module.
-  ///
-  /// In en, this message translates to:
-  /// **'Series'**
-  String get dockDestinationSeries;
+  /// **'Library'**
+  String get dockDestinationLibrary;
 
   /// Floating Glass Dock label for the Settings module.
   ///

@@ -1,6 +1,5 @@
 import 'package:feature_catalogue/feature_catalogue.dart';
-import 'package:feature_movies/feature_movies.dart';
-import 'package:feature_series/feature_series.dart';
+import 'package:feature_library/feature_library.dart';
 import 'package:feature_settings/feature_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -113,47 +112,22 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
             },
           ),
           GoRoute(
-            path: OpenfinRoutePaths.movies,
+            path: OpenfinRoutePaths.library,
             pageBuilder: (BuildContext routeContext, GoRouterState state) {
               final OpenfinMobileLocalizations localizations =
                   OpenfinMobileLocalizations.of(routeContext);
               return NoTransitionPage<void>(
                 key: state.pageKey,
                 child: ModuleErrorBoundaryWidget(
-                  moduleId: ModuleIds.movies,
+                  moduleId: ModuleIds.library,
                   moduleName: MobileDockIconResolver.resolveModuleName(
-                    moduleId: ModuleIds.movies,
+                    moduleId: ModuleIds.library,
                     localizations: localizations,
                   ),
                   fallbackTitle: localizations.moduleErrorFallbackTitle,
                   fallbackMessage: localizations.moduleErrorFallbackMessage,
                   retryLabel: localizations.moduleErrorRetryButton,
-                  builder: (BuildContext boundaryContext) => MoviesModulePage(
-                    onOpenIntegrations: () => boundaryContext.go(
-                      OpenfinRoutePaths.settingsIntegrations,
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-          GoRoute(
-            path: OpenfinRoutePaths.series,
-            pageBuilder: (BuildContext routeContext, GoRouterState state) {
-              final OpenfinMobileLocalizations localizations =
-                  OpenfinMobileLocalizations.of(routeContext);
-              return NoTransitionPage<void>(
-                key: state.pageKey,
-                child: ModuleErrorBoundaryWidget(
-                  moduleId: ModuleIds.series,
-                  moduleName: MobileDockIconResolver.resolveModuleName(
-                    moduleId: ModuleIds.series,
-                    localizations: localizations,
-                  ),
-                  fallbackTitle: localizations.moduleErrorFallbackTitle,
-                  fallbackMessage: localizations.moduleErrorFallbackMessage,
-                  retryLabel: localizations.moduleErrorRetryButton,
-                  builder: (BuildContext boundaryContext) => SeriesModulePage(
+                  builder: (BuildContext boundaryContext) => LibraryModulePage(
                     onOpenIntegrations: () => boundaryContext.go(
                       OpenfinRoutePaths.settingsIntegrations,
                     ),

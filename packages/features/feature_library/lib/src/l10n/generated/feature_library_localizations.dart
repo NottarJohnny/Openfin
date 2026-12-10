@@ -1,0 +1,706 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' as intl;
+
+import 'feature_library_localizations_en.dart';
+import 'feature_library_localizations_fr.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of FeatureLibraryLocalizations
+/// returned by `FeatureLibraryLocalizations.of(context)`.
+///
+/// Applications need to include `FeatureLibraryLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/feature_library_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: FeatureLibraryLocalizations.localizationsDelegates,
+///   supportedLocales: FeatureLibraryLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the FeatureLibraryLocalizations.supportedLocales
+/// property.
+abstract class FeatureLibraryLocalizations {
+  FeatureLibraryLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static FeatureLibraryLocalizations of(BuildContext context) {
+    return Localizations.of<FeatureLibraryLocalizations>(
+      context,
+      FeatureLibraryLocalizations,
+    )!;
+  }
+
+  static const LocalizationsDelegate<FeatureLibraryLocalizations> delegate =
+      _FeatureLibraryLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegates.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('fr'),
+  ];
+
+  /// No description provided for @libraryTabMovies.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies'**
+  String get libraryTabMovies;
+
+  /// No description provided for @libraryTabSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get libraryTabSeries;
+
+  /// No description provided for @librarySearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search your library'**
+  String get librarySearchHint;
+
+  /// No description provided for @librarySearchClearTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get librarySearchClearTooltip;
+
+  /// No description provided for @libraryFilterButtonTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort & filter library'**
+  String get libraryFilterButtonTooltip;
+
+  /// No description provided for @libraryFilterDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort & Filter'**
+  String get libraryFilterDialogTitle;
+
+  /// No description provided for @libraryFilterDialogCloseTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Close filters'**
+  String get libraryFilterDialogCloseTooltip;
+
+  /// No description provided for @libraryFilterScopeSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Library Scope'**
+  String get libraryFilterScopeSectionTitle;
+
+  /// No description provided for @libraryFilterAllLibrariesOption.
+  ///
+  /// In en, this message translates to:
+  /// **'All Libraries'**
+  String get libraryFilterAllLibrariesOption;
+
+  /// No description provided for @libraryFilterSortSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort By'**
+  String get libraryFilterSortSectionTitle;
+
+  /// No description provided for @librarySortTitleAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Title (A–Z)'**
+  String get librarySortTitleAsc;
+
+  /// No description provided for @librarySortTitleDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Title (Z–A)'**
+  String get librarySortTitleDesc;
+
+  /// No description provided for @librarySortDateAddedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Date Added (Newest)'**
+  String get librarySortDateAddedDesc;
+
+  /// No description provided for @librarySortDateAddedAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Date Added (Oldest)'**
+  String get librarySortDateAddedAsc;
+
+  /// No description provided for @librarySortReleaseDateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Release Date (Newest)'**
+  String get librarySortReleaseDateDesc;
+
+  /// No description provided for @librarySortReleaseDateAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Release Date (Oldest)'**
+  String get librarySortReleaseDateAsc;
+
+  /// No description provided for @librarySortPremiereDateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Premiere Date (Newest)'**
+  String get librarySortPremiereDateDesc;
+
+  /// No description provided for @librarySortPremiereDateAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Premiere Date (Oldest)'**
+  String get librarySortPremiereDateAsc;
+
+  /// No description provided for @librarySortRatingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating (Highest)'**
+  String get librarySortRatingDesc;
+
+  /// No description provided for @librarySortRatingAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating (Lowest)'**
+  String get librarySortRatingAsc;
+
+  /// No description provided for @libraryFilterGenreSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Genre'**
+  String get libraryFilterGenreSectionTitle;
+
+  /// No description provided for @libraryFilterAllGenresOption.
+  ///
+  /// In en, this message translates to:
+  /// **'All Genres'**
+  String get libraryFilterAllGenresOption;
+
+  /// No description provided for @libraryFilterGenreLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading genres…'**
+  String get libraryFilterGenreLoading;
+
+  /// No description provided for @libraryFilterGenreLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load genres.'**
+  String get libraryFilterGenreLoadFailed;
+
+  /// No description provided for @libraryFilterGenreRetryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get libraryFilterGenreRetryAction;
+
+  /// No description provided for @libraryFilterReleaseYearSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Release Year'**
+  String get libraryFilterReleaseYearSectionTitle;
+
+  /// No description provided for @libraryFilterPremiereYearSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Premiere Year'**
+  String get libraryFilterPremiereYearSectionTitle;
+
+  /// No description provided for @libraryFilterYearFromLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get libraryFilterYearFromLabel;
+
+  /// No description provided for @libraryFilterYearToLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get libraryFilterYearToLabel;
+
+  /// No description provided for @libraryFilterYearHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 2015'**
+  String get libraryFilterYearHint;
+
+  /// No description provided for @libraryFilterMinRatingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum Rating (0–10)'**
+  String get libraryFilterMinRatingLabel;
+
+  /// No description provided for @libraryFilterMinRatingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 7.5'**
+  String get libraryFilterMinRatingHint;
+
+  /// No description provided for @libraryFilterWatchStatusSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch Status'**
+  String get libraryFilterWatchStatusSectionTitle;
+
+  /// No description provided for @libraryFilterWatchStatusAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get libraryFilterWatchStatusAll;
+
+  /// No description provided for @libraryFilterWatchStatusUnplayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unplayed'**
+  String get libraryFilterWatchStatusUnplayed;
+
+  /// No description provided for @libraryFilterWatchStatusPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Played'**
+  String get libraryFilterWatchStatusPlayed;
+
+  /// No description provided for @libraryFilterFavoritesOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites Only'**
+  String get libraryFilterFavoritesOnlyTitle;
+
+  /// No description provided for @libraryFilterFavoritesOnlySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show only items marked as favorite on Jellyfin'**
+  String get libraryFilterFavoritesOnlySubtitle;
+
+  /// No description provided for @libraryFilterResetAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get libraryFilterResetAction;
+
+  /// No description provided for @libraryFilterApplyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get libraryFilterApplyAction;
+
+  /// No description provided for @libraryValidationInvalidYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid whole year.'**
+  String get libraryValidationInvalidYear;
+
+  /// No description provided for @libraryValidationYearOutOfBounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Year must be between {minYear} and {maxYear}.'**
+  String libraryValidationYearOutOfBounds(int minYear, int maxYear);
+
+  /// No description provided for @libraryValidationYearRangeInverted.
+  ///
+  /// In en, this message translates to:
+  /// **'Start year must be less than or equal to end year.'**
+  String get libraryValidationYearRangeInverted;
+
+  /// No description provided for @libraryValidationInvalidRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid numeric rating.'**
+  String get libraryValidationInvalidRating;
+
+  /// No description provided for @libraryValidationRatingOutOfBounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating must be between 0.0 and 10.0.'**
+  String get libraryValidationRatingOutOfBounds;
+
+  /// No description provided for @libraryUnconfiguredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin is not configured'**
+  String get libraryUnconfiguredTitle;
+
+  /// No description provided for @libraryUnconfiguredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your Jellyfin server in Settings to browse your personal Movies and Series library.'**
+  String get libraryUnconfiguredMessage;
+
+  /// No description provided for @libraryOpenIntegrationsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings → Integrations'**
+  String get libraryOpenIntegrationsAction;
+
+  /// No description provided for @libraryErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load library'**
+  String get libraryErrorTitle;
+
+  /// No description provided for @libraryErrorOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Jellyfin server appears unreachable. Check your connection and try again.'**
+  String get libraryErrorOffline;
+
+  /// No description provided for @libraryErrorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The request to your Jellyfin server timed out. Please try again.'**
+  String get libraryErrorTimeout;
+
+  /// No description provided for @libraryErrorTls.
+  ///
+  /// In en, this message translates to:
+  /// **'A secure HTTPS connection could not be verified with your Jellyfin server.'**
+  String get libraryErrorTls;
+
+  /// No description provided for @libraryErrorUnexpected.
+  ///
+  /// In en, this message translates to:
+  /// **'An unexpected error occurred while loading your Jellyfin library.'**
+  String get libraryErrorUnexpected;
+
+  /// No description provided for @libraryAuthExpiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin session expired'**
+  String get libraryAuthExpiredTitle;
+
+  /// No description provided for @libraryAuthExpiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Jellyfin access token is no longer valid or lacks permissions. Re-authenticate in Settings to continue.'**
+  String get libraryAuthExpiredMessage;
+
+  /// No description provided for @libraryReauthenticateAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Settings'**
+  String get libraryReauthenticateAction;
+
+  /// No description provided for @libraryRetryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get libraryRetryAction;
+
+  /// No description provided for @libraryRefreshAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get libraryRefreshAction;
+
+  /// No description provided for @libraryNoMovieLibrariesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No movie libraries found'**
+  String get libraryNoMovieLibrariesTitle;
+
+  /// No description provided for @libraryNoMovieLibrariesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No Jellyfin movie libraries are available for your account.'**
+  String get libraryNoMovieLibrariesMessage;
+
+  /// No description provided for @libraryNoSeriesLibrariesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No series libraries found'**
+  String get libraryNoSeriesLibrariesTitle;
+
+  /// No description provided for @libraryNoSeriesLibrariesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No Jellyfin TV series libraries are available for your account.'**
+  String get libraryNoSeriesLibrariesMessage;
+
+  /// No description provided for @libraryEmptyMoviesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Movies library is empty'**
+  String get libraryEmptyMoviesTitle;
+
+  /// No description provided for @libraryEmptyMoviesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies added to your Jellyfin server will appear here.'**
+  String get libraryEmptyMoviesMessage;
+
+  /// No description provided for @libraryEmptySeriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Series library is empty'**
+  String get libraryEmptySeriesTitle;
+
+  /// No description provided for @libraryEmptySeriesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'TV series added to your Jellyfin server will appear here.'**
+  String get libraryEmptySeriesMessage;
+
+  /// No description provided for @libraryEmptyMatchesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching titles'**
+  String get libraryEmptyMatchesTitle;
+
+  /// No description provided for @libraryEmptyMatchesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No items match your current search or filter criteria.'**
+  String get libraryEmptyMatchesMessage;
+
+  /// No description provided for @libraryClearSearchAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Search'**
+  String get libraryClearSearchAction;
+
+  /// No description provided for @libraryResetFiltersAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Filters'**
+  String get libraryResetFiltersAction;
+
+  /// No description provided for @libraryPaginationLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more items…'**
+  String get libraryPaginationLoading;
+
+  /// No description provided for @libraryPaginationError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more items.'**
+  String get libraryPaginationError;
+
+  /// No description provided for @libraryPaginationRetryAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get libraryPaginationRetryAction;
+
+  /// No description provided for @libraryPosterWatchedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched'**
+  String get libraryPosterWatchedBadge;
+
+  /// No description provided for @libraryPosterResumeSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% watched'**
+  String libraryPosterResumeSemanticLabel(int percent);
+
+  /// No description provided for @libraryPosterUnplayedEpisodesSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unwatched episode} other{{count} unwatched episodes}}'**
+  String libraryPosterUnplayedEpisodesSemanticLabel(int count);
+
+  /// No description provided for @libraryDetailCloseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get libraryDetailCloseLabel;
+
+  /// No description provided for @libraryDetailCloseTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Close detail view'**
+  String get libraryDetailCloseTooltip;
+
+  /// No description provided for @libraryDetailUnselectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a title'**
+  String get libraryDetailUnselectedTitle;
+
+  /// No description provided for @libraryDetailUnselectedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a movie or series from your library to inspect its details.'**
+  String get libraryDetailUnselectedMessage;
+
+  /// No description provided for @libraryDetailUnrated.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrated'**
+  String get libraryDetailUnrated;
+
+  /// No description provided for @libraryDetailNoOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'No overview is available for this title on Jellyfin.'**
+  String get libraryDetailNoOverview;
+
+  /// No description provided for @libraryDetailStatusWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched'**
+  String get libraryDetailStatusWatched;
+
+  /// No description provided for @libraryDetailStatusInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress ({percent}%)'**
+  String libraryDetailStatusInProgress(int percent);
+
+  /// No description provided for @libraryDetailRuntimeHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h {minutes}m'**
+  String libraryDetailRuntimeHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @libraryDetailRuntimeMinutesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m'**
+  String libraryDetailRuntimeMinutesOnly(int minutes);
+
+  /// No description provided for @libraryDetailYearRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{startYear}–{endYear}'**
+  String libraryDetailYearRange(int startYear, int endYear);
+
+  /// No description provided for @libraryDetailYearRangeOngoing.
+  ///
+  /// In en, this message translates to:
+  /// **'{startYear}–Present'**
+  String libraryDetailYearRangeOngoing(int startYear);
+
+  /// No description provided for @libraryDetailSeriesStatusContinuing.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuing'**
+  String get libraryDetailSeriesStatusContinuing;
+
+  /// No description provided for @libraryDetailSeriesStatusEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get libraryDetailSeriesStatusEnded;
+
+  /// No description provided for @libraryDetailSeriesUnplayedSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unwatched episode} other{{count} unwatched episodes}}'**
+  String libraryDetailSeriesUnplayedSummary(int count);
+
+  /// No description provided for @libraryDetailMoviePreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Movie preview'**
+  String get libraryDetailMoviePreviewTitle;
+
+  /// No description provided for @libraryDetailMoviePreviewNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary Library movie preview. Full Movie Detail view, cast, technical specs, and video playback are coming in upcoming updates.'**
+  String get libraryDetailMoviePreviewNotice;
+
+  /// No description provided for @libraryDetailSeriesPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Series preview'**
+  String get libraryDetailSeriesPreviewTitle;
+
+  /// No description provided for @libraryDetailSeriesPreviewNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary Library series preview. Full Series Detail view, seasons, episodes, cast, and playback are coming in upcoming updates.'**
+  String get libraryDetailSeriesPreviewNotice;
+}
+
+class _FeatureLibraryLocalizationsDelegate
+    extends LocalizationsDelegate<FeatureLibraryLocalizations> {
+  const _FeatureLibraryLocalizationsDelegate();
+
+  @override
+  Future<FeatureLibraryLocalizations> load(Locale locale) {
+    return SynchronousFuture<FeatureLibraryLocalizations>(
+      lookupFeatureLibraryLocalizations(locale),
+    );
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'fr'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_FeatureLibraryLocalizationsDelegate old) => false;
+}
+
+FeatureLibraryLocalizations lookupFeatureLibraryLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return FeatureLibraryLocalizationsEn();
+    case 'fr':
+      return FeatureLibraryLocalizationsFr();
+  }
+
+  throw FlutterError(
+    'FeatureLibraryLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

@@ -20,7 +20,7 @@ Openfin is delivered incrementally. Every feature within each phase follows the 
   - `FloatingGlassDockWidget` (driven dynamically by active modules).
   - `AdaptiveMasterDetailScaffold` (`compact`, `medium`, `expanded` breakpoints).
 - `apps/openfin_mobile`:
-  - Composition root with the 4 placeholder modules (`Catalogue`, `Movies`, `Series`, `Settings`) and live feature-flag toggles in Settings.
+  - Composition root with the 3 primary destinations (`Catalogue`, `Library`, `Settings`) and live feature-flag toggles in Settings.
 
 ## Phase 2 — Server Connectors & Settings Module
 - `packages/openfin_connector_jellyfin`:
@@ -31,10 +31,8 @@ Openfin is delivered incrementally. Every feature within each phase follows the 
   - Complete server integration configuration UI, connection diagnostics, live Modules & Feature Flags manager, appearance (Reduced Transparency) & language (EN/FR) switcher.
 
 ## Phase 3 — Core Functional Modules (MVP)
-- `packages/features/feature_movies`:
-  - Jellyfin movie browsing, search, sorting/filtering, Continue Watching section, Master-Detail movie view.
-- `packages/features/feature_series`:
-  - Jellyfin TV series browsing, Next Up section, Master-Detail with seasons & episodes list.
+- `packages/features/feature_library`:
+  - Unified Jellyfin personal media library (`Movies` & `Series` tabs), Catalogue-style Top Control Bar, shared debounced search, native Jellyfin sorting/filtering, and injectable Adaptive Master-Detail (`UiSlotIds.libraryDetail`).
 - `packages/features/feature_catalogue`:
   - Seerr discovery sections (Trending, Popular, Upcoming), search, request submission, request status tracking, and cross-matching against Jellyfin availability (via TMDB/IMDB ID).
 
