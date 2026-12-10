@@ -438,6 +438,161 @@ final class LibraryNotifier extends Notifier<LibraryViewState> {
     );
   }
 
+  /// Switches to the appropriate Library tab and opens the Detail pane for an
+  /// external deep-link item (for example Seerr *Open on Jellyfin*).
+  ///
+  /// If the target item is already present in the loaded tab feed, reuses that
+  /// instance; otherwise seeds a lightweight placeholder selection whose full
+  /// metadata is immediately fetched by `LibraryMediaDetailNotifier`.
+  void selectExternalItem({
+    required String itemId,
+    required bool isSeries,
+    String fallbackTitle = '',
+  }) {
+    final String normalizedId = itemId.trim();
+    if (normalizedId.isEmpty) {
+      return;
+    }
+
+    if (isSeries) {
+      selectTab(LibraryTab.series);
+      JellyfinSeriesItem? matchedSeries;
+      for (final JellyfinSeriesItem candidate in state.seriesTab.feed.items) {
+        if (candidate.id == normalizedId) {
+          matchedSeries = candidate;
+          break;
+        }
+      }
+      selectSeries(
+        matchedSeries ??
+            JellyfinSeriesItem(id: normalizedId, title: fallbackTitle),
+      );
+      return;
+    }
+
+    selectTab(LibraryTab.movies);
+    JellyfinMovieItem? matchedMovie;
+    for (final JellyfinMovieItem candidate in state.moviesTab.feed.items) {
+      if (candidate.id == normalizedId) {
+        matchedMovie = candidate;
+        break;
+      }
+    }
+    selectMovie(
+      matchedMovie ?? JellyfinMovieItem(id: normalizedId, title: fallbackTitle),
+    );
+  }
+
+  /// Synchronizes Favorite or Played mutations performed inside the Detail
+  /// pane back into the loaded Library grid items and active selection so
+  /// poster badges stay immediately consistent without reloading the feed.
+  void applyDetailItemMutation({
+    required String itemId,
+    required bool isSeries,
+    bool? isFavorite,
+    bool? isPlayed,
+  }) {
+    if (isSeries) {
+      final List<JellyfinSeriesItem> updatedItems = <JellyfinSeriesItem>[
+        for (final JellyfinSeriesItem series in state.seriesTab.feed.items)
+          series.id == itemId
+              ? JellyfinSeriesItem(
+                  id: series.id,
+                  title: series.title,
+                  premiereYear: series.premiereYear,
+                  endYear: series.endYear,
+                  status: series.status,
+                  communityRating: series.communityRating,
+                  overview: series.overview,
+                  genres: series.genres,
+                  posterUrl: series.posterUrl,
+                  isPlayed: isPlayed ?? series.isPlayed,
+                  unplayedEpisodeCount: (isPlayed ?? false)
+                      ? 0
+                      : series.unplayedEpisodeCount,
+                  isFavorite: isFavorite ?? series.isFavorite,
+                )
+              : series,
+      ];
+      final JellyfinSeriesItem? currentSelected =
+          state.seriesTab.selectedSeries;
+      final JellyfinSeriesItem? updatedSelected =
+          currentSelected != null && currentSelected.id == itemId
+          ? JellyfinSeriesItem(
+              id: currentSelected.id,
+              title: currentSelected.title,
+              premiereYear: currentSelected.premiereYear,
+              endYear: currentSelected.endYear,
+              status: currentSelected.status,
+              communityRating: currentSelected.communityRating,
+              overview: currentSelected.overview,
+              genres: currentSelected.genres,
+              posterUrl: currentSelected.posterUrl,
+              isPlayed: isPlayed ?? currentSelected.isPlayed,
+              unplayedEpisodeCount: (isPlayed ?? false)
+                  ? 0
+                  : currentSelected.unplayedEpisodeCount,
+              isFavorite: isFavorite ?? currentSelected.isFavorite,
+            )
+          : currentSelected;
+
+      state = state.copyWith(
+        seriesTab: state.seriesTab.copyWith(
+          feed: state.seriesTab.feed.copyWith(items: updatedItems),
+          selectedSeries: updatedSelected,
+        ),
+      );
+      return;
+    }
+
+    final List<JellyfinMovieItem> updatedItems = <JellyfinMovieItem>[
+      for (final JellyfinMovieItem movie in state.moviesTab.feed.items)
+        movie.id == itemId
+            ? JellyfinMovieItem(
+                id: movie.id,
+                title: movie.title,
+                releaseYear: movie.releaseYear,
+                runtimeMinutes: movie.runtimeMinutes,
+                communityRating: movie.communityRating,
+                overview: movie.overview,
+                genres: movie.genres,
+                posterUrl: movie.posterUrl,
+                isPlayed: isPlayed ?? movie.isPlayed,
+                isFavorite: isFavorite ?? movie.isFavorite,
+                playbackProgressFraction: isPlayed != null
+                    ? null
+                    : movie.playbackProgressFraction,
+              )
+            : movie,
+    ];
+    final JellyfinMovieItem? currentSelected = state.moviesTab.selectedMovie;
+    final JellyfinMovieItem? updatedSelected =
+        currentSelected != null && currentSelected.id == itemId
+        ? JellyfinMovieItem(
+            id: currentSelected.id,
+            title: currentSelected.title,
+            releaseYear: currentSelected.releaseYear,
+            runtimeMinutes: currentSelected.runtimeMinutes,
+            communityRating: currentSelected.communityRating,
+            overview: currentSelected.overview,
+            genres: currentSelected.genres,
+            posterUrl: currentSelected.posterUrl,
+            isPlayed: isPlayed ?? currentSelected.isPlayed,
+            isFavorite: isFavorite ?? currentSelected.isFavorite,
+            playbackProgressFraction: isPlayed != null
+                ? null
+                : currentSelected.playbackProgressFraction,
+          )
+        : currentSelected;
+
+    state = state.copyWith(
+      moviesTab: state.moviesTab.copyWith(
+        feed: state.moviesTab.feed.copyWith(items: updatedItems),
+        selectedMovie: updatedSelected,
+      ),
+    );
+  }
+
   /// Clears the active detail selection on the currently visible tab.
   void clearActiveSelection() {
     switch (state.activeTab) {

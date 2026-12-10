@@ -348,4 +348,111 @@ class FeatureLibraryLocalizationsFr extends FeatureLibraryLocalizations {
   @override
   String get libraryDetailSeriesPreviewNotice =>
       'Aperçu temporaire de la bibliothèque. La vue détaillée complète de la série, les saisons, les épisodes, la distribution et la lecture arriveront prochainement.';
+
+  @override
+  String get libraryDetailActionWatch => 'Regarder';
+
+  @override
+  String get libraryDetailActionResume => 'Reprendre';
+
+  @override
+  String libraryDetailActionResumeWithRemaining(String remaining) {
+    return 'Reprendre • $remaining rest.';
+  }
+
+  @override
+  String libraryDetailActionWatchEpisode(String episodeCode) {
+    return 'Regarder $episodeCode';
+  }
+
+  @override
+  String libraryDetailActionResumeEpisode(String episodeCode) {
+    return 'Reprendre $episodeCode';
+  }
+
+  @override
+  String get libraryDetailTooltipFavoriteAdd => 'Ajouter aux favoris';
+
+  @override
+  String get libraryDetailTooltipFavoriteRemove => 'Retirer des favoris';
+
+  @override
+  String get libraryDetailTooltipMarkWatched => 'Marquer comme vu';
+
+  @override
+  String get libraryDetailTooltipMarkUnwatched => 'Marquer comme non vu';
+
+  @override
+  String get libraryDetailTooltipRestart => 'Recommencer depuis le début';
+
+  @override
+  String get libraryDetailTooltipWatchEpisode => 'Regarder l’épisode';
+
+  @override
+  String get libraryDetailPlaybackComingSoon =>
+      'Lecteur vidéo bientôt disponible';
+
+  @override
+  String get libraryDetailSeeMore => 'Voir plus';
+
+  @override
+  String get libraryDetailSeeLess => 'Voir moins';
+
+  @override
+  String libraryDetailSeasonLabel(int seasonNumber) {
+    return 'Saison $seasonNumber';
+  }
+
+  @override
+  String get libraryDetailSpecialsLabel => 'Spéciaux';
+
+  @override
+  String libraryDetailSeasonsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count saisons',
+      one: '1 saison',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryDetailAvgEpisodeDuration(int minutes) {
+    return '~$minutes min / ép.';
+  }
+
+  @override
+  String get libraryDetailUpcomingBadge => 'À venir';
+
+  @override
+  String get libraryDetailAudioLanguagesLabel => 'Langues audio';
+
+  @override
+  String get libraryDetailSubtitleLanguagesLabel => 'Langues de sous-titres';
+
+  @override
+  String get libraryDetailNoSeasons => 'Aucune saison disponible';
+
+  @override
+  String get libraryDetailNoEpisodes => 'Aucun épisode disponible';
+
+  @override
+  String get libraryDetailMutationFailed =>
+      'Impossible de mettre à jour l’élément sur Jellyfin. Veuillez réessayer.';
+
+  @override
+  String get libraryDetailEpisodesErrorTitle =>
+      'Impossible de charger les épisodes';
+
+  @override
+  String get libraryDetailSessionExpiredTitle => 'Session Jellyfin expirée';
+
+  @override
+  String get libraryDetailSessionExpiredAction =>
+      'Ouvrir Paramètres → Intégrations';
+
+  @override
+  String get libraryDetailResetVariantAction =>
+      'Rétablir la mise en page par défaut';
 }

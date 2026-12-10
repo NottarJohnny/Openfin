@@ -667,6 +667,174 @@ abstract class FeatureLibraryLocalizations {
   /// In en, this message translates to:
   /// **'Temporary Library series preview. Full Series Detail view, seasons, episodes, cast, and playback are coming in upcoming updates.'**
   String get libraryDetailSeriesPreviewNotice;
+
+  /// No description provided for @libraryDetailActionWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get libraryDetailActionWatch;
+
+  /// No description provided for @libraryDetailActionResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get libraryDetailActionResume;
+
+  /// No description provided for @libraryDetailActionResumeWithRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume • {remaining} left'**
+  String libraryDetailActionResumeWithRemaining(String remaining);
+
+  /// No description provided for @libraryDetailActionWatchEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch {episodeCode}'**
+  String libraryDetailActionWatchEpisode(String episodeCode);
+
+  /// No description provided for @libraryDetailActionResumeEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume {episodeCode}'**
+  String libraryDetailActionResumeEpisode(String episodeCode);
+
+  /// No description provided for @libraryDetailTooltipFavoriteAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get libraryDetailTooltipFavoriteAdd;
+
+  /// No description provided for @libraryDetailTooltipFavoriteRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get libraryDetailTooltipFavoriteRemove;
+
+  /// No description provided for @libraryDetailTooltipMarkWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as watched'**
+  String get libraryDetailTooltipMarkWatched;
+
+  /// No description provided for @libraryDetailTooltipMarkUnwatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unwatched'**
+  String get libraryDetailTooltipMarkUnwatched;
+
+  /// No description provided for @libraryDetailTooltipRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart from beginning'**
+  String get libraryDetailTooltipRestart;
+
+  /// No description provided for @libraryDetailTooltipWatchEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch episode'**
+  String get libraryDetailTooltipWatchEpisode;
+
+  /// No description provided for @libraryDetailPlaybackComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Video player coming soon'**
+  String get libraryDetailPlaybackComingSoon;
+
+  /// No description provided for @libraryDetailSeeMore.
+  ///
+  /// In en, this message translates to:
+  /// **'See more'**
+  String get libraryDetailSeeMore;
+
+  /// No description provided for @libraryDetailSeeLess.
+  ///
+  /// In en, this message translates to:
+  /// **'See less'**
+  String get libraryDetailSeeLess;
+
+  /// No description provided for @libraryDetailSeasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Season {seasonNumber}'**
+  String libraryDetailSeasonLabel(int seasonNumber);
+
+  /// No description provided for @libraryDetailSpecialsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Specials'**
+  String get libraryDetailSpecialsLabel;
+
+  /// No description provided for @libraryDetailSeasonsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 season} other{{count} seasons}}'**
+  String libraryDetailSeasonsCount(int count);
+
+  /// No description provided for @libraryDetailAvgEpisodeDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes}m / ep'**
+  String libraryDetailAvgEpisodeDuration(int minutes);
+
+  /// No description provided for @libraryDetailUpcomingBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get libraryDetailUpcomingBadge;
+
+  /// No description provided for @libraryDetailAudioLanguagesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio languages'**
+  String get libraryDetailAudioLanguagesLabel;
+
+  /// No description provided for @libraryDetailSubtitleLanguagesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle languages'**
+  String get libraryDetailSubtitleLanguagesLabel;
+
+  /// No description provided for @libraryDetailNoSeasons.
+  ///
+  /// In en, this message translates to:
+  /// **'No seasons available'**
+  String get libraryDetailNoSeasons;
+
+  /// No description provided for @libraryDetailNoEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'No episodes available'**
+  String get libraryDetailNoEpisodes;
+
+  /// No description provided for @libraryDetailMutationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update item on Jellyfin. Please try again.'**
+  String get libraryDetailMutationFailed;
+
+  /// No description provided for @libraryDetailEpisodesErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load episodes'**
+  String get libraryDetailEpisodesErrorTitle;
+
+  /// No description provided for @libraryDetailSessionExpiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin session expired'**
+  String get libraryDetailSessionExpiredTitle;
+
+  /// No description provided for @libraryDetailSessionExpiredAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings → Integrations'**
+  String get libraryDetailSessionExpiredAction;
+
+  /// No description provided for @libraryDetailResetVariantAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to Default Layout'**
+  String get libraryDetailResetVariantAction;
 }
 
 class _FeatureLibraryLocalizationsDelegate

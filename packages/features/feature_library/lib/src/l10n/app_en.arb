@@ -166,5 +166,75 @@
   "libraryDetailMoviePreviewTitle": "Movie preview",
   "libraryDetailMoviePreviewNotice": "Temporary Library movie preview. Full Movie Detail view, cast, technical specs, and video playback are coming in upcoming updates.",
   "libraryDetailSeriesPreviewTitle": "Series preview",
-  "libraryDetailSeriesPreviewNotice": "Temporary Library series preview. Full Series Detail view, seasons, episodes, cast, and playback are coming in upcoming updates."
+  "libraryDetailSeriesPreviewNotice": "Temporary Library series preview. Full Series Detail view, seasons, episodes, cast, and playback are coming in upcoming updates.",
+  "libraryDetailActionWatch": "Watch",
+  "libraryDetailActionResume": "Resume",
+  "libraryDetailActionResumeWithRemaining": "Resume • {remaining} left",
+  "@libraryDetailActionResumeWithRemaining": {
+    "placeholders": {
+      "remaining": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryDetailActionWatchEpisode": "Watch {episodeCode}",
+  "@libraryDetailActionWatchEpisode": {
+    "placeholders": {
+      "episodeCode": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryDetailActionResumeEpisode": "Resume {episodeCode}",
+  "@libraryDetailActionResumeEpisode": {
+    "placeholders": {
+      "episodeCode": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryDetailTooltipFavoriteAdd": "Add to favorites",
+  "libraryDetailTooltipFavoriteRemove": "Remove from favorites",
+  "libraryDetailTooltipMarkWatched": "Mark as watched",
+  "libraryDetailTooltipMarkUnwatched": "Mark as unwatched",
+  "libraryDetailTooltipRestart": "Restart from beginning",
+  "libraryDetailTooltipWatchEpisode": "Watch episode",
+  "libraryDetailPlaybackComingSoon": "Video player coming soon",
+  "libraryDetailSeeMore": "See more",
+  "libraryDetailSeeLess": "See less",
+  "libraryDetailSeasonLabel": "Season {seasonNumber}",
+  "@libraryDetailSeasonLabel": {
+    "placeholders": {
+      "seasonNumber": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailSpecialsLabel": "Specials",
+  "libraryDetailSeasonsCount": "{count, plural, =1{1 season} other{{count} seasons}}",
+  "@libraryDetailSeasonsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailAvgEpisodeDuration": "~{minutes}m / ep",
+  "@libraryDetailAvgEpisodeDuration": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailUpcomingBadge": "Upcoming",
+  "libraryDetailAudioLanguagesLabel": "Audio languages",
+  "libraryDetailSubtitleLanguagesLabel": "Subtitle languages",
+  "libraryDetailNoSeasons": "No seasons available",
+  "libraryDetailNoEpisodes": "No episodes available",
+  "libraryDetailMutationFailed": "Could not update item on Jellyfin. Please try again.",
+  "libraryDetailEpisodesErrorTitle": "Unable to load episodes",
+  "libraryDetailSessionExpiredTitle": "Jellyfin session expired",
+  "libraryDetailSessionExpiredAction": "Open Settings → Integrations",
+  "libraryDetailResetVariantAction": "Reset to Default Layout"
 }
