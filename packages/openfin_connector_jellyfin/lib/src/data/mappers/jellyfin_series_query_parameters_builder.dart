@@ -50,6 +50,28 @@ abstract final class JellyfinSeriesQueryParametersBuilder {
       queryParameters['GenreIds'] = trimmedGenreId;
     }
 
+    // WHY: Jellyfin's `Users/{userId}/Items` endpoint accepts ISO-8601 date
+    // boundaries (`MinPremiereDate` / `MaxPremiereDate`) rather than bare
+    // integer years. Expanding a user-selected premiere year to inclusive
+    // calendar boundaries (`YYYY-01-01` through `YYYY-12-31`) matches all
+    // series premiering anywhere within the requested year span.
+    final int? premiereYearFrom = filters.premiereYearFrom;
+    if (premiereYearFrom != null) {
+      queryParameters['MinPremiereDate'] =
+          '${premiereYearFrom.toString().padLeft(4, '0')}-01-01';
+    }
+
+    final int? premiereYearTo = filters.premiereYearTo;
+    if (premiereYearTo != null) {
+      queryParameters['MaxPremiereDate'] =
+          '${premiereYearTo.toString().padLeft(4, '0')}-12-31';
+    }
+
+    final double? minCommunityRating = filters.minCommunityRating;
+    if (minCommunityRating != null) {
+      queryParameters['MinCommunityRating'] = minCommunityRating;
+    }
+
     // WHY: Jellyfin combines watched status and favorite constraints inside a
     // single comma-separated `Filters` parameter (for example
     // `IsUnplayed,IsFavorite`) rather than separate boolean query keys.
