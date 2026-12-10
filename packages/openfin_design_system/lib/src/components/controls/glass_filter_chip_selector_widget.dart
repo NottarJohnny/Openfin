@@ -8,9 +8,8 @@ import 'glass_chip_widget.dart';
 /// Domain-agnostic titled `Wrap` of selectable [GlassChipWidget] options with
 /// optional inline status feedback and retry action.
 ///
-/// Designed for reuse inside Glass Filter Popups across `feature_movies`,
-/// `feature_series`, and `feature_catalogue` without coupling to feature
-/// domain models.
+/// Designed for reuse inside Glass Filter Popups across `feature_library` and
+/// `feature_catalogue` without coupling to feature domain models.
 final class GlassFilterChipSelectorWidget<T> extends StatelessWidget {
   /// Creates a [GlassFilterChipSelectorWidget].
   const GlassFilterChipSelectorWidget({
