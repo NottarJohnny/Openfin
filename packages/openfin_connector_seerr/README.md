@@ -1,6 +1,6 @@
 # `openfin_connector_seerr`
 
-Pure-Dart `dio` HTTP client connector implementing Openfin's `SeerrConnectionService` contract against Seerr, Jellyseerr, and Overseerr v1 REST APIs over mandatory HTTPS (`https://`).
+Pure-Dart `dio` HTTP client connector implementing Openfin's `SeerrConnectionService`, `SeerrCatalogueService`, and `SeerrMediaDetailService` contracts against Seerr, Jellyseerr, and Overseerr v1 REST APIs over mandatory HTTPS (`https://`).
 
 ## Responsibility
 - Normalizes and validates user-entered HTTPS server URLs (supporting custom ports and reverse-proxy subpaths) while rejecting cleartext `http://` before any network I/O.
@@ -8,11 +8,13 @@ Pure-Dart `dio` HTTP client connector implementing Openfin's `SeerrConnectionSer
 - Authenticates users via linked Jellyfin accounts (`POST api/v1/auth/jellyfin`) or local Seerr accounts (`POST api/v1/auth/local`), extracting the `connect.sid` session cookie into passwordless `SeerrSessionCredentials`.
 - Validates persisted sessions (`GET api/v1/auth/me`) and performs best-effort server sign-out (`POST api/v1/auth/logout`), mapping all HTTP, TLS, timeout, and payload failures into typed `BaseResult` errors.
 - Implements `SeerrCatalogueService` (`DioSeerrCatalogueService`) for paginated Movies/TV discovery (`GET api/v1/discover/movies`, `GET api/v1/discover/tv`) with core TMDB sort/filter query building, mixed Trending (`GET api/v1/discover/trending`), scoped Search (`GET api/v1/search`), and localized Genres (`GET api/v1/genres/movie`, `GET api/v1/genres/tv`).
+- Implements `SeerrMediaDetailService` (`DioSeerrMediaDetailService`) for Movie/TV detail (`GET api/v1/movie/{id}`, `GET api/v1/tv/{id}` with per-season availability merge and `Specials` sorted last), season episodes (`GET api/v1/tv/{id}/season/{seasonNumber}`), Radarr/Sonarr server configs & quality profiles (`GET api/v1/service/{radarr|sonarr}` with graceful `403` permission mapping), request submission/cancellation (`POST`/`DELETE api/v1/request`), ordered admin media & file deletion (`DELETE api/v1/media/{id}/file` before `DELETE api/v1/media/{id}`), and removal-request issue creation (`POST api/v1/issue`).
 
 ## Public API Surface
 Exported exclusively through `package:openfin_connector_seerr/openfin_connector_seerr.dart`:
 - `DioSeerrCatalogueService`
 - `DioSeerrConnectionService`
+- `DioSeerrMediaDetailService`
 - `SeerrHttpClientConfig`
 
 ## Modules & Feature Flags
