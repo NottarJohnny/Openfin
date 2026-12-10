@@ -9,6 +9,8 @@ final class GlassSegmentedOption<T> {
     required this.value,
     required this.label,
     this.icon,
+    this.selectedIcon,
+    this.itemKey,
   });
 
   /// Strongly typed value associated with this segment.
@@ -17,8 +19,20 @@ final class GlassSegmentedOption<T> {
   /// Localized visible label displayed on this segment.
   final String label;
 
-  /// Optional leading icon accompanying [label].
+  /// Optional leading icon accompanying [label] when inactive (and when active
+  /// if [selectedIcon] is omitted).
   final IconData? icon;
+
+  /// Optional active icon displayed when this segment is selected.
+  ///
+  /// Falls back to [icon] when omitted.
+  final IconData? selectedIcon;
+
+  /// Optional stable key attached to the interactive segment widget.
+  ///
+  /// Useful for deterministic widget testing and identity preservation when
+  /// inactive segment labels are collapsed to icon-only pills.
+  final Key? itemKey;
 
   @override
   bool operator ==(Object other) {
@@ -28,9 +42,11 @@ final class GlassSegmentedOption<T> {
     return other is GlassSegmentedOption<T> &&
         other.value == value &&
         other.label == label &&
-        other.icon == icon;
+        other.icon == icon &&
+        other.selectedIcon == selectedIcon &&
+        other.itemKey == itemKey;
   }
 
   @override
-  int get hashCode => Object.hash(value, label, icon);
+  int get hashCode => Object.hash(value, label, icon, selectedIcon, itemKey);
 }

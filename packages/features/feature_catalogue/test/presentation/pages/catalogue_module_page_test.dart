@@ -132,14 +132,27 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Blade Runner 2049'), findsOneWidget);
+      expect(find.text('Movies'), findsOneWidget);
+      expect(find.text('Series'), findsNothing);
+      expect(find.text('For You'), findsNothing);
 
-      await tester.tap(find.text('Series'));
+      await tester.tap(
+        find.byKey(const ValueKey<String>('catalogue_tab_series')),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Andor'), findsOneWidget);
+      expect(find.text('Series'), findsOneWidget);
+      expect(find.text('Movies'), findsNothing);
+      expect(find.text('For You'), findsNothing);
 
-      await tester.tap(find.text('For You'));
+      await tester.tap(
+        find.byKey(const ValueKey<String>('catalogue_tab_for_you')),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Trending Sci-Fi'), findsOneWidget);
+      expect(find.text('For You'), findsOneWidget);
+      expect(find.text('Movies'), findsNothing);
+      expect(find.text('Series'), findsNothing);
       expect(stubService.trendingRequests.length, 1);
     });
 
@@ -250,7 +263,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('For You'));
+        await tester.tap(
+          find.byKey(const ValueKey<String>('catalogue_tab_for_you')),
+        );
         await tester.pumpAndSettle();
 
         expect(find.text('No For You sections enabled'), findsOneWidget);
