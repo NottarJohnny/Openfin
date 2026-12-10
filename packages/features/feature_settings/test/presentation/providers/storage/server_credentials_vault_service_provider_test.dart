@@ -108,7 +108,7 @@ void main() {
           .updateLanguagePreference(OpenfinLanguagePreference.french);
       await container
           .read(featureFlagsProvider.notifier)
-          .setFlag(flagId: FeatureFlagIds.moduleMovies, isEnabled: false);
+          .setFlag(flagId: FeatureFlagIds.moduleLibrary, isEnabled: false);
       expect(
         await localStore.readString(OpenfinStorageKeys.themePreferences),
         isNotNull,
@@ -153,7 +153,7 @@ void main() {
             .updateLanguagePreference(OpenfinLanguagePreference.english);
         await container
             .read(featureFlagsProvider.notifier)
-            .setFlag(flagId: FeatureFlagIds.moduleSeries, isEnabled: false);
+            .setFlag(flagId: FeatureFlagIds.moduleLibrary, isEnabled: false);
         final Map<String, String?> preferencesBefore = <String, String?>{
           for (final String key in <String>[
             OpenfinStorageKeys.themePreferences,

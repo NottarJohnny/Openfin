@@ -19,12 +19,12 @@ void main() {
           descriptionKey: 'catalogueDesc',
         ),
         FeatureFlagDefinition(
-          id: FeatureFlagIds.moduleMovies,
+          id: FeatureFlagIds.moduleLibrary,
           scope: FeatureFlagScope.module,
           lifecycle: FeatureFlagLifecycle.permanent,
           defaultEnabled: true,
-          titleKey: 'movies',
-          descriptionKey: 'moviesDesc',
+          titleKey: 'library',
+          descriptionKey: 'libraryDesc',
         ),
         FeatureFlagDefinition(
           id: FeatureFlagIds.moduleSettings,
@@ -154,7 +154,7 @@ void main() {
           isFlagEffective(snapshot, FeatureFlagIds.moduleCatalogue),
           isFalse,
         );
-        expect(isFlagEffective(snapshot, FeatureFlagIds.moduleMovies), isTrue);
+        expect(isFlagEffective(snapshot, FeatureFlagIds.moduleLibrary), isTrue);
         expect(snapshot.hasRecoveryErrors, isFalse);
       },
     );
@@ -169,7 +169,7 @@ void main() {
             OpenfinStorageKeys.themePreferences: '{not-json',
             OpenfinStorageKeys.languagePreference: 'fr',
             OpenfinStorageKeys.featureFlags: jsonEncode(<String, bool>{
-              FeatureFlagIds.moduleMovies: false,
+              FeatureFlagIds.moduleLibrary: false,
             }),
           },
         );
@@ -192,7 +192,10 @@ void main() {
         expect(snapshot.languageRecoveryError, isNull);
         expect(snapshot.featureFlagsRecoveryError, isNull);
         expect(snapshot.languagePreference, OpenfinLanguagePreference.french);
-        expect(isFlagEffective(snapshot, FeatureFlagIds.moduleMovies), isFalse);
+        expect(
+          isFlagEffective(snapshot, FeatureFlagIds.moduleLibrary),
+          isFalse,
+        );
         expect(result.error, snapshot.themeRecoveryError);
       },
     );
@@ -227,8 +230,8 @@ void main() {
       },
     );
 
-    // Context: A tampered payload disables core-required `module.settings` while also disabling Movies.
-    // Expected result: partialSuccess; Settings stays enabled, the valid Movies override is preserved, and a flags recovery error is recorded.
+    // Context: A tampered payload disables core-required `module.settings` while also disabling Library.
+    // Expected result: partialSuccess; Settings stays enabled, the valid Library override is preserved, and a flags recovery error is recorded.
     test(
       'hydrateStartupPreferences_tamperedCoreFlag_keepsSettingsEnabledAndSiblingOverrides',
       () async {
@@ -237,7 +240,7 @@ void main() {
             OpenfinStorageKeys.languagePreference: 'en',
             OpenfinStorageKeys.featureFlags: jsonEncode(<String, bool>{
               FeatureFlagIds.moduleSettings: false,
-              FeatureFlagIds.moduleMovies: false,
+              FeatureFlagIds.moduleLibrary: false,
             }),
           },
         );
@@ -252,7 +255,10 @@ void main() {
           isFlagEffective(snapshot, FeatureFlagIds.moduleSettings),
           isTrue,
         );
-        expect(isFlagEffective(snapshot, FeatureFlagIds.moduleMovies), isFalse);
+        expect(
+          isFlagEffective(snapshot, FeatureFlagIds.moduleLibrary),
+          isFalse,
+        );
         expect(
           snapshot.featureFlagsRecoveryError?.code,
           OpenfinErrorCodes.preferencesStorageCorrupted,
@@ -294,7 +300,7 @@ void main() {
           OpenfinThemePreferences.defaultPreferences,
         );
         expect(snapshot.languagePreference, OpenfinLanguagePreference.system);
-        expect(isFlagEffective(snapshot, FeatureFlagIds.moduleMovies), isTrue);
+        expect(isFlagEffective(snapshot, FeatureFlagIds.moduleLibrary), isTrue);
       },
     );
 
@@ -407,7 +413,7 @@ void main() {
           initialEntries: <String, String>{
             OpenfinStorageKeys.languagePreference: 'fr',
             OpenfinStorageKeys.featureFlags: jsonEncode(<String, bool>{
-              FeatureFlagIds.moduleMovies: false,
+              FeatureFlagIds.moduleLibrary: false,
             }),
             OpenfinStorageKeys.componentVariants: '["not-a-map"]',
           },
@@ -432,7 +438,10 @@ void main() {
         expect(snapshot.languageRecoveryError, isNull);
         expect(snapshot.featureFlagsRecoveryError, isNull);
         expect(snapshot.languagePreference, OpenfinLanguagePreference.french);
-        expect(isFlagEffective(snapshot, FeatureFlagIds.moduleMovies), isFalse);
+        expect(
+          isFlagEffective(snapshot, FeatureFlagIds.moduleLibrary),
+          isFalse,
+        );
         expect(result.error, snapshot.componentVariantRecoveryError);
       },
     );

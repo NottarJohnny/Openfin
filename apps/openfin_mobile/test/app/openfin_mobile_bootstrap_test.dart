@@ -177,8 +177,7 @@ void main() {
           expect(find.byType(FloatingGlassDockWidget), findsOneWidget);
           expect(readDockLabels(tester), <String>[
             'Catalogue',
-            'Movies',
-            'Series',
+            'Library',
             'Settings',
           ]);
           expect(
@@ -218,8 +217,7 @@ void main() {
 
       expect(readDockLabels(tester), <String>[
         'Catalogue',
-        'Films',
-        'Séries',
+        'Bibliothèque',
         'Paramètres',
       ]);
       expect(find.text("Seerr n'est pas configuré"), findsOneWidget);
@@ -243,17 +241,16 @@ void main() {
 
       expect(readDockLabels(tester), <String>[
         'Catalogue',
-        'Movies',
-        'Series',
+        'Library',
         'Settings',
       ]);
       expect(find.text('Seerr is not configured'), findsOneWidget);
     });
 
     // Context: Catalogue was disabled in a previous session (`module.catalogue=false`) and the app cold-starts.
-    // Expected result: Frame 1 mounts /movies directly with a 3-item dock and never shows the disabled Catalogue destination.
+    // Expected result: Frame 1 mounts /library directly with a 2-item dock and never shows the disabled Catalogue destination.
     testWidgets(
-      'coldStart_catalogueFlagDisabled_mountsMoviesWithThreeItemDock',
+      'coldStart_catalogueFlagDisabled_mountsLibraryWithTwoItemDock',
       (WidgetTester tester) async {
         useViewport(tester, compactViewport);
         final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
@@ -269,13 +266,9 @@ void main() {
           secureStore: InMemorySecureKeyValueStore(),
         );
 
-        expect(readDockLabels(tester), <String>[
-          'Movies',
-          'Series',
-          'Settings',
-        ]);
-        expect(readCurrentRoutePath(tester), OpenfinRoutePaths.movies);
-        expect(find.text('Connect Jellyfin to Browse Movies'), findsOneWidget);
+        expect(readDockLabels(tester), <String>['Library', 'Settings']);
+        expect(readCurrentRoutePath(tester), OpenfinRoutePaths.library);
+        expect(find.text('Jellyfin is not configured'), findsOneWidget);
         expect(find.text('Seerr is not configured'), findsNothing);
       },
     );
@@ -329,7 +322,7 @@ void main() {
       },
     );
 
-    // Context: Live toggles (Series off, French, dark + Reduced Transparency) run after hydration, then the app cold-starts again on the same stores while vault sessions exist.
+    // Context: Live toggles (Library off, French, dark + Reduced Transparency) run after hydration, then the app cold-starts again on the same stores while vault sessions exist.
     // Expected result: The second Frame 1 reflects every toggle, the vault payloads stay byte-identical, and no secret or vault key enters the local store.
     testWidgets(
       'coldStart_liveTogglesThenSecondColdStart_persistsPreferencesAndKeepsVaultUntouched',
@@ -352,8 +345,7 @@ void main() {
         );
         expect(readDockLabels(tester), <String>[
           'Catalogue',
-          'Movies',
-          'Series',
+          'Library',
           'Settings',
         ]);
 
@@ -361,7 +353,7 @@ void main() {
         await tester.runAsync(() async {
           await firstContainer
               .read(featureFlagsProvider.notifier)
-              .setFlag(flagId: FeatureFlagIds.moduleSeries, isEnabled: false);
+              .setFlag(flagId: FeatureFlagIds.moduleLibrary, isEnabled: false);
           await firstContainer
               .read(languagePreferenceProvider.notifier)
               .updateLanguagePreference(OpenfinLanguagePreference.french);
@@ -373,11 +365,7 @@ void main() {
               .updateReducedTransparency(true);
         });
         await tester.pump();
-        expect(readDockLabels(tester), <String>[
-          'Catalogue',
-          'Films',
-          'Paramètres',
-        ]);
+        expect(readDockLabels(tester), <String>['Catalogue', 'Paramètres']);
 
         await tester.pumpWidget(const SizedBox.shrink());
         await mountFrameOne(
@@ -386,11 +374,7 @@ void main() {
           secureStore: secureStore,
         );
 
-        expect(readDockLabels(tester), <String>[
-          'Catalogue',
-          'Films',
-          'Paramètres',
-        ]);
+        expect(readDockLabels(tester), <String>['Catalogue', 'Paramètres']);
         final ProviderContainer secondContainer = readContainer(tester);
         final OpenfinThemePreferences restoredPreferences = secondContainer
             .read(themePreferencesProvider)

@@ -126,8 +126,8 @@ void main() {
       },
     );
 
-    // Context: Request combines libraryId, searchQuery, sort order, genreId, watched filter, favoritesOnly, and page 2 pagination.
-    // Expected result: Sends all combined Jellyfin query parameters natively (IncludeItemTypes=Series) and computes StartIndex, totalCount, and hasMore accurately.
+    // Context: Request combines libraryId, searchQuery, sort order, genreId, premiere year range, min community rating, watched filter, favoritesOnly, and page 2 pagination.
+    // Expected result: Sends all combined Jellyfin query parameters natively (IncludeItemTypes=Series, MinPremiereDate, MaxPremiereDate, MinCommunityRating) and computes StartIndex, totalCount, and hasMore accurately.
     test(
       'getSeries_combinedSearchAndFilters_sendsExpectedQueryAndMapsPagination',
       () async {
@@ -175,6 +175,9 @@ void main() {
                   sortField: JellyfinSeriesSortField.communityRating,
                   sortOrder: SortOrder.descending,
                   genreId: 'genre-scifi',
+                  premiereYearFrom: 2015,
+                  premiereYearTo: 2025,
+                  minCommunityRating: 8.0,
                   watchedFilter: JellyfinWatchedFilter.unwatched,
                   favoritesOnly: true,
                 ),
@@ -220,6 +223,9 @@ void main() {
         );
         expect(requestedUri.queryParameters['SortOrder'], 'Descending');
         expect(requestedUri.queryParameters['GenreIds'], 'genre-scifi');
+        expect(requestedUri.queryParameters['MinPremiereDate'], '2015-01-01');
+        expect(requestedUri.queryParameters['MaxPremiereDate'], '2025-12-31');
+        expect(requestedUri.queryParameters['MinCommunityRating'], '8.0');
         expect(
           requestedUri.queryParameters['Filters'],
           'IsUnplayed,IsFavorite',
