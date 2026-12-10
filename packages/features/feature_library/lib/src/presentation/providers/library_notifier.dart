@@ -54,6 +54,10 @@ final class LibraryNotifier extends Notifier<LibraryViewState> {
 
   @override
   LibraryViewState build() {
+    // WHY: Riverpod invokes `ref.onDispose` before every `build()` rebuild
+    // (not only on final provider disposal). Resetting `_isDisposed` here
+    // ensures microtasks scheduled by a live flag or session rebuild execute.
+    _isDisposed = false;
     final ({bool isModuleEnabled, bool isFiltersEnabled}) flags = ref.watch(
       libraryFeatureFlagsProvider,
     );
