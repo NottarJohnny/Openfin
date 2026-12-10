@@ -440,29 +440,17 @@ abstract class FeatureSettingsLocalizations {
   /// **'Seerr discovery and media request destination in the Floating Glass Dock.'**
   String get flagModuleCatalogueDescription;
 
-  /// Display title for the module.movies feature flag.
+  /// Display title for the module.library feature flag.
   ///
   /// In en, this message translates to:
-  /// **'Movies'**
-  String get flagModuleMoviesTitle;
+  /// **'Library'**
+  String get flagModuleLibraryTitle;
 
-  /// Description for the module.movies feature flag.
+  /// Description for the module.library feature flag.
   ///
   /// In en, this message translates to:
-  /// **'Jellyfin movies library destination in the Floating Glass Dock.'**
-  String get flagModuleMoviesDescription;
-
-  /// Display title for the module.series feature flag.
-  ///
-  /// In en, this message translates to:
-  /// **'Series'**
-  String get flagModuleSeriesTitle;
-
-  /// Description for the module.series feature flag.
-  ///
-  /// In en, this message translates to:
-  /// **'Jellyfin TV series library destination in the Floating Glass Dock.'**
-  String get flagModuleSeriesDescription;
+  /// **'Unified Jellyfin Movies and Series library destination in the Floating Glass Dock.'**
+  String get flagModuleLibraryDescription;
 
   /// Display title for the module.settings feature flag.
   ///
@@ -1784,29 +1772,17 @@ abstract class FeatureSettingsLocalizations {
   /// **'Displays Seerr Trending movies and series inside the Catalogue For You discovery hub.'**
   String get flagSectionCatalogueTrendingDescription;
 
-  /// Title for the Movies sort and filter popup feature flag.
+  /// Title for the Library sort and filter popup feature flag.
   ///
   /// In en, this message translates to:
-  /// **'Movies Sort & Filters'**
-  String get flagSectionMoviesFiltersTitle;
+  /// **'Library Sort & Filters'**
+  String get flagSectionLibraryFiltersTitle;
 
-  /// Description for the Movies sort and filter popup feature flag.
+  /// Description for the Library sort and filter popup feature flag.
   ///
   /// In en, this message translates to:
-  /// **'Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Movies library.'**
-  String get flagSectionMoviesFiltersDescription;
-
-  /// Title for the Series sort and filter popup feature flag.
-  ///
-  /// In en, this message translates to:
-  /// **'Series Sort & Filters'**
-  String get flagSectionSeriesFiltersTitle;
-
-  /// Description for the Series sort and filter popup feature flag.
-  ///
-  /// In en, this message translates to:
-  /// **'Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Series library.'**
-  String get flagSectionSeriesFiltersDescription;
+  /// **'Shows the Filter trigger button and unified Glass Filter Popup inside the Jellyfin Library.'**
+  String get flagSectionLibraryFiltersDescription;
 }
 
 class _FeatureSettingsLocalizationsDelegate

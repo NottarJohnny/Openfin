@@ -15,10 +15,7 @@ class OpenfinMobileLocalizationsEn extends OpenfinMobileLocalizations {
   String get dockDestinationCatalogue => 'Catalogue';
 
   @override
-  String get dockDestinationMovies => 'Movies';
-
-  @override
-  String get dockDestinationSeries => 'Series';
+  String get dockDestinationLibrary => 'Library';
 
   @override
   String get dockDestinationSettings => 'Settings';

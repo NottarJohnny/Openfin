@@ -57,10 +57,8 @@
   "featureFlagsResetButton": "Réinitialiser par défaut",
   "flagModuleCatalogueTitle": "Catalogue",
   "flagModuleCatalogueDescription": "Destination de découverte et de demandes Seerr dans le Dock flottant.",
-  "flagModuleMoviesTitle": "Films",
-  "flagModuleMoviesDescription": "Destination de la vidéothèque de films Jellyfin dans le Dock flottant.",
-  "flagModuleSeriesTitle": "Séries",
-  "flagModuleSeriesDescription": "Destination de la vidéothèque de séries Jellyfin dans le Dock flottant.",
+  "flagModuleLibraryTitle": "Bibliothèque",
+  "flagModuleLibraryDescription": "Destination unifiée de votre bibliothèque personnelle Jellyfin (Films et Séries) dans le Dock flottant.",
   "flagModuleSettingsTitle": "Paramètres",
   "flagModuleSettingsDescription": "Configuration centrale, intégrations serveur et drapeaux de fonctionnalités.",
   "flagSectionSettingsDiagnosticsTitle": "Diagnostics d'exécution",
@@ -281,8 +279,6 @@
   "flagSectionCatalogueFiltersDescription": "Affiche le bouton Filtres et la fenêtre de tri/filtrage dans les onglets Films et Séries du Catalogue.",
   "flagSectionCatalogueTrendingTitle": "Catalogue Pour vous — Tendances",
   "flagSectionCatalogueTrendingDescription": "Affiche les tendances Seerr dans l'espace Pour vous du Catalogue.",
-  "flagSectionMoviesFiltersTitle": "Tri et filtres des films",
-  "flagSectionMoviesFiltersDescription": "Affiche le bouton Filtres et la fenêtre de tri/filtrage dans la bibliothèque de films Jellyfin.",
-  "flagSectionSeriesFiltersTitle": "Tri et filtres des séries",
-  "flagSectionSeriesFiltersDescription": "Affiche le bouton Filtres et la fenêtre de tri/filtrage dans la bibliothèque de séries Jellyfin."
+  "flagSectionLibraryFiltersTitle": "Tri et filtres de la bibliothèque",
+  "flagSectionLibraryFiltersDescription": "Affiche le bouton Filtres et la fenêtre unifiée de tri et filtrage dans la bibliothèque Jellyfin."
 }

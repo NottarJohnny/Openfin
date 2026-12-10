@@ -200,18 +200,11 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
       'Destination de découverte et de demandes Seerr dans le Dock flottant.';
 
   @override
-  String get flagModuleMoviesTitle => 'Films';
+  String get flagModuleLibraryTitle => 'Bibliothèque';
 
   @override
-  String get flagModuleMoviesDescription =>
-      'Destination de la vidéothèque de films Jellyfin dans le Dock flottant.';
-
-  @override
-  String get flagModuleSeriesTitle => 'Séries';
-
-  @override
-  String get flagModuleSeriesDescription =>
-      'Destination de la vidéothèque de séries Jellyfin dans le Dock flottant.';
+  String get flagModuleLibraryDescription =>
+      'Destination unifiée de votre bibliothèque personnelle Jellyfin (Films et Séries) dans le Dock flottant.';
 
   @override
   String get flagModuleSettingsTitle => 'Paramètres';
@@ -977,16 +970,10 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
       'Affiche les tendances Seerr dans l\'espace Pour vous du Catalogue.';
 
   @override
-  String get flagSectionMoviesFiltersTitle => 'Tri et filtres des films';
+  String get flagSectionLibraryFiltersTitle =>
+      'Tri et filtres de la bibliothèque';
 
   @override
-  String get flagSectionMoviesFiltersDescription =>
-      'Affiche le bouton Filtres et la fenêtre de tri/filtrage dans la bibliothèque de films Jellyfin.';
-
-  @override
-  String get flagSectionSeriesFiltersTitle => 'Tri et filtres des séries';
-
-  @override
-  String get flagSectionSeriesFiltersDescription =>
-      'Affiche le bouton Filtres et la fenêtre de tri/filtrage dans la bibliothèque de séries Jellyfin.';
+  String get flagSectionLibraryFiltersDescription =>
+      'Affiche le bouton Filtres et la fenêtre unifiée de tri et filtrage dans la bibliothèque Jellyfin.';
 }

@@ -39,8 +39,7 @@ abstract final class MobileDockIconResolver {
   }) {
     return switch (labelKey) {
       'dockDestinationCatalogue' => localizations.dockDestinationCatalogue,
-      'dockDestinationMovies' => localizations.dockDestinationMovies,
-      'dockDestinationSeries' => localizations.dockDestinationSeries,
+      'dockDestinationLibrary' => localizations.dockDestinationLibrary,
       'dockDestinationSettings' => localizations.dockDestinationSettings,
       _ => labelKey,
     };
@@ -53,8 +52,7 @@ abstract final class MobileDockIconResolver {
   }) {
     return switch (moduleId) {
       ModuleIds.catalogue => localizations.dockDestinationCatalogue,
-      ModuleIds.movies => localizations.dockDestinationMovies,
-      ModuleIds.series => localizations.dockDestinationSeries,
+      ModuleIds.library => localizations.dockDestinationLibrary,
       ModuleIds.settings => localizations.dockDestinationSettings,
       _ => moduleId,
     };
@@ -68,13 +66,9 @@ abstract final class MobileDockIconResolver {
         icon: Icons.explore_outlined,
         selectedIcon: Icons.explore_rounded,
       ),
-      ModuleIds.movies => (
-        icon: Icons.movie_outlined,
-        selectedIcon: Icons.movie_rounded,
-      ),
-      ModuleIds.series => (
-        icon: Icons.tv_outlined,
-        selectedIcon: Icons.tv_rounded,
+      ModuleIds.library => (
+        icon: Icons.video_library_outlined,
+        selectedIcon: Icons.video_library_rounded,
       ),
       ModuleIds.settings => (
         icon: Icons.settings_outlined,

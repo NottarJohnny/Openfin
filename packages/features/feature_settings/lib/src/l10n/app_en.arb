@@ -236,21 +236,13 @@
   "@flagModuleCatalogueDescription": {
     "description": "Description for the module.catalogue feature flag."
   },
-  "flagModuleMoviesTitle": "Movies",
-  "@flagModuleMoviesTitle": {
-    "description": "Display title for the module.movies feature flag."
+  "flagModuleLibraryTitle": "Library",
+  "@flagModuleLibraryTitle": {
+    "description": "Display title for the module.library feature flag."
   },
-  "flagModuleMoviesDescription": "Jellyfin movies library destination in the Floating Glass Dock.",
-  "@flagModuleMoviesDescription": {
-    "description": "Description for the module.movies feature flag."
-  },
-  "flagModuleSeriesTitle": "Series",
-  "@flagModuleSeriesTitle": {
-    "description": "Display title for the module.series feature flag."
-  },
-  "flagModuleSeriesDescription": "Jellyfin TV series library destination in the Floating Glass Dock.",
-  "@flagModuleSeriesDescription": {
-    "description": "Description for the module.series feature flag."
+  "flagModuleLibraryDescription": "Unified Jellyfin Movies and Series library destination in the Floating Glass Dock.",
+  "@flagModuleLibraryDescription": {
+    "description": "Description for the module.library feature flag."
   },
   "flagModuleSettingsTitle": "Settings",
   "@flagModuleSettingsTitle": {
@@ -1162,20 +1154,12 @@
   "@flagSectionCatalogueTrendingDescription": {
     "description": "Description for the Catalogue Trending section feature flag."
   },
-  "flagSectionMoviesFiltersTitle": "Movies Sort & Filters",
-  "@flagSectionMoviesFiltersTitle": {
-    "description": "Title for the Movies sort and filter popup feature flag."
+  "flagSectionLibraryFiltersTitle": "Library Sort & Filters",
+  "@flagSectionLibraryFiltersTitle": {
+    "description": "Title for the Library sort and filter popup feature flag."
   },
-  "flagSectionMoviesFiltersDescription": "Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Movies library.",
-  "@flagSectionMoviesFiltersDescription": {
-    "description": "Description for the Movies sort and filter popup feature flag."
-  },
-  "flagSectionSeriesFiltersTitle": "Series Sort & Filters",
-  "@flagSectionSeriesFiltersTitle": {
-    "description": "Title for the Series sort and filter popup feature flag."
-  },
-  "flagSectionSeriesFiltersDescription": "Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Series library.",
-  "@flagSectionSeriesFiltersDescription": {
-    "description": "Description for the Series sort and filter popup feature flag."
+  "flagSectionLibraryFiltersDescription": "Shows the Filter trigger button and unified Glass Filter Popup inside the Jellyfin Library.",
+  "@flagSectionLibraryFiltersDescription": {
+    "description": "Description for the Library sort and filter popup feature flag."
   }
 }

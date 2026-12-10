@@ -10,8 +10,7 @@ resolution: workspace
 
 dependencies:
   feature_catalogue: any
-  feature_movies: any
-  feature_series: any
+  feature_library: any
   feature_settings: any
   flutter:
     sdk: flutter
