@@ -1,0 +1,29 @@
+name: feature_library
+description: Openfin unified Jellyfin Library feature module combining Movies and Series tabs with Catalogue-style top control bar, shared debounced search, per-tab preserved filters, infinite scroll, and a single injectable Adaptive Detail slot.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.0.0
+  intl: any
+  material_ui: ^1.1.0
+  meta: '>=1.15.0 <2.0.0'
+  openfin_core: any
+  openfin_design_system: any
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  generate: true
