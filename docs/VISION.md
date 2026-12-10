@@ -6,19 +6,17 @@ Openfin is a unified, client-direct **Jellyfin + Seerr** media client designed t
 
 ## 1. Core Experience
 
-### Four Primary Destinations (Floating Bottom Glass Dock)
+### Three Primary Destinations (Floating Bottom Glass Dock)
 Navigation is anchored by a floating, translucent glass dock at the bottom of the screen, dynamically populated from active modules:
 
 1. **Catalogue** *(Seerr Integration)*:
    - Discover trending, popular, and upcoming movies and series.
    - Search the global catalog, inspect details, submit requests, and view request statuses.
    - Cross-reference with Jellyfin (via TMDB/IMDB IDs) so items already available on Jellyfin can be launched directly.
-2. **Movies** *(Jellyfin Integration)*:
-   - Browse the user's Jellyfin movie libraries with sorting, filtering, search, and Continue Watching.
-   - Rich Master-Detail view with backdrop ambiance, synopsis, cast, media specs, and direct playback.
-3. **Series** *(Jellyfin Integration)*:
-   - Browse TV shows with season/episode navigation, next-up tracking, and watch-state synchronization.
-4. **Settings** *(Core Module)*:
+2. **Library** *(Jellyfin Integration — Movies & Series)*:
+   - Browse the user's personal Jellyfin movie and TV series libraries behind a unified Catalogue-style Top Control Bar (`Movies` / `Series` tabs), shared debounced search, dynamic sub-library scoping, and native Jellyfin sorting & filtering.
+   - Rich Adaptive Master-Detail view (`UiSlotIds.libraryDetail`) with backdrop ambiance, synopsis, cast, seasons/episodes, media specs, and direct playback.
+3. **Settings** *(Core Module)*:
    - Configure and test **Jellyfin** (credentials + Quick Connect) and **Seerr** (Jellyfin auth, local account, or API key) connections independently over mandatory **HTTPS (`https://`)** transport.
    - Manage **Modules & Feature Flags live at runtime** (enable/disable pages and individual UI sections without restarting).
    - Configure appearance (Reduced Transparency, language EN/FR) and playback preferences.

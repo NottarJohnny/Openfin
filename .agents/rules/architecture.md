@@ -23,8 +23,7 @@ openfin/
 │   ├── openfin_player/                 # Abstract player contract + platform adapters (media_kit/libmpv, ExoPlayer)
 │   └── features/
 │       ├── feature_catalogue/          # Seerr catalog UI module & sub-sections
-│       ├── feature_movies/             # Jellyfin movies UI module & sub-sections
-│       ├── feature_series/             # Jellyfin series UI module & sub-sections
+│       ├── feature_library/            # Unified Jellyfin Movies & Series UI module & sub-sections
 │       └── feature_settings/           # App settings, server integrations, live feature-flag toggles
 └── apps/
     ├── openfin_mobile/                 # Phase 1: iOS & Android composition shell
@@ -60,7 +59,7 @@ Every package's `pubspec.yaml` **MUST** obey this dependency matrix:
 | `apps/*` | Any package (Composition Root only) | Business logic that belongs in `core`, `connectors`, or `features` |
 
 ### Hard Isolation Rules
-1. **Zero horizontal imports between features**: `feature_movies` MUST NEVER depend on `feature_catalogue` or `feature_series`. Cross-feature interactions happen exclusively via `openfin_core` contracts (UI slots, navigation intents, event bus, shared interfaces).
+1. **Zero horizontal imports between features**: `feature_library` MUST NEVER depend on `feature_catalogue` or `feature_settings`. Cross-feature interactions happen exclusively via `openfin_core` contracts (UI slots, navigation intents, event bus, shared interfaces).
 2. **Barrel-only imports**: External packages MUST only import `package:<pkg>/<pkg>.dart`. Importing `package:<pkg>/src/...` from another package is **strictly forbidden**.
 3. **Thin App Shells**: `apps/*` files are strictly composition roots (wiring Riverpod overrides, registering active modules, selecting platform player adapter, configuring OS window/system chrome). Business logic is forbidden inside `apps/*`.
 

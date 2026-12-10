@@ -3,7 +3,7 @@
 Openfin is a modern, modular **Jellyfin + Seerr** media client built with **Flutter (Dart)** in a **Melos monorepo** (Client-Direct architecture, mobile-first, scaling to Android TV, Desktop, and Web).
 
 Its defining pillars are:
-- **Modern Glassmorphism UI** with an **Adaptive Master-Detail** layout and a **floating bottom glass dock** (`Catalogue`, `Movies`, `Series`, `Settings`).
+- **Modern Glassmorphism UI** with an **Adaptive Master-Detail** layout and a **floating bottom glass dock** (`Catalogue`, `Library`, `Settings`).
 - **Plugin & Feature-Flag Architecture**: every UI page and UI section is an independent, hot-toggleable module registered dynamically at runtime.
 - **Strict Maintainability (Human + AI)**: uniform layered packages, **one class per file**, **mandatory extraction of reusable UI components** (`>= 3` occurrences or non-unique vocation), responsibility-driven naming, omnipresent documentation, and typed `BaseRequest` / `BaseResult` contracts.
 
