@@ -7,11 +7,8 @@ abstract final class ModuleIds {
   /// Seerr discovery and request catalogue module.
   static const String catalogue = 'catalogue';
 
-  /// Jellyfin movies library module.
-  static const String movies = 'movies';
-
-  /// Jellyfin series library module.
-  static const String series = 'series';
+  /// Unified Jellyfin personal media library module (Movies & Series).
+  static const String library = 'library';
 
   /// Core-required Settings module (`isCoreRequired: true`).
   static const String settings = 'settings';

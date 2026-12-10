@@ -7,11 +7,8 @@ abstract final class FeatureFlagIds {
   /// Level-1 module flag controlling the Catalogue (Seerr) destination.
   static const String moduleCatalogue = 'module.catalogue';
 
-  /// Level-1 module flag controlling the Movies (Jellyfin) destination.
-  static const String moduleMovies = 'module.movies';
-
-  /// Level-1 module flag controlling the Series (Jellyfin) destination.
-  static const String moduleSeries = 'module.series';
+  /// Level-1 module flag controlling the unified Library (Jellyfin) destination.
+  static const String moduleLibrary = 'module.library';
 
   /// Level-1 module flag for Settings (core-required; locked enabled).
   static const String moduleSettings = 'module.settings';
@@ -24,13 +21,9 @@ abstract final class FeatureFlagIds {
   /// Catalogue For You hub (`dependsOnFlags: [moduleCatalogue]`).
   static const String sectionCatalogueTrending = 'section.catalogue.trending';
 
-  /// Level-2 section flag controlling the Movies Filter button and Glass
-  /// Filter Popup (`dependsOnFlags: [moduleMovies]`).
-  static const String sectionMoviesFilters = 'section.movies.filters';
-
-  /// Level-2 section flag controlling the Series Filter button and Glass
-  /// Filter Popup (`dependsOnFlags: [moduleSeries]`).
-  static const String sectionSeriesFilters = 'section.series.filters';
+  /// Level-2 section flag controlling the Library Filter button and Glass
+  /// Filter Popup (`dependsOnFlags: [moduleLibrary]`).
+  static const String sectionLibraryFilters = 'section.library.filters';
 
   /// Level-2 section flag controlling Runtime Diagnostics inside Settings.
   static const String sectionSettingsDiagnostics =

@@ -4,11 +4,8 @@ abstract final class OpenfinRoutePaths {
   /// Root route path for the Catalogue (Seerr) module.
   static const String catalogue = '/catalogue';
 
-  /// Root route path for the Movies (Jellyfin) module.
-  static const String movies = '/movies';
-
-  /// Root route path for the Series (Jellyfin) module.
-  static const String series = '/series';
+  /// Root route path for the unified Library (Jellyfin) module.
+  static const String library = '/library';
 
   /// Root route path for the Settings module.
   static const String settings = '/settings';
