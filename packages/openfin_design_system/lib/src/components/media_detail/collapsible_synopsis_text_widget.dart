@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
 
 /// Reusable collapsible text widget that clamps [text] to [collapsedMaxLines]
@@ -103,9 +104,7 @@ final class _CollapsibleSynopsisTextWidgetState
                 label: _isExpanded ? widget.seeLessLabel : widget.seeMoreLabel,
                 child: InkWell(
                   onTap: _toggleExpanded,
-                  borderRadius: BorderRadius.circular(
-                    OpenfinSpacing.extraSmall,
-                  ),
+                  borderRadius: OpenfinRadius.extraSmall,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       vertical: OpenfinSpacing.extraExtraSmall,

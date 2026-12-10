@@ -6,6 +6,7 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../../domain/seerr_request_dialog_selection.dart';
 import '../../../l10n/generated/feature_catalogue_localizations.dart';
+import 'seerr_request_season_selector_widget.dart';
 
 /// Elevated Glass Request modal for Seerr movies and TV series.
 ///
@@ -174,6 +175,55 @@ final class _SeerrRequestMediaDialogWidgetState
         (server.rootFolders.isNotEmpty ? server.rootFolders.first.path : null);
   }
 
+  void _handle4kChanged(bool nextValue) {
+    setState(() {
+      _is4k = nextValue;
+      _syncServerSelectionForTier();
+    });
+  }
+
+  void _selectServerById(int serverId) {
+    for (final SeerrArrServerConfig server in _serversForActiveTier) {
+      if (server.id == serverId) {
+        setState(() {
+          _applySelectedServer(server);
+        });
+        return;
+      }
+    }
+  }
+
+  List<({int value, String label})> _serverOptions(
+    List<SeerrArrServerConfig> servers,
+  ) => <({int value, String label})>[
+    for (final SeerrArrServerConfig server in servers)
+      (value: server.id, label: server.name),
+  ];
+
+  List<({int? value, String label})> _profileOptions(
+    SeerrArrServerConfig server,
+  ) => <({int? value, String label})>[
+    for (final SeerrQualityProfileOption profile in server.profiles)
+      (value: profile.id, label: profile.name),
+  ];
+
+  List<({String? value, String label})> _rootFolderOptions(
+    SeerrArrServerConfig server,
+  ) => <({String? value, String label})>[
+    for (final SeerrRootFolderOption folder in server.rootFolders)
+      (value: folder.path, label: folder.path),
+  ];
+
+  void _toggleSeason(int seasonNumber) {
+    setState(() {
+      if (_selectedSeasons.contains(seasonNumber)) {
+        _selectedSeasons.remove(seasonNumber);
+      } else {
+        _selectedSeasons.add(seasonNumber);
+      }
+    });
+  }
+
   bool get _canSubmit {
     if (_isLoadingServers) {
       return false;
@@ -233,12 +283,7 @@ final class _SeerrRequestMediaDialogWidgetState
                 title: localizations.catalogueDetailRequest4kToggle,
                 icon: Icons.four_k_outlined,
                 value: _is4k,
-                onChanged: (bool nextValue) {
-                  setState(() {
-                    _is4k = nextValue;
-                    _syncServerSelectionForTier();
-                  });
-                },
+                onChanged: _handle4kChanged,
               ),
               const SizedBox(height: OpenfinSpacing.medium),
             ],
@@ -251,113 +296,43 @@ final class _SeerrRequestMediaDialogWidgetState
               )
             else if (activeServer != null) ...<Widget>[
               if (tierServers.length > 1) ...<Widget>[
-                Text(
-                  localizations.catalogueDetailRequestServerLabel,
-                  style: textTheme.labelLarge,
-                ),
-                const SizedBox(height: OpenfinSpacing.extraSmall),
-                Wrap(
-                  spacing: OpenfinSpacing.extraSmall,
-                  runSpacing: OpenfinSpacing.extraSmall,
-                  children: <Widget>[
-                    for (final SeerrArrServerConfig server in tierServers)
-                      GlassChipWidget(
-                        label: server.name,
-                        isSelected: server.id == activeServer.id,
-                        onSelected: () {
-                          setState(() {
-                            _applySelectedServer(server);
-                          });
-                        },
-                      ),
-                  ],
+                GlassFilterChipSelectorWidget<int>(
+                  sectionTitle: localizations.catalogueDetailRequestServerLabel,
+                  options: _serverOptions(tierServers),
+                  selectedValue: activeServer.id,
+                  onSelected: _selectServerById,
                 ),
                 const SizedBox(height: OpenfinSpacing.medium),
               ],
               if (activeServer.profiles.isNotEmpty) ...<Widget>[
-                Text(
-                  localizations.catalogueDetailRequestProfileLabel,
-                  style: textTheme.labelLarge,
-                ),
-                const SizedBox(height: OpenfinSpacing.extraSmall),
-                Wrap(
-                  spacing: OpenfinSpacing.extraSmall,
-                  runSpacing: OpenfinSpacing.extraSmall,
-                  children: <Widget>[
-                    for (final SeerrQualityProfileOption profile
-                        in activeServer.profiles)
-                      GlassChipWidget(
-                        label: profile.name,
-                        isSelected: profile.id == _selectedProfileId,
-                        onSelected: () {
-                          setState(() {
-                            _selectedProfileId = profile.id;
-                          });
-                        },
-                      ),
-                  ],
+                GlassFilterChipSelectorWidget<int?>(
+                  sectionTitle:
+                      localizations.catalogueDetailRequestProfileLabel,
+                  options: _profileOptions(activeServer),
+                  selectedValue: _selectedProfileId,
+                  onSelected: (int? profileId) =>
+                      setState(() => _selectedProfileId = profileId),
                 ),
                 const SizedBox(height: OpenfinSpacing.medium),
               ],
               if (activeServer.rootFolders.length > 1) ...<Widget>[
-                Text(
-                  localizations.catalogueDetailRequestRootFolderLabel,
-                  style: textTheme.labelLarge,
-                ),
-                const SizedBox(height: OpenfinSpacing.extraSmall),
-                Wrap(
-                  spacing: OpenfinSpacing.extraSmall,
-                  runSpacing: OpenfinSpacing.extraSmall,
-                  children: <Widget>[
-                    for (final SeerrRootFolderOption folder
-                        in activeServer.rootFolders)
-                      GlassChipWidget(
-                        label: folder.path,
-                        isSelected: folder.path == _selectedRootFolder,
-                        onSelected: () {
-                          setState(() {
-                            _selectedRootFolder = folder.path;
-                          });
-                        },
-                      ),
-                  ],
+                GlassFilterChipSelectorWidget<String?>(
+                  sectionTitle:
+                      localizations.catalogueDetailRequestRootFolderLabel,
+                  options: _rootFolderOptions(activeServer),
+                  selectedValue: _selectedRootFolder,
+                  onSelected: (String? rootFolder) =>
+                      setState(() => _selectedRootFolder = rootFolder),
                 ),
                 const SizedBox(height: OpenfinSpacing.medium),
               ],
             ],
-            if (widget.isSeries && widget.seasons.isNotEmpty) ...<Widget>[
-              Text(
-                localizations.catalogueDetailRequestSeasonsLabel,
-                style: textTheme.labelLarge,
+            if (widget.isSeries && widget.seasons.isNotEmpty)
+              SeerrRequestSeasonSelectorWidget(
+                seasons: widget.seasons,
+                selectedSeasons: _selectedSeasons,
+                onToggleSeason: _toggleSeason,
               ),
-              const SizedBox(height: OpenfinSpacing.extraSmall),
-              Wrap(
-                spacing: OpenfinSpacing.extraSmall,
-                runSpacing: OpenfinSpacing.extraSmall,
-                children: <Widget>[
-                  for (final SeerrSeasonSummary season in widget.seasons)
-                    GlassChipWidget(
-                      label: season.isSpecials
-                          ? localizations.catalogueDetailSpecialsLabel
-                          : localizations.catalogueDetailSeasonLabel(
-                              season.seasonNumber,
-                            ),
-                      isSelected: _selectedSeasons.contains(
-                        season.seasonNumber,
-                      ),
-                      onSelected: () {
-                        setState(() {
-                          if (_selectedSeasons.contains(season.seasonNumber)) {
-                            _selectedSeasons.remove(season.seasonNumber);
-                          } else {
-                            _selectedSeasons.add(season.seasonNumber);
-                          }
-                        });
-                      },
-                    ),
-                ],
-              ),
-            ],
           ],
         ],
       ),
