@@ -6,6 +6,7 @@ import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../support/stub_seerr_catalogue_service.dart';
+import '../../support/stub_seerr_media_detail_service.dart';
 
 void main() {
   group('CatalogueModulePageTest', () {
@@ -43,6 +44,7 @@ void main() {
 
     Widget buildTestHarness({
       required StubSeerrCatalogueService stubService,
+      StubSeerrMediaDetailService? detailService,
       CatalogueSeerrSessionState session = configuredSession,
       ({
         bool isModuleEnabled,
@@ -85,6 +87,9 @@ void main() {
       return ProviderScope(
         overrides: [
           seerrCatalogueServiceProvider.overrideWithValue(stubService),
+          seerrMediaDetailServiceProvider.overrideWithValue(
+            detailService ?? StubSeerrMediaDetailService(),
+          ),
           catalogueSeerrSessionProvider.overrideWithValue(session),
           catalogueFeatureFlagsProvider.overrideWithValue(flags),
           if (detailSlotEntries.isNotEmpty)

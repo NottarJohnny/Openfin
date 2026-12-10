@@ -1,0 +1,334 @@
+import 'package:feature_catalogue/feature_catalogue.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:openfin_core/openfin_core.dart';
+import 'package:openfin_design_system/openfin_design_system.dart';
+
+import '../../../support/stub_seerr_media_detail_service.dart';
+import '../../../support/test_catalogue_flags_notifier.dart';
+
+void main() {
+  group('CatalogueMediaDetailContainerWidgetTest', () {
+    const CatalogueDetailTarget movieTarget = CatalogueDetailTarget(
+      tmdbId: 329865,
+      mediaType: SeerrMediaType.movie,
+    );
+
+    const CatalogueSeerrSessionState adminSession = CatalogueSeerrSessionState(
+      isConfigured: true,
+      serverUrl: 'https://seerr.example.com',
+      sessionCredential: 'connect.sid=admin',
+      languageCode: 'en',
+      userId: 1,
+      userPermissions: SeerrPermissionFlags.admin,
+    );
+
+    const CatalogueSeerrSessionState standardUserSession =
+        CatalogueSeerrSessionState(
+          isConfigured: true,
+          serverUrl: 'https://seerr.example.com',
+          sessionCredential: 'connect.sid=user',
+          languageCode: 'en',
+          userId: 7,
+          userPermissions: SeerrPermissionFlags.request,
+        );
+
+    final NotifierProvider<
+      TestCatalogueFlagsNotifier,
+      ({
+        bool isModuleEnabled,
+        bool isFiltersEnabled,
+        bool isTrendingEnabled,
+        bool isJellyfinCrossLinkEnabled,
+      })
+    >
+    testFlagsProvider =
+        NotifierProvider<
+          TestCatalogueFlagsNotifier,
+          ({
+            bool isModuleEnabled,
+            bool isFiltersEnabled,
+            bool isTrendingEnabled,
+            bool isJellyfinCrossLinkEnabled,
+          })
+        >(TestCatalogueFlagsNotifier.new);
+
+    Widget buildHarness({
+      required StubSeerrMediaDetailService detailService,
+      CatalogueSeerrSessionState session = standardUserSession,
+      CatalogueJellyfinCrossLinkResolver? crossLinkResolver,
+      ValueChanged<JellyfinCrossLinkMatch>? onOpenOnJellyfin,
+      List<GlassSlotEntry> actionSlotEntries = const <GlassSlotEntry>[],
+    }) {
+      return ProviderScope(
+        overrides: [
+          seerrMediaDetailServiceProvider.overrideWithValue(detailService),
+          catalogueSeerrSessionProvider.overrideWithValue(session),
+          catalogueFeatureFlagsProvider.overrideWith(
+            (Ref ref) => ref.watch(testFlagsProvider),
+          ),
+          if (crossLinkResolver != null)
+            catalogueJellyfinCrossLinkResolverProvider.overrideWithValue(
+              crossLinkResolver,
+            ),
+          if (onOpenOnJellyfin != null)
+            catalogueOpenOnJellyfinCallbackProvider.overrideWithValue(
+              onOpenOnJellyfin,
+            ),
+          if (actionSlotEntries.isNotEmpty)
+            catalogueSlotEntriesProvider.overrideWith(
+              (Ref ref, String slotId) => slotId == UiSlotIds.mediaDetailActions
+                  ? actionSlotEntries
+                  : const <GlassSlotEntry>[],
+            ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('en'),
+          supportedLocales: FeatureCatalogueLocalizations.supportedLocales,
+          localizationsDelegates:
+              FeatureCatalogueLocalizations.localizationsDelegates,
+          theme: OpenfinThemeBuilder.buildThemeData(
+            configuration: const OpenfinThemeConfiguration(),
+            brightness: Brightness.dark,
+          ),
+          home: Scaffold(
+            body: GlassDockInsetScope(
+              bottomInset: 84,
+              child: CatalogueMediaDetailContainerWidget(
+                target: movieTarget,
+                onOpenIntegrations: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Context: User opens the Request modal and Seerr responds with HTTP 403 Forbidden on /service/radarr.
+    // Expected result: Gracefully falls back to the default profile hint without error and submits a default request cleanly.
+    testWidgets(
+      'requestModal_arrServers403_fallsBackToDefaultProfileWithoutError',
+      (WidgetTester tester) async {
+        final StubSeerrMediaDetailService detailService =
+            StubSeerrMediaDetailService(
+              onGetArrServers: (GetSeerrArrServersRequest request) async {
+                return CollectionResult<SeerrArrServerConfig>.failure(
+                  actionType: request.actionType,
+                  status: ResultStatus.unauthorized,
+                  error: const OpenfinError(
+                    code: OpenfinErrorCodes.seerrInsufficientPermissions,
+                    localizationKey: OpenfinErrorLocalizationKeys
+                        .seerrInsufficientPermissions,
+                    technicalMessage: '403 Forbidden',
+                  ),
+                );
+              },
+            );
+
+        await tester.pumpWidget(buildHarness(detailService: detailService));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Request'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text(
+            "This request will use your Seerr server's default quality profile.",
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Quality Profile'), findsNothing);
+
+        await tester.tap(find.text('Submit Request'));
+        await tester.pumpAndSettle();
+
+        expect(detailService.createdRequests, hasLength(1));
+        expect(detailService.createdRequests.single.profileId, isNull);
+        expect(detailService.createdRequests.single.arrServerId, isNull);
+      },
+    );
+
+    // Context: An admin user taps Remove Media on an available Seerr movie and enables "Also delete files from Radarr / Sonarr".
+    // Expected result: Opens SeerrAdminRemoveMediaDialogWidget with the file deletion toggle and calls deleteMedia(deleteFiles: true).
+    testWidgets(
+      'removeAction_adminUser_opensDirectDeleteDialogWithFileToggle',
+      (WidgetTester tester) async {
+        final StubSeerrMediaDetailService detailService =
+            StubSeerrMediaDetailService(
+              onGetMovieDetail: (GetSeerrMovieDetailRequest request) async {
+                return ObjectResult<SeerrMediaDetail>.success(
+                  actionType: request.actionType,
+                  data: StubSeerrMediaDetailService.buildDefaultMovieDetail(
+                    mediaInfoId: 77,
+                    availabilityStatus: SeerrMediaAvailabilityStatus.available,
+                  ),
+                );
+              },
+            );
+
+        await tester.pumpWidget(
+          buildHarness(detailService: detailService, session: adminSession),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Remove from Seerr'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Remove Arrival?'), findsOneWidget);
+        expect(
+          find.text('Also delete files from Radarr / Sonarr'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byType(Switch));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Remove'));
+        await tester.pumpAndSettle();
+
+        expect(detailService.deletedMediaRequests, hasLength(1));
+        expect(detailService.deletedMediaRequests.single.mediaId, 77);
+        expect(detailService.deletedMediaRequests.single.deleteFiles, isTrue);
+      },
+    );
+
+    // Context: A standard (non-admin) user taps Request Removal on an available Seerr movie and enters an optional note.
+    // Expected result: Opens SeerrUserRemovalIssueDialogWidget and submits a prefixed Seerr issue via createIssue.
+    testWidgets(
+      'removeAction_standardUser_opensRemovalRequestIssueDialogWithNote',
+      (WidgetTester tester) async {
+        final StubSeerrMediaDetailService detailService =
+            StubSeerrMediaDetailService(
+              onGetMovieDetail: (GetSeerrMovieDetailRequest request) async {
+                return ObjectResult<SeerrMediaDetail>.success(
+                  actionType: request.actionType,
+                  data: StubSeerrMediaDetailService.buildDefaultMovieDetail(
+                    mediaInfoId: 77,
+                    availabilityStatus: SeerrMediaAvailabilityStatus.available,
+                  ),
+                );
+              },
+            );
+
+        await tester.pumpWidget(buildHarness(detailService: detailService));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byTooltip('Request removal'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Request removal of Arrival?'), findsOneWidget);
+        await tester.enterText(
+          find.byType(TextField),
+          'Already watched, safe to clean up.',
+        );
+        await tester.tap(find.text('Send Removal Request'));
+        await tester.pumpAndSettle();
+
+        expect(detailService.createdIssues, hasLength(1));
+        expect(detailService.createdIssues.single.mediaId, 77);
+        expect(
+          detailService.createdIssues.single.message,
+          contains('Already watched, safe to clean up.'),
+        );
+      },
+    );
+
+    // Context: Jellyfin cross-link matches an available movie, then section.detail.jellyfin_cross_link is toggled OFF live.
+    // Expected result: "On Jellyfin" badge and "Open on Jellyfin" action button disappear immediately without reloading the detail view.
+    testWidgets(
+      'crossLinkFlag_toggledOffLive_hidesJellyfinBadgeAndOpenActionImmediately',
+      (WidgetTester tester) async {
+        final StubSeerrMediaDetailService detailService =
+            StubSeerrMediaDetailService(
+              onGetMovieDetail: (GetSeerrMovieDetailRequest request) async {
+                return ObjectResult<SeerrMediaDetail>.success(
+                  actionType: request.actionType,
+                  data: StubSeerrMediaDetailService.buildDefaultMovieDetail(
+                    mediaInfoId: 77,
+                    availabilityStatus: SeerrMediaAvailabilityStatus.available,
+                  ),
+                );
+              },
+            );
+
+        JellyfinCrossLinkMatch? openedMatch;
+
+        await tester.pumpWidget(
+          buildHarness(
+            detailService: detailService,
+            crossLinkResolver:
+                ({
+                  required int tmdbId,
+                  required SeerrMediaType mediaType,
+                  String? imdbId,
+                }) async {
+                  return const ObjectResult<JellyfinCrossLinkMatch?>.success(
+                    actionType: ResultActionType.fetch,
+                    data: JellyfinCrossLinkMatch(
+                      jellyfinItemId: 'jf-arrival',
+                      isSeries: false,
+                      title: 'Arrival',
+                    ),
+                  );
+                },
+            onOpenOnJellyfin: (JellyfinCrossLinkMatch match) {
+              openedMatch = match;
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('On Jellyfin'), findsOneWidget);
+        expect(find.text('Open on Jellyfin'), findsOneWidget);
+
+        await tester.tap(find.text('Open on Jellyfin'));
+        await tester.pump();
+        expect(openedMatch?.jellyfinItemId, 'jf-arrival');
+
+        final ProviderContainer container = ProviderScope.containerOf(
+          tester.element(find.byType(CatalogueMediaDetailContainerWidget)),
+        );
+        container
+            .read(testFlagsProvider.notifier)
+            .setJellyfinCrossLinkEnabled(false);
+        await tester.pumpAndSettle();
+
+        expect(find.text('On Jellyfin'), findsNothing);
+        expect(find.text('Open on Jellyfin'), findsNothing);
+        expect(find.text('Arrival'), findsOneWidget);
+      },
+    );
+
+    // Context: An injected detail action slot throws a runtime error while rendering inside CatalogueMediaDetailContainerWidget.
+    // Expected result: ModuleErrorBoundaryWidget catches the exception and renders the fallback card without crashing the surrounding detail shell.
+    testWidgets(
+      'detailErrorBoundary_throwingVariant_rendersFallbackWithoutCrashingShell',
+      (WidgetTester tester) async {
+        final StubSeerrMediaDetailService detailService =
+            StubSeerrMediaDetailService();
+
+        await tester.pumpWidget(
+          buildHarness(
+            detailService: detailService,
+            actionSlotEntries: <GlassSlotEntry>[
+              GlassSlotEntry(
+                id: 'crashing.detail.action',
+                title: 'Crashing Action',
+                priority: 1,
+                builder: (BuildContext context) {
+                  throw StateError('Simulated detail action crash');
+                },
+              ),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isA<StateError>());
+        expect(find.text('Arrival'), findsOneWidget);
+        expect(find.text('Unable to load catalogue'), findsOneWidget);
+      },
+    );
+  });
+}

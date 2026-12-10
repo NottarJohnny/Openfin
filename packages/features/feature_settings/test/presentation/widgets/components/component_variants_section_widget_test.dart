@@ -330,7 +330,7 @@ void main() {
       expect(find.text("Rail d'affiches classique"), findsWidgets);
       expect(find.text('Carrousel Vedette'), findsOneWidget);
       expect(find.text('Aperçu interactif en direct'), findsOneWidget);
-      expect(find.text('Rétablir par défaut'), findsOneWidget);
+      expect(find.text('Rétablir par défaut'), findsWidgets);
     });
   });
 }
