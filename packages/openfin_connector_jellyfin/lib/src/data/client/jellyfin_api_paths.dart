@@ -31,8 +31,41 @@ abstract final class JellyfinApiPaths {
   static String userItems(String userId) =>
       'Users/${Uri.encodeComponent(userId)}/Items';
 
+  /// Relative path for fetching full detail metadata for a single item
+  /// (`GET Users/{userId}/Items/{itemId}`).
+  static String userItem(String userId, String itemId) =>
+      'Users/${Uri.encodeComponent(userId)}/Items/${Uri.encodeComponent(itemId)}';
+
+  /// Relative path for fetching seasons of a TV series
+  /// (`GET Shows/{seriesId}/Seasons`).
+  static String showSeasons(String seriesId) =>
+      'Shows/${Uri.encodeComponent(seriesId)}/Seasons';
+
+  /// Relative path for fetching episodes of a TV series or season
+  /// (`GET Shows/{seriesId}/Episodes`).
+  static String showEpisodes(String seriesId) =>
+      'Shows/${Uri.encodeComponent(seriesId)}/Episodes';
+
+  /// NextUp episode lookup endpoint (`GET Shows/NextUp`).
+  static const String showsNextUp = 'Shows/NextUp';
+
+  /// Relative path for marking or unmarking a user's favorite item
+  /// (`POST` / `DELETE Users/{userId}/FavoriteItems/{itemId}`).
+  static String userFavoriteItem(String userId, String itemId) =>
+      'Users/${Uri.encodeComponent(userId)}/FavoriteItems/${Uri.encodeComponent(itemId)}';
+
+  /// Relative path for marking or unmarking a user's played item
+  /// (`POST` / `DELETE Users/{userId}/PlayedItems/{itemId}`).
+  static String userPlayedItem(String userId, String itemId) =>
+      'Users/${Uri.encodeComponent(userId)}/PlayedItems/${Uri.encodeComponent(itemId)}';
+
   /// Relative path for a media item's primary poster image
   /// (`GET Items/{itemId}/Images/Primary`).
   static String itemPrimaryImage(String itemId) =>
       'Items/${Uri.encodeComponent(itemId)}/Images/Primary';
+
+  /// Relative path for a media item's primary backdrop image
+  /// (`GET Items/{itemId}/Images/Backdrop`).
+  static String itemBackdropImage(String itemId) =>
+      'Items/${Uri.encodeComponent(itemId)}/Images/Backdrop';
 }

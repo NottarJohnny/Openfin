@@ -10,6 +10,15 @@ abstract final class JellyfinImageUrlBuilder {
   /// Default JPEG/WebP compression quality (`90`) requested from Jellyfin.
   static const int defaultPosterQuality = 90;
 
+  /// Default maximum backdrop pixel width (`1280px`) for ambient backdrops.
+  static const int defaultBackdropMaxWidth = 1280;
+
+  /// Default JPEG/WebP compression quality (`85`) requested for backdrops.
+  static const int defaultBackdropQuality = 85;
+
+  /// Default maximum episode still pixel width (`640px`) for `16:9` cards.
+  static const int defaultEpisodeStillMaxWidth = 640;
+
   /// Builds an optimized HTTPS primary poster URL for [itemId] when
   /// [primaryImageTag] is present and non-empty.
   ///
@@ -37,6 +46,42 @@ abstract final class JellyfinImageUrlBuilder {
     final Uri baseUri = Uri.parse(baseUrlWithSlash);
     final Uri resolvedUri = baseUri.resolve(
       JellyfinApiPaths.itemPrimaryImage(itemId),
+    );
+
+    return resolvedUri
+        .replace(
+          queryParameters: <String, String>{
+            'maxWidth': '$maxWidth',
+            'quality': '$quality',
+            'tag': trimmedTag,
+          },
+        )
+        .toString();
+  }
+
+  /// Builds an optimized HTTPS primary backdrop URL for [itemId] when
+  /// [backdropImageTag] is present and non-empty.
+  ///
+  /// Returns `null` when [backdropImageTag] is absent so detail surfaces skip
+  /// guaranteed-404 backdrop fetches.
+  static String? buildBackdropUrl({
+    required String canonicalServerUrl,
+    required String itemId,
+    required String? backdropImageTag,
+    int maxWidth = defaultBackdropMaxWidth,
+    int quality = defaultBackdropQuality,
+  }) {
+    final String? trimmedTag = backdropImageTag?.trim();
+    if (trimmedTag == null || trimmedTag.isEmpty) {
+      return null;
+    }
+
+    final String baseUrlWithSlash = canonicalServerUrl.endsWith('/')
+        ? canonicalServerUrl
+        : '$canonicalServerUrl/';
+    final Uri baseUri = Uri.parse(baseUrlWithSlash);
+    final Uri resolvedUri = baseUri.resolve(
+      JellyfinApiPaths.itemBackdropImage(itemId),
     );
 
     return resolvedUri
