@@ -182,19 +182,27 @@ final class LibraryNotifier extends Notifier<LibraryViewState> {
       case LibraryTab.movies:
         final LibraryMoviesTabState moviesTab = state.moviesTab;
         if (!moviesTab.hasLoadedLibraries) {
+          _searchDebounceTimer?.cancel();
+          _searchDebounceTimer = null;
           unawaited(_bootstrapMoviesTab());
         } else if (!moviesTab.hasNoLibraries &&
             (!moviesTab.feed.hasLoadedOnce ||
                 moviesTab.feed.loadedSearchQuery != activeQuery)) {
+          _searchDebounceTimer?.cancel();
+          _searchDebounceTimer = null;
           unawaited(_loadMoviesPage(page: 1, resetFeed: true));
         }
       case LibraryTab.series:
         final LibrarySeriesTabState seriesTab = state.seriesTab;
         if (!seriesTab.hasLoadedLibraries) {
+          _searchDebounceTimer?.cancel();
+          _searchDebounceTimer = null;
           unawaited(_bootstrapSeriesTab());
         } else if (!seriesTab.hasNoLibraries &&
             (!seriesTab.feed.hasLoadedOnce ||
                 seriesTab.feed.loadedSearchQuery != activeQuery)) {
+          _searchDebounceTimer?.cancel();
+          _searchDebounceTimer = null;
           unawaited(_loadSeriesPage(page: 1, resetFeed: true));
         }
     }
