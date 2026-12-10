@@ -703,6 +703,336 @@ abstract class FeatureCatalogueLocalizations {
   /// In en, this message translates to:
   /// **'No Seerr catalogue connector is active in this app build.'**
   String get catalogueErrorConnectorUnconfigured;
+
+  /// No description provided for @catalogueDetailActionRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request'**
+  String get catalogueDetailActionRequest;
+
+  /// No description provided for @catalogueDetailActionRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested'**
+  String get catalogueDetailActionRequested;
+
+  /// No description provided for @catalogueDetailActionPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get catalogueDetailActionPending;
+
+  /// No description provided for @catalogueDetailActionRequestMissingSeasons.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Missing Seasons'**
+  String get catalogueDetailActionRequestMissingSeasons;
+
+  /// No description provided for @catalogueDetailActionRequestSeason.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Season {seasonNumber}'**
+  String catalogueDetailActionRequestSeason(int seasonNumber);
+
+  /// No description provided for @catalogueDetailActionAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get catalogueDetailActionAvailable;
+
+  /// No description provided for @catalogueDetailActionOpenOnJellyfin.
+  ///
+  /// In en, this message translates to:
+  /// **'Open on Jellyfin'**
+  String get catalogueDetailActionOpenOnJellyfin;
+
+  /// No description provided for @catalogueDetailBadgeOnJellyfin.
+  ///
+  /// In en, this message translates to:
+  /// **'On Jellyfin'**
+  String get catalogueDetailBadgeOnJellyfin;
+
+  /// No description provided for @catalogueDetailTooltipCancelRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel pending request'**
+  String get catalogueDetailTooltipCancelRequest;
+
+  /// No description provided for @catalogueDetailTooltipRemoveMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Seerr'**
+  String get catalogueDetailTooltipRemoveMedia;
+
+  /// No description provided for @catalogueDetailTooltipRequestRemoval.
+  ///
+  /// In en, this message translates to:
+  /// **'Request removal'**
+  String get catalogueDetailTooltipRequestRemoval;
+
+  /// No description provided for @catalogueDetailSeeMore.
+  ///
+  /// In en, this message translates to:
+  /// **'See more'**
+  String get catalogueDetailSeeMore;
+
+  /// No description provided for @catalogueDetailSeeLess.
+  ///
+  /// In en, this message translates to:
+  /// **'See less'**
+  String get catalogueDetailSeeLess;
+
+  /// No description provided for @catalogueDetailSeasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Season {seasonNumber}'**
+  String catalogueDetailSeasonLabel(int seasonNumber);
+
+  /// No description provided for @catalogueDetailSpecialsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Specials'**
+  String get catalogueDetailSpecialsLabel;
+
+  /// No description provided for @catalogueDetailSeasonsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 season} other{{count} seasons}}'**
+  String catalogueDetailSeasonsCount(int count);
+
+  /// No description provided for @catalogueDetailAvgEpisodeDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'~{minutes}m / ep'**
+  String catalogueDetailAvgEpisodeDuration(int minutes);
+
+  /// No description provided for @catalogueDetailRuntimeHoursMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h {minutes}m'**
+  String catalogueDetailRuntimeHoursMinutes(int hours, int minutes);
+
+  /// No description provided for @catalogueDetailRuntimeMinutesOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m'**
+  String catalogueDetailRuntimeMinutesOnly(int minutes);
+
+  /// No description provided for @catalogueDetailYearRange.
+  ///
+  /// In en, this message translates to:
+  /// **'{startYear}–{endYear}'**
+  String catalogueDetailYearRange(int startYear, int endYear);
+
+  /// No description provided for @catalogueDetailUpcomingBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get catalogueDetailUpcomingBadge;
+
+  /// No description provided for @catalogueDetailAudioLanguagesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken languages'**
+  String get catalogueDetailAudioLanguagesLabel;
+
+  /// No description provided for @catalogueDetailNoSeasons.
+  ///
+  /// In en, this message translates to:
+  /// **'No seasons available'**
+  String get catalogueDetailNoSeasons;
+
+  /// No description provided for @catalogueDetailNoEpisodes.
+  ///
+  /// In en, this message translates to:
+  /// **'No episodes available'**
+  String get catalogueDetailNoEpisodes;
+
+  /// No description provided for @catalogueDetailRequestDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request {title}'**
+  String catalogueDetailRequestDialogTitle(String title);
+
+  /// No description provided for @catalogueDetailRequestProfileLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality Profile'**
+  String get catalogueDetailRequestProfileLabel;
+
+  /// No description provided for @catalogueDetailRequestServerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get catalogueDetailRequestServerLabel;
+
+  /// No description provided for @catalogueDetailRequestRootFolderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Root Folder'**
+  String get catalogueDetailRequestRootFolderLabel;
+
+  /// No description provided for @catalogueDetailRequest4kToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request in 4K'**
+  String get catalogueDetailRequest4kToggle;
+
+  /// No description provided for @catalogueDetailRequestSeasonsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Seasons'**
+  String get catalogueDetailRequestSeasonsLabel;
+
+  /// No description provided for @catalogueDetailRequestDefaultProfileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This request will use your Seerr server\'s default quality profile.'**
+  String get catalogueDetailRequestDefaultProfileHint;
+
+  /// No description provided for @catalogueDetailRequestSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit Request'**
+  String get catalogueDetailRequestSubmit;
+
+  /// No description provided for @catalogueDetailRequestCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get catalogueDetailRequestCancel;
+
+  /// No description provided for @catalogueDetailRequestSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Request submitted to Seerr.'**
+  String get catalogueDetailRequestSuccess;
+
+  /// No description provided for @catalogueDetailCancelRequestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel pending request?'**
+  String get catalogueDetailCancelRequestTitle;
+
+  /// No description provided for @catalogueDetailCancelRequestMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This cancels your pending Seerr request for {title}.'**
+  String catalogueDetailCancelRequestMessage(String title);
+
+  /// No description provided for @catalogueDetailCancelRequestConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Request'**
+  String get catalogueDetailCancelRequestConfirm;
+
+  /// No description provided for @catalogueDetailCancelRequestSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending request cancelled.'**
+  String get catalogueDetailCancelRequestSuccess;
+
+  /// No description provided for @catalogueDetailAdminRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {title}?'**
+  String catalogueDetailAdminRemoveTitle(String title);
+
+  /// No description provided for @catalogueDetailAdminRemoveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the media record from Seerr so it can be requested again later.'**
+  String get catalogueDetailAdminRemoveMessage;
+
+  /// No description provided for @catalogueDetailAdminRemoveDeleteFilesToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Also delete files from Radarr / Sonarr'**
+  String get catalogueDetailAdminRemoveDeleteFilesToggle;
+
+  /// No description provided for @catalogueDetailAdminRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get catalogueDetailAdminRemoveConfirm;
+
+  /// No description provided for @catalogueDetailAdminRemoveSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Media removed from Seerr.'**
+  String get catalogueDetailAdminRemoveSuccess;
+
+  /// No description provided for @catalogueDetailUserRemovalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request removal of {title}?'**
+  String catalogueDetailUserRemovalTitle(String title);
+
+  /// No description provided for @catalogueDetailUserRemovalMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit a removal request issue to your Seerr administrators.'**
+  String get catalogueDetailUserRemovalMessage;
+
+  /// No description provided for @catalogueDetailUserRemovalNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional note (e.g., watched, no longer needed)'**
+  String get catalogueDetailUserRemovalNoteHint;
+
+  /// No description provided for @catalogueDetailUserRemovalIssuePrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Removal request'**
+  String get catalogueDetailUserRemovalIssuePrefix;
+
+  /// No description provided for @catalogueDetailUserRemovalSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Removal Request'**
+  String get catalogueDetailUserRemovalSubmit;
+
+  /// No description provided for @catalogueDetailUserRemovalSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Removal request submitted to Seerr.'**
+  String get catalogueDetailUserRemovalSuccess;
+
+  /// No description provided for @catalogueDetailPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Seerr account does not have permission for this action.'**
+  String get catalogueDetailPermissionDenied;
+
+  /// No description provided for @catalogueDetailSessionExpiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Seerr session expired'**
+  String get catalogueDetailSessionExpiredTitle;
+
+  /// No description provided for @catalogueDetailSessionExpiredAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings → Integrations'**
+  String get catalogueDetailSessionExpiredAction;
+
+  /// No description provided for @catalogueDetailEpisodesErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load episodes'**
+  String get catalogueDetailEpisodesErrorTitle;
+
+  /// No description provided for @catalogueDetailResetVariantAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to Default Layout'**
+  String get catalogueDetailResetVariantAction;
+
+  /// No description provided for @catalogueDetailActionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to complete Seerr action. Please try again.'**
+  String get catalogueDetailActionError;
 }
 
 class _FeatureCatalogueLocalizationsDelegate

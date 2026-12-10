@@ -44,11 +44,17 @@ void main() {
     Widget buildTestHarness({
       required StubSeerrCatalogueService stubService,
       CatalogueSeerrSessionState session = configuredSession,
-      ({bool isModuleEnabled, bool isFiltersEnabled, bool isTrendingEnabled})
+      ({
+        bool isModuleEnabled,
+        bool isFiltersEnabled,
+        bool isTrendingEnabled,
+        bool isJellyfinCrossLinkEnabled,
+      })
       flags = (
         isModuleEnabled: true,
         isFiltersEnabled: true,
         isTrendingEnabled: true,
+        isJellyfinCrossLinkEnabled: true,
       ),
       List<GlassSlotEntry> detailSlotEntries = const <GlassSlotEntry>[],
       VoidCallback? onOpenIntegrations,
@@ -202,6 +208,7 @@ void main() {
             isModuleEnabled: true,
             isFiltersEnabled: true,
             isTrendingEnabled: true,
+            isJellyfinCrossLinkEnabled: true,
           )),
         ],
       );
@@ -224,6 +231,7 @@ void main() {
           isModuleEnabled: true,
           isFiltersEnabled: false,
           isTrendingEnabled: true,
+          isJellyfinCrossLinkEnabled: true,
         )),
       ]);
       container.invalidate(catalogueFeatureFlagsProvider);
@@ -255,6 +263,7 @@ void main() {
               isModuleEnabled: true,
               isFiltersEnabled: true,
               isTrendingEnabled: false,
+              isJellyfinCrossLinkEnabled: true,
             ),
             onOpenModulesSettings: () {
               modulesSettingsOpened += 1;

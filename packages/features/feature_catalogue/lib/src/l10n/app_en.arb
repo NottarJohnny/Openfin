@@ -100,5 +100,143 @@
   "catalogueErrorUnauthorized": "Your Seerr session has expired. Please reconnect in Settings → Integrations.",
   "catalogueErrorForbidden": "Your Seerr account does not have permission to view this catalogue.",
   "catalogueErrorUnexpected": "Seerr returned an unexpected response.",
-  "catalogueErrorConnectorUnconfigured": "No Seerr catalogue connector is active in this app build."
+  "catalogueErrorConnectorUnconfigured": "No Seerr catalogue connector is active in this app build.",
+  "catalogueDetailActionRequest": "Request",
+  "catalogueDetailActionRequested": "Requested",
+  "catalogueDetailActionPending": "Pending",
+  "catalogueDetailActionRequestMissingSeasons": "Request Missing Seasons",
+  "catalogueDetailActionRequestSeason": "Request Season {seasonNumber}",
+  "@catalogueDetailActionRequestSeason": {
+    "placeholders": {
+      "seasonNumber": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogueDetailActionAvailable": "Available",
+  "catalogueDetailActionOpenOnJellyfin": "Open on Jellyfin",
+  "catalogueDetailBadgeOnJellyfin": "On Jellyfin",
+  "catalogueDetailTooltipCancelRequest": "Cancel pending request",
+  "catalogueDetailTooltipRemoveMedia": "Remove from Seerr",
+  "catalogueDetailTooltipRequestRemoval": "Request removal",
+  "catalogueDetailSeeMore": "See more",
+  "catalogueDetailSeeLess": "See less",
+  "catalogueDetailSeasonLabel": "Season {seasonNumber}",
+  "@catalogueDetailSeasonLabel": {
+    "placeholders": {
+      "seasonNumber": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogueDetailSpecialsLabel": "Specials",
+  "catalogueDetailSeasonsCount": "{count, plural, =1{1 season} other{{count} seasons}}",
+  "@catalogueDetailSeasonsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogueDetailAvgEpisodeDuration": "~{minutes}m / ep",
+  "@catalogueDetailAvgEpisodeDuration": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogueDetailRuntimeHoursMinutes": "{hours}h {minutes}m",
+  "@catalogueDetailRuntimeHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogueDetailRuntimeMinutesOnly": "{minutes}m",
+  "@catalogueDetailRuntimeMinutesOnly": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogueDetailYearRange": "{startYear}–{endYear}",
+  "@catalogueDetailYearRange": {
+    "placeholders": {
+      "startYear": {
+        "type": "int"
+      },
+      "endYear": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogueDetailUpcomingBadge": "Upcoming",
+  "catalogueDetailAudioLanguagesLabel": "Spoken languages",
+  "catalogueDetailNoSeasons": "No seasons available",
+  "catalogueDetailNoEpisodes": "No episodes available",
+  "catalogueDetailRequestDialogTitle": "Request {title}",
+  "@catalogueDetailRequestDialogTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueDetailRequestProfileLabel": "Quality Profile",
+  "catalogueDetailRequestServerLabel": "Server",
+  "catalogueDetailRequestRootFolderLabel": "Root Folder",
+  "catalogueDetailRequest4kToggle": "Request in 4K",
+  "catalogueDetailRequestSeasonsLabel": "Select Seasons",
+  "catalogueDetailRequestDefaultProfileHint": "This request will use your Seerr server's default quality profile.",
+  "catalogueDetailRequestSubmit": "Submit Request",
+  "catalogueDetailRequestCancel": "Cancel",
+  "catalogueDetailRequestSuccess": "Request submitted to Seerr.",
+  "catalogueDetailCancelRequestTitle": "Cancel pending request?",
+  "catalogueDetailCancelRequestMessage": "This cancels your pending Seerr request for {title}.",
+  "@catalogueDetailCancelRequestMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueDetailCancelRequestConfirm": "Cancel Request",
+  "catalogueDetailCancelRequestSuccess": "Pending request cancelled.",
+  "catalogueDetailAdminRemoveTitle": "Remove {title}?",
+  "@catalogueDetailAdminRemoveTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueDetailAdminRemoveMessage": "This removes the media record from Seerr so it can be requested again later.",
+  "catalogueDetailAdminRemoveDeleteFilesToggle": "Also delete files from Radarr / Sonarr",
+  "catalogueDetailAdminRemoveConfirm": "Remove",
+  "catalogueDetailAdminRemoveSuccess": "Media removed from Seerr.",
+  "catalogueDetailUserRemovalTitle": "Request removal of {title}?",
+  "@catalogueDetailUserRemovalTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueDetailUserRemovalMessage": "Submit a removal request issue to your Seerr administrators.",
+  "catalogueDetailUserRemovalNoteHint": "Optional note (e.g., watched, no longer needed)",
+  "catalogueDetailUserRemovalIssuePrefix": "Removal request",
+  "catalogueDetailUserRemovalSubmit": "Send Removal Request",
+  "catalogueDetailUserRemovalSuccess": "Removal request submitted to Seerr.",
+  "catalogueDetailPermissionDenied": "Your Seerr account does not have permission for this action.",
+  "catalogueDetailSessionExpiredTitle": "Seerr session expired",
+  "catalogueDetailSessionExpiredAction": "Open Settings → Integrations",
+  "catalogueDetailEpisodesErrorTitle": "Unable to load episodes",
+  "catalogueDetailResetVariantAction": "Reset to Default Layout",
+  "catalogueDetailActionError": "Unable to complete Seerr action. Please try again."
 }

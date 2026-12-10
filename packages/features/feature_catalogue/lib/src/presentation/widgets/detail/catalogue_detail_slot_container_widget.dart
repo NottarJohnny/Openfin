@@ -3,22 +3,30 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
+import '../../../domain/catalogue_detail_target.dart';
 import '../../../l10n/generated/feature_catalogue_localizations.dart';
 import '../../providers/catalogue_slot_entries_provider.dart';
-import 'catalogue_temporary_detail_preview_widget.dart';
+import 'catalogue_media_detail_container_widget.dart';
 
 /// Official injectable Detail container hosting `UiSlotIds.catalogueDetail`.
 ///
 /// Renders any externally registered [GlassSlotEntry] widgets for
 /// `UiSlotIds.catalogueDetail` inside a fault-isolated [GlassSlotHostWidget],
-/// falling back cleanly to [CatalogueTemporaryDetailPreviewWidget] wrapped in
-/// [ModuleErrorBoundaryWidget] until Issue #13 plugs in the full Detail view.
+/// falling back cleanly to [CatalogueMediaDetailContainerWidget] wrapped in
+/// [ModuleErrorBoundaryWidget].
 final class CatalogueDetailSlotContainerWidget extends ConsumerWidget {
   /// Creates a [CatalogueDetailSlotContainerWidget].
-  const CatalogueDetailSlotContainerWidget({required this.item, super.key});
+  const CatalogueDetailSlotContainerWidget({
+    required this.item,
+    required this.onOpenIntegrations,
+    super.key,
+  });
 
   /// Currently selected Seerr catalogue item.
   final SeerrCatalogueItem item;
+
+  /// Callback navigating to **Settings → Integrations** on `401` expiration.
+  final VoidCallback onOpenIntegrations;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,6 +47,11 @@ final class CatalogueDetailSlotContainerWidget extends ConsumerWidget {
       );
     }
 
+    final CatalogueDetailTarget target = CatalogueDetailTarget(
+      tmdbId: item.tmdbId,
+      mediaType: item.mediaType,
+    );
+
     return ModuleErrorBoundaryWidget(
       moduleId: UiSlotIds.catalogueDetail,
       moduleName: item.title,
@@ -46,7 +59,13 @@ final class CatalogueDetailSlotContainerWidget extends ConsumerWidget {
       fallbackMessage: l10n.catalogueErrorUnexpected,
       retryLabel: l10n.catalogueRetryAction,
       builder: (BuildContext boundaryContext) {
-        return CatalogueTemporaryDetailPreviewWidget(item: item);
+        return CatalogueMediaDetailContainerWidget(
+          key: ValueKey<String>(
+            'catalogue_media_detail_${target.mediaType.name}_${target.tmdbId}',
+          ),
+          target: target,
+          onOpenIntegrations: onOpenIntegrations,
+        );
       },
     );
   }

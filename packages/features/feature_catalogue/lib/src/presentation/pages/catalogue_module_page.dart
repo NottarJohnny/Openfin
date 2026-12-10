@@ -101,13 +101,19 @@ final class _CatalogueModulePageState
       bool isModuleEnabled,
       bool isFiltersEnabled,
       bool isTrendingEnabled,
+      bool isJellyfinCrossLinkEnabled,
     })
     flags = ref.watch(catalogueFeatureFlagsProvider);
 
     // Dismiss any open Filter Popup immediately if `section.catalogue.filters`
     // is disabled live while the dialog is visible.
     ref.listen<
-      ({bool isModuleEnabled, bool isFiltersEnabled, bool isTrendingEnabled})
+      ({
+        bool isModuleEnabled,
+        bool isFiltersEnabled,
+        bool isTrendingEnabled,
+        bool isJellyfinCrossLinkEnabled,
+      })
     >(catalogueFeatureFlagsProvider, (previous, next) {
       if (_isFilterDialogOpen && !next.isFiltersEnabled && mounted) {
         Navigator.of(context).maybePop();
@@ -198,7 +204,10 @@ final class _CatalogueModulePageState
       closeDetailTooltip: l10n.catalogueDetailCloseTooltip,
       onCloseDetail: notifier.clearSelection,
       detail: selectedItem != null
-          ? CatalogueDetailSlotContainerWidget(item: selectedItem)
+          ? CatalogueDetailSlotContainerWidget(
+              item: selectedItem,
+              onOpenIntegrations: widget.onOpenIntegrations,
+            )
           : null,
       master: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

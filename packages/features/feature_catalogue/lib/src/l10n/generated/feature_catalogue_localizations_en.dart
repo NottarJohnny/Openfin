@@ -334,4 +334,208 @@ class FeatureCatalogueLocalizationsEn extends FeatureCatalogueLocalizations {
   @override
   String get catalogueErrorConnectorUnconfigured =>
       'No Seerr catalogue connector is active in this app build.';
+
+  @override
+  String get catalogueDetailActionRequest => 'Request';
+
+  @override
+  String get catalogueDetailActionRequested => 'Requested';
+
+  @override
+  String get catalogueDetailActionPending => 'Pending';
+
+  @override
+  String get catalogueDetailActionRequestMissingSeasons =>
+      'Request Missing Seasons';
+
+  @override
+  String catalogueDetailActionRequestSeason(int seasonNumber) {
+    return 'Request Season $seasonNumber';
+  }
+
+  @override
+  String get catalogueDetailActionAvailable => 'Available';
+
+  @override
+  String get catalogueDetailActionOpenOnJellyfin => 'Open on Jellyfin';
+
+  @override
+  String get catalogueDetailBadgeOnJellyfin => 'On Jellyfin';
+
+  @override
+  String get catalogueDetailTooltipCancelRequest => 'Cancel pending request';
+
+  @override
+  String get catalogueDetailTooltipRemoveMedia => 'Remove from Seerr';
+
+  @override
+  String get catalogueDetailTooltipRequestRemoval => 'Request removal';
+
+  @override
+  String get catalogueDetailSeeMore => 'See more';
+
+  @override
+  String get catalogueDetailSeeLess => 'See less';
+
+  @override
+  String catalogueDetailSeasonLabel(int seasonNumber) {
+    return 'Season $seasonNumber';
+  }
+
+  @override
+  String get catalogueDetailSpecialsLabel => 'Specials';
+
+  @override
+  String catalogueDetailSeasonsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seasons',
+      one: '1 season',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogueDetailAvgEpisodeDuration(int minutes) {
+    return '~${minutes}m / ep';
+  }
+
+  @override
+  String catalogueDetailRuntimeHoursMinutes(int hours, int minutes) {
+    return '${hours}h ${minutes}m';
+  }
+
+  @override
+  String catalogueDetailRuntimeMinutesOnly(int minutes) {
+    return '${minutes}m';
+  }
+
+  @override
+  String catalogueDetailYearRange(int startYear, int endYear) {
+    return '$startYear–$endYear';
+  }
+
+  @override
+  String get catalogueDetailUpcomingBadge => 'Upcoming';
+
+  @override
+  String get catalogueDetailAudioLanguagesLabel => 'Spoken languages';
+
+  @override
+  String get catalogueDetailNoSeasons => 'No seasons available';
+
+  @override
+  String get catalogueDetailNoEpisodes => 'No episodes available';
+
+  @override
+  String catalogueDetailRequestDialogTitle(String title) {
+    return 'Request $title';
+  }
+
+  @override
+  String get catalogueDetailRequestProfileLabel => 'Quality Profile';
+
+  @override
+  String get catalogueDetailRequestServerLabel => 'Server';
+
+  @override
+  String get catalogueDetailRequestRootFolderLabel => 'Root Folder';
+
+  @override
+  String get catalogueDetailRequest4kToggle => 'Request in 4K';
+
+  @override
+  String get catalogueDetailRequestSeasonsLabel => 'Select Seasons';
+
+  @override
+  String get catalogueDetailRequestDefaultProfileHint =>
+      'This request will use your Seerr server\'s default quality profile.';
+
+  @override
+  String get catalogueDetailRequestSubmit => 'Submit Request';
+
+  @override
+  String get catalogueDetailRequestCancel => 'Cancel';
+
+  @override
+  String get catalogueDetailRequestSuccess => 'Request submitted to Seerr.';
+
+  @override
+  String get catalogueDetailCancelRequestTitle => 'Cancel pending request?';
+
+  @override
+  String catalogueDetailCancelRequestMessage(String title) {
+    return 'This cancels your pending Seerr request for $title.';
+  }
+
+  @override
+  String get catalogueDetailCancelRequestConfirm => 'Cancel Request';
+
+  @override
+  String get catalogueDetailCancelRequestSuccess =>
+      'Pending request cancelled.';
+
+  @override
+  String catalogueDetailAdminRemoveTitle(String title) {
+    return 'Remove $title?';
+  }
+
+  @override
+  String get catalogueDetailAdminRemoveMessage =>
+      'This removes the media record from Seerr so it can be requested again later.';
+
+  @override
+  String get catalogueDetailAdminRemoveDeleteFilesToggle =>
+      'Also delete files from Radarr / Sonarr';
+
+  @override
+  String get catalogueDetailAdminRemoveConfirm => 'Remove';
+
+  @override
+  String get catalogueDetailAdminRemoveSuccess => 'Media removed from Seerr.';
+
+  @override
+  String catalogueDetailUserRemovalTitle(String title) {
+    return 'Request removal of $title?';
+  }
+
+  @override
+  String get catalogueDetailUserRemovalMessage =>
+      'Submit a removal request issue to your Seerr administrators.';
+
+  @override
+  String get catalogueDetailUserRemovalNoteHint =>
+      'Optional note (e.g., watched, no longer needed)';
+
+  @override
+  String get catalogueDetailUserRemovalIssuePrefix => 'Removal request';
+
+  @override
+  String get catalogueDetailUserRemovalSubmit => 'Send Removal Request';
+
+  @override
+  String get catalogueDetailUserRemovalSuccess =>
+      'Removal request submitted to Seerr.';
+
+  @override
+  String get catalogueDetailPermissionDenied =>
+      'Your Seerr account does not have permission for this action.';
+
+  @override
+  String get catalogueDetailSessionExpiredTitle => 'Seerr session expired';
+
+  @override
+  String get catalogueDetailSessionExpiredAction =>
+      'Open Settings → Integrations';
+
+  @override
+  String get catalogueDetailEpisodesErrorTitle => 'Unable to load episodes';
+
+  @override
+  String get catalogueDetailResetVariantAction => 'Reset to Default Layout';
+
+  @override
+  String get catalogueDetailActionError =>
+      'Unable to complete Seerr action. Please try again.';
 }
