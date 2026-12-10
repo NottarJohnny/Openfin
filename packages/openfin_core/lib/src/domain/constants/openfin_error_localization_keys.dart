@@ -10,6 +10,11 @@ abstract final class OpenfinErrorLocalizationKeys {
   static const String emptyThemePreferencesUpdate =
       'errorEmptyThemePreferencesUpdate';
 
+  /// Localization key for media detail preference updates with no changes
+  /// specified.
+  static const String emptyMediaDetailPreferencesUpdate =
+      'errorEmptyMediaDetailPreferencesUpdate';
+
   /// Localization key for invalid or non-opaque accent color values.
   static const String invalidAccentColor = 'errorInvalidAccentColor';
 
@@ -91,6 +96,9 @@ abstract final class OpenfinErrorLocalizationKeys {
   static const String seerrConnectorNotConfigured =
       'errorSeerrConnectorNotConfigured';
 
+  /// Localization key when a requested Seerr media record was not found.
+  static const String seerrMediaNotFound = 'errorSeerrMediaNotFound';
+
   /// Localization key for uninitialized Jellyfin servers
   /// (`StartupWizardCompleted: false`).
   static const String jellyfinServerNotInitialized =
@@ -130,6 +138,9 @@ abstract final class OpenfinErrorLocalizationKeys {
   /// Localization key when no Jellyfin connector implementation is wired.
   static const String jellyfinConnectorNotConfigured =
       'errorJellyfinConnectorNotConfigured';
+
+  /// Localization key when a requested Jellyfin item was not found.
+  static const String jellyfinItemNotFound = 'errorJellyfinItemNotFound';
 
   /// Localization key for blank or invalid component slot identifiers.
   static const String invalidComponentSlotId = 'errorInvalidComponentSlotId';

@@ -7,14 +7,14 @@ import 'component_registry.dart';
 
 /// Canonical catalog factory building Openfin's default [ComponentRegistry].
 ///
-/// Registers the built-in `media.carousel` component family with its two
-/// Glassmorphism variants:
-/// - **Classic Poster Rail (`2:3`)**: unconditional default fallback variant.
-/// - **Spotlight Backdrop Carousel (`16:9`)**: cinematic variant gated by
-///   [FeatureFlagIds.componentCarouselSpotlightBackdrop].
+/// Registers Openfin's built-in injectable component families:
+/// - `media.carousel`: Classic Poster Rail (`2:3`, default) and Spotlight
+///   Backdrop Carousel (`16:9`, gated by
+///   [FeatureFlagIds.componentCarouselSpotlightBackdrop]).
+/// - `media.detail`: Standard Poster Media Detail (`detail.standard_poster`,
+///   unconditional default layout shared across Movies and Series).
 ///
-/// Future component families (such as `media.detail` in downstream issue #13)
-/// append their slot and variant descriptors here or via composition-root
+/// Additional layout variants can be appended here or via composition-root
 /// extensions without modifying any consumer code.
 abstract final class DefaultComponentCatalog {
   /// Default registered component slot descriptors.
@@ -25,6 +25,12 @@ abstract final class DefaultComponentCatalog {
           titleKey: 'componentSlotMediaCarouselTitle',
           descriptionKey: 'componentSlotMediaCarouselDescription',
           displayOrder: 10,
+        ),
+        ComponentSlotDescriptor(
+          slotId: ComponentSlotIds.mediaDetail,
+          titleKey: 'componentSlotMediaDetailTitle',
+          descriptionKey: 'componentSlotMediaDetailDescription',
+          displayOrder: 20,
         ),
       ];
 
@@ -50,6 +56,15 @@ abstract final class DefaultComponentCatalog {
       isDefault: false,
       featureFlagId: FeatureFlagIds.componentCarouselSpotlightBackdrop,
       displayOrder: 20,
+    ),
+    ComponentVariantDescriptor(
+      variantId: ComponentVariantIds.detailStandardPoster,
+      slotId: ComponentSlotIds.mediaDetail,
+      titleKey: 'componentVariantDetailStandardPosterTitle',
+      descriptionKey: 'componentVariantDetailStandardPosterDescription',
+      aspectRatioLabelKey: 'componentVariantDetailStandardPosterRatioBadge',
+      isDefault: true,
+      displayOrder: 10,
     ),
   ];
 

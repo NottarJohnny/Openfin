@@ -14,4 +14,8 @@ abstract final class ComponentVariantIds {
   /// `ComponentSlotIds.mediaCarousel`, gated by
   /// `FeatureFlagIds.componentCarouselSpotlightBackdrop`.
   static const String carouselSpotlightBackdrop = 'carousel.spotlight_backdrop';
+
+  /// Default clean `2:3` poster header variant for
+  /// `ComponentSlotIds.mediaDetail`.
+  static const String detailStandardPoster = 'detail.standard_poster';
 }

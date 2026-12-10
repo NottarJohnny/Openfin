@@ -10,6 +10,10 @@ abstract final class OpenfinErrorCodes {
   static const String emptyThemePreferencesUpdate =
       'OPENFIN_EMPTY_THEME_PREFERENCES_UPDATE';
 
+  /// `UpdateMediaDetailPreferencesRequest` contained no fields to change.
+  static const String emptyMediaDetailPreferencesUpdate =
+      'OPENFIN_EMPTY_MEDIA_DETAIL_PREFERENCES_UPDATE';
+
   /// One or more supplied ARGB color values failed opaque 32-bit validation.
   static const String invalidAccentColor = 'OPENFIN_INVALID_ACCENT_COLOR';
 
@@ -109,6 +113,10 @@ abstract final class OpenfinErrorCodes {
   static const String seerrConnectorNotConfigured =
       'OPENFIN_SEERR_CONNECTOR_NOT_CONFIGURED';
 
+  /// Requested Seerr movie, series, season, or request record was not found
+  /// (`404 Not Found`).
+  static const String seerrMediaNotFound = 'OPENFIN_SEERR_MEDIA_NOT_FOUND';
+
   /// Target Jellyfin server reported `StartupWizardCompleted: false` during
   /// public probing and has not completed initial setup.
   static const String jellyfinServerNotInitialized =
@@ -156,6 +164,10 @@ abstract final class OpenfinErrorCodes {
   /// composition root.
   static const String jellyfinConnectorNotConfigured =
       'OPENFIN_JELLYFIN_CONNECTOR_NOT_CONFIGURED';
+
+  /// Requested Jellyfin movie, series, season, or episode item was not found
+  /// (`404 Not Found`).
+  static const String jellyfinItemNotFound = 'OPENFIN_JELLYFIN_ITEM_NOT_FOUND';
 
   /// Supplied component slot identifier was empty or contained only whitespace.
   static const String invalidComponentSlotId =
