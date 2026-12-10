@@ -5,7 +5,9 @@ import '../../../domain/catalogue_tab.dart';
 import '../../../l10n/generated/feature_catalogue_localizations.dart';
 
 /// Unified single-row Top Control Bar for the Catalogue browse pane combining:
-/// - navbar-style 3-way pill selector (`Movies`, `Series`, `For You`),
+/// - dock-style 3-way pill selector (`Movies`, `Series`, `For You`) that
+///   renders inactive tabs icon-only and expands the text label beside the
+///   icon only for the active tab,
 /// - circular feature-flagged Filter button with active-filter count badge,
 /// - circular Search toggle button that expands a full-width debounced
 ///   [GlassSearchFieldWidget] cleanly underneath when activated.
@@ -148,21 +150,30 @@ final class _CatalogueTopControlBarWidgetState
                     onValueChanged: widget.onTabSelected,
                     isPill: true,
                     expandItems: false,
+                    showLabelOnlyWhenSelected: true,
                     options: <GlassSegmentedOption<CatalogueTab>>[
                       GlassSegmentedOption<CatalogueTab>(
                         value: CatalogueTab.movies,
                         label: l10n.catalogueTabMovies,
                         icon: Icons.movie_outlined,
+                        selectedIcon: Icons.movie_rounded,
+                        itemKey: const ValueKey<String>('catalogue_tab_movies'),
                       ),
                       GlassSegmentedOption<CatalogueTab>(
                         value: CatalogueTab.series,
                         label: l10n.catalogueTabSeries,
                         icon: Icons.tv_outlined,
+                        selectedIcon: Icons.tv_rounded,
+                        itemKey: const ValueKey<String>('catalogue_tab_series'),
                       ),
                       GlassSegmentedOption<CatalogueTab>(
                         value: CatalogueTab.forYou,
                         label: l10n.catalogueTabForYou,
                         icon: Icons.auto_awesome_outlined,
+                        selectedIcon: Icons.auto_awesome_rounded,
+                        itemKey: const ValueKey<String>(
+                          'catalogue_tab_for_you',
+                        ),
                       ),
                     ],
                   ),
