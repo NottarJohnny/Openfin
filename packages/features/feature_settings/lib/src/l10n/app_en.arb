@@ -1161,5 +1161,33 @@
   "flagSectionLibraryFiltersDescription": "Shows the Filter trigger button and unified Glass Filter Popup inside the Jellyfin Library.",
   "@flagSectionLibraryFiltersDescription": {
     "description": "Description for the Library sort and filter popup feature flag."
+  },
+  "flagSectionDetailJellyfinCrossLinkTitle": "Detail — Jellyfin Availability & Quick Open",
+  "@flagSectionDetailJellyfinCrossLinkTitle": {
+    "description": "Display title for the section.detail.jellyfin_cross_link feature flag."
+  },
+  "flagSectionDetailJellyfinCrossLinkDescription": "Matches Seerr Catalogue items against your Jellyfin library to show an availability badge and Open on Jellyfin action.",
+  "@flagSectionDetailJellyfinCrossLinkDescription": {
+    "description": "Description for the section.detail.jellyfin_cross_link feature flag."
+  },
+  "componentSlotMediaDetailTitle": "Media Detail",
+  "@componentSlotMediaDetailTitle": {
+    "description": "Display title for the media.detail customizable component family."
+  },
+  "componentSlotMediaDetailDescription": "Choose how Movie and Series detail screens render across Library and Catalogue.",
+  "@componentSlotMediaDetailDescription": {
+    "description": "Description for the media.detail customizable component family."
+  },
+  "componentVariantDetailStandardPosterTitle": "Standard Poster Detail",
+  "@componentVariantDetailStandardPosterTitle": {
+    "description": "Display title for the default Standard Poster Media Detail layout variant."
+  },
+  "componentVariantDetailStandardPosterDescription": "Clean horizontal 2:3 poster header paired with configurable metadata pills, contextual actions, and season/episode browsing.",
+  "@componentVariantDetailStandardPosterDescription": {
+    "description": "Description for the default Standard Poster Media Detail layout variant."
+  },
+  "componentVariantDetailStandardPosterRatioBadge": "2:3 Standard",
+  "@componentVariantDetailStandardPosterRatioBadge": {
+    "description": "Layout badge label for the Standard Poster Media Detail variant."
   }
 }

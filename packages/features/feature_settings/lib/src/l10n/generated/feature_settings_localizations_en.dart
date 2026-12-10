@@ -970,4 +970,30 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   @override
   String get flagSectionLibraryFiltersDescription =>
       'Shows the Filter trigger button and unified Glass Filter Popup inside the Jellyfin Library.';
+
+  @override
+  String get flagSectionDetailJellyfinCrossLinkTitle =>
+      'Detail — Jellyfin Availability & Quick Open';
+
+  @override
+  String get flagSectionDetailJellyfinCrossLinkDescription =>
+      'Matches Seerr Catalogue items against your Jellyfin library to show an availability badge and Open on Jellyfin action.';
+
+  @override
+  String get componentSlotMediaDetailTitle => 'Media Detail';
+
+  @override
+  String get componentSlotMediaDetailDescription =>
+      'Choose how Movie and Series detail screens render across Library and Catalogue.';
+
+  @override
+  String get componentVariantDetailStandardPosterTitle =>
+      'Standard Poster Detail';
+
+  @override
+  String get componentVariantDetailStandardPosterDescription =>
+      'Clean horizontal 2:3 poster header paired with configurable metadata pills, contextual actions, and season/episode browsing.';
+
+  @override
+  String get componentVariantDetailStandardPosterRatioBadge => '2:3 Standard';
 }

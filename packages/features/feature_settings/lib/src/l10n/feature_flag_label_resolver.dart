@@ -17,6 +17,8 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagSectionCatalogueFiltersTitle,
       'flagSectionCatalogueTrendingTitle' =>
         localizations.flagSectionCatalogueTrendingTitle,
+      'flagSectionDetailJellyfinCrossLinkTitle' =>
+        localizations.flagSectionDetailJellyfinCrossLinkTitle,
       'flagModuleLibraryTitle' => localizations.flagModuleLibraryTitle,
       'flagSectionLibraryFiltersTitle' =>
         localizations.flagSectionLibraryFiltersTitle,
@@ -49,6 +51,8 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagSectionCatalogueFiltersDescription,
       'flagSectionCatalogueTrendingDescription' =>
         localizations.flagSectionCatalogueTrendingDescription,
+      'flagSectionDetailJellyfinCrossLinkDescription' =>
+        localizations.flagSectionDetailJellyfinCrossLinkDescription,
       'flagModuleLibraryDescription' =>
         localizations.flagModuleLibraryDescription,
       'flagSectionLibraryFiltersDescription' =>

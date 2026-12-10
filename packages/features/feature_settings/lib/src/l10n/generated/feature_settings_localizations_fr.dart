@@ -976,4 +976,30 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
   @override
   String get flagSectionLibraryFiltersDescription =>
       'Affiche le bouton Filtres et la fenêtre unifiée de tri et filtrage dans la bibliothèque Jellyfin.';
+
+  @override
+  String get flagSectionDetailJellyfinCrossLinkTitle =>
+      'Détail — Disponibilité et lien Jellyfin';
+
+  @override
+  String get flagSectionDetailJellyfinCrossLinkDescription =>
+      'Associe les titres du Catalogue Seerr à votre bibliothèque Jellyfin pour afficher un badge de disponibilité et le bouton Ouvrir sur Jellyfin.';
+
+  @override
+  String get componentSlotMediaDetailTitle => 'Détail média';
+
+  @override
+  String get componentSlotMediaDetailDescription =>
+      'Choisissez la mise en page des fiches Films et Séries dans la Bibliothèque et le Catalogue.';
+
+  @override
+  String get componentVariantDetailStandardPosterTitle =>
+      'Fiche affiche standard';
+
+  @override
+  String get componentVariantDetailStandardPosterDescription =>
+      'En-tête horizontal avec affiche 2:3, pastilles de métadonnées configurables, actions contextuelles et navigation par saisons et épisodes.';
+
+  @override
+  String get componentVariantDetailStandardPosterRatioBadge => '2:3 Standard';
 }
