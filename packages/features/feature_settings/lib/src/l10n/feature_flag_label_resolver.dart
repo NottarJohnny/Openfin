@@ -21,6 +21,8 @@ abstract final class FeatureFlagLabelResolver {
       'flagSectionMoviesFiltersTitle' =>
         localizations.flagSectionMoviesFiltersTitle,
       'flagModuleSeriesTitle' => localizations.flagModuleSeriesTitle,
+      'flagSectionSeriesFiltersTitle' =>
+        localizations.flagSectionSeriesFiltersTitle,
       'flagModuleSettingsTitle' => localizations.flagModuleSettingsTitle,
       'flagSectionSettingsDiagnosticsTitle' =>
         localizations.flagSectionSettingsDiagnosticsTitle,
@@ -56,6 +58,8 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagSectionMoviesFiltersDescription,
       'flagModuleSeriesDescription' =>
         localizations.flagModuleSeriesDescription,
+      'flagSectionSeriesFiltersDescription' =>
+        localizations.flagSectionSeriesFiltersDescription,
       'flagModuleSettingsDescription' =>
         localizations.flagModuleSettingsDescription,
       'flagSectionSettingsDiagnosticsDescription' =>

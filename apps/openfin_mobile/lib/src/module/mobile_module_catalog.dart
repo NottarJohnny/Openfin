@@ -1,5 +1,6 @@
 import 'package:feature_catalogue/feature_catalogue.dart';
 import 'package:feature_movies/feature_movies.dart';
+import 'package:feature_series/feature_series.dart';
 import 'package:feature_settings/feature_settings.dart';
 import 'package:openfin_core/openfin_core.dart';
 
@@ -13,10 +14,6 @@ import 'package:openfin_core/openfin_core.dart';
 /// 4. `Settings` (`/settings`, Dock #4, `isCoreRequired: true`, from
 ///    `feature_settings`)
 abstract final class MobileModuleCatalog {
-  /// Semantic version applied to placeholder media modules until their
-  /// dedicated feature packages land in Phase 2/3.
-  static const String placeholderModuleVersion = '0.1.0';
-
   /// Canonical Floating Glass Dock display order for Catalogue (1st).
   static const int catalogueDockOrder = 10;
 
@@ -32,30 +29,7 @@ abstract final class MobileModuleCatalog {
       modules: <OpenfinModuleDescriptor>[
         CatalogueModuleManifest.buildDescriptor(),
         MoviesModuleManifest.buildDescriptor(),
-        OpenfinModuleDescriptor(
-          id: ModuleIds.series,
-          version: placeholderModuleVersion,
-          featureFlagId: FeatureFlagIds.moduleSeries,
-          routePath: OpenfinRoutePaths.series,
-          requiredIntegrations: const <IntegrationType>[
-            IntegrationType.jellyfin,
-          ],
-          dockDestination: const DockDestinationDescriptor(
-            iconKey: ModuleIds.series,
-            labelKey: 'dockDestinationSeries',
-            displayOrder: seriesDockOrder,
-          ),
-          featureFlags: <FeatureFlagDefinition>[
-            FeatureFlagDefinition(
-              id: FeatureFlagIds.moduleSeries,
-              scope: FeatureFlagScope.module,
-              lifecycle: FeatureFlagLifecycle.permanent,
-              defaultEnabled: true,
-              titleKey: 'flagModuleSeriesTitle',
-              descriptionKey: 'flagModuleSeriesDescription',
-            ),
-          ],
-        ),
+        SeriesModuleManifest.buildDescriptor(),
         SettingsModuleManifest.buildDescriptor(),
       ],
     );

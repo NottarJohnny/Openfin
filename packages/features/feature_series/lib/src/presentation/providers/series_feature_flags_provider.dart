@@ -1,0 +1,14 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Reactive bridge provider exposing the effective live feature-flag states
+/// controlling `feature_series` (`module.series` and `section.series.filters`).
+///
+/// Overridden in the app composition root (`OpenfinMobileBootstrap`) to watch
+/// `featureFlagsProvider` so live toggles in Settings immediately update the
+/// Series UI and dismiss open filter dialogs without horizontal feature
+/// imports.
+final Provider<({bool isModuleEnabled, bool isFiltersEnabled})>
+seriesFeatureFlagsProvider =
+    Provider<({bool isModuleEnabled, bool isFiltersEnabled})>(
+      (Ref ref) => (isModuleEnabled: true, isFiltersEnabled: true),
+    );

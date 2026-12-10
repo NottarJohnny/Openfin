@@ -12,6 +12,7 @@ workspace:
   - packages/openfin_design_system
   - packages/features/feature_catalogue
   - packages/features/feature_movies
+  - packages/features/feature_series
   - packages/features/feature_settings
   - apps/openfin_mobile
 

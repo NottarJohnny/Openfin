@@ -1795,6 +1795,18 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Movies library.'**
   String get flagSectionMoviesFiltersDescription;
+
+  /// Title for the Series sort and filter popup feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Series Sort & Filters'**
+  String get flagSectionSeriesFiltersTitle;
+
+  /// Description for the Series sort and filter popup feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the Filter trigger button and Glass Filter Popup inside the Jellyfin Series library.'**
+  String get flagSectionSeriesFiltersDescription;
 }
 
 class _FeatureSettingsLocalizationsDelegate
