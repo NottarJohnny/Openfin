@@ -89,14 +89,27 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.tap(
+        find.byKey(
+          const ValueKey<String>(
+            'settings_integrations_tab_${SettingsModuleManifest.seerrIntegrationSectionId}',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
       expect(
         find.byKey(const ValueKey<String>('seerr_integration_section_card')),
         findsOneWidget,
       );
 
-      // Open Modules & Feature Flags and toggle settings.integration.seerr OFF.
+      // Open Modules & Feature Flags -> Sections tab and toggle settings.integration.seerr OFF.
       await tester.tap(
         find.byKey(const ValueKey<String>('settings_category_modules')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings_modules_tab_sections')),
       );
       await tester.pumpAndSettle();
 
@@ -130,12 +143,24 @@ void main() {
         find.byKey(const ValueKey<String>('settings_category_modules')),
       );
       await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings_modules_tab_sections')),
+      );
+      await tester.pumpAndSettle();
       await tester.ensureVisible(seerrFlagSwitch);
       await tester.tap(seerrFlagSwitch);
       await tester.pumpAndSettle();
 
       await tester.tap(
         find.byKey(const ValueKey<String>('settings_category_integrations')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(
+          const ValueKey<String>(
+            'settings_integrations_tab_${SettingsModuleManifest.seerrIntegrationSectionId}',
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -169,6 +194,15 @@ void main() {
             keyValueStore: keyValueStore,
             vaultService: vaultService,
             connectionService: connectionService,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>(
+              'settings_integrations_tab_${SettingsModuleManifest.seerrIntegrationSectionId}',
+            ),
           ),
         );
         await tester.pumpAndSettle();
@@ -239,6 +273,15 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>(
+              'settings_integrations_tab_${SettingsModuleManifest.seerrIntegrationSectionId}',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
         final Finder serverUrlField = find.descendant(
           of: find.byKey(const ValueKey<String>('seerr_server_url_field')),
           matching: find.byType(TextField),
@@ -304,80 +347,86 @@ void main() {
 
     // Context: Persisted Seerr credentials fail startup validation with HTTP 401 (seerrSessionExpired).
     // Expected result: Renders Session Expired badge and banner, pre-fills server URL and username in the reconnect form, leaves password empty, and shows Reconnect button.
-    testWidgets(
-      'sessionExpiredState_prefillsServerUrlAndUsernameForReconnect',
-      (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(1200, 800);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets('sessionExpiredState_prefillsServerUrlAndUsernameForReconnect', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-        final InMemoryKeyValueStore keyValueStore = InMemoryKeyValueStore();
-        final EncryptedServerCredentialsVaultService vaultService =
-            EncryptedServerCredentialsVaultService(
-              secureKeyValueStore: InMemorySecureKeyValueStore(),
-            );
-        await vaultService.saveSeerrCredentials(
-          const SaveSeerrCredentialsRequest(
-            credentials: sampleSeerrCredentials,
-          ),
-        );
-        final FakeSeerrConnectionService connectionService =
-            FakeSeerrConnectionService(
-              validateSessionHandler: (_) async {
-                return const ObjectResult<SeerrSessionValidationResult>.failure(
-                  actionType: ResultActionType.fetch,
-                  status: ResultStatus.unauthorized,
-                  error: OpenfinError(
-                    code: OpenfinErrorCodes.seerrSessionExpired,
-                    localizationKey:
-                        OpenfinErrorLocalizationKeys.seerrSessionExpired,
-                    technicalMessage: 'HTTP 401',
-                  ),
-                );
-              },
-            );
+      final InMemoryKeyValueStore keyValueStore = InMemoryKeyValueStore();
+      final EncryptedServerCredentialsVaultService vaultService =
+          EncryptedServerCredentialsVaultService(
+            secureKeyValueStore: InMemorySecureKeyValueStore(),
+          );
+      await vaultService.saveSeerrCredentials(
+        const SaveSeerrCredentialsRequest(credentials: sampleSeerrCredentials),
+      );
+      final FakeSeerrConnectionService connectionService =
+          FakeSeerrConnectionService(
+            validateSessionHandler: (_) async {
+              return const ObjectResult<SeerrSessionValidationResult>.failure(
+                actionType: ResultActionType.fetch,
+                status: ResultStatus.unauthorized,
+                error: OpenfinError(
+                  code: OpenfinErrorCodes.seerrSessionExpired,
+                  localizationKey:
+                      OpenfinErrorLocalizationKeys.seerrSessionExpired,
+                  technicalMessage: 'HTTP 401',
+                ),
+              );
+            },
+          );
 
-        await tester.pumpWidget(
-          buildSettingsHarness(
-            keyValueStore: keyValueStore,
-            vaultService: vaultService,
-            connectionService: connectionService,
-          ),
-        );
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        buildSettingsHarness(
+          keyValueStore: keyValueStore,
+          vaultService: vaultService,
+          connectionService: connectionService,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(find.text('Session Expired'), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey<String>('seerr_session_expired_banner')),
-          findsOneWidget,
-        );
-        expect(find.text('Reconnect'), findsOneWidget);
+      await tester.tap(
+        find.byKey(
+          const ValueKey<String>(
+            'settings_integrations_tab_${SettingsModuleManifest.seerrIntegrationSectionId}',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        final TextField serverUrlField = tester.widget<TextField>(
-          find.descendant(
-            of: find.byKey(const ValueKey<String>('seerr_server_url_field')),
-            matching: find.byType(TextField),
-          ),
-        );
-        final TextField identifierField = tester.widget<TextField>(
-          find.descendant(
-            of: find.byKey(const ValueKey<String>('seerr_identifier_field')),
-            matching: find.byType(TextField),
-          ),
-        );
-        final TextField passwordField = tester.widget<TextField>(
-          find.descendant(
-            of: find.byKey(const ValueKey<String>('seerr_password_field')),
-            matching: find.byType(TextField),
-          ),
-        );
+      expect(find.text('Session Expired'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('seerr_session_expired_banner')),
+        findsOneWidget,
+      );
+      expect(find.text('Reconnect'), findsOneWidget);
 
-        expect(serverUrlField.controller?.text, 'https://seerr.example.com');
-        expect(identifierField.controller?.text, 'alice');
-        expect(passwordField.controller?.text, isEmpty);
-      },
-    );
+      final TextField serverUrlField = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('seerr_server_url_field')),
+          matching: find.byType(TextField),
+        ),
+      );
+      final TextField identifierField = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('seerr_identifier_field')),
+          matching: find.byType(TextField),
+        ),
+      );
+      final TextField passwordField = tester.widget<TextField>(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('seerr_password_field')),
+          matching: find.byType(TextField),
+        ),
+      );
+
+      expect(serverUrlField.controller?.text, 'https://seerr.example.com');
+      expect(identifierField.controller?.text, 'alice');
+      expect(passwordField.controller?.text, isEmpty);
+    });
 
     // Context: SeerrIntegrationSectionWidget is rendered in English and then switched to French.
     // Expected result: All Seerr status badges, form labels, auth mode options, and submit buttons switch cleanly between EN and FR without hardcoded strings.
@@ -402,6 +451,15 @@ void main() {
             keyValueStore: keyValueStore,
             vaultService: vaultService,
             connectionService: connectionService,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>(
+              'settings_integrations_tab_${SettingsModuleManifest.seerrIntegrationSectionId}',
+            ),
           ),
         );
         await tester.pumpAndSettle();

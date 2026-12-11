@@ -381,9 +381,13 @@ void main() {
           findsOneWidget,
         );
 
-        // Open Modules & Feature Flags and toggle settings.integration.jellyfin OFF.
+        // Open Modules & Feature Flags -> Sections tab and toggle settings.integration.jellyfin OFF.
         await tester.tap(
           find.byKey(const ValueKey<String>('settings_category_modules')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey<String>('settings_modules_tab_sections')),
         );
         await tester.pumpAndSettle();
 
@@ -417,6 +421,10 @@ void main() {
         // Toggle settings.integration.jellyfin back ON and verify card returns.
         await tester.tap(
           find.byKey(const ValueKey<String>('settings_category_modules')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey<String>('settings_modules_tab_sections')),
         );
         await tester.pumpAndSettle();
         await tester.ensureVisible(jellyfinFlagSwitch);
