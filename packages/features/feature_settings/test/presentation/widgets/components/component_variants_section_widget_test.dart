@@ -147,6 +147,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(MediaPosterCardWidget), findsWidgets);
+        await tester.ensureVisible(find.text('Solaris Horizon'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Solaris Horizon'));
         await tester.pumpAndSettle();
 
@@ -156,10 +158,14 @@ void main() {
         );
         expect(find.textContaining('Solaris Horizon'), findsWidgets);
 
+        await tester.ensureVisible(find.text('Loading'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Loading'));
         await tester.pumpAndSettle();
         expect(find.byType(MediaPosterSkeletonCardWidget), findsWidgets);
 
+        await tester.ensureVisible(find.text('Empty'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Empty'));
         await tester.pumpAndSettle();
         expect(find.byType(GlassEmptyStateWidget), findsOneWidget);
@@ -257,7 +263,7 @@ void main() {
     });
 
     // Context: ComponentVariantsSectionWidget renders on a compact portrait viewport (390x844) and on a landscape split viewport (1200x800).
-    // Expected result: Stacks selector above preview on compact, arranges side-by-side on landscape split, with zero overflow exceptions.
+    // Expected result: Stacks selector above preview vertically (preview.dy > selector.dy, aligned dx) on BOTH compact portrait and landscape split viewports with zero overflow exceptions.
     testWidgets(
       'build_compactAndLandscapeViewports_adaptsLayoutWithoutOverflow',
       (WidgetTester tester) async {
@@ -290,6 +296,10 @@ void main() {
           compactPreviewTopLeft.dy,
           greaterThan(compactSelectorTopLeft.dy),
         );
+        expect(
+          compactPreviewTopLeft.dx,
+          closeTo(compactSelectorTopLeft.dx, 0.5),
+        );
         expect(tester.takeException(), isNull);
 
         tester.view.physicalSize = const Size(1200, 800);
@@ -302,7 +312,8 @@ void main() {
           selectorCardFinder,
         );
         final Offset splitPreviewTopLeft = tester.getTopLeft(previewCardFinder);
-        expect(splitPreviewTopLeft.dx, greaterThan(splitSelectorTopLeft.dx));
+        expect(splitPreviewTopLeft.dy, greaterThan(splitSelectorTopLeft.dy));
+        expect(splitPreviewTopLeft.dx, closeTo(splitSelectorTopLeft.dx, 0.5));
         expect(tester.takeException(), isNull);
       },
     );
