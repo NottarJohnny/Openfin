@@ -9,46 +9,19 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   FeatureSettingsLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get settingsHeaderTitle => 'Settings';
-
-  @override
-  String get settingsHeaderSubtitle =>
-      'Appearance, modules, integrations & diagnostics';
-
-  @override
   String get settingsCategoryAppearanceTitle => 'Appearance & Language';
-
-  @override
-  String get settingsCategoryAppearanceSubtitle =>
-      'Language, theme mode, 3-role accents & Reduced Transparency';
 
   @override
   String get settingsCategoryModulesTitle => 'Modules & Feature Flags';
 
   @override
-  String get settingsCategoryModulesSubtitle =>
-      'Enable or disable pages and UI sections live';
-
-  @override
   String get settingsCategoryIntegrationsTitle => 'Integrations';
-
-  @override
-  String get settingsCategoryIntegrationsSubtitle =>
-      'Jellyfin & Seerr server connections';
 
   @override
   String get settingsCategoryComponentsTitle => 'UI Components';
 
   @override
-  String get settingsCategoryComponentsSubtitle =>
-      'Dynamic interface extensions and layout components';
-
-  @override
   String get settingsCategoryDiagnosticsTitle => 'About & Diagnostics';
-
-  @override
-  String get settingsCategoryDiagnosticsSubtitle =>
-      'Core status, locale fallback & viewport breakpoint';
 
   @override
   String get compactDetailBackLabel => 'Back';

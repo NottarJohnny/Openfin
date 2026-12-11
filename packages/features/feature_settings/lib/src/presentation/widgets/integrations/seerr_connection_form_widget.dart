@@ -196,6 +196,8 @@ final class _SeerrConnectionFormWidgetState
         GlassSegmentedControlWidget<SeerrAuthMode>(
           key: const ValueKey<String>('seerr_auth_mode_selector'),
           selectedValue: _selectedAuthMode,
+          isPill: true,
+          autoCollapseInactiveLabels: true,
           options: <GlassSegmentedOption<SeerrAuthMode>>[
             GlassSegmentedOption<SeerrAuthMode>(
               value: SeerrAuthMode.jellyfin,

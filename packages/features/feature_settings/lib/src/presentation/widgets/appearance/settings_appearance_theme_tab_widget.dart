@@ -56,6 +56,8 @@ final class SettingsAppearanceThemeTabWidget extends ConsumerWidget {
         GlassSegmentedControlWidget<OpenfinThemeMode>(
           key: const ValueKey<String>('theme_mode_control'),
           selectedValue: preferences.themeMode,
+          isPill: true,
+          autoCollapseInactiveLabels: true,
           onValueChanged: (OpenfinThemeMode selectedMode) {
             unawaited(themeNotifier.updateThemeMode(selectedMode));
           },
@@ -64,16 +66,19 @@ final class SettingsAppearanceThemeTabWidget extends ConsumerWidget {
               value: OpenfinThemeMode.system,
               label: localizations.themeModeSystem,
               icon: Icons.brightness_auto_rounded,
+              selectedIcon: Icons.brightness_auto_rounded,
             ),
             GlassSegmentedOption<OpenfinThemeMode>(
               value: OpenfinThemeMode.light,
               label: localizations.themeModeLight,
               icon: Icons.light_mode_outlined,
+              selectedIcon: Icons.light_mode_rounded,
             ),
             GlassSegmentedOption<OpenfinThemeMode>(
               value: OpenfinThemeMode.dark,
               label: localizations.themeModeDark,
               icon: Icons.dark_mode_outlined,
+              selectedIcon: Icons.dark_mode_rounded,
             ),
           ],
         ),

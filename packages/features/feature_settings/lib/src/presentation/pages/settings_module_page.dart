@@ -101,27 +101,22 @@ final class _SettingsModulePageState extends State<SettingsModulePage> {
       SettingsCategoryItem(
         categoryId: OpenfinSettingsCategoryIds.appearance,
         title: localizations.settingsCategoryAppearanceTitle,
-        subtitle: localizations.settingsCategoryAppearanceSubtitle,
       ),
       SettingsCategoryItem(
         categoryId: OpenfinSettingsCategoryIds.modules,
         title: localizations.settingsCategoryModulesTitle,
-        subtitle: localizations.settingsCategoryModulesSubtitle,
       ),
       SettingsCategoryItem(
         categoryId: OpenfinSettingsCategoryIds.integrations,
         title: localizations.settingsCategoryIntegrationsTitle,
-        subtitle: localizations.settingsCategoryIntegrationsSubtitle,
       ),
       SettingsCategoryItem(
         categoryId: OpenfinSettingsCategoryIds.components,
         title: localizations.settingsCategoryComponentsTitle,
-        subtitle: localizations.settingsCategoryComponentsSubtitle,
       ),
       SettingsCategoryItem(
         categoryId: OpenfinSettingsCategoryIds.diagnostics,
         title: localizations.settingsCategoryDiagnosticsTitle,
-        subtitle: localizations.settingsCategoryDiagnosticsSubtitle,
       ),
     ];
 
