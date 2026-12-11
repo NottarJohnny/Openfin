@@ -996,4 +996,151 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
 
   @override
   String get componentVariantDetailStandardPosterRatioBadge => '2:3 Standard';
+
+  @override
+  String get settingsComponentsTabGeneral => 'General';
+
+  @override
+  String get settingsComponentsTabCatalogue => 'Catalogue';
+
+  @override
+  String get settingsComponentsTabLibrary => 'Library';
+
+  @override
+  String get settingsComponentsTabMediaDetail => 'Media Detail';
+
+  @override
+  String get settingsAppearanceTabTheme => 'Theme';
+
+  @override
+  String get settingsAppearanceTabLanguage => 'Language';
+
+  @override
+  String get settingsAppearanceTabAccessibility => 'Accessibility';
+
+  @override
+  String get settingsModulesTabModules => 'Modules';
+
+  @override
+  String get settingsModulesTabSections => 'Sections';
+
+  @override
+  String get componentsCatalogueEmptyTitle => 'No Catalogue Components Yet';
+
+  @override
+  String get componentsCatalogueEmptyMessage =>
+      'Catalogue-specific layout variants and discovery component options will appear here once registered.';
+
+  @override
+  String get componentsLibraryEmptyTitle => 'No Library Components Yet';
+
+  @override
+  String get componentsLibraryEmptyMessage =>
+      'Library-specific grid, poster, and collection component options will appear here once registered.';
+
+  @override
+  String get mediaDetailPillsSectionTitle => 'Metadata Pills';
+
+  @override
+  String get mediaDetailPillsSectionSubtitle =>
+      'Choose which metadata and technical pills appear on Movie and Series detail screens.';
+
+  @override
+  String get mediaDetailPillReleaseYearTitle => 'Release Year';
+
+  @override
+  String get mediaDetailPillReleaseYearSubtitle =>
+      'Shows the release year for movies or premiere–end year range for series.';
+
+  @override
+  String get mediaDetailPillRuntimeOrSeasonsTitle => 'Runtime / Seasons';
+
+  @override
+  String get mediaDetailPillRuntimeOrSeasonsSubtitle =>
+      'Shows movie runtime or series season count and average episode duration.';
+
+  @override
+  String get mediaDetailPillRatingTitle => 'Rating';
+
+  @override
+  String get mediaDetailPillRatingSubtitle =>
+      'Shows the community or TMDB star rating score.';
+
+  @override
+  String get mediaDetailPillContentRatingTitle => 'Content Rating';
+
+  @override
+  String get mediaDetailPillContentRatingSubtitle =>
+      'Shows the age certification badge such as PG-13 or TV-MA.';
+
+  @override
+  String get mediaDetailPillStatusTitle => 'Status';
+
+  @override
+  String get mediaDetailPillStatusSubtitle =>
+      'Shows broadcast status, watched state, or Seerr availability status.';
+
+  @override
+  String get mediaDetailPillGenresTitle => 'Genres';
+
+  @override
+  String get mediaDetailPillGenresSubtitle =>
+      'Shows the genre tags row under the header.';
+
+  @override
+  String get mediaDetailPillVideoQualityTitle => 'Video Quality';
+
+  @override
+  String get mediaDetailPillVideoQualitySubtitle =>
+      'Shows resolution, HDR/Dolby Vision, and video codec badges.';
+
+  @override
+  String get mediaDetailPillAudioQualityTitle => 'Audio Quality';
+
+  @override
+  String get mediaDetailPillAudioQualitySubtitle =>
+      'Shows audio format and channel layout badges.';
+
+  @override
+  String get mediaDetailPillAudioLanguagesTitle => 'Audio Languages';
+
+  @override
+  String get mediaDetailPillAudioLanguagesSubtitle =>
+      'Shows available audio track language pills independently from subtitles.';
+
+  @override
+  String get mediaDetailPillSubtitleLanguagesTitle => 'Subtitle Languages';
+
+  @override
+  String get mediaDetailPillSubtitleLanguagesSubtitle =>
+      'Shows available subtitle language pills independently from audio tracks.';
+
+  @override
+  String get componentsGeneralResetButton =>
+      'Reset General Components to Defaults';
+
+  @override
+  String get componentsGeneralResetDialogTitle => 'Reset General Components?';
+
+  @override
+  String get componentsGeneralResetDialogMessage =>
+      'This resets the Media Carousel variant back to its default. Media Detail pills, Theme, Modules, and Integrations remain untouched.';
+
+  @override
+  String get componentsMediaDetailResetButton =>
+      'Reset Media Detail to Defaults';
+
+  @override
+  String get componentsMediaDetailResetDialogTitle =>
+      'Reset Media Detail Settings?';
+
+  @override
+  String get componentsMediaDetailResetDialogMessage =>
+      'This turns all 10 Media Detail metadata pills back ON and resets the Media Detail layout variant to default. General components, Theme, Modules, and Integrations remain untouched.';
+
+  @override
+  String get componentsResetDialogConfirm => 'Reset';
+
+  @override
+  String get componentsResetDialogCancel => 'Cancel';
 }

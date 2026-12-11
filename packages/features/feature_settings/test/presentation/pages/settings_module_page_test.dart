@@ -50,41 +50,56 @@ void main() {
 
     // Context: SettingsModulePage renders on a compact portrait viewport (390x844) without a deep-link category.
     // Expected result: Displays the Master category list first; tapping a category opens the full-screen Detail pane with a Back button returning to Master.
-    testWidgets(
-      'build_compactViewport_navigatesBetweenMasterListAndDetailPane',
-      (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(390, 844);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets('build_compactViewport_navigatesBetweenMasterListAndDetailPane', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-        await tester.pumpWidget(
-          buildHarness(viewportSize: const Size(390, 844)),
-        );
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(buildHarness(viewportSize: const Size(390, 844)));
+      await tester.pumpAndSettle();
 
-        expect(find.text('Appearance & Language'), findsOneWidget);
-        expect(find.text('Modules & Feature Flags'), findsOneWidget);
-        expect(find.text('Back'), findsNothing);
+      expect(find.text('Appearance & Language'), findsOneWidget);
+      expect(find.text('Modules & Feature Flags'), findsOneWidget);
+      expect(find.text('Back'), findsNothing);
 
-        await tester.tap(
-          find.byKey(const ValueKey<String>('settings_category_integrations')),
-        );
-        await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings_category_integrations')),
+      );
+      await tester.pumpAndSettle();
 
-        expect(find.text('Back'), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey<String>('seerr_integration_section_card')),
-          findsOneWidget,
-        );
+      expect(find.text('Back'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('settings_integrations_tab_bar')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('jellyfin_integration_section_card')),
+        findsOneWidget,
+      );
 
-        await tester.tap(find.text('Back'));
-        await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(
+          const ValueKey<String>(
+            'settings_integrations_tab_${SettingsModuleManifest.seerrIntegrationSectionId}',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(find.text('Appearance & Language'), findsOneWidget);
-        expect(find.text('Back'), findsNothing);
-      },
-    );
+      expect(
+        find.byKey(const ValueKey<String>('seerr_integration_section_card')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Back'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Appearance & Language'), findsOneWidget);
+      expect(find.text('Back'), findsNothing);
+    });
 
     // Context: SettingsModulePage renders on a compact viewport with initialCategoryId set to integrations (simulating /settings/integrations deep link).
     // Expected result: Opens the Integrations Detail pane directly with its empty state when no connector sections are registered, or displays injected sections when populated.
@@ -114,6 +129,15 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Back'), findsOneWidget);
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>(
+              'settings_integrations_tab_jellyfin_connector',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
         expect(find.text('Jellyfin Connection Section'), findsOneWidget);
         expect(find.text('No Integrations Installed Yet'), findsNothing);
       },
@@ -134,9 +158,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Both Master categories and Appearance Detail are visible side-by-side.
+        // Both Master categories and Appearance Detail (Theme tab by default) are visible side-by-side.
         expect(find.text('Modules & Feature Flags'), findsOneWidget);
-        expect(find.text('Language'), findsOneWidget);
+        expect(find.text('Theme Mode'), findsOneWidget);
         expect(find.byType(GlassSurfaceGallerySectionWidget), findsNothing);
 
         // Enforce GPU blur budget on Settings split panes (<= 2 BackdropFilter layers).
@@ -145,7 +169,7 @@ void main() {
           lessThanOrEqualTo(2),
         );
 
-        // Navigate to Modules & Feature Flags and verify Settings is core-locked.
+        // Navigate to Modules & Feature Flags and verify Settings is core-locked in the Modules tab.
         await tester.tap(
           find.byKey(const ValueKey<String>('settings_category_modules')),
         );
@@ -161,7 +185,12 @@ void main() {
         expect(settingsSwitch.value, isTrue);
         expect(settingsSwitch.onChanged, isNull);
 
-        // Enable the experimental Glass Surface Gallery section live.
+        // Switch to the Sections tab and enable the experimental Glass Surface Gallery section live.
+        await tester.tap(
+          find.byKey(const ValueKey<String>('settings_modules_tab_sections')),
+        );
+        await tester.pumpAndSettle();
+
         final Finder gallerySwitchFinder = find.byKey(
           const ValueKey<String>(
             'feature_flag_switch_${FeatureFlagIds.sectionSettingsGlassGallery}',
@@ -171,9 +200,15 @@ void main() {
         await tester.tap(gallerySwitchFinder);
         await tester.pumpAndSettle();
 
-        // Switch back to Appearance & Language and confirm the slot now renders the gallery.
+        // Switch back to Appearance & Language -> Accessibility tab and confirm the slot now renders the gallery.
         await tester.tap(
           find.byKey(const ValueKey<String>('settings_category_appearance')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>('settings_appearance_tab_accessibility'),
+          ),
         );
         await tester.pumpAndSettle();
 
@@ -186,5 +221,133 @@ void main() {
         expect(find.byType(GlassSurfaceGallerySectionWidget), findsOneWidget);
       },
     );
+
+    // Context: User switches Language live from English to Français inside Appearance & Language -> Language tab.
+    // Expected result: All Settings pill tabs across Appearance & Language, Modules & Feature Flags, and UI Components immediately update to French, and switching back to English restores English labels.
+    testWidgets('switchLanguage_enToFr_updatesAllSettingsTabsLive', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(1200, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
+        configuration: const OpenfinThemeConfiguration(),
+        brightness: Brightness.dark,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            localKeyValueStoreProvider.overrideWithValue(
+              InMemoryKeyValueStore(),
+            ),
+          ],
+          child: Consumer(
+            builder: (BuildContext context, WidgetRef ref, Widget? _) {
+              final OpenfinLanguagePreference languagePreference = ref
+                  .watch(languagePreferenceProvider)
+                  .preference;
+              final Locale activeLocale = switch (languagePreference) {
+                OpenfinLanguagePreference.french => const Locale('fr'),
+                OpenfinLanguagePreference.english ||
+                OpenfinLanguagePreference.system => const Locale('en'),
+              };
+              return MediaQuery(
+                data: const MediaQueryData(size: Size(1200, 800)),
+                child: MaterialApp(
+                  theme: darkTheme,
+                  locale: activeLocale,
+                  supportedLocales:
+                      FeatureSettingsLocalizations.supportedLocales,
+                  localizationsDelegates:
+                      FeatureSettingsLocalizations.localizationsDelegates,
+                  home: Scaffold(
+                    body: GlassAmbientBackdropWidget(
+                      child: SettingsModulePage(
+                        requestedLocaleTag: activeLocale.languageCode,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Open Appearance -> Language tab and switch to Français.
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings_appearance_tab_language')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Language'), findsWidgets);
+
+      await tester.tap(find.text('Français'));
+      await tester.pumpAndSettle();
+
+      // Verify Appearance tabs updated to French.
+      expect(find.text('Langue'), findsWidgets);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings_appearance_tab_theme')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Thème'), findsOneWidget);
+      await tester.tap(
+        find.byKey(
+          const ValueKey<String>('settings_appearance_tab_accessibility'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Accessibilité'), findsOneWidget);
+
+      // Verify Modules & Feature Flags tabs updated to French.
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings_category_modules')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Modules'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings_modules_tab_sections')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Sections'), findsOneWidget);
+
+      // Verify UI Components tabs updated to French.
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings_category_components')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Général'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings_components_tab_library')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Bibliothèque'), findsOneWidget);
+      await tester.tap(
+        find.byKey(
+          const ValueKey<String>('settings_components_tab_media_detail'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Fiche média'), findsOneWidget);
+
+      // Switch back to English and verify live restoration.
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings_category_appearance')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey<String>('settings_appearance_tab_language')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Language'), findsWidgets);
+      expect(find.text('Appearance & Language'), findsOneWidget);
+    });
   });
 }

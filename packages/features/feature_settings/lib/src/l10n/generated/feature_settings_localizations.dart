@@ -1825,6 +1825,264 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'2:3 Standard'**
   String get componentVariantDetailStandardPosterRatioBadge;
+
+  /// Glass pill tab label for the General tab inside Settings → UI Components.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get settingsComponentsTabGeneral;
+
+  /// Glass pill tab label for the Catalogue tab inside Settings → UI Components.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue'**
+  String get settingsComponentsTabCatalogue;
+
+  /// Glass pill tab label for the Library tab inside Settings → UI Components.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get settingsComponentsTabLibrary;
+
+  /// Glass pill tab label for the Media Detail tab inside Settings → UI Components.
+  ///
+  /// In en, this message translates to:
+  /// **'Media Detail'**
+  String get settingsComponentsTabMediaDetail;
+
+  /// Glass pill tab label for the Theme tab inside Settings → Appearance & Language.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get settingsAppearanceTabTheme;
+
+  /// Glass pill tab label for the Language tab inside Settings → Appearance & Language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsAppearanceTabLanguage;
+
+  /// Glass pill tab label for the Accessibility tab inside Settings → Appearance & Language.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility'**
+  String get settingsAppearanceTabAccessibility;
+
+  /// Glass pill tab label for the Modules tab inside Settings → Modules & Feature Flags.
+  ///
+  /// In en, this message translates to:
+  /// **'Modules'**
+  String get settingsModulesTabModules;
+
+  /// Glass pill tab label for the Sections tab inside Settings → Modules & Feature Flags.
+  ///
+  /// In en, this message translates to:
+  /// **'Sections'**
+  String get settingsModulesTabSections;
+
+  /// Empty-state title inside Settings → UI Components → Catalogue when no slot entries are registered.
+  ///
+  /// In en, this message translates to:
+  /// **'No Catalogue Components Yet'**
+  String get componentsCatalogueEmptyTitle;
+
+  /// Empty-state explanation inside Settings → UI Components → Catalogue.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue-specific layout variants and discovery component options will appear here once registered.'**
+  String get componentsCatalogueEmptyMessage;
+
+  /// Empty-state title inside Settings → UI Components → Library when no slot entries are registered.
+  ///
+  /// In en, this message translates to:
+  /// **'No Library Components Yet'**
+  String get componentsLibraryEmptyTitle;
+
+  /// Empty-state explanation inside Settings → UI Components → Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Library-specific grid, poster, and collection component options will appear here once registered.'**
+  String get componentsLibraryEmptyMessage;
+
+  /// Section header title above the 10 live Media Detail metadata pill visibility switches.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata Pills'**
+  String get mediaDetailPillsSectionTitle;
+
+  /// Section header subtitle explaining the 10 Media Detail metadata pill visibility toggles.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which metadata and technical pills appear on Movie and Series detail screens.'**
+  String get mediaDetailPillsSectionSubtitle;
+
+  /// Switch title for toggling the Release Year / Premiere–End Year pill on Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Release Year'**
+  String get mediaDetailPillReleaseYearTitle;
+
+  /// Switch subtitle for the Release Year pill toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the release year for movies or premiere–end year range for series.'**
+  String get mediaDetailPillReleaseYearSubtitle;
+
+  /// Switch title for toggling the Runtime / Seasons pill on Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime / Seasons'**
+  String get mediaDetailPillRuntimeOrSeasonsTitle;
+
+  /// Switch subtitle for the Runtime / Seasons pill toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows movie runtime or series season count and average episode duration.'**
+  String get mediaDetailPillRuntimeOrSeasonsSubtitle;
+
+  /// Switch title for toggling the Community / TMDB rating pill on Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get mediaDetailPillRatingTitle;
+
+  /// Switch subtitle for the Rating pill toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the community or TMDB star rating score.'**
+  String get mediaDetailPillRatingSubtitle;
+
+  /// Switch title for toggling the Content Rating / age certification pill on Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Content Rating'**
+  String get mediaDetailPillContentRatingTitle;
+
+  /// Switch subtitle for the Content Rating pill toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the age certification badge such as PG-13 or TV-MA.'**
+  String get mediaDetailPillContentRatingSubtitle;
+
+  /// Switch title for toggling the contextual Status pill on Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get mediaDetailPillStatusTitle;
+
+  /// Switch subtitle for the Status pill toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows broadcast status, watched state, or Seerr availability status.'**
+  String get mediaDetailPillStatusSubtitle;
+
+  /// Switch title for toggling the Genres pill row on Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Genres'**
+  String get mediaDetailPillGenresTitle;
+
+  /// Switch subtitle for the Genres pill toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the genre tags row under the header.'**
+  String get mediaDetailPillGenresSubtitle;
+
+  /// Switch title for toggling the Video Quality pill group on Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Video Quality'**
+  String get mediaDetailPillVideoQualityTitle;
+
+  /// Switch subtitle for the Video Quality pill toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows resolution, HDR/Dolby Vision, and video codec badges.'**
+  String get mediaDetailPillVideoQualitySubtitle;
+
+  /// Switch title for toggling the Audio Quality pill group on Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio Quality'**
+  String get mediaDetailPillAudioQualityTitle;
+
+  /// Switch subtitle for the Audio Quality pill toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows audio format and channel layout badges.'**
+  String get mediaDetailPillAudioQualitySubtitle;
+
+  /// Switch title for toggling the Audio Languages pill group on Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio Languages'**
+  String get mediaDetailPillAudioLanguagesTitle;
+
+  /// Switch subtitle for the Audio Languages pill toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows available audio track language pills independently from subtitles.'**
+  String get mediaDetailPillAudioLanguagesSubtitle;
+
+  /// Switch title for toggling the Subtitle Languages pill group on Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle Languages'**
+  String get mediaDetailPillSubtitleLanguagesTitle;
+
+  /// Switch subtitle for the Subtitle Languages pill toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows available subtitle language pills independently from audio tracks.'**
+  String get mediaDetailPillSubtitleLanguagesSubtitle;
+
+  /// Scoped reset button label inside Settings → UI Components → General.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset General Components to Defaults'**
+  String get componentsGeneralResetButton;
+
+  /// Confirmation dialog title before resetting General UI component variants.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset General Components?'**
+  String get componentsGeneralResetDialogTitle;
+
+  /// Confirmation dialog message explaining the scope of resetting General UI components.
+  ///
+  /// In en, this message translates to:
+  /// **'This resets the Media Carousel variant back to its default. Media Detail pills, Theme, Modules, and Integrations remain untouched.'**
+  String get componentsGeneralResetDialogMessage;
+
+  /// Scoped reset button label inside Settings → UI Components → Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Media Detail to Defaults'**
+  String get componentsMediaDetailResetButton;
+
+  /// Confirmation dialog title before resetting Media Detail pills and variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Media Detail Settings?'**
+  String get componentsMediaDetailResetDialogTitle;
+
+  /// Confirmation dialog message explaining the scope of resetting Media Detail settings.
+  ///
+  /// In en, this message translates to:
+  /// **'This turns all 10 Media Detail metadata pills back ON and resets the Media Detail layout variant to default. General components, Theme, Modules, and Integrations remain untouched.'**
+  String get componentsMediaDetailResetDialogMessage;
+
+  /// Confirm button label inside UI Components reset confirmation dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get componentsResetDialogConfirm;
+
+  /// Cancel button label inside UI Components reset confirmation dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get componentsResetDialogCancel;
 }
 
 class _FeatureSettingsLocalizationsDelegate
