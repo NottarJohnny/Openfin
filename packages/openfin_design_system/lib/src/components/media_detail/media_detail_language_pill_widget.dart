@@ -54,7 +54,7 @@ final class MediaDetailLanguagePillWidget extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: fillColor,
-          borderRadius: OpenfinRadius.extraSmall,
+          borderRadius: OpenfinRadius.pill,
           border: Border.all(color: borderColor),
         ),
         child: Padding(

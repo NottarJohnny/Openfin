@@ -6,9 +6,10 @@ import '../tokens/openfin_spacing.dart';
 
 /// Domain-agnostic, zero-blur Glass pill-tabbed detail pane shell.
 ///
-/// Renders a floating-dock-style pill tab bar at the top of a detail pane
-/// (icons visible for every tab, localized label expanded smoothly only for the
-/// active tab) above an [Expanded] [body] region.
+/// Renders a full-width, responsive pill tab bar at the top of a detail pane
+/// (showing all tab labels whenever they fit and automatically collapsing
+/// inactive tabs to icon-only pills on narrow viewports) above an [Expanded]
+/// [body] region.
 ///
 /// Honors Openfin's `<= 2` active `BackdropFilter` GPU budget by introducing
 /// **zero** backdrop blur layers of its own; the enclosing Master-Detail pane
@@ -61,25 +62,18 @@ final class GlassTabbedDetailScaffoldWidget<T> extends StatelessWidget {
             OpenfinSpacing.medium,
             OpenfinSpacing.small,
           ),
-          // WHY: Wrapping GlassSegmentedControlWidget(expandItems: false) in a
-          // horizontal SingleChildScrollView gives it unconstrained horizontal
-          // space so its internal FittedBox(fit: BoxFit.scaleDown) never shrinks
-          // touch targets below 48dp on narrow 320dp portrait viewports with 4
-          // localized tabs (such as French "Bibliothèque" or "Fiche média").
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: GlassSegmentedControlWidget<T>(
-                key: tabBarKey,
-                selectedValue: selectedTab,
-                onValueChanged: onTabSelected,
-                isPill: true,
-                expandItems: false,
-                showLabelOnlyWhenSelected: true,
-                options: tabs,
-              ),
-            ),
+          // WHY: Spanning 100% of the Detail pane width with
+          // autoCollapseInactiveLabels keeps all tab labels visible whenever
+          // they fit while smoothly collapsing inactive tabs to >= 48dp
+          // icon-only pills on narrow 320dp portrait viewports without
+          // horizontal scrolling or truncation.
+          child: GlassSegmentedControlWidget<T>(
+            key: tabBarKey,
+            selectedValue: selectedTab,
+            onValueChanged: onTabSelected,
+            isPill: true,
+            autoCollapseInactiveLabels: true,
+            options: tabs,
           ),
         ),
         Expanded(child: body),

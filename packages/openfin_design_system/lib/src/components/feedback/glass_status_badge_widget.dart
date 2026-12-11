@@ -61,7 +61,7 @@ final class GlassStatusBadgeWidget extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: effectiveBackgroundColor,
-        borderRadius: OpenfinRadius.extraSmall,
+        borderRadius: OpenfinRadius.pill,
         border: Border.all(color: effectiveBorderColor),
       ),
       child: Padding(

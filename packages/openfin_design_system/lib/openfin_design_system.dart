@@ -13,6 +13,7 @@ export 'src/components/controls/glass_chip_widget.dart';
 export 'src/components/controls/glass_filter_chip_selector_widget.dart';
 export 'src/components/controls/glass_icon_action_button_widget.dart';
 export 'src/components/controls/glass_icon_badge_button_widget.dart';
+export 'src/components/controls/glass_navigation_pill_tile_widget.dart';
 export 'src/components/controls/glass_range_input_row_widget.dart';
 export 'src/components/controls/glass_search_field_widget.dart';
 export 'src/components/controls/glass_segmented_control_widget.dart';

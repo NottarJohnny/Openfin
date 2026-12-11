@@ -104,7 +104,7 @@ final class _CollapsibleSynopsisTextWidgetState
                 label: _isExpanded ? widget.seeLessLabel : widget.seeMoreLabel,
                 child: InkWell(
                   onTap: _toggleExpanded,
-                  borderRadius: OpenfinRadius.extraSmall,
+                  borderRadius: OpenfinRadius.pill,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       vertical: OpenfinSpacing.extraExtraSmall,
