@@ -15,6 +15,24 @@ abstract final class UiSlotIds {
   /// Extensible slot hosting future dynamic UI component injection settings.
   static const String settingsComponents = 'settings.components';
 
+  /// Extensible slot rendered inside the **UI Components → General** Settings
+  /// tab below built-in general component selectors.
+  static const String settingsComponentsGeneral = 'settings.components.general';
+
+  /// Extensible slot rendered inside the **UI Components → Catalogue** Settings
+  /// tab for future Catalogue-specific component customization controls.
+  static const String settingsComponentsCatalogue =
+      'settings.components.catalogue';
+
+  /// Extensible slot rendered inside the **UI Components → Library** Settings
+  /// tab for future Library-specific component customization controls.
+  static const String settingsComponentsLibrary = 'settings.components.library';
+
+  /// Extensible slot rendered inside the **UI Components → Media Detail**
+  /// Settings tab below built-in metadata pill toggles and variant controls.
+  static const String settingsComponentsMediaDetail =
+      'settings.components.media_detail';
+
   /// Extensible slot hosting runtime diagnostics and health readouts.
   static const String settingsDiagnostics = 'settings.diagnostics';
 
