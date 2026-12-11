@@ -7,6 +7,7 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../support/stub_jellyfin_library_movies_service.dart';
 import '../../support/stub_jellyfin_library_series_service.dart';
+import '../../support/stub_jellyfin_media_detail_service.dart';
 import '../../support/test_library_flags_notifier.dart';
 
 void main() {
@@ -33,6 +34,7 @@ void main() {
     Widget buildHarness({
       required StubJellyfinLibraryMoviesService moviesService,
       required StubJellyfinLibrarySeriesService seriesService,
+      StubJellyfinMediaDetailService? mediaDetailService,
       LibraryJellyfinSessionState session = configuredSession,
       Locale locale = const Locale('en'),
       bool reducedTransparency = false,
@@ -44,6 +46,9 @@ void main() {
         overrides: [
           jellyfinLibraryMoviesServiceProvider.overrideWithValue(moviesService),
           jellyfinLibrarySeriesServiceProvider.overrideWithValue(seriesService),
+          jellyfinMediaDetailServiceProvider.overrideWithValue(
+            mediaDetailService ?? StubJellyfinMediaDetailService(),
+          ),
           libraryJellyfinSessionProvider.overrideWithValue(session),
           libraryFeatureFlagsProvider.overrideWith(
             (Ref ref) => ref.watch(testFlagsProvider),
@@ -360,7 +365,7 @@ void main() {
         await tester.tap(find.text('Dune: Part Two'));
         await tester.pumpAndSettle();
         expect(find.text('2h 46m'), findsOneWidget);
-        expect(find.text('Movie preview'), findsOneWidget);
+        expect(find.text('Watch'), findsOneWidget);
 
         // Switch to compact viewport and inspect Series detail.
         tester.view.physicalSize = const Size(390, 844);
@@ -377,7 +382,7 @@ void main() {
 
         expect(find.text('2022–Present'), findsOneWidget);
         expect(find.text('Continuing'), findsOneWidget);
-        expect(find.text('Series preview'), findsOneWidget);
+        expect(find.text('Season 1'), findsOneWidget);
       },
     );
 

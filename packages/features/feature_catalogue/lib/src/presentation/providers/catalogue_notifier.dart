@@ -32,6 +32,7 @@ final class CatalogueNotifier extends Notifier<CatalogueViewState> {
       bool isModuleEnabled,
       bool isFiltersEnabled,
       bool isTrendingEnabled,
+      bool isJellyfinCrossLinkEnabled,
     })
     flags = ref.watch(catalogueFeatureFlagsProvider);
 
@@ -113,6 +114,7 @@ final class CatalogueNotifier extends Notifier<CatalogueViewState> {
       bool isModuleEnabled,
       bool isFiltersEnabled,
       bool isTrendingEnabled,
+      bool isJellyfinCrossLinkEnabled,
     })
     flags = ref.read(catalogueFeatureFlagsProvider);
 
@@ -226,6 +228,7 @@ final class CatalogueNotifier extends Notifier<CatalogueViewState> {
       bool isModuleEnabled,
       bool isFiltersEnabled,
       bool isTrendingEnabled,
+      bool isJellyfinCrossLinkEnabled,
     })
     flags = ref.read(catalogueFeatureFlagsProvider);
 
@@ -357,6 +360,7 @@ final class CatalogueNotifier extends Notifier<CatalogueViewState> {
       bool isModuleEnabled,
       bool isFiltersEnabled,
       bool isTrendingEnabled,
+      bool isJellyfinCrossLinkEnabled,
     })
     flags = ref.read(catalogueFeatureFlagsProvider);
 

@@ -8,4 +8,5 @@ library;
 
 export 'src/data/services/dio_seerr_catalogue_service.dart';
 export 'src/data/services/dio_seerr_connection_service.dart';
+export 'src/data/services/dio_seerr_media_detail_service.dart';
 export 'src/domain/seerr_http_client_config.dart';

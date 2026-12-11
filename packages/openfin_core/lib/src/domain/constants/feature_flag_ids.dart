@@ -53,4 +53,10 @@ abstract final class FeatureFlagIds {
   /// Carousel variant for `ComponentSlotIds.mediaCarousel`.
   static const String componentCarouselSpotlightBackdrop =
       'component.carousel.spotlight_backdrop';
+
+  /// Level-2 section flag controlling cross-module Jellyfin availability
+  /// matching and the *Open on Jellyfin* action inside Seerr Media Detail
+  /// views (`dependsOnFlags: [moduleCatalogue, moduleLibrary]`).
+  static const String sectionDetailJellyfinCrossLink =
+      'section.detail.jellyfin_cross_link';
 }

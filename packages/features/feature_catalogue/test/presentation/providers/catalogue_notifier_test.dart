@@ -347,6 +347,7 @@ void main() {
               isModuleEnabled: true,
               isFiltersEnabled: true,
               isTrendingEnabled: true,
+              isJellyfinCrossLinkEnabled: true,
             )),
           ],
         );
@@ -376,6 +377,7 @@ void main() {
             isModuleEnabled: true,
             isFiltersEnabled: false,
             isTrendingEnabled: true,
+            isJellyfinCrossLinkEnabled: true,
           )),
         ]);
         container.invalidate(catalogueFeatureFlagsProvider);

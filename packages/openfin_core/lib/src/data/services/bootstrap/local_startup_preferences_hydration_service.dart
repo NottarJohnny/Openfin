@@ -3,12 +3,14 @@ import '../../../domain/constants/openfin_error_localization_keys.dart';
 import '../../../domain/models/bootstrap/startup_preferences_snapshot.dart';
 import '../../../domain/models/components/component_variant_preferences.dart';
 import '../../../domain/models/feature_flags/feature_flag_state.dart';
+import '../../../domain/models/preferences/media_detail_display_preferences.dart';
 import '../../../domain/models/preferences/openfin_language_preference.dart';
 import '../../../domain/models/preferences/openfin_theme_preferences.dart';
 import '../../../domain/requests/bootstrap/hydrate_startup_preferences_request.dart';
 import '../../../domain/requests/components/get_component_variant_preferences_request.dart';
 import '../../../domain/requests/feature_flags/get_feature_flags_request.dart';
 import '../../../domain/requests/preferences/get_language_preference_request.dart';
+import '../../../domain/requests/preferences/get_media_detail_preferences_request.dart';
 import '../../../domain/requests/preferences/get_theme_preferences_request.dart';
 import '../../../domain/results/collection_result.dart';
 import '../../../domain/results/object_result.dart';
@@ -19,6 +21,7 @@ import '../../../domain/services/bootstrap/startup_preferences_hydration_service
 import '../../../domain/services/components/component_variant_preferences_service.dart';
 import '../../../domain/services/feature_flags/feature_flag_service.dart';
 import '../../../domain/services/preferences/language_preference_service.dart';
+import '../../../domain/services/preferences/media_detail_preferences_service.dart';
 import '../../../domain/services/preferences/theme_preferences_service.dart';
 
 /// Pure-Dart implementation of [StartupPreferencesHydrationService] that loads
@@ -38,16 +41,19 @@ final class LocalStartupPreferencesHydrationService
     implements StartupPreferencesHydrationService {
   /// Creates a [LocalStartupPreferencesHydrationService] coordinating
   /// [themePreferencesService], [languagePreferenceService],
-  /// [featureFlagService], and optional [componentVariantPreferencesService].
+  /// [featureFlagService], optional [componentVariantPreferencesService], and
+  /// optional [mediaDetailPreferencesService].
   const LocalStartupPreferencesHydrationService({
     required ThemePreferencesService themePreferencesService,
     required LanguagePreferenceService languagePreferenceService,
     required FeatureFlagService featureFlagService,
     ComponentVariantPreferencesService? componentVariantPreferencesService,
+    MediaDetailPreferencesService? mediaDetailPreferencesService,
   }) : _themePreferencesService = themePreferencesService,
        _languagePreferenceService = languagePreferenceService,
        _featureFlagService = featureFlagService,
-       _componentVariantPreferencesService = componentVariantPreferencesService;
+       _componentVariantPreferencesService = componentVariantPreferencesService,
+       _mediaDetailPreferencesService = mediaDetailPreferencesService;
 
   /// Service loading persisted appearance preferences.
   final ThemePreferencesService _themePreferencesService;
@@ -60,6 +66,10 @@ final class LocalStartupPreferencesHydrationService
 
   /// Optional service loading persisted UI component variant selections.
   final ComponentVariantPreferencesService? _componentVariantPreferencesService;
+
+  /// Optional service loading persisted Media Detail metadata pill visibility
+  /// preferences.
+  final MediaDetailPreferencesService? _mediaDetailPreferencesService;
 
   @override
   Future<ObjectResult<StartupPreferencesSnapshot>> hydrateStartupPreferences(
@@ -94,16 +104,35 @@ final class LocalStartupPreferencesHydrationService
               ),
             );
 
+      final MediaDetailPreferencesService? mediaDetailService =
+          _mediaDetailPreferencesService;
+      final Future<ObjectResult<MediaDetailDisplayPreferences>>
+      mediaDetailPreferencesFuture = mediaDetailService != null
+          ? mediaDetailService.getMediaDetailPreferences(
+              GetMediaDetailPreferencesRequest(
+                correlationId: request.correlationId,
+              ),
+            )
+          : Future<ObjectResult<MediaDetailDisplayPreferences>>.value(
+              const ObjectResult<MediaDetailDisplayPreferences>.success(
+                actionType: ResultActionType.fetch,
+                data: MediaDetailDisplayPreferences.defaults,
+              ),
+            );
+
       final (
         ObjectResult<OpenfinThemePreferences> themeResult,
         ObjectResult<OpenfinLanguagePreference> languageResult,
         CollectionResult<FeatureFlagState> featureFlagsResult,
         ObjectResult<ComponentVariantPreferences> componentVariantsResult,
+        ObjectResult<MediaDetailDisplayPreferences>
+        mediaDetailPreferencesResult,
       ) = await (
         themeFuture,
         languageFuture,
         featureFlagsFuture,
         componentVariantsFuture,
+        mediaDetailPreferencesFuture,
       ).wait;
 
       final OpenfinError? themeRecoveryError = _resolveGroupError(
@@ -136,6 +165,16 @@ final class LocalStartupPreferencesHydrationService
             'ComponentVariantPreferencesService failed during startup '
             'hydration; default component variants restored.',
       );
+      final OpenfinError? mediaDetailPreferencesRecoveryError =
+          _resolveGroupError(
+            isSuccess:
+                mediaDetailPreferencesResult.isSuccess &&
+                mediaDetailPreferencesResult.data != null,
+            error: mediaDetailPreferencesResult.error,
+            fallbackTechnicalMessage:
+                'MediaDetailPreferencesService failed during startup '
+                'hydration; default Media Detail pill visibility restored.',
+          );
 
       final StartupPreferencesSnapshot snapshot = StartupPreferencesSnapshot(
         themePreferences:
@@ -149,6 +188,11 @@ final class LocalStartupPreferencesHydrationService
         componentVariantPreferences:
             componentVariantsResult.data ?? ComponentVariantPreferences.empty,
         componentVariantRecoveryError: componentVariantRecoveryError,
+        mediaDetailPreferences:
+            mediaDetailPreferencesResult.data ??
+            MediaDetailDisplayPreferences.defaults,
+        mediaDetailPreferencesRecoveryError:
+            mediaDetailPreferencesRecoveryError,
       );
 
       if (snapshot.hasRecoveryErrors) {

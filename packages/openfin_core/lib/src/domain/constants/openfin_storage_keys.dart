@@ -21,4 +21,9 @@ abstract final class OpenfinStorageKeys {
   /// JSON-encoded map of user-selected UI component variant identifiers keyed
   /// by component slot ID (`Map<String, String>`).
   static const String componentVariants = 'openfin.component_variants.v1';
+
+  /// JSON-encoded visibility preferences for the 10 Media Detail metadata pill
+  /// families.
+  static const String mediaDetailPreferences =
+      'openfin.media_detail_preferences.v1';
 }

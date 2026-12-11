@@ -1,0 +1,186 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:openfin_core/openfin_core.dart';
+import 'package:openfin_design_system/openfin_design_system.dart';
+
+import '../../../domain/library_detail_target.dart';
+import '../../../l10n/generated/feature_library_localizations.dart';
+import '../../providers/library_active_detail_variant_provider.dart';
+import '../../providers/library_media_detail_notifier.dart';
+import '../../providers/library_media_detail_preferences_provider.dart';
+import '../../providers/library_media_detail_view_state.dart';
+import '../../providers/library_playback_callback_provider.dart';
+import '../../providers/library_reset_detail_variant_callback_provider.dart';
+import 'library_media_detail_contract_mapper.dart';
+
+/// Feature-level Jellyfin Media Detail container connecting
+/// [libraryMediaDetailProvider], live [MediaDetailDisplayPreferences],
+/// [ComponentVariantHostWidget] (`ComponentSlotIds.mediaDetail`), and
+/// [StandardPosterMediaDetailWidget].
+///
+/// Handles initial shimmer skeletons, `401` session-expired recovery with a
+/// direct CTA to **Settings → Integrations**, offline/error retry panels,
+/// non-blocking mutation rollback notices, and localized *"Video player coming
+/// soon"* playback feedback until `openfin_player` (#24) is wired.
+final class LibraryMediaDetailContainerWidget extends ConsumerStatefulWidget {
+  /// Creates a [LibraryMediaDetailContainerWidget].
+  const LibraryMediaDetailContainerWidget({
+    required this.target,
+    required this.onOpenIntegrations,
+    super.key,
+  });
+
+  /// Jellyfin movie or series detail target.
+  final LibraryDetailTarget target;
+
+  /// Callback navigating to **Settings → Integrations** on `401` expiration.
+  final VoidCallback onOpenIntegrations;
+
+  @override
+  ConsumerState<LibraryMediaDetailContainerWidget> createState() =>
+      _LibraryMediaDetailContainerWidgetState();
+}
+
+final class _LibraryMediaDetailContainerWidgetState
+    extends ConsumerState<LibraryMediaDetailContainerWidget> {
+  bool _showPlaybackComingSoonBanner = false;
+
+  @override
+  void didUpdateWidget(covariant LibraryMediaDetailContainerWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.target != widget.target && _showPlaybackComingSoonBanner) {
+      setState(() {
+        _showPlaybackComingSoonBanner = false;
+      });
+    }
+  }
+
+  void _handleTriggerPlayback(MediaPlaybackIntent intent) {
+    final ValueChanged<MediaPlaybackIntent>? callback = ref.read(
+      libraryPlaybackCallbackProvider,
+    );
+    if (callback != null) {
+      callback(intent);
+      return;
+    }
+
+    // Until #24 (openfin_player) wires a concrete playback adapter, surface a
+    // clean, localized inline notice without throwing or blocking navigation.
+    if (!_showPlaybackComingSoonBanner) {
+      setState(() {
+        _showPlaybackComingSoonBanner = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final FeatureLibraryLocalizations localizations =
+        FeatureLibraryLocalizations.of(context);
+    final LibraryMediaDetailViewState viewState = ref.watch(
+      libraryMediaDetailProvider(widget.target),
+    );
+    final LibraryMediaDetailNotifier notifier = ref.read(
+      libraryMediaDetailProvider(widget.target).notifier,
+    );
+    final MediaDetailDisplayPreferences preferences = ref.watch(
+      libraryMediaDetailPreferencesProvider,
+    );
+    final ComponentVariantDescriptor activeVariant = ref.watch(
+      libraryActiveDetailVariantProvider,
+    );
+    final VoidCallback? resetVariantCallback = ref.watch(
+      libraryResetDetailVariantCallbackProvider,
+    );
+
+    if (viewState.isLoadingDetail && viewState.detail == null) {
+      return MediaDetailSkeletonWidget(
+        showEpisodesSkeleton: widget.target.isSeries,
+      );
+    }
+
+    if (viewState.isAuthExpired && viewState.detail == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(OpenfinSpacing.large),
+          child: GlassEmptyStateWidget(
+            icon: Icons.lock_clock_outlined,
+            title: localizations.libraryDetailSessionExpiredTitle,
+            message: localizations.libraryAuthExpiredMessage,
+            actionLabel: localizations.libraryDetailSessionExpiredAction,
+            onActionPressed: widget.onOpenIntegrations,
+          ),
+        ),
+      );
+    }
+
+    if (viewState.detail == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(OpenfinSpacing.large),
+          child: GlassEmptyStateWidget(
+            icon: Icons.cloud_off_rounded,
+            title: localizations.libraryErrorTitle,
+            message: localizations.libraryErrorOffline,
+            actionLabel: localizations.libraryRetryAction,
+            onActionPressed: notifier.retryLoadDetail,
+          ),
+        ),
+      );
+    }
+
+    Widget? feedbackBannerWidget;
+    if (viewState.mutationError != null) {
+      feedbackBannerWidget = GlassNoticeBannerWidget(
+        title: localizations.libraryErrorTitle,
+        message: localizations.libraryDetailMutationFailed,
+        tone: GlassStatusTone.danger,
+        dismissLabel: localizations.libraryDetailCloseLabel,
+        onDismiss: notifier.dismissMutationError,
+      );
+    } else if (_showPlaybackComingSoonBanner) {
+      feedbackBannerWidget = GlassNoticeBannerWidget(
+        title: localizations.libraryDetailPlaybackComingSoon,
+        message: localizations.libraryDetailPlaybackComingSoon,
+        dismissLabel: localizations.libraryDetailCloseLabel,
+        onDismiss: () {
+          setState(() {
+            _showPlaybackComingSoonBanner = false;
+          });
+        },
+      );
+    }
+
+    final MediaDetailContract contract =
+        LibraryMediaDetailContractMapper.mapToContract(
+          state: viewState,
+          preferences: preferences,
+          localizations: localizations,
+          onTriggerPlayback: _handleTriggerPlayback,
+          onToggleFavorite: notifier.toggleFavorite,
+          onTogglePlayed: notifier.togglePlayed,
+          onSelectSeason: notifier.selectSeason,
+          onRetryEpisodes: notifier.retryLoadActiveSeasonEpisodes,
+          onToggleEpisodePlayed: notifier.toggleEpisodePlayed,
+          feedbackBannerWidget: feedbackBannerWidget,
+        );
+
+    return ComponentVariantHostWidget(
+      slotId: ComponentSlotIds.mediaDetail,
+      variantId: activeVariant.variantId,
+      componentDisplayName: viewState.detail!.title,
+      isDefaultVariant: activeVariant.isDefault,
+      fallbackTitle: localizations.libraryErrorTitle,
+      fallbackMessage: localizations.libraryErrorUnexpected,
+      retryLabel: localizations.libraryRetryAction,
+      resetToDefaultLabel: localizations.libraryDetailResetVariantAction,
+      onResetToDefaultPressed: resetVariantCallback,
+      builder: (BuildContext variantContext) {
+        return switch (activeVariant.variantId) {
+          ComponentVariantIds.detailStandardPoster ||
+          _ => StandardPosterMediaDetailWidget(contract: contract),
+        };
+      },
+    );
+  }
+}

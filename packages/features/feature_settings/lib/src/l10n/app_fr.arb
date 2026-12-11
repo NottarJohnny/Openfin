@@ -280,5 +280,12 @@
   "flagSectionCatalogueTrendingTitle": "Catalogue Pour vous — Tendances",
   "flagSectionCatalogueTrendingDescription": "Affiche les tendances Seerr dans l'espace Pour vous du Catalogue.",
   "flagSectionLibraryFiltersTitle": "Tri et filtres de la bibliothèque",
-  "flagSectionLibraryFiltersDescription": "Affiche le bouton Filtres et la fenêtre unifiée de tri et filtrage dans la bibliothèque Jellyfin."
+  "flagSectionLibraryFiltersDescription": "Affiche le bouton Filtres et la fenêtre unifiée de tri et filtrage dans la bibliothèque Jellyfin.",
+  "flagSectionDetailJellyfinCrossLinkTitle": "Détail — Disponibilité et lien Jellyfin",
+  "flagSectionDetailJellyfinCrossLinkDescription": "Associe les titres du Catalogue Seerr à votre bibliothèque Jellyfin pour afficher un badge de disponibilité et le bouton Ouvrir sur Jellyfin.",
+  "componentSlotMediaDetailTitle": "Détail média",
+  "componentSlotMediaDetailDescription": "Choisissez la mise en page des fiches Films et Séries dans la Bibliothèque et le Catalogue.",
+  "componentVariantDetailStandardPosterTitle": "Fiche affiche standard",
+  "componentVariantDetailStandardPosterDescription": "En-tête horizontal avec affiche 2:3, pastilles de métadonnées configurables, actions contextuelles et navigation par saisons et épisodes.",
+  "componentVariantDetailStandardPosterRatioBadge": "2:3 Standard"
 }

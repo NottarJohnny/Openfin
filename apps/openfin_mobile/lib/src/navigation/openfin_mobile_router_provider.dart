@@ -116,6 +116,10 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
             pageBuilder: (BuildContext routeContext, GoRouterState state) {
               final OpenfinMobileLocalizations localizations =
                   OpenfinMobileLocalizations.of(routeContext);
+              final String? openItemId =
+                  state.uri.queryParameters['openItemId'];
+              final bool openIsSeries =
+                  state.uri.queryParameters['openMediaType'] == 'tv';
               return NoTransitionPage<void>(
                 key: state.pageKey,
                 child: ModuleErrorBoundaryWidget(
@@ -131,6 +135,8 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
                     onOpenIntegrations: () => boundaryContext.go(
                       OpenfinRoutePaths.settingsIntegrations,
                     ),
+                    initialOpenItemId: openItemId,
+                    initialOpenIsSeries: openIsSeries,
                   ),
                 ),
               );

@@ -6,6 +6,7 @@ import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../support/stub_seerr_catalogue_service.dart';
+import '../../support/stub_seerr_media_detail_service.dart';
 
 void main() {
   group('CatalogueModulePageTest', () {
@@ -43,12 +44,19 @@ void main() {
 
     Widget buildTestHarness({
       required StubSeerrCatalogueService stubService,
+      StubSeerrMediaDetailService? detailService,
       CatalogueSeerrSessionState session = configuredSession,
-      ({bool isModuleEnabled, bool isFiltersEnabled, bool isTrendingEnabled})
+      ({
+        bool isModuleEnabled,
+        bool isFiltersEnabled,
+        bool isTrendingEnabled,
+        bool isJellyfinCrossLinkEnabled,
+      })
       flags = (
         isModuleEnabled: true,
         isFiltersEnabled: true,
         isTrendingEnabled: true,
+        isJellyfinCrossLinkEnabled: true,
       ),
       List<GlassSlotEntry> detailSlotEntries = const <GlassSlotEntry>[],
       VoidCallback? onOpenIntegrations,
@@ -79,6 +87,9 @@ void main() {
       return ProviderScope(
         overrides: [
           seerrCatalogueServiceProvider.overrideWithValue(stubService),
+          seerrMediaDetailServiceProvider.overrideWithValue(
+            detailService ?? StubSeerrMediaDetailService(),
+          ),
           catalogueSeerrSessionProvider.overrideWithValue(session),
           catalogueFeatureFlagsProvider.overrideWithValue(flags),
           if (detailSlotEntries.isNotEmpty)
@@ -202,6 +213,7 @@ void main() {
             isModuleEnabled: true,
             isFiltersEnabled: true,
             isTrendingEnabled: true,
+            isJellyfinCrossLinkEnabled: true,
           )),
         ],
       );
@@ -224,6 +236,7 @@ void main() {
           isModuleEnabled: true,
           isFiltersEnabled: false,
           isTrendingEnabled: true,
+          isJellyfinCrossLinkEnabled: true,
         )),
       ]);
       container.invalidate(catalogueFeatureFlagsProvider);
@@ -255,6 +268,7 @@ void main() {
               isModuleEnabled: true,
               isFiltersEnabled: true,
               isTrendingEnabled: false,
+              isJellyfinCrossLinkEnabled: true,
             ),
             onOpenModulesSettings: () {
               modulesSettingsOpened += 1;

@@ -33,10 +33,23 @@ import '../widgets/recovery/library_feed_state_panel_widget.dart';
 /// Adaptive Expandable Detail container hosting `UiSlotIds.libraryDetail`.
 final class LibraryModulePage extends ConsumerStatefulWidget {
   /// Creates a [LibraryModulePage].
-  const LibraryModulePage({required this.onOpenIntegrations, super.key});
+  const LibraryModulePage({
+    required this.onOpenIntegrations,
+    this.initialOpenItemId,
+    this.initialOpenIsSeries = false,
+    super.key,
+  });
 
   /// Navigation callback deep-linking to **Settings → Integrations**.
   final VoidCallback onOpenIntegrations;
+
+  /// Optional deep-link Jellyfin item ID (for example from Seerr *Open on
+  /// Jellyfin*) to automatically open inside `UiSlotIds.libraryDetail`.
+  final String? initialOpenItemId;
+
+  /// Whether [initialOpenItemId] identifies a TV series (`true`) or a movie
+  /// (`false`).
+  final bool initialOpenIsSeries;
 
   @override
   ConsumerState<LibraryModulePage> createState() => _LibraryModulePageState();
@@ -47,6 +60,7 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
   late final ScrollController _moviesScrollController;
   late final ScrollController _seriesScrollController;
   bool _isFilterDialogOpen = false;
+  String? _lastAppliedDeepLinkKey;
 
   @override
   void initState() {
@@ -54,6 +68,40 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
     _searchController = TextEditingController();
     _moviesScrollController = ScrollController();
     _seriesScrollController = ScrollController();
+    _scheduleInitialDeepLinkSelection();
+  }
+
+  @override
+  void didUpdateWidget(covariant LibraryModulePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialOpenItemId != widget.initialOpenItemId ||
+        oldWidget.initialOpenIsSeries != widget.initialOpenIsSeries) {
+      _scheduleInitialDeepLinkSelection();
+    }
+  }
+
+  void _scheduleInitialDeepLinkSelection() {
+    final String? itemId = widget.initialOpenItemId?.trim();
+    if (itemId == null || itemId.isEmpty) {
+      return;
+    }
+    final String deepLinkKey =
+        '${widget.initialOpenIsSeries ? 'tv' : 'movie'}:$itemId';
+    if (_lastAppliedDeepLinkKey == deepLinkKey) {
+      return;
+    }
+    _lastAppliedDeepLinkKey = deepLinkKey;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      ref
+          .read(libraryProvider.notifier)
+          .selectExternalItem(
+            itemId: itemId,
+            isSeries: widget.initialOpenIsSeries,
+          );
+    });
   }
 
   @override
@@ -280,7 +328,10 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
       closeDetailTooltip: l10n.libraryDetailCloseTooltip,
       onCloseDetail: notifier.clearActiveSelection,
       detail: selectedItem != null
-          ? LibraryDetailSlotContainerWidget(selectedItem: selectedItem)
+          ? LibraryDetailSlotContainerWidget(
+              selectedItem: selectedItem,
+              onOpenIntegrations: widget.onOpenIntegrations,
+            )
           : null,
       master: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

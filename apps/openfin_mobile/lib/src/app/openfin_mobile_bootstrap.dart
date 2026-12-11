@@ -9,6 +9,7 @@ import 'package:openfin_core/openfin_core.dart';
 
 import '../module/mobile_module_catalog.dart';
 import '../module/mobile_module_registry_provider.dart';
+import '../navigation/openfin_mobile_router_provider.dart';
 import 'openfin_mobile_app.dart';
 
 /// Pre-first-frame composition helper for `openfin_mobile`.
@@ -35,8 +36,10 @@ abstract final class OpenfinMobileBootstrap {
     JellyfinConnectionService? jellyfinConnectionService,
     JellyfinMoviesService? jellyfinMoviesService,
     JellyfinSeriesService? jellyfinSeriesService,
+    JellyfinMediaDetailService? jellyfinMediaDetailService,
     SeerrConnectionService? seerrConnectionService,
     SeerrCatalogueService? seerrCatalogueService,
+    SeerrMediaDetailService? seerrMediaDetailService,
     ModuleRegistry? moduleRegistry,
     ComponentRegistry? componentRegistry,
     Locale? simulatedOsLocale,
@@ -56,10 +59,14 @@ abstract final class OpenfinMobileBootstrap {
         jellyfinMoviesService ?? DioJellyfinMoviesService();
     final JellyfinSeriesService resolvedJellyfinSeriesService =
         jellyfinSeriesService ?? DioJellyfinSeriesService();
+    final JellyfinMediaDetailService resolvedJellyfinMediaDetailService =
+        jellyfinMediaDetailService ?? DioJellyfinMediaDetailService();
     final SeerrConnectionService resolvedSeerrConnectionService =
         seerrConnectionService ?? DioSeerrConnectionService();
     final SeerrCatalogueService resolvedSeerrCatalogueService =
         seerrCatalogueService ?? DioSeerrCatalogueService();
+    final SeerrMediaDetailService resolvedSeerrMediaDetailService =
+        seerrMediaDetailService ?? DioSeerrMediaDetailService();
 
     // Pre-create the persistent service instances and run parallel startup
     // hydration through them so their internal memory caches are pre-warmed
@@ -78,6 +85,10 @@ abstract final class OpenfinMobileBootstrap {
         PersistentComponentVariantPreferencesService(
           keyValueStore: localKeyValueStore,
         );
+    final PersistentMediaDetailPreferencesService
+    mediaDetailPreferencesService = PersistentMediaDetailPreferencesService(
+      keyValueStore: localKeyValueStore,
+    );
 
     final LocalStartupPreferencesHydrationService hydrationService =
         LocalStartupPreferencesHydrationService(
@@ -86,6 +97,7 @@ abstract final class OpenfinMobileBootstrap {
           featureFlagService: featureFlagService,
           componentVariantPreferencesService:
               componentVariantPreferencesService,
+          mediaDetailPreferencesService: mediaDetailPreferencesService,
         );
 
     final ObjectResult<StartupPreferencesSnapshot> hydrationResult =
@@ -115,6 +127,23 @@ abstract final class OpenfinMobileBootstrap {
         ),
         jellyfinLibrarySeriesServiceProvider.overrideWithValue(
           resolvedJellyfinSeriesService,
+        ),
+        jellyfinMediaDetailServiceProvider.overrideWithValue(
+          resolvedJellyfinMediaDetailService,
+        ),
+        libraryMediaDetailPreferencesProvider.overrideWith(
+          (Ref ref) => ref.watch(mediaDetailPreferencesProvider).preferences,
+        ),
+        libraryActiveDetailVariantProvider.overrideWith(
+          (Ref ref) => ref.watch(
+            resolvedComponentVariantProvider(ComponentSlotIds.mediaDetail),
+          ),
+        ),
+        libraryResetDetailVariantCallbackProvider.overrideWith(
+          (Ref ref) =>
+              () => ref
+                  .read(componentVariantPreferencesProvider.notifier)
+                  .resetSlot(ComponentSlotIds.mediaDetail),
         ),
         libraryJellyfinSessionProvider.overrideWith((Ref ref) {
           final JellyfinConnectionViewState connectionState = ref.watch(
@@ -155,6 +184,80 @@ abstract final class OpenfinMobileBootstrap {
         seerrCatalogueServiceProvider.overrideWithValue(
           resolvedSeerrCatalogueService,
         ),
+        seerrMediaDetailServiceProvider.overrideWithValue(
+          resolvedSeerrMediaDetailService,
+        ),
+        catalogueMediaDetailPreferencesProvider.overrideWith(
+          (Ref ref) => ref.watch(mediaDetailPreferencesProvider).preferences,
+        ),
+        catalogueActiveDetailVariantProvider.overrideWith(
+          (Ref ref) => ref.watch(
+            resolvedComponentVariantProvider(ComponentSlotIds.mediaDetail),
+          ),
+        ),
+        catalogueResetDetailVariantCallbackProvider.overrideWith(
+          (Ref ref) =>
+              () => ref
+                  .read(componentVariantPreferencesProvider.notifier)
+                  .resetSlot(ComponentSlotIds.mediaDetail),
+        ),
+        // Cross-module Jellyfin enrichment bridge: connects Seerr Catalogue
+        // Detail to Jellyfin external-ID lookup strictly at the composition
+        // root (zero horizontal feature_catalogue -> feature_library imports)
+        // and reacts live to `section.detail.jellyfin_cross_link`.
+        catalogueJellyfinCrossLinkResolverProvider.overrideWith((Ref ref) {
+          final Map<String, bool> effectiveFlags = ref
+              .watch(featureFlagsProvider)
+              .effectiveFlagsMap;
+          final bool isCrossLinkAllowed =
+              (effectiveFlags[FeatureFlagIds.moduleCatalogue] ?? true) &&
+              (effectiveFlags[FeatureFlagIds.moduleLibrary] ?? true) &&
+              (effectiveFlags[FeatureFlagIds.sectionDetailJellyfinCrossLink] ??
+                  true);
+          final JellyfinConnectionViewState jellyfinConnection = ref.watch(
+            jellyfinConnectionProvider,
+          );
+          final JellyfinSessionCredentials? credentials =
+              jellyfinConnection.credentials;
+          if (!isCrossLinkAllowed ||
+              credentials == null ||
+              jellyfinConnection.status ==
+                  JellyfinConnectionStatus.unconfigured) {
+            return null;
+          }
+          final JellyfinMediaDetailService jellyfinDetailService = ref.watch(
+            jellyfinMediaDetailServiceProvider,
+          );
+          return ({
+            required SeerrMediaType mediaType,
+            required int tmdbId,
+            String? imdbId,
+          }) {
+            return jellyfinDetailService.findItemByExternalIds(
+              FindJellyfinItemByExternalIdsRequest(
+                serverUrl: credentials.serverUrl,
+                userId: credentials.userId,
+                deviceId: credentials.deviceId,
+                accessToken: credentials.accessToken,
+                mediaType: mediaType,
+                tmdbId: tmdbId,
+                imdbId: imdbId,
+              ),
+            );
+          };
+        }),
+        catalogueOpenOnJellyfinCallbackProvider.overrideWith((Ref ref) {
+          return (JellyfinCrossLinkMatch match) {
+            final Uri targetUri = Uri(
+              path: OpenfinRoutePaths.library,
+              queryParameters: <String, String>{
+                'openItemId': match.jellyfinItemId,
+                'openMediaType': match.isSeries ? 'tv' : 'movie',
+              },
+            );
+            ref.read(openfinMobileRouterProvider).go(targetUri.toString());
+          };
+        }),
         catalogueSeerrSessionProvider.overrideWith((Ref ref) {
           final SeerrConnectionViewState connectionState = ref.watch(
             seerrConnectionProvider,
@@ -180,6 +283,8 @@ abstract final class OpenfinMobileBootstrap {
             languageCode: normalizedLanguageCode,
             serverUrl: credentials?.serverUrl,
             sessionCredential: credentials?.sessionCredential,
+            userId: int.tryParse(connectionState.userProfile?.userId ?? ''),
+            userPermissions: connectionState.userProfile?.permissions ?? 0,
             isRestoring: isRestoring,
           );
         }),
@@ -189,6 +294,8 @@ abstract final class OpenfinMobileBootstrap {
               .effectiveFlagsMap;
           final bool isModuleEnabled =
               effectiveFlags[FeatureFlagIds.moduleCatalogue] ?? true;
+          final bool isLibraryEnabled =
+              effectiveFlags[FeatureFlagIds.moduleLibrary] ?? true;
           return (
             isModuleEnabled: isModuleEnabled,
             isFiltersEnabled:
@@ -198,6 +305,12 @@ abstract final class OpenfinMobileBootstrap {
             isTrendingEnabled:
                 isModuleEnabled &&
                 (effectiveFlags[FeatureFlagIds.sectionCatalogueTrending] ??
+                    true),
+            isJellyfinCrossLinkEnabled:
+                isModuleEnabled &&
+                isLibraryEnabled &&
+                (effectiveFlags[FeatureFlagIds
+                        .sectionDetailJellyfinCrossLink] ??
                     true),
           );
         }),
@@ -210,6 +323,9 @@ abstract final class OpenfinMobileBootstrap {
         featureFlagServiceProvider.overrideWithValue(featureFlagService),
         componentVariantPreferencesServiceProvider.overrideWithValue(
           componentVariantPreferencesService,
+        ),
+        mediaDetailPreferencesServiceProvider.overrideWithValue(
+          mediaDetailPreferencesService,
         ),
         componentRegistryProvider.overrideWithValue(resolvedComponentRegistry),
         startupPreferencesSnapshotProvider.overrideWithValue(resolvedSnapshot),

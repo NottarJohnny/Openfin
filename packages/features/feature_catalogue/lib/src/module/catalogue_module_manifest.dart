@@ -21,6 +21,11 @@ abstract final class CatalogueModuleManifest {
   /// `UiSlotIds.catalogueForYouSections`.
   static const String trendingSectionId = 'catalogue.section.trending';
 
+  /// Stable section identifier for the cross-module Jellyfin availability &
+  /// *Open on Jellyfin* action injected into `UiSlotIds.mediaDetailActions`.
+  static const String jellyfinCrossLinkSectionId =
+      'catalogue.section.detail.jellyfin_cross_link';
+
   /// Builds the canonical [OpenfinModuleDescriptor] for `feature_catalogue`.
   static OpenfinModuleDescriptor buildDescriptor() {
     return OpenfinModuleDescriptor(
@@ -61,6 +66,18 @@ abstract final class CatalogueModuleManifest {
           descriptionKey: 'flagSectionCatalogueTrendingDescription',
           dependsOnFlags: const <String>[FeatureFlagIds.moduleCatalogue],
         ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.sectionDetailJellyfinCrossLink,
+          scope: FeatureFlagScope.section,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagSectionDetailJellyfinCrossLinkTitle',
+          descriptionKey: 'flagSectionDetailJellyfinCrossLinkDescription',
+          dependsOnFlags: const <String>[
+            FeatureFlagIds.moduleCatalogue,
+            FeatureFlagIds.moduleLibrary,
+          ],
+        ),
       ],
       sections: <OpenfinSectionDescriptor>[
         OpenfinSectionDescriptor(
@@ -70,6 +87,17 @@ abstract final class CatalogueModuleManifest {
           priority: 10,
           titleKey: 'flagSectionCatalogueTrendingTitle',
           requiredIntegrations: const <IntegrationType>{IntegrationType.seerr},
+        ),
+        OpenfinSectionDescriptor(
+          id: jellyfinCrossLinkSectionId,
+          slotId: UiSlotIds.mediaDetailActions,
+          featureFlagId: FeatureFlagIds.sectionDetailJellyfinCrossLink,
+          priority: 10,
+          titleKey: 'flagSectionDetailJellyfinCrossLinkTitle',
+          requiredIntegrations: const <IntegrationType>{
+            IntegrationType.seerr,
+            IntegrationType.jellyfin,
+          },
         ),
       ],
     );

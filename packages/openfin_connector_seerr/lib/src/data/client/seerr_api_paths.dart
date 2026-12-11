@@ -43,4 +43,49 @@ abstract final class SeerrApiPaths {
 
   /// Localized TV series genre catalog endpoint.
   static const String genresTv = 'api/v1/genres/tv';
+
+  /// Relative path for fetching full movie details (`GET api/v1/movie/{id}`).
+  static String movieDetail(int tmdbId) => 'api/v1/movie/$tmdbId';
+
+  /// Relative path for fetching full TV series details (`GET api/v1/tv/{id}`).
+  static String tvDetail(int tmdbId) => 'api/v1/tv/$tmdbId';
+
+  /// Relative path for fetching episodes of a specific TV season
+  /// (`GET api/v1/tv/{id}/season/{seasonNumber}`).
+  static String tvSeasonDetail(int tmdbId, int seasonNumber) =>
+      'api/v1/tv/$tmdbId/season/$seasonNumber';
+
+  /// Radarr server summaries endpoint (`GET api/v1/service/radarr`).
+  static const String radarrServers = 'api/v1/service/radarr';
+
+  /// Relative path for a single Radarr server's profiles and root folders
+  /// (`GET api/v1/service/radarr/{serverId}`).
+  static String radarrServerDetail(int serverId) =>
+      'api/v1/service/radarr/$serverId';
+
+  /// Sonarr server summaries endpoint (`GET api/v1/service/sonarr`).
+  static const String sonarrServers = 'api/v1/service/sonarr';
+
+  /// Relative path for a single Sonarr server's profiles and root folders
+  /// (`GET api/v1/service/sonarr/{serverId}`).
+  static String sonarrServerDetail(int serverId) =>
+      'api/v1/service/sonarr/$serverId';
+
+  /// Media request submission endpoint (`POST api/v1/request`).
+  static const String request = 'api/v1/request';
+
+  /// Relative path for cancelling or inspecting a specific media request
+  /// (`DELETE api/v1/request/{requestId}`).
+  static String requestById(int requestId) => 'api/v1/request/$requestId';
+
+  /// Relative path for deleting a Seerr media record
+  /// (`DELETE api/v1/media/{mediaId}`).
+  static String mediaById(int mediaId) => 'api/v1/media/$mediaId';
+
+  /// Relative path for deleting underlying Radarr/Sonarr media files
+  /// (`DELETE api/v1/media/{mediaId}/file`).
+  static String mediaFilesById(int mediaId) => 'api/v1/media/$mediaId/file';
+
+  /// Seerr issue creation endpoint (`POST api/v1/issue`).
+  static const String issue = 'api/v1/issue';
 }

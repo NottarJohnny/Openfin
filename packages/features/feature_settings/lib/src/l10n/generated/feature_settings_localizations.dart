@@ -1783,6 +1783,48 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'Shows the Filter trigger button and unified Glass Filter Popup inside the Jellyfin Library.'**
   String get flagSectionLibraryFiltersDescription;
+
+  /// Display title for the section.detail.jellyfin_cross_link feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Detail — Jellyfin Availability & Quick Open'**
+  String get flagSectionDetailJellyfinCrossLinkTitle;
+
+  /// Description for the section.detail.jellyfin_cross_link feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Matches Seerr Catalogue items against your Jellyfin library to show an availability badge and Open on Jellyfin action.'**
+  String get flagSectionDetailJellyfinCrossLinkDescription;
+
+  /// Display title for the media.detail customizable component family.
+  ///
+  /// In en, this message translates to:
+  /// **'Media Detail'**
+  String get componentSlotMediaDetailTitle;
+
+  /// Description for the media.detail customizable component family.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how Movie and Series detail screens render across Library and Catalogue.'**
+  String get componentSlotMediaDetailDescription;
+
+  /// Display title for the default Standard Poster Media Detail layout variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard Poster Detail'**
+  String get componentVariantDetailStandardPosterTitle;
+
+  /// Description for the default Standard Poster Media Detail layout variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean horizontal 2:3 poster header paired with configurable metadata pills, contextual actions, and season/episode browsing.'**
+  String get componentVariantDetailStandardPosterDescription;
+
+  /// Layout badge label for the Standard Poster Media Detail variant.
+  ///
+  /// In en, this message translates to:
+  /// **'2:3 Standard'**
+  String get componentVariantDetailStandardPosterRatioBadge;
 }
 
 class _FeatureSettingsLocalizationsDelegate

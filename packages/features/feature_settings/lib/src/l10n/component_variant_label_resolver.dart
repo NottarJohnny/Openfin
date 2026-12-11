@@ -14,6 +14,8 @@ abstract final class ComponentVariantLabelResolver {
     return switch (slot.titleKey) {
       'componentSlotMediaCarouselTitle' =>
         localizations.componentSlotMediaCarouselTitle,
+      'componentSlotMediaDetailTitle' =>
+        localizations.componentSlotMediaDetailTitle,
       _ => slot.slotId,
     };
   }
@@ -26,6 +28,8 @@ abstract final class ComponentVariantLabelResolver {
     return switch (slot.descriptionKey) {
       'componentSlotMediaCarouselDescription' =>
         localizations.componentSlotMediaCarouselDescription,
+      'componentSlotMediaDetailDescription' =>
+        localizations.componentSlotMediaDetailDescription,
       _ => slot.descriptionKey,
     };
   }
@@ -40,6 +44,8 @@ abstract final class ComponentVariantLabelResolver {
         localizations.componentVariantCarouselClassicPosterTitle,
       'componentVariantCarouselSpotlightBackdropTitle' =>
         localizations.componentVariantCarouselSpotlightBackdropTitle,
+      'componentVariantDetailStandardPosterTitle' =>
+        localizations.componentVariantDetailStandardPosterTitle,
       _ => variant.variantId,
     };
   }
@@ -54,6 +60,8 @@ abstract final class ComponentVariantLabelResolver {
         localizations.componentVariantCarouselClassicPosterDescription,
       'componentVariantCarouselSpotlightBackdropDescription' =>
         localizations.componentVariantCarouselSpotlightBackdropDescription,
+      'componentVariantDetailStandardPosterDescription' =>
+        localizations.componentVariantDetailStandardPosterDescription,
       _ => variant.descriptionKey,
     };
   }
@@ -68,6 +76,8 @@ abstract final class ComponentVariantLabelResolver {
         localizations.componentVariantCarouselClassicPosterRatioBadge,
       'componentVariantCarouselSpotlightBackdropRatioBadge' =>
         localizations.componentVariantCarouselSpotlightBackdropRatioBadge,
+      'componentVariantDetailStandardPosterRatioBadge' =>
+        localizations.componentVariantDetailStandardPosterRatioBadge,
       _ => variant.aspectRatioLabelKey,
     };
   }

@@ -1,0 +1,144 @@
+import 'package:meta/meta.dart';
+import 'package:openfin_core/openfin_core.dart';
+
+/// Immutable presentation state for a Jellyfin Movie or Series detail view
+/// managed by `LibraryMediaDetailNotifier`.
+@immutable
+final class LibraryMediaDetailViewState {
+  /// Creates an immutable [LibraryMediaDetailViewState].
+  LibraryMediaDetailViewState({
+    this.detail,
+    Iterable<JellyfinSeasonItem> seasons = const <JellyfinSeasonItem>[],
+    this.selectedSeasonNumber,
+    Map<int, List<JellyfinEpisodeItem>> episodesBySeasonNumber =
+        const <int, List<JellyfinEpisodeItem>>{},
+    this.nextUpEpisode,
+    this.isLoadingDetail = false,
+    this.detailError,
+    this.isAuthExpired = false,
+    this.isLoadingEpisodes = false,
+    this.episodesError,
+    this.isTogglingFavorite = false,
+    this.isTogglingPlayed = false,
+    Iterable<String> togglingEpisodeIds = const <String>[],
+    this.mutationError,
+  }) : seasons = List<JellyfinSeasonItem>.unmodifiable(seasons),
+       episodesBySeasonNumber =
+           Map<int, List<JellyfinEpisodeItem>>.unmodifiable(
+             <int, List<JellyfinEpisodeItem>>{
+               for (final MapEntry<int, List<JellyfinEpisodeItem>> entry
+                   in episodesBySeasonNumber.entries)
+                 entry.key: List<JellyfinEpisodeItem>.unmodifiable(entry.value),
+             },
+           ),
+       togglingEpisodeIds = Set<String>.unmodifiable(togglingEpisodeIds);
+
+  /// Initial loading state prior to the first Jellyfin detail response.
+  static final LibraryMediaDetailViewState initial =
+      LibraryMediaDetailViewState(isLoadingDetail: true);
+
+  /// Loaded full Jellyfin Movie or Series detail entity, or `null` before load.
+  final JellyfinMediaDetail? detail;
+
+  /// Ordered TV series seasons (`Specials` / `0` placed last).
+  final List<JellyfinSeasonItem> seasons;
+
+  /// Currently selected season number (`0` for Specials), or `null`.
+  final int? selectedSeasonNumber;
+
+  /// In-memory per-season episode cache keyed by `seasonNumber`.
+  final Map<int, List<JellyfinEpisodeItem>> episodesBySeasonNumber;
+
+  /// Optional Jellyfin NextUp episode used for smart default season selection
+  /// and primary `Resume SxxExx` / `Watch SxxExx` CTA resolution.
+  final JellyfinEpisodeItem? nextUpEpisode;
+
+  /// `true` while the initial or retried detail fetch is in flight.
+  final bool isLoadingDetail;
+
+  /// Structured error emitted when the detail fetch failed.
+  final OpenfinError? detailError;
+
+  /// `true` when Jellyfin rejected the request with `401 Unauthorized`.
+  final bool isAuthExpired;
+
+  /// `true` while fetching episodes for an uncached season.
+  final bool isLoadingEpisodes;
+
+  /// Structured error emitted when fetching episodes for the active season
+  /// failed.
+  final OpenfinError? episodesError;
+
+  /// `true` while a Favorite mutation is in flight.
+  final bool isTogglingFavorite;
+
+  /// `true` while a Movie/Series Played mutation is in flight.
+  final bool isTogglingPlayed;
+
+  /// Set of episode IDs currently undergoing a Played/Unplayed mutation.
+  final Set<String> togglingEpisodeIds;
+
+  /// Optional non-blocking structured error from a failed Favorite or Played
+  /// mutation (surfaced via an inline `GlassNoticeBannerWidget`).
+  final OpenfinError? mutationError;
+
+  /// Cached episodes for [selectedSeasonNumber], or empty when not yet loaded.
+  List<JellyfinEpisodeItem> get activeSeasonEpisodes {
+    final int? activeSeason = selectedSeasonNumber;
+    if (activeSeason == null) {
+      return const <JellyfinEpisodeItem>[];
+    }
+    return episodesBySeasonNumber[activeSeason] ??
+        const <JellyfinEpisodeItem>[];
+  }
+
+  /// Returns a copy of this view state with updated fields.
+  LibraryMediaDetailViewState copyWith({
+    JellyfinMediaDetail? detail,
+    bool clearDetail = false,
+    Iterable<JellyfinSeasonItem>? seasons,
+    int? selectedSeasonNumber,
+    bool clearSelectedSeasonNumber = false,
+    Map<int, List<JellyfinEpisodeItem>>? episodesBySeasonNumber,
+    JellyfinEpisodeItem? nextUpEpisode,
+    bool clearNextUpEpisode = false,
+    bool? isLoadingDetail,
+    OpenfinError? detailError,
+    bool clearDetailError = false,
+    bool? isAuthExpired,
+    bool? isLoadingEpisodes,
+    OpenfinError? episodesError,
+    bool clearEpisodesError = false,
+    bool? isTogglingFavorite,
+    bool? isTogglingPlayed,
+    Iterable<String>? togglingEpisodeIds,
+    OpenfinError? mutationError,
+    bool clearMutationError = false,
+  }) {
+    return LibraryMediaDetailViewState(
+      detail: clearDetail ? null : (detail ?? this.detail),
+      seasons: seasons ?? this.seasons,
+      selectedSeasonNumber: clearSelectedSeasonNumber
+          ? null
+          : (selectedSeasonNumber ?? this.selectedSeasonNumber),
+      episodesBySeasonNumber:
+          episodesBySeasonNumber ?? this.episodesBySeasonNumber,
+      nextUpEpisode: clearNextUpEpisode
+          ? null
+          : (nextUpEpisode ?? this.nextUpEpisode),
+      isLoadingDetail: isLoadingDetail ?? this.isLoadingDetail,
+      detailError: clearDetailError ? null : (detailError ?? this.detailError),
+      isAuthExpired: isAuthExpired ?? this.isAuthExpired,
+      isLoadingEpisodes: isLoadingEpisodes ?? this.isLoadingEpisodes,
+      episodesError: clearEpisodesError
+          ? null
+          : (episodesError ?? this.episodesError),
+      isTogglingFavorite: isTogglingFavorite ?? this.isTogglingFavorite,
+      isTogglingPlayed: isTogglingPlayed ?? this.isTogglingPlayed,
+      togglingEpisodeIds: togglingEpisodeIds ?? this.togglingEpisodeIds,
+      mutationError: clearMutationError
+          ? null
+          : (mutationError ?? this.mutationError),
+    );
+  }
+}
