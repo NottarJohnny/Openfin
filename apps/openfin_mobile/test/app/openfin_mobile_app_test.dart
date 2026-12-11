@@ -67,6 +67,26 @@ void main() {
 
         expect(find.byType(SettingsModulePage), findsOneWidget);
         expect(
+          find.byKey(const ValueKey<String>('settings_integrations_tab_bar')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(
+            const ValueKey<String>('jellyfin_integration_section_card'),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>(
+              'settings_integrations_tab_${SettingsModuleManifest.seerrIntegrationSectionId}',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
           find.byKey(const ValueKey<String>('seerr_integration_section_card')),
           findsOneWidget,
         );
@@ -186,7 +206,13 @@ void main() {
         await tester.tap(find.byIcon(Icons.settings_outlined));
         await tester.pumpAndSettle();
 
-        // Switch Language live to Français in Appearance & Language.
+        // Switch Language live to Français in Appearance & Language -> Language tab.
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>('settings_appearance_tab_language'),
+          ),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Français'));
         await tester.pumpAndSettle();
 
