@@ -22,11 +22,16 @@ void main() {
       );
     }
 
-    // Context: Three pill tabs are provided to GlassTabbedDetailScaffoldWidget with the first tab selected.
-    // Expected result: Renders a zero-blur pill GlassSegmentedControlWidget expanding only the active tab label and invokes onTabSelected when another tab is tapped.
+    // Context: Three pill tabs are provided to GlassTabbedDetailScaffoldWidget on a wide viewport (900x800) with the first tab selected.
+    // Expected result: Renders a zero-blur full-width pill GlassSegmentedControlWidget displaying all tab labels simultaneously and invokes onTabSelected when another tab is tapped.
     testWidgets('build_multipleTabs_rendersPillTabBarAndSwitchesActiveTab', (
       WidgetTester tester,
     ) async {
+      tester.view.physicalSize = const Size(900, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       String selectedTab = 'theme';
       final List<String> selections = <String>[];
 
@@ -34,7 +39,7 @@ void main() {
         StatefulBuilder(
           builder: (BuildContext context, StateSetter setState) {
             return createScaffoldHarness(
-              viewportSize: const Size(600, 800),
+              viewportSize: const Size(900, 800),
               child: GlassTabbedDetailScaffoldWidget<String>(
                 tabBarKey: const ValueKey<String>('test_tab_bar'),
                 selectedTab: selectedTab,
@@ -75,23 +80,28 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const ValueKey<String>('test_tab_bar')),
-        findsOneWidget,
+      final Finder tabBarFinder = find.byKey(
+        const ValueKey<String>('test_tab_bar'),
       );
+      expect(tabBarFinder, findsOneWidget);
       expect(find.byType(BackdropFilter), findsNothing);
+
+      final double tabBarWidth = tester.getSize(tabBarFinder).width;
+      expect(tabBarWidth, closeTo(900 - (OpenfinSpacing.medium * 2), 0.5));
+
+      // Wide viewport fits all tab labels simultaneously.
       expect(find.text('Theme'), findsOneWidget);
-      expect(find.text('Language'), findsNothing);
-      expect(find.text('Accessibility'), findsNothing);
+      expect(find.text('Language'), findsOneWidget);
+      expect(find.text('Accessibility'), findsOneWidget);
       expect(find.text('Active body: theme'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey<String>('tab_language')));
       await tester.pumpAndSettle();
 
       expect(selections, <String>['language']);
-      expect(find.text('Theme'), findsNothing);
+      expect(find.text('Theme'), findsOneWidget);
       expect(find.text('Language'), findsOneWidget);
-      expect(find.text('Accessibility'), findsNothing);
+      expect(find.text('Accessibility'), findsOneWidget);
       expect(find.text('Active body: language'), findsOneWidget);
     });
 
@@ -130,7 +140,7 @@ void main() {
     });
 
     // Context: Four French tabs render inside a narrow 320x640 portrait viewport.
-    // Expected result: Renders with zero overflow exceptions, zero BackdropFilter layers, and preserves >= 48dp width and height on every tab item across selections.
+    // Expected result: Auto-collapses inactive tabs to icon-only pills while keeping the active label visible inside a full-width pill bar with zero overflow exceptions, zero BackdropFilter layers, and >= 48dp touch targets.
     testWidgets(
       'build_narrowViewportFourFrenchTabs_rendersWithoutOverflowAndPreservesTouchTargets',
       (WidgetTester tester) async {
@@ -178,6 +188,7 @@ void main() {
               return createScaffoldHarness(
                 viewportSize: const Size(320, 640),
                 child: GlassTabbedDetailScaffoldWidget<String>(
+                  tabBarKey: const ValueKey<String>('narrow_french_tab_bar'),
                   selectedTab: selectedTab,
                   onTabSelected: (String nextTab) {
                     setState(() {
@@ -195,7 +206,19 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.byType(BackdropFilter), findsNothing);
+
+        final double tabBarWidth = tester
+            .getSize(
+              find.byKey(const ValueKey<String>('narrow_french_tab_bar')),
+            )
+            .width;
+        expect(tabBarWidth, closeTo(320 - (OpenfinSpacing.medium * 2), 0.5));
+
+        // Auto-collapsed: only active tab displays its label; inactive tabs are icon-only.
         expect(find.text('Fiche média'), findsOneWidget);
+        expect(find.text('Général'), findsNothing);
+        expect(find.text('Catalogue'), findsNothing);
+        expect(find.text('Bibliothèque'), findsNothing);
 
         for (final GlassSegmentedOption<String> tab in frenchTabs) {
           final Size tabSize = tester.getSize(find.byKey(tab.itemKey!));
@@ -217,6 +240,8 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text('Bibliothèque'), findsOneWidget);
         expect(find.text('Fiche média'), findsNothing);
+        expect(find.text('Général'), findsNothing);
+        expect(find.text('Catalogue'), findsNothing);
       },
     );
   });
