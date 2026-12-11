@@ -21,7 +21,24 @@ import 'media_carousel_live_preview_widget.dart';
 /// desktop (`>= 600dp`), and stacked vertically on compact / portrait viewports.
 final class ComponentVariantsSectionWidget extends ConsumerWidget {
   /// Creates a [ComponentVariantsSectionWidget].
-  const ComponentVariantsSectionWidget({super.key});
+  ///
+  /// When [slotId] is provided, only that single registered component slot is
+  /// rendered (for example, `ComponentSlotIds.mediaCarousel` inside the
+  /// **UI Components → General** tab). When omitted, all registered slots are
+  /// displayed.
+  const ComponentVariantsSectionWidget({
+    this.slotId,
+    this.showResetButton = true,
+    super.key,
+  });
+
+  /// Optional `ComponentSlotIds` filter restricting this section to a single
+  /// component family.
+  final String? slotId;
+
+  /// Forwarded to each [ComponentSlotFamilyCardWidget] to control whether the
+  /// inline per-card Reset button is shown.
+  final bool showResetButton;
 
   /// Proportional flex weights balancing the variant selector column against
   /// the live carousel preview column on landscape split viewports.
@@ -42,9 +59,11 @@ final class ComponentVariantsSectionWidget extends ConsumerWidget {
       componentVariantPreferencesProvider.notifier,
     );
     final bool isSplitLayout = context.isOpenfinSplitLayout;
-    final List<ComponentSlotDescriptor> registeredSlots =
-        componentRegistry.registeredSlots;
+    final List<ComponentSlotDescriptor> registeredSlots = slotId == null
+        ? componentRegistry.registeredSlots
+        : <ComponentSlotDescriptor>[?componentRegistry.findSlotById(slotId!)];
     final bool hasMediaCarouselSlot =
+        (slotId == null || slotId == ComponentSlotIds.mediaCarousel) &&
         componentRegistry.findSlotById(ComponentSlotIds.mediaCarousel) != null;
 
     final Widget selectorColumn = Column(
@@ -56,7 +75,10 @@ final class ComponentVariantsSectionWidget extends ConsumerWidget {
           slotIndex < registeredSlots.length;
           slotIndex++
         ) ...<Widget>[
-          ComponentSlotFamilyCardWidget(slot: registeredSlots[slotIndex]),
+          ComponentSlotFamilyCardWidget(
+            slot: registeredSlots[slotIndex],
+            showResetButton: showResetButton,
+          ),
           if (slotIndex < registeredSlots.length - 1)
             const SizedBox(height: OpenfinSpacing.medium),
         ],

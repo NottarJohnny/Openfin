@@ -1189,5 +1189,177 @@
   "componentVariantDetailStandardPosterRatioBadge": "2:3 Standard",
   "@componentVariantDetailStandardPosterRatioBadge": {
     "description": "Layout badge label for the Standard Poster Media Detail variant."
+  },
+  "settingsComponentsTabGeneral": "General",
+  "@settingsComponentsTabGeneral": {
+    "description": "Glass pill tab label for the General tab inside Settings → UI Components."
+  },
+  "settingsComponentsTabCatalogue": "Catalogue",
+  "@settingsComponentsTabCatalogue": {
+    "description": "Glass pill tab label for the Catalogue tab inside Settings → UI Components."
+  },
+  "settingsComponentsTabLibrary": "Library",
+  "@settingsComponentsTabLibrary": {
+    "description": "Glass pill tab label for the Library tab inside Settings → UI Components."
+  },
+  "settingsComponentsTabMediaDetail": "Media Detail",
+  "@settingsComponentsTabMediaDetail": {
+    "description": "Glass pill tab label for the Media Detail tab inside Settings → UI Components."
+  },
+  "settingsAppearanceTabTheme": "Theme",
+  "@settingsAppearanceTabTheme": {
+    "description": "Glass pill tab label for the Theme tab inside Settings → Appearance & Language."
+  },
+  "settingsAppearanceTabLanguage": "Language",
+  "@settingsAppearanceTabLanguage": {
+    "description": "Glass pill tab label for the Language tab inside Settings → Appearance & Language."
+  },
+  "settingsAppearanceTabAccessibility": "Accessibility",
+  "@settingsAppearanceTabAccessibility": {
+    "description": "Glass pill tab label for the Accessibility tab inside Settings → Appearance & Language."
+  },
+  "settingsModulesTabModules": "Modules",
+  "@settingsModulesTabModules": {
+    "description": "Glass pill tab label for the Modules tab inside Settings → Modules & Feature Flags."
+  },
+  "settingsModulesTabSections": "Sections",
+  "@settingsModulesTabSections": {
+    "description": "Glass pill tab label for the Sections tab inside Settings → Modules & Feature Flags."
+  },
+  "componentsCatalogueEmptyTitle": "No Catalogue Components Yet",
+  "@componentsCatalogueEmptyTitle": {
+    "description": "Empty-state title inside Settings → UI Components → Catalogue when no slot entries are registered."
+  },
+  "componentsCatalogueEmptyMessage": "Catalogue-specific layout variants and discovery component options will appear here once registered.",
+  "@componentsCatalogueEmptyMessage": {
+    "description": "Empty-state explanation inside Settings → UI Components → Catalogue."
+  },
+  "componentsLibraryEmptyTitle": "No Library Components Yet",
+  "@componentsLibraryEmptyTitle": {
+    "description": "Empty-state title inside Settings → UI Components → Library when no slot entries are registered."
+  },
+  "componentsLibraryEmptyMessage": "Library-specific grid, poster, and collection component options will appear here once registered.",
+  "@componentsLibraryEmptyMessage": {
+    "description": "Empty-state explanation inside Settings → UI Components → Library."
+  },
+  "mediaDetailPillsSectionTitle": "Metadata Pills",
+  "@mediaDetailPillsSectionTitle": {
+    "description": "Section header title above the 10 live Media Detail metadata pill visibility switches."
+  },
+  "mediaDetailPillsSectionSubtitle": "Choose which metadata and technical pills appear on Movie and Series detail screens.",
+  "@mediaDetailPillsSectionSubtitle": {
+    "description": "Section header subtitle explaining the 10 Media Detail metadata pill visibility toggles."
+  },
+  "mediaDetailPillReleaseYearTitle": "Release Year",
+  "@mediaDetailPillReleaseYearTitle": {
+    "description": "Switch title for toggling the Release Year / Premiere–End Year pill on Media Detail."
+  },
+  "mediaDetailPillReleaseYearSubtitle": "Shows the release year for movies or premiere–end year range for series.",
+  "@mediaDetailPillReleaseYearSubtitle": {
+    "description": "Switch subtitle for the Release Year pill toggle."
+  },
+  "mediaDetailPillRuntimeOrSeasonsTitle": "Runtime / Seasons",
+  "@mediaDetailPillRuntimeOrSeasonsTitle": {
+    "description": "Switch title for toggling the Runtime / Seasons pill on Media Detail."
+  },
+  "mediaDetailPillRuntimeOrSeasonsSubtitle": "Shows movie runtime or series season count and average episode duration.",
+  "@mediaDetailPillRuntimeOrSeasonsSubtitle": {
+    "description": "Switch subtitle for the Runtime / Seasons pill toggle."
+  },
+  "mediaDetailPillRatingTitle": "Rating",
+  "@mediaDetailPillRatingTitle": {
+    "description": "Switch title for toggling the Community / TMDB rating pill on Media Detail."
+  },
+  "mediaDetailPillRatingSubtitle": "Shows the community or TMDB star rating score.",
+  "@mediaDetailPillRatingSubtitle": {
+    "description": "Switch subtitle for the Rating pill toggle."
+  },
+  "mediaDetailPillContentRatingTitle": "Content Rating",
+  "@mediaDetailPillContentRatingTitle": {
+    "description": "Switch title for toggling the Content Rating / age certification pill on Media Detail."
+  },
+  "mediaDetailPillContentRatingSubtitle": "Shows the age certification badge such as PG-13 or TV-MA.",
+  "@mediaDetailPillContentRatingSubtitle": {
+    "description": "Switch subtitle for the Content Rating pill toggle."
+  },
+  "mediaDetailPillStatusTitle": "Status",
+  "@mediaDetailPillStatusTitle": {
+    "description": "Switch title for toggling the contextual Status pill on Media Detail."
+  },
+  "mediaDetailPillStatusSubtitle": "Shows broadcast status, watched state, or Seerr availability status.",
+  "@mediaDetailPillStatusSubtitle": {
+    "description": "Switch subtitle for the Status pill toggle."
+  },
+  "mediaDetailPillGenresTitle": "Genres",
+  "@mediaDetailPillGenresTitle": {
+    "description": "Switch title for toggling the Genres pill row on Media Detail."
+  },
+  "mediaDetailPillGenresSubtitle": "Shows the genre tags row under the header.",
+  "@mediaDetailPillGenresSubtitle": {
+    "description": "Switch subtitle for the Genres pill toggle."
+  },
+  "mediaDetailPillVideoQualityTitle": "Video Quality",
+  "@mediaDetailPillVideoQualityTitle": {
+    "description": "Switch title for toggling the Video Quality pill group on Media Detail."
+  },
+  "mediaDetailPillVideoQualitySubtitle": "Shows resolution, HDR/Dolby Vision, and video codec badges.",
+  "@mediaDetailPillVideoQualitySubtitle": {
+    "description": "Switch subtitle for the Video Quality pill toggle."
+  },
+  "mediaDetailPillAudioQualityTitle": "Audio Quality",
+  "@mediaDetailPillAudioQualityTitle": {
+    "description": "Switch title for toggling the Audio Quality pill group on Media Detail."
+  },
+  "mediaDetailPillAudioQualitySubtitle": "Shows audio format and channel layout badges.",
+  "@mediaDetailPillAudioQualitySubtitle": {
+    "description": "Switch subtitle for the Audio Quality pill toggle."
+  },
+  "mediaDetailPillAudioLanguagesTitle": "Audio Languages",
+  "@mediaDetailPillAudioLanguagesTitle": {
+    "description": "Switch title for toggling the Audio Languages pill group on Media Detail."
+  },
+  "mediaDetailPillAudioLanguagesSubtitle": "Shows available audio track language pills independently from subtitles.",
+  "@mediaDetailPillAudioLanguagesSubtitle": {
+    "description": "Switch subtitle for the Audio Languages pill toggle."
+  },
+  "mediaDetailPillSubtitleLanguagesTitle": "Subtitle Languages",
+  "@mediaDetailPillSubtitleLanguagesTitle": {
+    "description": "Switch title for toggling the Subtitle Languages pill group on Media Detail."
+  },
+  "mediaDetailPillSubtitleLanguagesSubtitle": "Shows available subtitle language pills independently from audio tracks.",
+  "@mediaDetailPillSubtitleLanguagesSubtitle": {
+    "description": "Switch subtitle for the Subtitle Languages pill toggle."
+  },
+  "componentsGeneralResetButton": "Reset General Components to Defaults",
+  "@componentsGeneralResetButton": {
+    "description": "Scoped reset button label inside Settings → UI Components → General."
+  },
+  "componentsGeneralResetDialogTitle": "Reset General Components?",
+  "@componentsGeneralResetDialogTitle": {
+    "description": "Confirmation dialog title before resetting General UI component variants."
+  },
+  "componentsGeneralResetDialogMessage": "This resets the Media Carousel variant back to its default. Media Detail pills, Theme, Modules, and Integrations remain untouched.",
+  "@componentsGeneralResetDialogMessage": {
+    "description": "Confirmation dialog message explaining the scope of resetting General UI components."
+  },
+  "componentsMediaDetailResetButton": "Reset Media Detail to Defaults",
+  "@componentsMediaDetailResetButton": {
+    "description": "Scoped reset button label inside Settings → UI Components → Media Detail."
+  },
+  "componentsMediaDetailResetDialogTitle": "Reset Media Detail Settings?",
+  "@componentsMediaDetailResetDialogTitle": {
+    "description": "Confirmation dialog title before resetting Media Detail pills and variant."
+  },
+  "componentsMediaDetailResetDialogMessage": "This turns all 10 Media Detail metadata pills back ON and resets the Media Detail layout variant to default. General components, Theme, Modules, and Integrations remain untouched.",
+  "@componentsMediaDetailResetDialogMessage": {
+    "description": "Confirmation dialog message explaining the scope of resetting Media Detail settings."
+  },
+  "componentsResetDialogConfirm": "Reset",
+  "@componentsResetDialogConfirm": {
+    "description": "Confirm button label inside UI Components reset confirmation dialogs."
+  },
+  "componentsResetDialogCancel": "Cancel",
+  "@componentsResetDialogCancel": {
+    "description": "Cancel button label inside UI Components reset confirmation dialogs."
   }
 }

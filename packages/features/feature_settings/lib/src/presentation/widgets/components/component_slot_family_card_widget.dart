@@ -20,10 +20,20 @@ import 'component_variant_option_tile_widget.dart';
 /// `media.detail` in #13) without hardcoding slot-specific layouts.
 final class ComponentSlotFamilyCardWidget extends ConsumerWidget {
   /// Creates a [ComponentSlotFamilyCardWidget] for [slot].
-  const ComponentSlotFamilyCardWidget({required this.slot, super.key});
+  const ComponentSlotFamilyCardWidget({
+    required this.slot,
+    this.showResetButton = true,
+    super.key,
+  });
 
   /// Registered component slot family rendered by this card.
   final ComponentSlotDescriptor slot;
+
+  /// Whether to render the inline Reset to Default button inside this card.
+  ///
+  /// Tabbed Settings views set this to `false` when they provide a dedicated,
+  /// confirmation-gated tab-level Reset to Defaults action.
+  final bool showResetButton;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -116,19 +126,21 @@ final class ComponentSlotFamilyCardWidget extends ConsumerWidget {
             if (variantIndex < availableVariants.length - 1)
               const SizedBox(height: OpenfinSpacing.small),
           ],
-          const SizedBox(height: OpenfinSpacing.medium),
-          GlassActionButtonWidget(
-            key: ValueKey<String>('component_slot_reset_${slot.slotId}'),
-            label: localizations.componentVariantResetToDefaultButton,
-            icon: Icons.restart_alt_rounded,
-            variant: GlassButtonVariant.secondary,
-            isExpanded: true,
-            onPressed: canResetToDefault
-                ? () {
-                    unawaited(preferencesNotifier.resetSlot(slot.slotId));
-                  }
-                : null,
-          ),
+          if (showResetButton) ...<Widget>[
+            const SizedBox(height: OpenfinSpacing.medium),
+            GlassActionButtonWidget(
+              key: ValueKey<String>('component_slot_reset_${slot.slotId}'),
+              label: localizations.componentVariantResetToDefaultButton,
+              icon: Icons.restart_alt_rounded,
+              variant: GlassButtonVariant.secondary,
+              isExpanded: true,
+              onPressed: canResetToDefault
+                  ? () {
+                      unawaited(preferencesNotifier.resetSlot(slot.slotId));
+                    }
+                  : null,
+            ),
+          ],
         ],
       ),
     );

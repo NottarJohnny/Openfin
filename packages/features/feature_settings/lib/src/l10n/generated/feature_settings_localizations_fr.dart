@@ -1002,4 +1002,153 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
 
   @override
   String get componentVariantDetailStandardPosterRatioBadge => '2:3 Standard';
+
+  @override
+  String get settingsComponentsTabGeneral => 'Général';
+
+  @override
+  String get settingsComponentsTabCatalogue => 'Catalogue';
+
+  @override
+  String get settingsComponentsTabLibrary => 'Bibliothèque';
+
+  @override
+  String get settingsComponentsTabMediaDetail => 'Fiche média';
+
+  @override
+  String get settingsAppearanceTabTheme => 'Thème';
+
+  @override
+  String get settingsAppearanceTabLanguage => 'Langue';
+
+  @override
+  String get settingsAppearanceTabAccessibility => 'Accessibilité';
+
+  @override
+  String get settingsModulesTabModules => 'Modules';
+
+  @override
+  String get settingsModulesTabSections => 'Sections';
+
+  @override
+  String get componentsCatalogueEmptyTitle =>
+      'Aucun composant Catalogue pour le moment';
+
+  @override
+  String get componentsCatalogueEmptyMessage =>
+      'Les variantes d\'affichage et options dédiées au Catalogue apparaîtront ici dès qu\'elles seront enregistrées.';
+
+  @override
+  String get componentsLibraryEmptyTitle =>
+      'Aucun composant Bibliothèque pour le moment';
+
+  @override
+  String get componentsLibraryEmptyMessage =>
+      'Les options de grille, d\'affiches et de collections dédiées à la Bibliothèque apparaîtront ici dès qu\'elles seront enregistrées.';
+
+  @override
+  String get mediaDetailPillsSectionTitle => 'Pastilles de métadonnées';
+
+  @override
+  String get mediaDetailPillsSectionSubtitle =>
+      'Choisissez les pastilles de métadonnées et techniques affichées sur les fiches Films et Séries.';
+
+  @override
+  String get mediaDetailPillReleaseYearTitle => 'Année de sortie';
+
+  @override
+  String get mediaDetailPillReleaseYearSubtitle =>
+      'Affiche l\'année de sortie des films ou la période de diffusion des séries.';
+
+  @override
+  String get mediaDetailPillRuntimeOrSeasonsTitle => 'Durée / Saisons';
+
+  @override
+  String get mediaDetailPillRuntimeOrSeasonsSubtitle =>
+      'Affiche la durée des films ou le nombre de saisons et la durée moyenne des épisodes.';
+
+  @override
+  String get mediaDetailPillRatingTitle => 'Note';
+
+  @override
+  String get mediaDetailPillRatingSubtitle =>
+      'Affiche la note communautaire ou TMDB.';
+
+  @override
+  String get mediaDetailPillContentRatingTitle => 'Classification';
+
+  @override
+  String get mediaDetailPillContentRatingSubtitle =>
+      'Affiche le badge de classification d\'âge tel que PG-13 ou TV-MA.';
+
+  @override
+  String get mediaDetailPillStatusTitle => 'Statut';
+
+  @override
+  String get mediaDetailPillStatusSubtitle =>
+      'Affiche le statut de diffusion, l\'état de visionnage ou la disponibilité Seerr.';
+
+  @override
+  String get mediaDetailPillGenresTitle => 'Genres';
+
+  @override
+  String get mediaDetailPillGenresSubtitle =>
+      'Affiche la rangée de pastilles de genres sous l\'en-tête.';
+
+  @override
+  String get mediaDetailPillVideoQualityTitle => 'Qualité vidéo';
+
+  @override
+  String get mediaDetailPillVideoQualitySubtitle =>
+      'Affiche la résolution, le HDR/Dolby Vision et le codec vidéo.';
+
+  @override
+  String get mediaDetailPillAudioQualityTitle => 'Qualité audio';
+
+  @override
+  String get mediaDetailPillAudioQualitySubtitle =>
+      'Affiche le format audio et la disposition des canaux.';
+
+  @override
+  String get mediaDetailPillAudioLanguagesTitle => 'Langues audio';
+
+  @override
+  String get mediaDetailPillAudioLanguagesSubtitle =>
+      'Affiche les langues des pistes audio indépendamment des sous-titres.';
+
+  @override
+  String get mediaDetailPillSubtitleLanguagesTitle => 'Langues des sous-titres';
+
+  @override
+  String get mediaDetailPillSubtitleLanguagesSubtitle =>
+      'Affiche les langues de sous-titres indépendamment des pistes audio.';
+
+  @override
+  String get componentsGeneralResetButton =>
+      'Réinitialiser les composants généraux';
+
+  @override
+  String get componentsGeneralResetDialogTitle =>
+      'Réinitialiser les composants généraux ?';
+
+  @override
+  String get componentsGeneralResetDialogMessage =>
+      'Cela rétablit la variante du Carrousel multimédia par défaut. Les pastilles Fiche média, le Thème, les Modules et les Intégrations restent intacts.';
+
+  @override
+  String get componentsMediaDetailResetButton => 'Réinitialiser la Fiche média';
+
+  @override
+  String get componentsMediaDetailResetDialogTitle =>
+      'Réinitialiser la Fiche média ?';
+
+  @override
+  String get componentsMediaDetailResetDialogMessage =>
+      'Cela réactive les 10 pastilles de métadonnées et rétablit la variante de mise en page de la Fiche média par défaut. Les composants généraux, le Thème, les Modules et les Intégrations restent intacts.';
+
+  @override
+  String get componentsResetDialogConfirm => 'Réinitialiser';
+
+  @override
+  String get componentsResetDialogCancel => 'Annuler';
 }
