@@ -78,6 +78,7 @@ export 'src/layout/glass_detail_pane_header_widget.dart';
 export 'src/layout/glass_dock_destination.dart';
 export 'src/layout/glass_dock_inset_scope.dart';
 export 'src/layout/glass_single_pane_scaffold.dart';
+export 'src/layout/glass_tabbed_detail_scaffold_widget.dart';
 export 'src/theme/glass_surface_style.dart';
 export 'src/theme/openfin_accent_colors.dart';
 export 'src/theme/openfin_contrast_resolver.dart';
