@@ -17,6 +17,9 @@ void main() {
       VoidCallback? onToggleLock,
       VoidCallback? onTapLockedScreen,
       VoidCallback? onEnterPip,
+      bool showEpisodeNavigation = false,
+      VoidCallback? onPreviousEpisode,
+      VoidCallback? onNextEpisode,
     }) {
       return PlayerHudContract(
         title: 'S02E05 — The Journey',
@@ -67,6 +70,11 @@ void main() {
                 ),
               ]
             : const <PlayerHudPopoverOptionData>[],
+        showEpisodeNavigation: showEpisodeNavigation,
+        previousEpisodeTooltip: 'Previous episode',
+        nextEpisodeTooltip: 'Next episode',
+        onPreviousEpisode: onPreviousEpisode,
+        onNextEpisode: onNextEpisode,
       );
     }
 
@@ -170,6 +178,111 @@ void main() {
 
         expect(find.text('English 5.1'), findsOneWidget);
         expect(find.byType(BackdropFilter), findsNothing);
+      },
+    );
+
+    // Context: Playing a movie (showEpisodeNavigation == false).
+    // Expected result: Previous Episode and Next Episode controls are completely omitted from the bottom bar.
+    testWidgets('build_movieContract_omitsPreviousAndNextEpisodeButtons', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapWithTheme(LiquidGlassPlayerHudWidget(contract: buildContract())),
+      );
+
+      expect(
+        find.byKey(const ValueKey<String>('player_previous_episode_button')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('player_next_episode_button')),
+        findsNothing,
+      );
+    });
+
+    // Context: Playing a TV series episode with Previous disabled (S01E01 boundary) and Next enabled, then both enabled.
+    // Expected result: Renders both buttons, keeps disabled button non-interactive, and invokes enabled callbacks on tap.
+    testWidgets(
+      'build_seriesEpisodeNavigation_rendersEnabledAndDisabledBoundaries',
+      (WidgetTester tester) async {
+        int previousTapCount = 0;
+        int nextTapCount = 0;
+
+        await tester.pumpWidget(
+          wrapWithTheme(
+            LiquidGlassPlayerHudWidget(
+              contract: buildContract(
+                showEpisodeNavigation: true,
+                onNextEpisode: () => nextTapCount += 1,
+              ),
+            ),
+          ),
+        );
+
+        final Finder previousFinder = find.byKey(
+          const ValueKey<String>('player_previous_episode_button'),
+        );
+        final Finder nextFinder = find.byKey(
+          const ValueKey<String>('player_next_episode_button'),
+        );
+
+        expect(previousFinder, findsOneWidget);
+        expect(nextFinder, findsOneWidget);
+
+        final PlayerRoundIconButtonWidget disabledPrevButton = tester.widget(
+          previousFinder,
+        );
+        expect(disabledPrevButton.onPressed, isNull);
+
+        await tester.tap(nextFinder);
+        await tester.pump();
+        expect(nextTapCount, 1);
+
+        await tester.pumpWidget(
+          wrapWithTheme(
+            LiquidGlassPlayerHudWidget(
+              contract: buildContract(
+                showEpisodeNavigation: true,
+                onPreviousEpisode: () => previousTapCount += 1,
+                onNextEpisode: () => nextTapCount += 1,
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(previousFinder);
+        await tester.pump();
+        expect(previousTapCount, 1);
+      },
+    );
+
+    // Context: Control Lock is active while watching a TV series episode.
+    // Expected result: Hides Previous Episode and Next Episode controls along with the rest of the HUD.
+    testWidgets(
+      'build_controlsLockedOnSeries_hidesPreviousAndNextEpisodeButtons',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          wrapWithTheme(
+            LiquidGlassPlayerHudWidget(
+              contract: buildContract(
+                isControlsLocked: true,
+                isUnlockHintVisible: true,
+                showEpisodeNavigation: true,
+                onPreviousEpisode: () {},
+                onNextEpisode: () {},
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          find.byKey(const ValueKey<String>('player_previous_episode_button')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('player_next_episode_button')),
+          findsNothing,
+        );
       },
     );
   });

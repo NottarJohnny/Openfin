@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
+import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../support/fake_jellyfin_playback_service.dart';
 import '../../support/fake_openfin_player_engine.dart';
@@ -1144,6 +1145,252 @@ void main() {
 
         expect(playbackService.stoppedRequests, hasLength(1));
         expect(deviceControls.wakelockStates.last, isFalse);
+      },
+    );
+
+    // Context: player.feature.autoplay_next_episode is disabled while watching a TV series episode.
+    // Expected result: Still fetches adjacent episodes so manual Previous/Next buttons work, while suppressing the automatic Up Next countdown card.
+    testWidgets(
+      'initializeSession_autoplayDisabled_fetchesAdjacentEpisodesAndAllowsManualTransition',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService(
+              previousEpisode: const JellyfinNextEpisodeTarget(
+                episodeId: 'ep-101',
+                seriesId: 'series-manual',
+                title: 'Episode One',
+                seasonNumber: 1,
+                episodeNumber: 1,
+              ),
+              nextEpisode: const JellyfinNextEpisodeTarget(
+                episodeId: 'ep-103',
+                seriesId: 'series-manual',
+                title: 'Episode Three',
+                seasonNumber: 1,
+                episodeNumber: 3,
+              ),
+            );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+          flags: const PlayerFeatureFlagsState(isAutoplayNextEnabled: false),
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent ep2Intent = MediaPlaybackIntent(
+          itemId: 'series-manual',
+          episodeId: 'ep-102',
+          title: 'Episode Two',
+          isSeries: true,
+          seasonNumber: 1,
+          episodeNumber: 2,
+          resumePositionTicks: 6000000000,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(ep2Intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        expect(playbackService.adjacentEpisodesRequests, hasLength(1));
+        final PlayerSessionViewState initial = container.read(
+          playerSessionProvider(ep2Intent),
+        );
+        expect(initial.previousEpisode?.episodeId, 'ep-101');
+        expect(initial.nextEpisode?.episodeId, 'ep-103');
+
+        // Enter final 10 seconds -> Up Next auto countdown stays suppressed.
+        engine.emitState(
+          engine.currentState.copyWith(
+            status: PlayerEngineStatus.playing,
+            position: const Duration(minutes: 39, seconds: 55),
+            duration: const Duration(minutes: 40),
+          ),
+        );
+        await tester.pump();
+        expect(
+          container.read(playerSessionProvider(ep2Intent)).isUpNextVisible,
+          isFalse,
+        );
+
+        // Open a popover and trigger manual Previous Episode.
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(ep2Intent).notifier,
+        );
+        notifier.selectPopover(PlayerHudPopoverType.audio);
+        await notifier.playPreviousEpisodeNow();
+        await tester.pump();
+
+        final PlayerSessionViewState afterPrevious = container.read(
+          playerSessionProvider(ep2Intent),
+        );
+        expect(afterPrevious.activeIntent.episodeId, 'ep-101');
+        expect(afterPrevious.activePopover, isNull);
+        expect(afterPrevious.isUpNextVisible, isFalse);
+        expect(afterPrevious.isUpNextCancelled, isFalse);
+        // Departing episode stopped reported & target episode launched at 00:00.
+        expect(playbackService.stoppedRequests, hasLength(1));
+        expect(playbackService.stoppedRequests.first.itemId, 'ep-102');
+        expect(playbackService.playbackInfoRequests.last.itemId, 'ep-101');
+        expect(playbackService.playbackInfoRequests.last.startTimeTicks, 0);
+        expect(engine.openMediaRequests.last.startPosition, Duration.zero);
+      },
+    );
+
+    // Context: Adjacent episodes fetch fails with offline error when starting a TV series episode.
+    // Expected result: Degrades gracefully with null previous/next episodes without interrupting playback or showing an error overlay.
+    testWidgets(
+      'initializeSession_adjacentEpisodesFetchFails_degradesGracefullyWithoutInterruptingPlayback',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService(
+              adjacentEpisodesHandler:
+                  (GetJellyfinAdjacentEpisodesRequest request) async =>
+                      ObjectResult<JellyfinAdjacentEpisodes>.failure(
+                        actionType: request.actionType,
+                        status: ResultStatus.offline,
+                        error: const OpenfinError(
+                          code: OpenfinErrorCodes.jellyfinServerUnreachable,
+                          localizationKey: OpenfinErrorLocalizationKeys
+                              .jellyfinServerUnreachable,
+                          technicalMessage: 'Offline',
+                        ),
+                      ),
+            );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent epIntent = MediaPlaybackIntent(
+          itemId: 'series-offline-adj',
+          episodeId: 'ep-101',
+          title: 'Episode One',
+          isSeries: true,
+          seasonNumber: 1,
+          episodeNumber: 1,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(epIntent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionViewState state = container.read(
+          playerSessionProvider(epIntent),
+        );
+        expect(state.errorKind, isNull);
+        expect(state.previousEpisode, isNull);
+        expect(state.nextEpisode, isNull);
+
+        // No-op when previousEpisode is null.
+        await container
+            .read(playerSessionProvider(epIntent).notifier)
+            .playPreviousEpisodeNow();
+        expect(playbackService.stoppedRequests, isEmpty);
+      },
+    );
+
+    // Context: User taps Next Episode and Jellyfin returns 401 Unauthorized for the target episode PlaybackInfo.
+    // Expected result: Reports stopped for departing episode and transitions to sessionExpired recovery error overlay.
+    testWidgets(
+      'playNextEpisodeNow_unauthorized401_transitionsToSessionExpiredRecovery',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService
+        playbackService = FakeJellyfinPlaybackService(
+          nextEpisode: const JellyfinNextEpisodeTarget(
+            episodeId: 'ep-401',
+            seriesId: 'series-auth',
+            title: 'Next Ep',
+            seasonNumber: 1,
+            episodeNumber: 2,
+          ),
+          playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async {
+            if (request.itemId == 'ep-401') {
+              return ObjectResult<JellyfinPlaybackInfo>.failure(
+                actionType: request.actionType,
+                status: ResultStatus.unauthorized,
+                error: const OpenfinError(
+                  code: OpenfinErrorCodes.jellyfinSessionExpired,
+                  localizationKey:
+                      OpenfinErrorLocalizationKeys.jellyfinSessionExpired,
+                  technicalMessage: '401 Unauthorized',
+                ),
+              );
+            }
+            return ObjectResult<JellyfinPlaybackInfo>.success(
+              actionType: request.actionType,
+              data: JellyfinPlaybackInfo(
+                playSessionId: 'session-ep-1',
+                sources: <JellyfinPlaybackSource>[
+                  JellyfinPlaybackSource(
+                    mediaSourceId: 'src-1',
+                    name: 'Direct',
+                    resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+                    resolvedStreamUrl:
+                        'https://media.example.com/Videos/ep-1/stream',
+                    supportsDirectPlay: true,
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent ep1Intent = MediaPlaybackIntent(
+          itemId: 'series-auth',
+          episodeId: 'ep-1',
+          title: 'Episode One',
+          isSeries: true,
+          seasonNumber: 1,
+          episodeNumber: 1,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(ep1Intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        await container
+            .read(playerSessionProvider(ep1Intent).notifier)
+            .playNextEpisodeNow();
+        await tester.pump();
+
+        final PlayerSessionViewState state = container.read(
+          playerSessionProvider(ep1Intent),
+        );
+        expect(playbackService.stoppedRequests, hasLength(1));
+        expect(state.errorKind, PlayerSessionErrorKind.sessionExpired);
       },
     );
   });

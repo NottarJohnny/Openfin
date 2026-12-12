@@ -38,6 +38,7 @@ void main() {
       required StubJellyfinMediaDetailService detailService,
       LibraryDetailTarget target = movieTarget,
       bool isPlayerEnabled = true,
+      Locale locale = const Locale('en'),
       ValueChanged<MediaPlaybackIntent>? playbackCallback,
     }) {
       return ProviderScope(
@@ -60,7 +61,7 @@ void main() {
             }),
         ],
         child: MaterialApp(
-          locale: const Locale('en'),
+          locale: locale,
           supportedLocales: FeatureLibraryLocalizations.supportedLocales,
           localizationsDelegates:
               FeatureLibraryLocalizations.localizationsDelegates,
@@ -287,6 +288,159 @@ void main() {
         expect(launchedIntent, isNotNull);
         expect(launchedIntent?.itemId, 'movie-1');
         expect(detailFetchCount, 2);
+      },
+    );
+
+    // Context: A Jellyfin TV series detail screen displays an in-progress episode and a season quick action.
+    // Expected result: Tapping overflow opens the Liquid Glass popover with Restart from beginning (launching at 00:00), and tapping Mark season as watched toggles to Mark season as unwatched.
+    testWidgets(
+      'seriesDetail_episodePopoverAndSeasonQuickAction_triggersRestartAndSeasonToggle',
+      (WidgetTester tester) async {
+        MediaPlaybackIntent? launchedIntent;
+        final StubJellyfinMediaDetailService detailService =
+            StubJellyfinMediaDetailService(
+              onGetSeasonEpisodes:
+                  (GetJellyfinSeasonEpisodesRequest request) async =>
+                      CollectionResult<JellyfinEpisodeItem>.success(
+                        actionType: request.actionType,
+                        items: <JellyfinEpisodeItem>[
+                          JellyfinEpisodeItem(
+                            id: 'ep-1',
+                            seriesId: 'series-1',
+                            seasonId: 'season-1',
+                            seasonNumber: 1,
+                            episodeNumber: 1,
+                            title: 'Good News About Hell',
+                            overview: 'Mark is promoted to lead a team.',
+                            runtimeMinutes: 57,
+                            premiereDate: DateTime.utc(2022, 2, 18),
+                            playbackPositionTicks: 600000000,
+                            playbackProgressFraction: 0.35,
+                          ),
+                        ],
+                        totalCount: 1,
+                      ),
+            );
+
+        const LibraryDetailTarget seriesTarget = LibraryDetailTarget(
+          itemId: 'series-1',
+          isSeries: true,
+        );
+
+        await tester.pumpWidget(
+          buildHarness(
+            detailService: detailService,
+            target: seriesTarget,
+            playbackCallback: (MediaPlaybackIntent intent) {
+              launchedIntent = intent;
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Scroll to episode card and open popover via overflow button.
+        final Finder moreButton = find.byKey(
+          const ValueKey<String>('episode_more_options_ep-1'),
+        );
+        await tester.ensureVisible(moreButton);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('episode_thumbnail_play_overlay')),
+          findsOneWidget,
+        );
+
+        await tester.tap(moreButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Mark as watched'), findsOneWidget);
+        expect(find.text('Restart from beginning'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>('glass_popover_item_restart_episode_ep-1'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(launchedIntent?.episodeId, 'ep-1');
+        expect(launchedIntent?.restartFromBeginning, isTrue);
+
+        // Tap season quick action -> switches from Mark season as watched to Mark season as unwatched.
+        final Finder markSeasonButton = find.text('Mark season as watched');
+        await tester.ensureVisible(markSeasonButton);
+        await tester.pumpAndSettle();
+
+        await tester.tap(markSeasonButton);
+        await tester.pumpAndSettle();
+
+        expect(detailService.playedRequests, hasLength(1));
+        expect(detailService.playedRequests.first.itemId, 'season-1');
+        expect(detailService.playedRequests.first.isPlayed, isTrue);
+        expect(find.text('Mark season as unwatched'), findsOneWidget);
+      },
+    );
+
+    // Context: capability.player.enabled is toggled OFF -> ON live on a Jellyfin TV series detail screen, and French locale is verified.
+    // Expected result: Disabling player hides thumbnail Play overlay and Restart from beginning while keeping Mark as watched and French season action active; re-enabling restores them.
+    testWidgets(
+      'seriesDetail_playerFlagToggleAndFrenchLocale_updatesEpisodeActionsLive',
+      (WidgetTester tester) async {
+        final StubJellyfinMediaDetailService detailService =
+            StubJellyfinMediaDetailService(
+              onGetSeasonEpisodes:
+                  (GetJellyfinSeasonEpisodesRequest request) async =>
+                      CollectionResult<JellyfinEpisodeItem>.success(
+                        actionType: request.actionType,
+                        items: <JellyfinEpisodeItem>[
+                          JellyfinEpisodeItem(
+                            id: 'ep-1',
+                            seriesId: 'series-1',
+                            seasonId: 'season-1',
+                            seasonNumber: 1,
+                            episodeNumber: 1,
+                            title: 'Good News About Hell',
+                            premiereDate: DateTime.utc(2022, 2, 18),
+                            playbackPositionTicks: 600000000,
+                            playbackProgressFraction: 0.35,
+                          ),
+                        ],
+                        totalCount: 1,
+                      ),
+            );
+
+        const LibraryDetailTarget seriesTarget = LibraryDetailTarget(
+          itemId: 'series-1',
+          isSeries: true,
+        );
+
+        await tester.pumpWidget(
+          buildHarness(
+            detailService: detailService,
+            target: seriesTarget,
+            isPlayerEnabled: false,
+            locale: const Locale('fr'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final Finder moreButton = find.byKey(
+          const ValueKey<String>('episode_more_options_ep-1'),
+        );
+        await tester.ensureVisible(moreButton);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('episode_thumbnail_play_overlay')),
+          findsNothing,
+        );
+        expect(find.text('Marquer la saison comme vue'), findsOneWidget);
+
+        await tester.tap(moreButton);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Marquer comme vu'), findsOneWidget);
+        expect(find.text('Recommencer depuis le début'), findsNothing);
       },
     );
   });

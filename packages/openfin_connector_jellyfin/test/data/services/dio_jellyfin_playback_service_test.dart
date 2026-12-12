@@ -308,5 +308,148 @@ void main() {
         expect(timeoutResult.status, ResultStatus.offline);
       },
     );
+
+    // Context: getAdjacentEpisodes is called for a middle TV episode with valid session inputs.
+    // Expected result: Sends GET Shows/{seriesId}/Episodes with userId and isMissing=false, and returns resolved previous and next episodes.
+    test(
+      'getAdjacentEpisodes_http200_requestsShowEpisodesAndReturnsPreviousAndNext',
+      () async {
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? body,
+            ) async {
+              expect(options.method, 'GET');
+              expect(options.path, 'Shows/series-1/Episodes');
+              expect(options.queryParameters['userId'], userId);
+              expect(options.queryParameters['isMissing'], isFalse);
+
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: const <String, Object?>{
+                  'Items': <Object?>[
+                    <String, Object?>{
+                      'Id': 'ep-s00',
+                      'Name': 'Special',
+                      'SeriesName': 'Andor',
+                      'ParentIndexNumber': 0,
+                      'IndexNumber': 1,
+                      'LocationType': 'FileSystem',
+                      'PremiereDate': '2022-09-01T00:00:00Z',
+                    },
+                    <String, Object?>{
+                      'Id': 'ep-101',
+                      'Name': 'Kassa',
+                      'SeriesName': 'Andor',
+                      'ParentIndexNumber': 1,
+                      'IndexNumber': 1,
+                      'LocationType': 'FileSystem',
+                      'PremiereDate': '2022-09-21T00:00:00Z',
+                    },
+                    <String, Object?>{
+                      'Id': 'ep-102',
+                      'Name': 'That Would Be Me',
+                      'SeriesName': 'Andor',
+                      'ParentIndexNumber': 1,
+                      'IndexNumber': 2,
+                      'LocationType': 'FileSystem',
+                      'PremiereDate': '2022-09-21T00:00:00Z',
+                    },
+                    <String, Object?>{
+                      'Id': 'ep-201',
+                      'Name': 'Season 2 Premiere',
+                      'SeriesName': 'Andor',
+                      'ParentIndexNumber': 2,
+                      'IndexNumber': 1,
+                      'LocationType': 'FileSystem',
+                      'PremiereDate': '2025-04-22T00:00:00Z',
+                    },
+                  ],
+                },
+              );
+            });
+
+        final DioJellyfinPlaybackService service = DioJellyfinPlaybackService(
+          httpClientAdapter: adapter,
+        );
+
+        final ObjectResult<JellyfinAdjacentEpisodes> result = await service
+            .getAdjacentEpisodes(
+              const GetJellyfinAdjacentEpisodesRequest(
+                serverUrl: serverUrl,
+                userId: userId,
+                deviceId: deviceId,
+                accessToken: accessToken,
+                seriesId: 'series-1',
+                currentEpisodeId: 'ep-102',
+                currentSeasonNumber: 1,
+                currentEpisodeNumber: 2,
+              ),
+            );
+
+        expect(result.isSuccess, isTrue);
+        expect(result.data?.previousEpisode?.episodeId, 'ep-101');
+        expect(result.data?.nextEpisode?.episodeId, 'ep-201');
+      },
+    );
+
+    // Context: getAdjacentEpisodes is called with an invalid non-HTTPS serverUrl or receives HTTP 401 / timeout.
+    // Expected result: Rejects invalid input with ResultStatus.validationError without network I/O and maps 401/timeout to unauthorized/offline failures.
+    test(
+      'getAdjacentEpisodes_validationAndTransportErrors_returnsStructuredFailures',
+      () async {
+        final StubJellyfinHttpClientAdapter unusedAdapter =
+            StubJellyfinHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? body,
+            ) async {
+              fail('No HTTP call should be issued for invalid inputs.');
+            });
+        final DioJellyfinPlaybackService validationService =
+            DioJellyfinPlaybackService(httpClientAdapter: unusedAdapter);
+
+        final ObjectResult<JellyfinAdjacentEpisodes> invalidResult =
+            await validationService.getAdjacentEpisodes(
+              const GetJellyfinAdjacentEpisodesRequest(
+                serverUrl: 'http://insecure.example.com',
+                userId: userId,
+                deviceId: deviceId,
+                accessToken: accessToken,
+                seriesId: 'series-1',
+                currentEpisodeId: 'ep-101',
+              ),
+            );
+
+        expect(invalidResult.isFailure, isTrue);
+        expect(invalidResult.status, ResultStatus.validationError);
+
+        final StubJellyfinHttpClientAdapter unauthorizedAdapter =
+            StubJellyfinHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? body,
+            ) async {
+              return StubJellyfinHttpClientAdapter.emptyResponse(
+                statusCode: 401,
+              );
+            });
+        final DioJellyfinPlaybackService unauthorizedService =
+            DioJellyfinPlaybackService(httpClientAdapter: unauthorizedAdapter);
+
+        final ObjectResult<JellyfinAdjacentEpisodes> unauthorizedResult =
+            await unauthorizedService.getAdjacentEpisodes(
+              const GetJellyfinAdjacentEpisodesRequest(
+                serverUrl: serverUrl,
+                userId: userId,
+                deviceId: deviceId,
+                accessToken: accessToken,
+                seriesId: 'series-1',
+                currentEpisodeId: 'ep-101',
+              ),
+            );
+
+        expect(unauthorizedResult.isFailure, isTrue);
+        expect(unauthorizedResult.status, ResultStatus.unauthorized);
+      },
+    );
   });
 }

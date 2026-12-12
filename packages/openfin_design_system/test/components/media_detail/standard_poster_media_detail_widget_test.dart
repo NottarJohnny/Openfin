@@ -235,10 +235,10 @@ void main() {
       expect(find.text('See more'), findsOneWidget);
     });
 
-    // Context: An unreleased episode card has upcomingBadgeLabel set and onWatchPressed == null.
-    // Expected result: Renders the "Upcoming" badge and keeps the Watch button disabled so tapping does not invoke playback.
+    // Context: An unreleased episode card has upcomingBadgeLabel set and canWatch == false / onWatchPressed == null.
+    // Expected result: Renders the "Upcoming" badge and omits the thumbnail Play/Resume overlay cleanly.
     testWidgets(
-      'episodeCard_unreleasedEpisode_disablesWatchButtonAndShowsUpcoming',
+      'episodeCard_unreleasedEpisode_omitsPlayOverlayAndShowsUpcoming',
       (WidgetTester tester) async {
         const MediaDetailEpisodeData unreleasedEpisode = MediaDetailEpisodeData(
           episodeKey: 's2e9',
@@ -249,7 +249,6 @@ void main() {
           overview: 'Coming soon.',
           seeMoreLabel: 'See more',
           seeLessLabel: 'See less',
-          canWatch: true,
           watchTooltip: 'Watch Future Finale',
         );
 
@@ -265,11 +264,10 @@ void main() {
 
         expect(find.text('E09 · Future Finale'), findsOneWidget);
         expect(find.text('Upcoming'), findsOneWidget);
-
-        final GlassIconActionButtonWidget watchButton = tester.widget(
-          find.byType(GlassIconActionButtonWidget),
+        expect(
+          find.byKey(const ValueKey<String>('episode_thumbnail_play_overlay')),
+          findsNothing,
         );
-        expect(watchButton.onPressed, isNull);
       },
     );
   });

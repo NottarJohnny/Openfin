@@ -171,5 +171,152 @@ void main() {
 
       expect(target, isNull);
     });
+
+    // Context: A series has Season 0 Specials, Season 1 episodes, and Season 2 premiere. The active episode is S01E02 (middle episode).
+    // Expected result: resolveAdjacentEpisodes returns S01E01 as previousEpisode and S02E01 as nextEpisode across the season boundary.
+    test(
+      'resolveAdjacentEpisodes_middleAndCrossSeason_returnsPreviousAndNext',
+      () {
+        final List<Object?> items = <Object?>[
+          episodeJson(id: 'ep-s00', name: 'Special', season: 0, episode: 1),
+          episodeJson(id: 'ep-101', name: 'S1E1', season: 1, episode: 1),
+          episodeJson(id: 'ep-102', name: 'S1E2', season: 1, episode: 2),
+          episodeJson(id: 'ep-201', name: 'S2E1', season: 2, episode: 1),
+        ];
+
+        final JellyfinAdjacentEpisodes fromMiddle =
+            JellyfinNextEpisodeResolver.resolveAdjacentEpisodes(
+              rawEpisodeItems: items,
+              canonicalServerUrl: serverUrl,
+              seriesId: seriesId,
+              currentEpisodeId: 'ep-102',
+              currentSeasonNumber: 1,
+              currentEpisodeNumber: 2,
+              referenceUtcNow: referenceNow,
+            );
+        expect(fromMiddle.previousEpisode?.episodeId, 'ep-101');
+        expect(fromMiddle.nextEpisode?.episodeId, 'ep-201');
+
+        final JellyfinAdjacentEpisodes fromSeason2Premiere =
+            JellyfinNextEpisodeResolver.resolveAdjacentEpisodes(
+              rawEpisodeItems: items,
+              canonicalServerUrl: serverUrl,
+              seriesId: seriesId,
+              currentEpisodeId: 'ep-201',
+              currentSeasonNumber: 2,
+              currentEpisodeNumber: 1,
+              referenceUtcNow: referenceNow,
+            );
+        expect(fromSeason2Premiere.previousEpisode?.episodeId, 'ep-102');
+        expect(fromSeason2Premiere.nextEpisode, isNull);
+      },
+    );
+
+    // Context: The active episode is S01E01 (first playable regular episode) while Season 0 Specials exist in the payload.
+    // Expected result: previousEpisode is null (never jumps into Season 0) while nextEpisode points to S01E02.
+    test(
+      'resolveAdjacentEpisodes_firstRegularEpisode_omitsPreviousAndNeverJumpsToSpecials',
+      () {
+        final JellyfinAdjacentEpisodes adjacent =
+            JellyfinNextEpisodeResolver.resolveAdjacentEpisodes(
+              rawEpisodeItems: <Object?>[
+                episodeJson(
+                  id: 'ep-s00',
+                  name: 'Special',
+                  season: 0,
+                  episode: 1,
+                ),
+                episodeJson(id: 'ep-101', name: 'S1E1', season: 1, episode: 1),
+                episodeJson(id: 'ep-102', name: 'S1E2', season: 1, episode: 2),
+              ],
+              canonicalServerUrl: serverUrl,
+              seriesId: seriesId,
+              currentEpisodeId: 'ep-101',
+              currentSeasonNumber: 1,
+              currentEpisodeNumber: 1,
+              referenceUtcNow: referenceNow,
+            );
+
+        expect(adjacent.previousEpisode, isNull);
+        expect(adjacent.nextEpisode?.episodeId, 'ep-102');
+      },
+    );
+
+    // Context: The user is playing a Season 0 Special directly (detected either by currentSeasonNumber == 0 or ParentIndexNumber == 0 in raw items).
+    // Expected result: Returns JellyfinAdjacentEpisodes.empty so Specials stay isolated from regular season navigation.
+    test('resolveAdjacentEpisodes_playingSpecialDirectly_returnsEmpty', () {
+      final List<Object?> items = <Object?>[
+        episodeJson(id: 'ep-s00', name: 'Special', season: 0, episode: 1),
+        episodeJson(id: 'ep-101', name: 'S1E1', season: 1, episode: 1),
+      ];
+
+      final JellyfinAdjacentEpisodes bySeasonParam =
+          JellyfinNextEpisodeResolver.resolveAdjacentEpisodes(
+            rawEpisodeItems: items,
+            canonicalServerUrl: serverUrl,
+            seriesId: seriesId,
+            currentEpisodeId: 'ep-s00',
+            currentSeasonNumber: 0,
+            currentEpisodeNumber: 1,
+            referenceUtcNow: referenceNow,
+          );
+      expect(bySeasonParam, JellyfinAdjacentEpisodes.empty);
+
+      final JellyfinAdjacentEpisodes byRawItem =
+          JellyfinNextEpisodeResolver.resolveAdjacentEpisodes(
+            rawEpisodeItems: items,
+            canonicalServerUrl: serverUrl,
+            seriesId: seriesId,
+            currentEpisodeId: 'ep-s00',
+            referenceUtcNow: referenceNow,
+          );
+      expect(byRawItem, JellyfinAdjacentEpisodes.empty);
+    });
+
+    // Context: Unreleased, virtual, and future episodes sit immediately before and after the active episode.
+    // Expected result: Skips all ineligible entries in both directions and resolves nearest eligible previous and next episodes.
+    test(
+      'resolveAdjacentEpisodes_ineligibleNeighbors_skipsVirtualAndUnreleasedInBothDirections',
+      () {
+        final JellyfinAdjacentEpisodes adjacent =
+            JellyfinNextEpisodeResolver.resolveAdjacentEpisodes(
+              rawEpisodeItems: <Object?>[
+                episodeJson(id: 'ep-101', name: 'S1E1', season: 1, episode: 1),
+                episodeJson(
+                  id: 'ep-102-virtual',
+                  name: 'Virtual',
+                  season: 1,
+                  episode: 2,
+                  locationType: 'Virtual',
+                ),
+                episodeJson(id: 'ep-103', name: 'S1E3', season: 1, episode: 3),
+                episodeJson(
+                  id: 'ep-104-unaired',
+                  name: 'Unaired',
+                  season: 1,
+                  episode: 4,
+                  isUnaired: true,
+                ),
+                episodeJson(
+                  id: 'ep-105-future',
+                  name: 'Future',
+                  season: 1,
+                  episode: 5,
+                  premiereDate: '2026-12-25T00:00:00Z',
+                ),
+                episodeJson(id: 'ep-106', name: 'S1E6', season: 1, episode: 6),
+              ],
+              canonicalServerUrl: serverUrl,
+              seriesId: seriesId,
+              currentEpisodeId: 'ep-103',
+              currentSeasonNumber: 1,
+              currentEpisodeNumber: 3,
+              referenceUtcNow: referenceNow,
+            );
+
+        expect(adjacent.previousEpisode?.episodeId, 'ep-101');
+        expect(adjacent.nextEpisode?.episodeId, 'ep-106');
+      },
+    );
   });
 }
