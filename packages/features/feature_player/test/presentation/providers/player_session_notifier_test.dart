@@ -816,6 +816,16 @@ void main() {
       await tester.pump();
       await tester.pump();
 
+      engine.emitState(
+        engine.currentState.copyWith(
+          audioTracks: const <PlayerEngineTrack>[
+            PlayerEngineTrack(id: '1', languageCode: 'eng'),
+            PlayerEngineTrack(id: '2', languageCode: 'jpn'),
+          ],
+        ),
+      );
+      await tester.pump();
+
       expect(
         container.read(playerSessionProvider(ep1Intent)).activeAudioStreamIndex,
         5,
@@ -827,7 +837,7 @@ void main() {
         7,
       );
       expect(engine.audioTrackRequests, isNotEmpty);
-      expect(engine.audioTrackRequests.last.trackId, '5');
+      expect(engine.audioTrackRequests.last.trackId, '2');
       expect(engine.subtitleTrackRequests, isNotEmpty);
       expect(
         engine.subtitleTrackRequests.last.externalSubtitleUrl,
@@ -895,6 +905,88 @@ void main() {
               .zoomFeedbackFitMode,
           isNull,
         );
+      },
+    );
+
+    // Context: Engine emits playing status before reporting discovered audio
+    // tracks, and Jellyfin's audio stream index is 2 while libmpv's 1-based
+    // track ID is '1'.
+    // Expected result: Does not dispatch a raw Jellyfin stream index while
+    // engine tracks are empty; dispatches '1' once engine tracks arrive.
+    testWidgets(
+      'initialTrackDispatch_playingBeforeTracksArrive_waitsForEngineTracks',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService
+        playbackService = FakeJellyfinPlaybackService(
+          playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async =>
+              ObjectResult<JellyfinPlaybackInfo>.success(
+                actionType: request.actionType,
+                data: JellyfinPlaybackInfo(
+                  playSessionId: 'session-audio-wait',
+                  sources: <JellyfinPlaybackSource>[
+                    JellyfinPlaybackSource(
+                      mediaSourceId: 'src-wait',
+                      name: 'Direct Play',
+                      resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+                      resolvedStreamUrl:
+                          'https://media.example.com/Videos/movie-wait/stream',
+                      supportsDirectPlay: true,
+                      defaultAudioStreamIndex: 2,
+                      audioTracks: const <JellyfinMediaStreamTrack>[
+                        JellyfinMediaStreamTrack(
+                          index: 2,
+                          isAudio: true,
+                          isSubtitle: false,
+                          displayTitle: 'French AAC',
+                          languageCode: 'fre',
+                          isDefault: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+        );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent movieIntent = MediaPlaybackIntent(
+          itemId: 'movie-wait',
+          title: 'Wait Tracks Movie',
+          isSeries: false,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(movieIntent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        // Playing before tracks arrive must NOT send raw Jellyfin index '2'.
+        expect(engine.audioTrackRequests, isEmpty);
+
+        // Once engine reports discovered tracks, '1' is dispatched cleanly.
+        engine.emitState(
+          engine.currentState.copyWith(
+            audioTracks: const <PlayerEngineTrack>[
+              PlayerEngineTrack(id: '1', languageCode: 'fre'),
+            ],
+          ),
+        );
+        await tester.pump();
+
+        expect(engine.audioTrackRequests, hasLength(1));
+        expect(engine.audioTrackRequests.single.trackId, '1');
       },
     );
   });

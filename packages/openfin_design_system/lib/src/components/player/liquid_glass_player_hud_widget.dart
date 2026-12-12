@@ -25,10 +25,10 @@ import 'player_up_next_card_widget.dart';
 ///   gesture/skip/Up Next overlay is active, **zero** `BackdropFilter` widgets
 ///   are mounted in the tree for maximum video frame rate.
 /// - When the HUD is visible, top/bottom readability scrims use GPU-cheap
-///   [LinearGradient] (`0` blur layers), round icon buttons use zero-blur
-///   `GlassSurfaceLevel.subtle` (`0` blur layers), and active overlays
-///   (anchored popover, skip pill, gesture bar, or Up Next card) use at most
-///   **1** `BackdropFilter` layer (strictly within the `<= 2` budget).
+///   [LinearGradient] (`0` blur layers), disjoint circular HUD buttons render
+///   Layer 1 Liquid Glass blur (`GlassSurfaceLevel.regular`), and an open
+///   anchored popover or overlay card renders Layer 2 (strictly within the
+///   `<= 2` stacked `BackdropFilter` budget).
 final class LiquidGlassPlayerHudWidget extends StatefulWidget {
   /// Creates a [LiquidGlassPlayerHudWidget] driven by [contract].
   const LiquidGlassPlayerHudWidget({required this.contract, super.key});

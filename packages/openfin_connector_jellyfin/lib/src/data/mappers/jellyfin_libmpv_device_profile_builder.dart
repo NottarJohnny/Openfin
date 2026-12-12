@@ -58,13 +58,10 @@ abstract final class JellyfinLibmpvDeviceProfileBuilder {
           'EnableSubtitlesInManifest': true,
         },
       ],
+      // List `Embed` before `External` so Jellyfin keeps embedded container
+      // subtitles inside Direct Play streams while still serving sidecar files
+      // over `External` delivery URLs.
       'SubtitleProfiles': const <Map<String, Object?>>[
-        <String, Object?>{'Format': 'srt', 'Method': 'External'},
-        <String, Object?>{'Format': 'subrip', 'Method': 'External'},
-        <String, Object?>{'Format': 'vtt', 'Method': 'External'},
-        <String, Object?>{'Format': 'webvtt', 'Method': 'External'},
-        <String, Object?>{'Format': 'ass', 'Method': 'External'},
-        <String, Object?>{'Format': 'ssa', 'Method': 'External'},
         <String, Object?>{'Format': 'srt', 'Method': 'Embed'},
         <String, Object?>{'Format': 'subrip', 'Method': 'Embed'},
         <String, Object?>{'Format': 'vtt', 'Method': 'Embed'},
@@ -76,6 +73,12 @@ abstract final class JellyfinLibmpvDeviceProfileBuilder {
         <String, Object?>{'Format': 'dvdsub', 'Method': 'Embed'},
         <String, Object?>{'Format': 'dvbsub', 'Method': 'Embed'},
         <String, Object?>{'Format': 'mov_text', 'Method': 'Embed'},
+        <String, Object?>{'Format': 'srt', 'Method': 'External'},
+        <String, Object?>{'Format': 'subrip', 'Method': 'External'},
+        <String, Object?>{'Format': 'vtt', 'Method': 'External'},
+        <String, Object?>{'Format': 'webvtt', 'Method': 'External'},
+        <String, Object?>{'Format': 'ass', 'Method': 'External'},
+        <String, Object?>{'Format': 'ssa', 'Method': 'External'},
       ],
     };
   }

@@ -426,9 +426,18 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
 
-    if (selectedTrack != null &&
-        selectedTrack.isExternal &&
-        selectedTrack.externalDeliveryUrl != null) {
+    final String? embeddedEngineTrackId = _resolveEngineSubtitleTrackId(
+      source: source,
+      jellyfinStreamIndex: streamIndex,
+    );
+    final bool preferExternalDelivery =
+        selectedTrack != null &&
+        selectedTrack.externalDeliveryUrl != null &&
+        (selectedTrack.isExternal ||
+            selectedTrack.deliveryMethod?.toLowerCase() == 'external' ||
+            embeddedEngineTrackId == null);
+
+    if (preferExternalDelivery) {
       await _engine.setSubtitleTrack(
         SetPlayerSubtitleTrackRequest(
           trackId: '${selectedTrack.index}',
@@ -438,14 +447,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
           isTextSubtitle: selectedTrack.isTextSubtitle,
         ),
       );
-    } else {
-      final String? engineTrackId = _resolveEngineSubtitleTrackId(
-        source: source,
-        jellyfinStreamIndex: streamIndex,
-      );
+    } else if (embeddedEngineTrackId != null) {
       await _engine.setSubtitleTrack(
         SetPlayerSubtitleTrackRequest(
-          trackId: engineTrackId ?? '$streamIndex',
+          trackId: embeddedEngineTrackId,
           isTextSubtitle: selectedTrack?.isTextSubtitle ?? true,
         ),
       );
@@ -1037,8 +1042,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
 
     if (!_hasAppliedInitialTracks &&
         (engineState.audioTracks.isNotEmpty ||
-            engineState.subtitleTracks.isNotEmpty ||
-            isNowPlaying)) {
+            engineState.subtitleTracks.isNotEmpty)) {
       unawaited(_applyInitialTracksToEngineIfReady());
     }
 
@@ -1379,7 +1383,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     required int jellyfinStreamIndex,
   }) {
     final List<PlayerEngineTrack> engineTracks =
-        state.engineState?.audioTracks ?? const <PlayerEngineTrack>[];
+        (state.engineState?.audioTracks ?? const <PlayerEngineTrack>[])
+            .where((PlayerEngineTrack track) => !track.isExternal)
+            .toList();
     if (engineTracks.isEmpty) {
       return null;
     }
@@ -1390,7 +1396,19 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         positionInJellyfinList < engineTracks.length) {
       return engineTracks[positionInJellyfinList].id;
     }
-    return engineTracks.first.id;
+    final JellyfinMediaStreamTrack? targetTrack = _findTrackByIndex(
+      source.audioTracks,
+      jellyfinStreamIndex,
+    );
+    final String? targetLang = targetTrack?.languageCode?.trim().toLowerCase();
+    if (targetLang != null && targetLang.isNotEmpty) {
+      for (final PlayerEngineTrack candidate in engineTracks) {
+        if (candidate.languageCode?.trim().toLowerCase() == targetLang) {
+          return candidate.id;
+        }
+      }
+    }
+    return null;
   }
 
   String? _resolveEngineSubtitleTrackId({
@@ -1398,7 +1416,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     required int jellyfinStreamIndex,
   }) {
     final List<PlayerEngineTrack> engineTracks =
-        state.engineState?.subtitleTracks ?? const <PlayerEngineTrack>[];
+        (state.engineState?.subtitleTracks ?? const <PlayerEngineTrack>[])
+            .where((PlayerEngineTrack track) => !track.isExternal)
+            .toList();
     if (engineTracks.isEmpty) {
       return null;
     }
@@ -1411,6 +1431,18 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     );
     if (positionInEmbedded >= 0 && positionInEmbedded < engineTracks.length) {
       return engineTracks[positionInEmbedded].id;
+    }
+    final JellyfinMediaStreamTrack? targetTrack = _findTrackByIndex(
+      embeddedSubtitles,
+      jellyfinStreamIndex,
+    );
+    final String? targetLang = targetTrack?.languageCode?.trim().toLowerCase();
+    if (targetLang != null && targetLang.isNotEmpty) {
+      for (final PlayerEngineTrack candidate in engineTracks) {
+        if (candidate.languageCode?.trim().toLowerCase() == targetLang) {
+          return candidate.id;
+        }
+      }
     }
     return null;
   }
@@ -1432,13 +1464,13 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final bool hasEngineTracks =
         (engineState?.audioTracks.isNotEmpty ?? false) ||
         (engineState?.subtitleTracks.isNotEmpty ?? false);
-    final bool isEnginePlaying = engineState?.isPlaying ?? false;
     final bool isTranscode =
         source.resolvedPlayMethod == JellyfinPlaybackMethod.transcode;
 
-    // Wait for the engine to report either its discovered track list or active
-    // playback before dispatching embedded track selections.
-    if (!isTranscode && !hasEngineTracks && !isEnginePlaying) {
+    // Wait until the engine has reported its discovered container tracks before
+    // dispatching embedded track selections; firing early with an empty track
+    // list would risk sending invalid Jellyfin stream indices to `libmpv`.
+    if (!isTranscode && !hasEngineTracks) {
       return;
     }
 
@@ -1446,15 +1478,15 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
 
     final int? targetAudioIndex = state.activeAudioStreamIndex;
     if (!isTranscode && targetAudioIndex != null) {
-      final String engineAudioId =
-          _resolveEngineAudioTrackId(
-            source: source,
-            jellyfinStreamIndex: targetAudioIndex,
-          ) ??
-          '$targetAudioIndex';
-      await _engine.setAudioTrack(
-        SetPlayerAudioTrackRequest(trackId: engineAudioId),
+      final String? engineAudioId = _resolveEngineAudioTrackId(
+        source: source,
+        jellyfinStreamIndex: targetAudioIndex,
       );
+      if (engineAudioId != null) {
+        await _engine.setAudioTrack(
+          SetPlayerAudioTrackRequest(trackId: engineAudioId),
+        );
+      }
     }
 
     if (_isDisposed) {
@@ -1473,9 +1505,18 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       source.subtitleTracks,
       targetSubtitleIndex,
     );
-    if (subtitleTrack != null &&
-        subtitleTrack.isExternal &&
-        subtitleTrack.externalDeliveryUrl != null) {
+    final String? embeddedSubtitleId = _resolveEngineSubtitleTrackId(
+      source: source,
+      jellyfinStreamIndex: targetSubtitleIndex,
+    );
+    final bool preferExternalDelivery =
+        subtitleTrack != null &&
+        subtitleTrack.externalDeliveryUrl != null &&
+        (subtitleTrack.isExternal ||
+            subtitleTrack.deliveryMethod?.toLowerCase() == 'external' ||
+            embeddedSubtitleId == null);
+
+    if (preferExternalDelivery) {
       await _engine.setSubtitleTrack(
         SetPlayerSubtitleTrackRequest(
           trackId: '${subtitleTrack.index}',
@@ -1488,16 +1529,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
 
-    if (!isTranscode) {
-      final String engineSubtitleId =
-          _resolveEngineSubtitleTrackId(
-            source: source,
-            jellyfinStreamIndex: targetSubtitleIndex,
-          ) ??
-          '$targetSubtitleIndex';
+    if (!isTranscode && embeddedSubtitleId != null) {
       await _engine.setSubtitleTrack(
         SetPlayerSubtitleTrackRequest(
-          trackId: engineSubtitleId,
+          trackId: embeddedSubtitleId,
           isTextSubtitle: subtitleTrack?.isTextSubtitle ?? true,
         ),
       );

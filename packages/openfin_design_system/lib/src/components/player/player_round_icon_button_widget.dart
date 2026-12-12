@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../tokens/glass_surface_level.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
 import '../surfaces/glass_surface_widget.dart';
@@ -9,10 +8,9 @@ import '../surfaces/glass_surface_widget.dart';
 /// HUD action (Back, Lock, PiP, Play/Pause, `-10s`/`+10s`, Quality, Audio,
 /// Subtitles, and More `⋮`).
 ///
-/// Uses `GlassSurfaceLevel.subtle` with `enableBlur: false` so mounting 10+
-/// round HUD controls never consumes the `<= 2` `BackdropFilter` GPU budget
-/// while maintaining crisp specular glass rims and full Reduced Transparency
-/// compliance.
+/// Uses `GlassSurfaceLevel.regular` with real backdrop blur matching the rest
+/// of Openfin's Liquid Glass chrome, while automatically disabling blur under
+/// Reduced Transparency and unmounting completely when the HUD auto-hides.
 final class PlayerRoundIconButtonWidget extends StatelessWidget {
   /// Creates a [PlayerRoundIconButtonWidget].
   const PlayerRoundIconButtonWidget({
@@ -76,8 +74,6 @@ final class PlayerRoundIconButtonWidget extends StatelessWidget {
           width: diameter,
           height: diameter,
           child: GlassSurfaceWidget(
-            level: GlassSurfaceLevel.subtle,
-            enableBlur: false,
             borderRadius: OpenfinRadius.pill,
             isSelected: isActive,
             tintColor: isActive ? colorScheme.primary : colorScheme.surface,

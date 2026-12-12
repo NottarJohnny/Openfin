@@ -170,7 +170,8 @@ void main() {
       expect(srtTrack.isExternal, isTrue);
       expect(
         srtTrack.externalDeliveryUrl,
-        'https://media.example.com:8920/jellyfin/Videos/item-42/src-1/Subtitles/2/Stream.srt',
+        'https://media.example.com:8920/jellyfin/Videos/item-42/src-1/Subtitles/2/Stream.srt'
+        '?api_key=secret-token-123',
       );
 
       final JellyfinMediaStreamTrack assTrack = source.subtitleTracks[1];

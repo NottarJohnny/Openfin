@@ -104,6 +104,7 @@ abstract final class JellyfinPlaybackInfoMapper {
       final JellyfinMediaStreamTrack? track = _mapStreamTrack(
         rawStream: rawStream,
         canonicalServerUrl: canonicalServerUrl,
+        accessToken: accessToken,
       );
       if (track == null) {
         continue;
@@ -138,6 +139,7 @@ abstract final class JellyfinPlaybackInfoMapper {
   static JellyfinMediaStreamTrack? _mapStreamTrack({
     required Map<Object?, Object?> rawStream,
     required String canonicalServerUrl,
+    required String accessToken,
   }) {
     final Object? rawType = rawStream['Type'];
     if (rawType is! String) {
@@ -175,9 +177,12 @@ abstract final class JellyfinPlaybackInfoMapper {
       rawStream['DeliveryUrl'],
     );
     final String? externalDeliveryUrl = rawDeliveryUrl != null
-        ? resolveSubpathSafeUrl(
-            canonicalServerUrl: canonicalServerUrl,
-            relativeOrAbsoluteUrl: rawDeliveryUrl,
+        ? _appendApiKeyIfMissing(
+            url: resolveSubpathSafeUrl(
+              canonicalServerUrl: canonicalServerUrl,
+              relativeOrAbsoluteUrl: rawDeliveryUrl,
+            ),
+            accessToken: accessToken,
           )
         : null;
 
@@ -276,6 +281,33 @@ abstract final class JellyfinPlaybackInfoMapper {
         ? trimmed.substring(1)
         : trimmed;
     return baseUri.resolve(relativeWithoutLeadingSlash).toString();
+  }
+
+  /// Appends `api_key` to a Jellyfin subtitle delivery URL when not already
+  /// present so `libmpv` `sub-add` requests authenticate without relying on
+  /// custom HTTP headers.
+  static String _appendApiKeyIfMissing({
+    required String url,
+    required String accessToken,
+  }) {
+    final String trimmedToken = accessToken.trim();
+    if (trimmedToken.isEmpty) {
+      return url;
+    }
+    final Uri? parsed = Uri.tryParse(url);
+    if (parsed == null) {
+      return url;
+    }
+    final bool hasApiKey = parsed.queryParameters.keys.any(
+      (String key) => key.toLowerCase() == 'api_key',
+    );
+    if (hasApiKey) {
+      return url;
+    }
+    final Map<String, String> mergedQuery = Map<String, String>.from(
+      parsed.queryParameters,
+    )..['api_key'] = trimmedToken;
+    return parsed.replace(queryParameters: mergedQuery).toString();
   }
 
   static String _synthesizeDisplayTitle({

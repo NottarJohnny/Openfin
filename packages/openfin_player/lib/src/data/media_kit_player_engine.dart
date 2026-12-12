@@ -34,6 +34,8 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
 
   PlayerEngineState _currentState = PlayerEngineState.initial;
   bool _isDisposed = false;
+  Duration? _pendingInitialSeekPosition;
+  bool _isApplyingInitialSeek = false;
 
   /// Underlying `media_kit_video` [VideoController] consumed by
   /// `MediaKitVideoSurfaceWidget`.
@@ -52,6 +54,11 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
     }
 
     try {
+      _pendingInitialSeekPosition = request.startPosition > Duration.zero
+          ? request.startPosition
+          : null;
+      _isApplyingInitialSeek = false;
+
       _emitState(
         _currentState.copyWith(
           status: PlayerEngineStatus.loading,
@@ -61,6 +68,14 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
           clearError: true,
         ),
       );
+
+      // Reset `start` on zero-offset opens so a previous resume timestamp
+      // never leaks into a Restart or Next Episode open in `libmpv`, and reset
+      // native `sub-visibility` until a non-text subtitle track is selected.
+      if (request.startPosition <= Duration.zero) {
+        await _setNativeProperty('start', 'none');
+      }
+      await _setNativeSubtitleVisibility(false);
 
       final Media playableMedia = Media(
         request.streamUrl,
@@ -140,6 +155,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
     }
 
     try {
+      _pendingInitialSeekPosition = null;
       await _player.seek(request.targetPosition);
       _emitState(_currentState.copyWith(position: request.targetPosition));
       return ActionResult.success(actionType: request.actionType);
@@ -159,12 +175,27 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
       return _disposedFailure(request.actionType);
     }
     try {
-      final AudioTrack targetTrack = _player.state.tracks.audio.firstWhere(
-        (track) => track.id == request.trackId,
-        orElse: () => AudioTrack(request.trackId, null, null),
-      );
-      await _player.setAudioTrack(targetTrack);
-      _emitState(_currentState.copyWith(activeAudioTrackId: request.trackId));
+      AudioTrack? matchedTrack;
+      for (final AudioTrack candidate in _player.state.tracks.audio) {
+        if (candidate.id == request.trackId) {
+          matchedTrack = candidate;
+          break;
+        }
+      }
+      if (matchedTrack == null) {
+        final String normalizedId = request.trackId.trim().toLowerCase();
+        if (normalizedId == 'auto') {
+          matchedTrack = AudioTrack.auto();
+        } else if (normalizedId == 'no') {
+          matchedTrack = AudioTrack.no();
+        } else {
+          // Never fabricate a nonexistent `libmpv` audio track ID — doing so
+          // executes `set aid <invalid>` and silences audio playback.
+          return ActionResult.success(actionType: request.actionType);
+        }
+      }
+      await _player.setAudioTrack(matchedTrack);
+      _emitState(_currentState.copyWith(activeAudioTrackId: matchedTrack.id));
       return ActionResult.success(actionType: request.actionType);
     } on Object catch (caughtError, stackTrace) {
       return _playbackFailure(
@@ -186,6 +217,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
     try {
       final String? externalUrl = request.externalSubtitleUrl?.trim();
       if (externalUrl != null && externalUrl.isNotEmpty) {
+        await _setNativeSubtitleVisibility(!request.isTextSubtitle);
         await _player.setSubtitleTrack(
           SubtitleTrack.uri(
             externalUrl,
@@ -203,18 +235,32 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
 
       final String? trackId = request.trackId?.trim();
       if (trackId == null || trackId.isEmpty) {
+        await _setNativeSubtitleVisibility(false);
         await _player.setSubtitleTrack(SubtitleTrack.no());
         _emitState(_currentState.copyWith(clearActiveSubtitleTrackId: true));
         return ActionResult.success(actionType: request.actionType);
       }
 
-      final SubtitleTrack targetTrack = _player.state.tracks.subtitle
-          .firstWhere(
-            (track) => track.id == trackId,
-            orElse: () => SubtitleTrack(trackId, null, null),
-          );
-      await _player.setSubtitleTrack(targetTrack);
-      _emitState(_currentState.copyWith(activeSubtitleTrackId: trackId));
+      SubtitleTrack? matchedTrack;
+      for (final SubtitleTrack candidate in _player.state.tracks.subtitle) {
+        if (candidate.id == trackId) {
+          matchedTrack = candidate;
+          break;
+        }
+      }
+      if (matchedTrack == null) {
+        return ActionResult.success(actionType: request.actionType);
+      }
+
+      // Enable `libmpv`'s native renderer for bitmap (`PGS`/`VOBSUB`) and
+      // styled (`ASS`/`SSA`) tracks, while disabling it for plain-text
+      // (`SRT`/`VTT`) tracks so Flutter's `SubtitleView` renders them with
+      // the user's custom appearance without duplicate subtitles.
+      await _setNativeSubtitleVisibility(!request.isTextSubtitle);
+      await _player.setSubtitleTrack(matchedTrack);
+      _emitState(
+        _currentState.copyWith(activeSubtitleTrackId: matchedTrack.id),
+      );
       return ActionResult.success(actionType: request.actionType);
     } on Object catch (caughtError, stackTrace) {
       return _playbackFailure(
@@ -288,6 +334,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
       return ActionResult.success(actionType: request.actionType);
     }
     try {
+      _pendingInitialSeekPosition = null;
       await _player.stop();
       _emitState(
         _currentState.copyWith(
@@ -346,6 +393,9 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
                   ? PlayerEngineStatus.completed
                   : PlayerEngineStatus.paused);
         _emitState(_currentState.copyWith(status: resolvedStatus));
+        if (isPlaying) {
+          unawaited(_applyPendingInitialSeekIfReady());
+        }
       }),
       _player.stream.buffering.listen((bool isBuffering) {
         if (_currentState.status == PlayerEngineStatus.error ||
@@ -371,10 +421,24 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
         }
       }),
       _player.stream.position.listen((Duration position) {
+        final Duration? pendingTarget = _pendingInitialSeekPosition;
+        if (pendingTarget != null) {
+          if ((position - pendingTarget).abs() <= const Duration(seconds: 5)) {
+            _pendingInitialSeekPosition = null;
+          } else if (position < const Duration(seconds: 2)) {
+            // Suppress transient `00:00` emissions while the initial resume
+            // seek is still settling so Jellyfin `Start` reports the true
+            // resume timestamp instead of overwriting it with zero.
+            return;
+          }
+        }
         _emitState(_currentState.copyWith(position: position));
       }),
       _player.stream.duration.listen((Duration duration) {
         _emitState(_currentState.copyWith(duration: duration));
+        if (duration > Duration.zero) {
+          unawaited(_applyPendingInitialSeekIfReady());
+        }
       }),
       _player.stream.buffer.listen((Duration bufferedPosition) {
         _emitState(_currentState.copyWith(bufferedPosition: bufferedPosition));
@@ -436,6 +500,57 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
         );
       }),
     ]);
+  }
+
+  Future<void> _applyPendingInitialSeekIfReady() async {
+    final Duration? target = _pendingInitialSeekPosition;
+    if (_isDisposed ||
+        target == null ||
+        _isApplyingInitialSeek ||
+        _currentState.duration <= Duration.zero) {
+      return;
+    }
+
+    final Duration clampedTarget = target > _currentState.duration
+        ? _currentState.duration
+        : target;
+    if ((_player.state.position - clampedTarget).abs() <=
+        const Duration(seconds: 4)) {
+      _pendingInitialSeekPosition = null;
+      return;
+    }
+
+    _isApplyingInitialSeek = true;
+    try {
+      await _player.seek(clampedTarget);
+      if (!_isDisposed) {
+        _emitState(_currentState.copyWith(position: clampedTarget));
+      }
+    } on Object {
+      // Best-effort resume seek; playback continues cleanly if stream is
+      // non-seekable.
+    } finally {
+      _pendingInitialSeekPosition = null;
+      _isApplyingInitialSeek = false;
+    }
+  }
+
+  Future<void> _setNativeSubtitleVisibility(bool isVisible) async {
+    await _setNativeProperty('sub-visibility', isVisible ? 'yes' : 'no');
+  }
+
+  Future<void> _setNativeProperty(String property, String value) async {
+    if (_isDisposed) {
+      return;
+    }
+    try {
+      final PlatformPlayer? platform = _player.platform;
+      if (platform is NativePlayer) {
+        await platform.setProperty(property, value);
+      }
+    } on Object {
+      // Ignore on non-native backends or test doubles.
+    }
   }
 
   void _emitState(PlayerEngineState nextState) {

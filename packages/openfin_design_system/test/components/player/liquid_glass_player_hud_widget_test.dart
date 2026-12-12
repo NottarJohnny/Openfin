@@ -114,6 +114,7 @@ void main() {
       expect(find.text('12:34'), findsOneWidget);
       expect(find.text('-24:10'), findsOneWidget);
       expect(find.byTooltip('Picture-in-Picture'), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsWidgets);
 
       await tester.pumpWidget(
         wrapWithTheme(
