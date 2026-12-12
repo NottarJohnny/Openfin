@@ -100,6 +100,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   bool _hasReportedStart = false;
   bool _hasReportedStop = false;
   bool _hasAttemptedHlsFallback = false;
+  bool _hasAppliedInitialTracks = false;
   bool _isRenegotiatingStream = false;
   bool _isTransitioningEpisode = false;
 
@@ -345,6 +346,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       await _renegotiateHlsForTrackSwitch(
         audioStreamIndex: streamIndex,
         subtitleStreamIndex: state.activeSubtitleStreamIndex,
+        eventName: JellyfinPlaybackProgressEvent.audioTrackChange,
       );
       return;
     }
@@ -386,6 +388,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         await _renegotiateHlsForTrackSwitch(
           audioStreamIndex: state.activeAudioStreamIndex,
           subtitleStreamIndex: -1,
+          eventName: JellyfinPlaybackProgressEvent.subtitleTrackChange,
         );
         return;
       }
@@ -417,6 +420,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       await _renegotiateHlsForTrackSwitch(
         audioStreamIndex: state.activeAudioStreamIndex,
         subtitleStreamIndex: streamIndex,
+        eventName: JellyfinPlaybackProgressEvent.subtitleTrackChange,
       );
       return;
     }
@@ -737,6 +741,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     _hasReportedStart = false;
     _hasReportedStop = false;
     _hasAttemptedHlsFallback = forceTranscoding;
+    _hasAppliedInitialTracks = false;
 
     state = state.copyWith(
       activeIntent: intent,
@@ -867,6 +872,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
 
     state = state.copyWith(isInitializing: false);
     _resetHudAutoHideTimer();
+    await _applyInitialTracksToEngineIfReady();
 
     // Fetch MediaSegments and Next Episode in the background respecting live
     // feature flags so disabled capabilities trigger zero unnecessary requests.
@@ -882,6 +888,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   Future<void> _renegotiateHlsForTrackSwitch({
     required int? audioStreamIndex,
     required int? subtitleStreamIndex,
+    required JellyfinPlaybackProgressEvent eventName,
   }) async {
     final PlayerJellyfinSessionState session = ref.read(
       playerJellyfinSessionProvider,
@@ -940,7 +947,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       );
       unawaited(
         _reportProgress(
-          eventName: JellyfinPlaybackProgressEvent.audioTrackChange,
+          eventName: eventName,
           overridePosition: currentPosition,
         ),
       );
@@ -1018,6 +1025,13 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       _hasReportedStart = true;
       unawaited(_reportPlaybackStart());
       _startProgressSyncTimer();
+    }
+
+    if (!_hasAppliedInitialTracks &&
+        (engineState.audioTracks.isNotEmpty ||
+            engineState.subtitleTracks.isNotEmpty ||
+            isNowPlaying)) {
+      unawaited(_applyInitialTracksToEngineIfReady());
     }
 
     if (wasPlaying != isNowPlaying) {
@@ -1390,5 +1404,94 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return engineTracks[positionInEmbedded].id;
     }
     return null;
+  }
+
+  /// Dispatches the resolved/carried-over initial audio and subtitle tracks to
+  /// [_engine] once per loaded media intent so language continuity across
+  /// episodes and external/disabled subtitle selections take effect on the
+  /// playback engine rather than remaining UI-only state.
+  Future<void> _applyInitialTracksToEngineIfReady() async {
+    if (_hasAppliedInitialTracks || _isDisposed) {
+      return;
+    }
+    final JellyfinPlaybackSource? source = state.activeSource;
+    if (source == null) {
+      return;
+    }
+
+    final PlayerEngineState? engineState = state.engineState;
+    final bool hasEngineTracks =
+        (engineState?.audioTracks.isNotEmpty ?? false) ||
+        (engineState?.subtitleTracks.isNotEmpty ?? false);
+    final bool isEnginePlaying = engineState?.isPlaying ?? false;
+    final bool isTranscode =
+        source.resolvedPlayMethod == JellyfinPlaybackMethod.transcode;
+
+    // Wait for the engine to report either its discovered track list or active
+    // playback before dispatching embedded track selections.
+    if (!isTranscode && !hasEngineTracks && !isEnginePlaying) {
+      return;
+    }
+
+    _hasAppliedInitialTracks = true;
+
+    final int? targetAudioIndex = state.activeAudioStreamIndex;
+    if (!isTranscode && targetAudioIndex != null) {
+      final String engineAudioId =
+          _resolveEngineAudioTrackId(
+            source: source,
+            jellyfinStreamIndex: targetAudioIndex,
+          ) ??
+          '$targetAudioIndex';
+      await _engine.setAudioTrack(
+        SetPlayerAudioTrackRequest(trackId: engineAudioId),
+      );
+    }
+
+    if (_isDisposed) {
+      return;
+    }
+
+    final int? targetSubtitleIndex = state.activeSubtitleStreamIndex;
+    if (_explicitlyDisabledSubtitles || targetSubtitleIndex == null) {
+      if (_explicitlyDisabledSubtitles) {
+        await _engine.setSubtitleTrack(const SetPlayerSubtitleTrackRequest());
+      }
+      return;
+    }
+
+    final JellyfinMediaStreamTrack? subtitleTrack = _findTrackByIndex(
+      source.subtitleTracks,
+      targetSubtitleIndex,
+    );
+    if (subtitleTrack != null &&
+        subtitleTrack.isExternal &&
+        subtitleTrack.externalDeliveryUrl != null) {
+      await _engine.setSubtitleTrack(
+        SetPlayerSubtitleTrackRequest(
+          trackId: '${subtitleTrack.index}',
+          externalSubtitleUrl: subtitleTrack.externalDeliveryUrl,
+          externalSubtitleTitle: subtitleTrack.displayTitle,
+          externalSubtitleLanguageCode: subtitleTrack.languageCode,
+          isTextSubtitle: subtitleTrack.isTextSubtitle,
+        ),
+      );
+      return;
+    }
+
+    if (!isTranscode) {
+      final String engineSubtitleId =
+          _resolveEngineSubtitleTrackId(
+            source: source,
+            jellyfinStreamIndex: targetSubtitleIndex,
+          ) ??
+          '$targetSubtitleIndex';
+      await _engine.setSubtitleTrack(
+        SetPlayerSubtitleTrackRequest(
+          trackId: engineSubtitleId,
+          isTextSubtitle: subtitleTrack?.isTextSubtitle ?? true,
+        ),
+      );
+    }
   }
 }

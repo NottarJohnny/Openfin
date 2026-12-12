@@ -305,6 +305,13 @@ void main() {
         playbackService.playbackInfoRequests[2].startTimeTicks,
         const Duration(minutes: 5).inMicroseconds * 10,
       );
+      expect(
+        playbackService.progressRequests.map((r) => r.eventName).toList(),
+        containsAllInOrder(<JellyfinPlaybackProgressEvent>[
+          JellyfinPlaybackProgressEvent.audioTrackChange,
+          JellyfinPlaybackProgressEvent.subtitleTrackChange,
+        ]),
+      );
     });
 
     // Context: Active playback runs for 30 seconds and receives pause, resume, seek, track switch, and close actions.
@@ -669,5 +676,163 @@ void main() {
         expect(engine.pauseCount, 1);
       },
     );
+
+    // Context: User selects French audio and external French subtitles during S01E01, then Auto-Play transitions in-place to S01E02 where French tracks appear at different indices.
+    // Expected result: Carried-over French audio and subtitle tracks are dispatched directly to FakeOpenfinPlayerEngine on S01E02 open.
+    testWidgets('playNextEpisodeNow_carriedOverTracks_dispatchesTracksToEngine', (
+      WidgetTester tester,
+    ) async {
+      final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+      final FakeJellyfinPlaybackService
+      playbackService = FakeJellyfinPlaybackService(
+        playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async {
+          final bool isSecondEpisode = request.itemId == 'ep-202';
+          return ObjectResult<JellyfinPlaybackInfo>.success(
+            actionType: request.actionType,
+            data: JellyfinPlaybackInfo(
+              playSessionId: 'session-${request.itemId}',
+              sources: <JellyfinPlaybackSource>[
+                JellyfinPlaybackSource(
+                  mediaSourceId: 'src-${request.itemId}',
+                  name: 'Direct Play',
+                  resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+                  resolvedStreamUrl:
+                      'https://media.example.com/Videos/${request.itemId}/stream?static=true',
+                  supportsDirectPlay: true,
+                  defaultAudioStreamIndex: 1,
+                  audioTracks: isSecondEpisode
+                      ? const <JellyfinMediaStreamTrack>[
+                          JellyfinMediaStreamTrack(
+                            index: 1,
+                            isAudio: true,
+                            isSubtitle: false,
+                            displayTitle: 'English',
+                            languageCode: 'eng',
+                          ),
+                          JellyfinMediaStreamTrack(
+                            index: 5,
+                            isAudio: true,
+                            isSubtitle: false,
+                            displayTitle: 'French',
+                            languageCode: 'fre',
+                          ),
+                        ]
+                      : const <JellyfinMediaStreamTrack>[
+                          JellyfinMediaStreamTrack(
+                            index: 1,
+                            isAudio: true,
+                            isSubtitle: false,
+                            displayTitle: 'English',
+                            languageCode: 'eng',
+                          ),
+                          JellyfinMediaStreamTrack(
+                            index: 2,
+                            isAudio: true,
+                            isSubtitle: false,
+                            displayTitle: 'French',
+                            languageCode: 'fre',
+                          ),
+                        ],
+                  subtitleTracks: isSecondEpisode
+                      ? const <JellyfinMediaStreamTrack>[
+                          JellyfinMediaStreamTrack(
+                            index: 7,
+                            isAudio: false,
+                            isSubtitle: true,
+                            displayTitle: 'French SRT',
+                            languageCode: 'fre',
+                            isExternal: true,
+                            isTextSubtitle: true,
+                            externalDeliveryUrl:
+                                'https://media.example.com/subtitles/ep-202-fre.srt',
+                          ),
+                        ]
+                      : const <JellyfinMediaStreamTrack>[
+                          JellyfinMediaStreamTrack(
+                            index: 3,
+                            isAudio: false,
+                            isSubtitle: true,
+                            displayTitle: 'French SRT',
+                            languageCode: 'fre',
+                            isExternal: true,
+                            isTextSubtitle: true,
+                            externalDeliveryUrl:
+                                'https://media.example.com/subtitles/ep-201-fre.srt',
+                          ),
+                        ],
+                ),
+              ],
+            ),
+          );
+        },
+        nextEpisode: const JellyfinNextEpisodeTarget(
+          episodeId: 'ep-202',
+          seriesId: 'series-2',
+          title: 'Episode Two',
+          seasonNumber: 1,
+          episodeNumber: 2,
+        ),
+      );
+      final FakePlayerDeviceControlService deviceControls =
+          FakePlayerDeviceControlService();
+      final ProviderContainer container = createContainer(
+        engine: engine,
+        playbackService: playbackService,
+        deviceControls: deviceControls,
+      );
+      addTearDown(() async {
+        container.dispose();
+        await deviceControls.dispose();
+      });
+
+      const MediaPlaybackIntent ep1Intent = MediaPlaybackIntent(
+        itemId: 'series-2',
+        episodeId: 'ep-201',
+        title: 'Episode One',
+        isSeries: true,
+        seasonNumber: 1,
+        episodeNumber: 1,
+      );
+      final ProviderSubscription<PlayerSessionViewState> sub = container.listen(
+        playerSessionProvider(ep1Intent),
+        (_, _) {},
+      );
+      addTearDown(sub.close);
+
+      await tester.pump();
+      await tester.pump();
+
+      final PlayerSessionNotifier notifier = container.read(
+        playerSessionProvider(ep1Intent).notifier,
+      );
+      await notifier.selectAudioTrack(2);
+      await notifier.selectSubtitleTrack(3);
+      await tester.pump();
+
+      engine.audioTrackRequests.clear();
+      engine.subtitleTrackRequests.clear();
+
+      await notifier.playNextEpisodeNow();
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        container.read(playerSessionProvider(ep1Intent)).activeAudioStreamIndex,
+        5,
+      );
+      expect(
+        container
+            .read(playerSessionProvider(ep1Intent))
+            .activeSubtitleStreamIndex,
+        7,
+      );
+      expect(engine.audioTrackRequests, isNotEmpty);
+      expect(engine.audioTrackRequests.last.trackId, '5');
+      expect(engine.subtitleTrackRequests, isNotEmpty);
+      expect(
+        engine.subtitleTrackRequests.last.externalSubtitleUrl,
+        'https://media.example.com/subtitles/ep-202-fre.srt',
+      );
+    });
   });
 }

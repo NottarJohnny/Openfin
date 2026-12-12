@@ -24,8 +24,9 @@ import 'library_media_detail_contract_mapper.dart';
 ///
 /// Handles initial shimmer skeletons, `401` session-expired recovery with a
 /// direct CTA to **Settings → Integrations**, offline/error retry panels,
-/// non-blocking mutation rollback notices, and localized *"Video player coming
-/// soon"* playback feedback until `openfin_player` (#24) is wired.
+/// non-blocking mutation rollback notices, `capability.player.enabled`-gated
+/// playback handoff with post-playback refresh, and a localized fallback notice
+/// when no playback callback is wired in headless tests.
 final class LibraryMediaDetailContainerWidget extends ConsumerStatefulWidget {
   /// Creates a [LibraryMediaDetailContainerWidget].
   const LibraryMediaDetailContainerWidget({

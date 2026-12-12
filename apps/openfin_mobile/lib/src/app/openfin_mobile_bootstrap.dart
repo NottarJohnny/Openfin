@@ -24,6 +24,10 @@ import 'openfin_mobile_app.dart';
 /// renders immediately with persisted preferences, locale, dock items, and
 /// initial route without startup flashes.
 abstract final class OpenfinMobileBootstrap {
+  /// Pure cinema black fallback surface color used when a non-`media_kit`
+  /// fake player engine is injected in headless widget tests.
+  static const Color _fallbackVideoSurfaceColor = Color(0xFF000000);
+
   /// Hydrates persisted non-sensitive startup preferences and returns a
   /// ready-to-mount root [ProviderScope] wrapping [OpenfinMobileApp].
   ///
@@ -94,7 +98,7 @@ abstract final class OpenfinMobileBootstrap {
               subtitlePreferences: subtitlePreferences,
             );
           }
-          return const ColoredBox(color: Color(0xFF000000));
+          return const ColoredBox(color: _fallbackVideoSurfaceColor);
         };
     final SeerrConnectionService resolvedSeerrConnectionService =
         seerrConnectionService ?? DioSeerrConnectionService();

@@ -14,6 +14,10 @@ final class PlayerLoadingOverlayWidget extends StatelessWidget {
     super.key,
   });
 
+  /// Translucent backdrop scrim opacity (`0.65`) dimming the video viewport
+  /// while initial `PlaybackInfo` negotiation completes.
+  static const double _loadingScrimAlpha = 0.65;
+
   /// Formatted title of the video being loaded.
   final String title;
 
@@ -30,7 +34,7 @@ final class PlayerLoadingOverlayWidget extends StatelessWidget {
     final TextTheme textTheme = theme.textTheme;
 
     return ColoredBox(
-      color: Colors.black.withValues(alpha: 0.65),
+      color: Colors.black.withValues(alpha: _loadingScrimAlpha),
       child: SafeArea(
         child: Stack(
           children: <Widget>[

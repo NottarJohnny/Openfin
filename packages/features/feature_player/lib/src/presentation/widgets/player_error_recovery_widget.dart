@@ -21,6 +21,14 @@ final class PlayerErrorRecoveryWidget extends StatelessWidget {
   /// in landscape fullscreen.
   static const double _maxCardWidth = 460.0;
 
+  /// Fullscreen backdrop scrim opacity (`0.78`) isolating the fatal error card
+  /// cleanly over the dark video viewport.
+  static const double _backdropScrimAlpha = 0.78;
+
+  /// Optical size (`40dp`) for the hero error status icon inside the recovery
+  /// card.
+  static const double _errorIconSize = 40.0;
+
   /// Categorized fatal player error kind.
   final PlayerSessionErrorKind errorKind;
 
@@ -72,7 +80,7 @@ final class PlayerErrorRecoveryWidget extends StatelessWidget {
     };
 
     return ColoredBox(
-      color: Colors.black.withValues(alpha: 0.78),
+      color: Colors.black.withValues(alpha: _backdropScrimAlpha),
       child: SafeArea(
         child: Center(
           child: Padding(
@@ -85,7 +93,11 @@ final class PlayerErrorRecoveryWidget extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Icon(copy.icon, size: 40.0, color: colorScheme.primary),
+                    Icon(
+                      copy.icon,
+                      size: _errorIconSize,
+                      color: colorScheme.primary,
+                    ),
                     const SizedBox(height: OpenfinSpacing.small),
                     Text(
                       copy.title,
