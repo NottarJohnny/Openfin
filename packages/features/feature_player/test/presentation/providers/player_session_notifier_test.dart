@@ -2317,5 +2317,131 @@ void main() {
         );
       },
     );
+
+    // Context: User is playing a 4K version with an active 4K 40 Mbps preset and switches to a lower-tier 720p version, triggering an automatic Auto renegotiation whose getPlaybackInfo call fails.
+    // Expected result: Rolls back to the previous working 4K source and 4K 40 Mbps preset, reopens the previous stream, and displays PlayerTransientNoticeKind.versionSwitchFailedRolledBack.
+    testWidgets(
+      'selectMediaSource_autoRenegotiationFailsAfterPresetReset_rollsBackToPreviousStreamAndShowsNotice',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final JellyfinPlaybackSource source4k = JellyfinPlaybackSource(
+          mediaSourceId: 'src-4k',
+          name: '4K Remux',
+          resolvedPlayMethod: JellyfinPlaybackMethod.transcode,
+          resolvedStreamUrl: 'https://media.example.com/videos/rb/4k.m3u8',
+          directPlayUrl: 'https://media.example.com/Videos/rb/4k',
+          transcodingUrl: 'https://media.example.com/videos/rb/4k.m3u8',
+          supportsDirectPlay: true,
+          supportsTranscoding: true,
+          videoWidth: 3840,
+          videoHeight: 2160,
+          bitrate: 60000000,
+        );
+        final JellyfinPlaybackSource source720p = JellyfinPlaybackSource(
+          mediaSourceId: 'src-720p',
+          name: '720p Web-DL',
+          resolvedPlayMethod: JellyfinPlaybackMethod.transcode,
+          resolvedStreamUrl: 'https://media.example.com/videos/rb/720p.m3u8',
+          directPlayUrl: 'https://media.example.com/Videos/rb/720p',
+          transcodingUrl: 'https://media.example.com/videos/rb/720p.m3u8',
+          supportsDirectPlay: true,
+          supportsTranscoding: true,
+          videoWidth: 1280,
+          videoHeight: 720,
+          bitrate: 4000000,
+        );
+
+        int requestNumber = 0;
+        final FakeJellyfinPlaybackService
+        playbackService = FakeJellyfinPlaybackService(
+          playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async {
+            requestNumber += 1;
+            // 1: initial load, 2: select 4K 40 Mbps preset,
+            // 3: version switch to 720p (still with 4K preset -> triggers Auto reset),
+            // 4: follow-up Auto renegotiation for 720p -> fails.
+            if (requestNumber == 4) {
+              return ObjectResult<JellyfinPlaybackInfo>.failure(
+                actionType: request.actionType,
+                status: ResultStatus.offline,
+                error: const OpenfinError(
+                  code: OpenfinErrorCodes.jellyfinUnexpectedResponse,
+                  localizationKey:
+                      OpenfinErrorLocalizationKeys.jellyfinUnexpectedResponse,
+                  technicalMessage: 'Auto renegotiation failed',
+                ),
+              );
+            }
+            return ObjectResult<JellyfinPlaybackInfo>.success(
+              actionType: request.actionType,
+              data: JellyfinPlaybackInfo(
+                playSessionId: 'session-rb-$requestNumber',
+                sources: <JellyfinPlaybackSource>[source4k, source720p],
+              ),
+            );
+          },
+        );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent intent = MediaPlaybackIntent(
+          itemId: 'movie-auto-fail',
+          title: 'Auto Rollback Movie',
+          isSeries: false,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(intent).notifier,
+        );
+        final PlayerQualityPreset preset4k40m = PlayerQualityPresetCatalog
+            .allPresets
+            .firstWhere((PlayerQualityPreset p) => p.id == '2160p_40m');
+        await notifier.selectQualityPreset(preset4k40m);
+        await tester.pump();
+
+        await notifier.selectMediaSource('src-720p');
+        await tester.pump();
+
+        expect(playbackService.playbackInfoRequests, hasLength(4));
+        expect(
+          playbackService.playbackInfoRequests.last.maxStreamingBitrate,
+          isNull,
+        );
+        expect(
+          playbackService.stoppedRequests.map((r) => r.playSessionId),
+          contains('session-rb-3'),
+        );
+
+        final PlayerSessionViewState viewState = container.read(
+          playerSessionProvider(intent),
+        );
+        expect(viewState.activeSource?.mediaSourceId, 'src-4k');
+        expect(viewState.selectedQualityPreset, preset4k40m);
+        expect(viewState.isSwitchingStream, isFalse);
+        expect(viewState.errorKind, isNull);
+        expect(
+          viewState.transientNoticeKind,
+          PlayerTransientNoticeKind.versionSwitchFailedRolledBack,
+        );
+        expect(
+          engine.openMediaRequests.last.streamUrl,
+          'https://media.example.com/videos/rb/4k.m3u8',
+        );
+      },
+    );
   });
 }
