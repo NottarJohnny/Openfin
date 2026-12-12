@@ -1333,5 +1333,101 @@
   "componentsResetDialogCancel": "Cancel",
   "@componentsResetDialogCancel": {
     "description": "Cancel button label inside UI Components reset confirmation dialogs."
+  },
+  "flagCapabilityPlayerEnabledTitle": "Integrated Video Player",
+  "@flagCapabilityPlayerEnabledTitle": {
+    "description": "Title for capability.player.enabled feature flag."
+  },
+  "flagCapabilityPlayerEnabledDescription": "Enable the built-in fullscreen Jellyfin video player and Play, Resume, and Restart actions across Library and Media Detail.",
+  "@flagCapabilityPlayerEnabledDescription": {
+    "description": "Description for capability.player.enabled feature flag."
+  },
+  "flagPlayerFeatureSkipSegmentsTitle": "Skip Intro, Outro & Recap",
+  "@flagPlayerFeatureSkipSegmentsTitle": {
+    "description": "Title for player.feature.skip_segments feature flag."
+  },
+  "flagPlayerFeatureSkipSegmentsDescription": "Query Jellyfin MediaSegments and display floating Liquid Glass skip pills during Intro, Outro, and Recap segments.",
+  "@flagPlayerFeatureSkipSegmentsDescription": {
+    "description": "Description for player.feature.skip_segments feature flag."
+  },
+  "flagPlayerFeatureAutoplayNextEpisodeTitle": "Auto-Play Next Episode",
+  "@flagPlayerFeatureAutoplayNextEpisodeTitle": {
+    "description": "Title for player.feature.autoplay_next_episode feature flag."
+  },
+  "flagPlayerFeatureAutoplayNextEpisodeDescription": "Display the Up Next countdown card during episode outros and transition seamlessly to the next eligible episode.",
+  "@flagPlayerFeatureAutoplayNextEpisodeDescription": {
+    "description": "Description for player.feature.autoplay_next_episode feature flag."
+  },
+  "settingsComponentsTabPlayer": "Player",
+  "@settingsComponentsTabPlayer": {
+    "description": "Tab label for the Player tab inside Settings → UI Components."
+  },
+  "componentSlotVideoPlayerHudTitle": "Video Player HUD",
+  "@componentSlotVideoPlayerHudTitle": {
+    "description": "Title for the video.player.hud injectable component slot."
+  },
+  "componentSlotVideoPlayerHudDescription": "Choose the fullscreen playback overlay style displayed during Jellyfin video streaming.",
+  "@componentSlotVideoPlayerHudDescription": {
+    "description": "Description for the video.player.hud injectable component slot."
+  },
+  "componentVariantPlayerHudLiquidGlassTitle": "Liquid Glass HUD",
+  "@componentVariantPlayerHudLiquidGlassTitle": {
+    "description": "Title for the default player.hud.liquid_glass variant."
+  },
+  "componentVariantPlayerHudLiquidGlassDescription": "Round translucent glass controls, anchored bottom-right popovers, vertical swipe bars, and zero-blur auto-hide.",
+  "@componentVariantPlayerHudLiquidGlassDescription": {
+    "description": "Description for the default player.hud.liquid_glass variant."
+  },
+  "componentVariantPlayerHudLiquidGlassRatioBadge": "HUD",
+  "@componentVariantPlayerHudLiquidGlassRatioBadge": {
+    "description": "Compact pill badge for the Liquid Glass HUD variant."
+  },
+  "settingsPlayerSubtitleSectionTitle": "Subtitle Appearance",
+  "@settingsPlayerSubtitleSectionTitle": {
+    "description": "Section header for text subtitle appearance controls."
+  },
+  "settingsPlayerSubtitleSectionSubtitle": "Customize text subtitle styling with a live cinema preview.",
+  "@settingsPlayerSubtitleSectionSubtitle": {
+    "description": "Subtitle describing text subtitle appearance controls."
+  },
+  "settingsPlayerSubtitleBackgroundTitle": "Subtitle Background",
+  "@settingsPlayerSubtitleBackgroundTitle": {
+    "description": "Switch label toggling the dark background box behind text subtitles."
+  },
+  "settingsPlayerSubtitleBackgroundSubtitle": "Display a translucent dark backdrop behind subtitle lines for improved contrast.",
+  "@settingsPlayerSubtitleBackgroundSubtitle": {
+    "description": "Switch subtitle explaining the subtitle background toggle."
+  },
+  "settingsPlayerSubtitleOpacityTitle": "Background Opacity",
+  "@settingsPlayerSubtitleOpacityTitle": {
+    "description": "Slider label controlling subtitle background opacity."
+  },
+  "settingsPlayerSubtitleFontSizeTitle": "Font Size",
+  "@settingsPlayerSubtitleFontSizeTitle": {
+    "description": "Slider label controlling text subtitle font size."
+  },
+  "settingsPlayerSubtitleLivePreviewTitle": "Live Preview",
+  "@settingsPlayerSubtitleLivePreviewTitle": {
+    "description": "Heading above the live subtitle preview frame."
+  },
+  "settingsPlayerSubtitleLivePreviewSample": "The truth is hidden beneath the glass.",
+  "@settingsPlayerSubtitleLivePreviewSample": {
+    "description": "Sample subtitle text rendered inside the live preview frame."
+  },
+  "settingsPlayerSubtitleFormatNote": "Applies to plain-text subtitles (SRT, VTT). Styled (ASS/SSA) and bitmap (PGS/VOBSUB) subtitles preserve their native rendering.",
+  "@settingsPlayerSubtitleFormatNote": {
+    "description": "Helper note explaining which subtitle formats respect styling overrides."
+  },
+  "componentsPlayerResetButton": "Reset Player Settings to Defaults",
+  "@componentsPlayerResetButton": {
+    "description": "Scoped reset button inside Settings → UI Components → Player."
+  },
+  "componentsPlayerResetDialogTitle": "Reset Player Settings?",
+  "@componentsPlayerResetDialogTitle": {
+    "description": "Confirmation dialog title before resetting Player HUD and subtitle appearance."
+  },
+  "componentsPlayerResetDialogMessage": "This resets subtitle appearance preferences and the Video Player HUD variant back to their defaults. Other tabs, Theme, Modules, and Integrations remain untouched.",
+  "@componentsPlayerResetDialogMessage": {
+    "description": "Confirmation dialog message explaining the scope of resetting Player settings."
   }
 }

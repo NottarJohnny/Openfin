@@ -13,4 +13,8 @@ enum SettingsComponentsTab {
   /// Media Detail metadata pill visibility toggles (all 10 families),
   /// `media.detail` variant selector, scoped reset, and extensible slot.
   mediaDetail,
+
+  /// Video Player HUD variant selector, text subtitle appearance customization
+  /// with live preview, scoped reset, and extensible slot.
+  player,
 }

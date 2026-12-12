@@ -21,6 +21,9 @@ class OpenfinMobileLocalizationsEn extends OpenfinMobileLocalizations {
   String get dockDestinationSettings => 'Settings';
 
   @override
+  String get modulePlayerName => 'Video Player';
+
+  @override
   String dockDestinationSemantics(String label) {
     return '$label tab';
   }

@@ -2041,6 +2041,150 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get componentsResetDialogCancel;
+
+  /// Title for capability.player.enabled feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Integrated Video Player'**
+  String get flagCapabilityPlayerEnabledTitle;
+
+  /// Description for capability.player.enabled feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable the built-in fullscreen Jellyfin video player and Play, Resume, and Restart actions across Library and Media Detail.'**
+  String get flagCapabilityPlayerEnabledDescription;
+
+  /// Title for player.feature.skip_segments feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip Intro, Outro & Recap'**
+  String get flagPlayerFeatureSkipSegmentsTitle;
+
+  /// Description for player.feature.skip_segments feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Query Jellyfin MediaSegments and display floating Liquid Glass skip pills during Intro, Outro, and Recap segments.'**
+  String get flagPlayerFeatureSkipSegmentsDescription;
+
+  /// Title for player.feature.autoplay_next_episode feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-Play Next Episode'**
+  String get flagPlayerFeatureAutoplayNextEpisodeTitle;
+
+  /// Description for player.feature.autoplay_next_episode feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Display the Up Next countdown card during episode outros and transition seamlessly to the next eligible episode.'**
+  String get flagPlayerFeatureAutoplayNextEpisodeDescription;
+
+  /// Tab label for the Player tab inside Settings → UI Components.
+  ///
+  /// In en, this message translates to:
+  /// **'Player'**
+  String get settingsComponentsTabPlayer;
+
+  /// Title for the video.player.hud injectable component slot.
+  ///
+  /// In en, this message translates to:
+  /// **'Video Player HUD'**
+  String get componentSlotVideoPlayerHudTitle;
+
+  /// Description for the video.player.hud injectable component slot.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the fullscreen playback overlay style displayed during Jellyfin video streaming.'**
+  String get componentSlotVideoPlayerHudDescription;
+
+  /// Title for the default player.hud.liquid_glass variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Liquid Glass HUD'**
+  String get componentVariantPlayerHudLiquidGlassTitle;
+
+  /// Description for the default player.hud.liquid_glass variant.
+  ///
+  /// In en, this message translates to:
+  /// **'Round translucent glass controls, anchored bottom-right popovers, vertical swipe bars, and zero-blur auto-hide.'**
+  String get componentVariantPlayerHudLiquidGlassDescription;
+
+  /// Compact pill badge for the Liquid Glass HUD variant.
+  ///
+  /// In en, this message translates to:
+  /// **'HUD'**
+  String get componentVariantPlayerHudLiquidGlassRatioBadge;
+
+  /// Section header for text subtitle appearance controls.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle Appearance'**
+  String get settingsPlayerSubtitleSectionTitle;
+
+  /// Subtitle describing text subtitle appearance controls.
+  ///
+  /// In en, this message translates to:
+  /// **'Customize text subtitle styling with a live cinema preview.'**
+  String get settingsPlayerSubtitleSectionSubtitle;
+
+  /// Switch label toggling the dark background box behind text subtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle Background'**
+  String get settingsPlayerSubtitleBackgroundTitle;
+
+  /// Switch subtitle explaining the subtitle background toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Display a translucent dark backdrop behind subtitle lines for improved contrast.'**
+  String get settingsPlayerSubtitleBackgroundSubtitle;
+
+  /// Slider label controlling subtitle background opacity.
+  ///
+  /// In en, this message translates to:
+  /// **'Background Opacity'**
+  String get settingsPlayerSubtitleOpacityTitle;
+
+  /// Slider label controlling text subtitle font size.
+  ///
+  /// In en, this message translates to:
+  /// **'Font Size'**
+  String get settingsPlayerSubtitleFontSizeTitle;
+
+  /// Heading above the live subtitle preview frame.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Preview'**
+  String get settingsPlayerSubtitleLivePreviewTitle;
+
+  /// Sample subtitle text rendered inside the live preview frame.
+  ///
+  /// In en, this message translates to:
+  /// **'The truth is hidden beneath the glass.'**
+  String get settingsPlayerSubtitleLivePreviewSample;
+
+  /// Helper note explaining which subtitle formats respect styling overrides.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to plain-text subtitles (SRT, VTT). Styled (ASS/SSA) and bitmap (PGS/VOBSUB) subtitles preserve their native rendering.'**
+  String get settingsPlayerSubtitleFormatNote;
+
+  /// Scoped reset button inside Settings → UI Components → Player.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Player Settings to Defaults'**
+  String get componentsPlayerResetButton;
+
+  /// Confirmation dialog title before resetting Player HUD and subtitle appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Player Settings?'**
+  String get componentsPlayerResetDialogTitle;
+
+  /// Confirmation dialog message explaining the scope of resetting Player settings.
+  ///
+  /// In en, this message translates to:
+  /// **'This resets subtitle appearance preferences and the Video Player HUD variant back to their defaults. Other tabs, Theme, Modules, and Integrations remain untouched.'**
+  String get componentsPlayerResetDialogMessage;
 }
 
 class _FeatureSettingsLocalizationsDelegate

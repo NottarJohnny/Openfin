@@ -37,17 +37,27 @@ void main() {
     Widget buildHarness({
       required StubJellyfinMediaDetailService detailService,
       LibraryDetailTarget target = movieTarget,
+      bool isPlayerEnabled = true,
       ValueChanged<MediaPlaybackIntent>? playbackCallback,
     }) {
       return ProviderScope(
         overrides: [
           jellyfinMediaDetailServiceProvider.overrideWithValue(detailService),
           libraryJellyfinSessionProvider.overrideWithValue(configuredSession),
+          libraryFeatureFlagsProvider.overrideWithValue((
+            isModuleEnabled: true,
+            isFiltersEnabled: true,
+            isPlayerEnabled: isPlayerEnabled,
+          )),
           libraryMediaDetailPreferencesProvider.overrideWith(
             (Ref ref) => ref.watch(testPreferencesProvider),
           ),
           if (playbackCallback != null)
-            libraryPlaybackCallbackProvider.overrideWithValue(playbackCallback),
+            libraryPlaybackCallbackProvider.overrideWithValue((
+              MediaPlaybackIntent intent,
+            ) async {
+              playbackCallback(intent);
+            }),
         ],
         child: MaterialApp(
           locale: const Locale('en'),
@@ -219,5 +229,65 @@ void main() {
       expect(find.text('Dune: Part Two'), findsOneWidget);
       expect(find.text('Watch'), findsOneWidget);
     });
+
+    // Context: capability.player.enabled is toggled OFF in LibraryFeatureFlagsState.
+    // Expected result: Hides Play/Resume/Restart playback buttons while keeping Favorite and Watched toggles visible and active.
+    testWidgets(
+      'build_playerCapabilityDisabled_hidesPlaybackActionsAndKeepsFavoriteAndWatched',
+      (WidgetTester tester) async {
+        final StubJellyfinMediaDetailService detailService =
+            StubJellyfinMediaDetailService();
+
+        await tester.pumpWidget(
+          buildHarness(detailService: detailService, isPlayerEnabled: false),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Watch'), findsNothing);
+        expect(find.text('Resume'), findsNothing);
+        expect(find.text('Restart'), findsNothing);
+        expect(find.byTooltip('Add to favorites'), findsOneWidget);
+        expect(find.byTooltip('Mark as watched'), findsOneWidget);
+      },
+    );
+
+    // Context: User taps Watch with a wired playback callback that resolves after returning from the player.
+    // Expected result: Invokes the playback callback with the MediaPlaybackIntent and triggers a fresh detail fetch upon return.
+    testWidgets(
+      'tapWatchAction_afterPlaybackCallbackReturns_refreshesMediaDetailState',
+      (WidgetTester tester) async {
+        int detailFetchCount = 0;
+        MediaPlaybackIntent? launchedIntent;
+        final StubJellyfinMediaDetailService detailService =
+            StubJellyfinMediaDetailService(
+              onGetMediaDetail: (GetJellyfinMediaDetailRequest request) async {
+                detailFetchCount += 1;
+                return ObjectResult<JellyfinMediaDetail>.success(
+                  actionType: request.actionType,
+                  data: StubJellyfinMediaDetailService.defaultMovieDetail,
+                );
+              },
+            );
+
+        await tester.pumpWidget(
+          buildHarness(
+            detailService: detailService,
+            playbackCallback: (MediaPlaybackIntent intent) {
+              launchedIntent = intent;
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(detailFetchCount, 1);
+
+        await tester.tap(find.text('Watch'));
+        await tester.pumpAndSettle();
+
+        expect(launchedIntent, isNotNull);
+        expect(launchedIntent?.itemId, 'movie-1');
+        expect(detailFetchCount, 2);
+      },
+    );
   });
 }

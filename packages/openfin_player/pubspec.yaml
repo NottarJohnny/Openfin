@@ -1,0 +1,22 @@
+name: openfin_player
+description: Media playback engine adapter wrapping media_kit (libmpv) behind Openfin's pure-Dart OpenfinPlayerEngine contract.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  media_kit: ^1.2.0
+  media_kit_libs_video: ^1.0.5
+  media_kit_video: ^1.3.0
+  openfin_core: any
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

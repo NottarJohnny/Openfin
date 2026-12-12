@@ -62,6 +62,7 @@ void main() {
           seerrConnectionService: const UnconfiguredSeerrConnectionService(),
           seerrCatalogueService: const UnconfiguredSeerrCatalogueService(),
           simulatedOsLocale: simulatedOsLocale,
+          initializeMediaKit: false,
         ),
       ))!;
       await tester.pumpWidget(rootScope);

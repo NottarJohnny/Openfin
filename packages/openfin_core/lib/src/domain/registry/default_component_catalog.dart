@@ -32,6 +32,12 @@ abstract final class DefaultComponentCatalog {
           descriptionKey: 'componentSlotMediaDetailDescription',
           displayOrder: 20,
         ),
+        ComponentSlotDescriptor(
+          slotId: ComponentSlotIds.videoPlayerHud,
+          titleKey: 'componentSlotVideoPlayerHudTitle',
+          descriptionKey: 'componentSlotVideoPlayerHudDescription',
+          displayOrder: 30,
+        ),
       ];
 
   /// Default registered component variant descriptors.
@@ -63,6 +69,15 @@ abstract final class DefaultComponentCatalog {
       titleKey: 'componentVariantDetailStandardPosterTitle',
       descriptionKey: 'componentVariantDetailStandardPosterDescription',
       aspectRatioLabelKey: 'componentVariantDetailStandardPosterRatioBadge',
+      isDefault: true,
+      displayOrder: 10,
+    ),
+    ComponentVariantDescriptor(
+      variantId: ComponentVariantIds.playerHudLiquidGlass,
+      slotId: ComponentSlotIds.videoPlayerHud,
+      titleKey: 'componentVariantPlayerHudLiquidGlassTitle',
+      descriptionKey: 'componentVariantPlayerHudLiquidGlassDescription',
+      aspectRatioLabelKey: 'componentVariantPlayerHudLiquidGlassRatioBadge',
       isDefault: true,
       displayOrder: 10,
     ),

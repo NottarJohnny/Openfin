@@ -1,0 +1,375 @@
+import 'package:openfin_core/openfin_core.dart';
+
+import '../client/jellyfin_api_paths.dart';
+import '../dtos/jellyfin_media_source_dto.dart';
+import '../dtos/jellyfin_playback_info_dto.dart';
+
+/// Maps raw [JellyfinPlaybackInfoDto] payloads into immutable domain
+/// [JellyfinPlaybackInfo] objects with reverse-proxy-subpath-safe HTTPS
+/// Direct Play, HLS transcoding, and external subtitle URLs.
+abstract final class JellyfinPlaybackInfoMapper {
+  /// Plain-text subtitle codecs eligible for user-configured text appearance
+  /// overrides (`SRT`/`VTT`). Styled (`ASS`/`SSA`) and bitmap (`PGS`/`VOBSUB`)
+  /// codecs are intentionally excluded so native rendering is preserved.
+  static const Set<String> _plainTextSubtitleCodecs = <String>{
+    'srt',
+    'subrip',
+    'vtt',
+    'webvtt',
+    'text',
+    'mov_text',
+  };
+
+  /// Converts [dto] into a domain [JellyfinPlaybackInfo].
+  static JellyfinPlaybackInfo toDomain({
+    required JellyfinPlaybackInfoDto dto,
+    required String canonicalServerUrl,
+    required String itemId,
+    required String accessToken,
+    required bool forceTranscoding,
+  }) {
+    final List<JellyfinPlaybackSource> mappedSources = <JellyfinPlaybackSource>[
+      for (final JellyfinMediaSourceDto sourceDto in dto.mediaSources)
+        if (_mapSource(
+              sourceDto: sourceDto,
+              canonicalServerUrl: canonicalServerUrl,
+              itemId: itemId,
+              playSessionId: dto.playSessionId,
+              accessToken: accessToken,
+              forceTranscoding: forceTranscoding,
+            )
+            case final JellyfinPlaybackSource mappedSource)
+          mappedSource,
+    ];
+
+    return JellyfinPlaybackInfo(
+      playSessionId: dto.playSessionId,
+      sources: mappedSources,
+    );
+  }
+
+  static JellyfinPlaybackSource? _mapSource({
+    required JellyfinMediaSourceDto sourceDto,
+    required String canonicalServerUrl,
+    required String itemId,
+    required String playSessionId,
+    required String accessToken,
+    required bool forceTranscoding,
+  }) {
+    final String directPlayUrl = _buildDirectPlayUrl(
+      canonicalServerUrl: canonicalServerUrl,
+      itemId: itemId,
+      mediaSourceId: sourceDto.id,
+      playSessionId: playSessionId,
+      accessToken: accessToken,
+    );
+
+    final String? transcodingUrl = sourceDto.transcodingUrl != null
+        ? resolveSubpathSafeUrl(
+            canonicalServerUrl: canonicalServerUrl,
+            relativeOrAbsoluteUrl: sourceDto.transcodingUrl!,
+          )
+        : null;
+
+    // WHY: Prefer Direct Play / Direct Stream whenever the server permits it
+    // and the caller has not explicitly requested HLS transcoding fallback.
+    // When `forceTranscoding` is true (or Direct Play/Stream are unsupported),
+    // fall back to Jellyfin's HLS `TranscodingUrl`.
+    final JellyfinPlaybackMethod resolvedMethod;
+    final String? resolvedUrl;
+    if (!forceTranscoding && sourceDto.supportsDirectPlay) {
+      resolvedMethod = JellyfinPlaybackMethod.directPlay;
+      resolvedUrl = directPlayUrl;
+    } else if (!forceTranscoding && sourceDto.supportsDirectStream) {
+      resolvedMethod = JellyfinPlaybackMethod.directStream;
+      resolvedUrl = directPlayUrl;
+    } else if (transcodingUrl != null) {
+      resolvedMethod = JellyfinPlaybackMethod.transcode;
+      resolvedUrl = transcodingUrl;
+    } else if (sourceDto.supportsDirectPlay || sourceDto.supportsDirectStream) {
+      resolvedMethod = sourceDto.supportsDirectPlay
+          ? JellyfinPlaybackMethod.directPlay
+          : JellyfinPlaybackMethod.directStream;
+      resolvedUrl = directPlayUrl;
+    } else {
+      return null;
+    }
+
+    final List<JellyfinMediaStreamTrack> audioTracks =
+        <JellyfinMediaStreamTrack>[];
+    final List<JellyfinMediaStreamTrack> subtitleTracks =
+        <JellyfinMediaStreamTrack>[];
+
+    for (final Map<Object?, Object?> rawStream in sourceDto.mediaStreams) {
+      final JellyfinMediaStreamTrack? track = _mapStreamTrack(
+        rawStream: rawStream,
+        canonicalServerUrl: canonicalServerUrl,
+        accessToken: accessToken,
+      );
+      if (track == null) {
+        continue;
+      }
+      if (track.isAudio) {
+        audioTracks.add(track);
+      } else if (track.isSubtitle) {
+        subtitleTracks.add(track);
+      }
+    }
+
+    return JellyfinPlaybackSource(
+      mediaSourceId: sourceDto.id,
+      name: sourceDto.name,
+      resolvedPlayMethod: resolvedMethod,
+      resolvedStreamUrl: resolvedUrl,
+      directPlayUrl: directPlayUrl,
+      transcodingUrl: transcodingUrl,
+      container: sourceDto.container,
+      bitrate: sourceDto.bitrate,
+      runTimeTicks: sourceDto.runTimeTicks,
+      supportsDirectPlay: sourceDto.supportsDirectPlay,
+      supportsDirectStream: sourceDto.supportsDirectStream,
+      supportsTranscoding: sourceDto.supportsTranscoding,
+      defaultAudioStreamIndex: sourceDto.defaultAudioStreamIndex,
+      defaultSubtitleStreamIndex: sourceDto.defaultSubtitleStreamIndex,
+      audioTracks: audioTracks,
+      subtitleTracks: subtitleTracks,
+    );
+  }
+
+  static JellyfinMediaStreamTrack? _mapStreamTrack({
+    required Map<Object?, Object?> rawStream,
+    required String canonicalServerUrl,
+    required String accessToken,
+  }) {
+    final Object? rawType = rawStream['Type'];
+    if (rawType is! String) {
+      return null;
+    }
+    final String normalizedType = rawType.trim().toLowerCase();
+    final bool isAudio = normalizedType == 'audio';
+    final bool isSubtitle = normalizedType == 'subtitle';
+    if (!isAudio && !isSubtitle) {
+      return null;
+    }
+
+    final Object? rawIndex = rawStream['Index'];
+    final int? streamIndex = rawIndex is int
+        ? rawIndex
+        : (rawIndex is num ? rawIndex.toInt() : null);
+    if (streamIndex == null) {
+      return null;
+    }
+
+    final String? languageCode = _parseOptionalString(rawStream['Language']);
+    final String? codec = _parseOptionalString(rawStream['Codec']);
+    final String? channelLayout = _parseOptionalString(
+      rawStream['ChannelLayout'],
+    );
+    final int? channels = rawStream['Channels'] is int
+        ? rawStream['Channels'] as int
+        : (rawStream['Channels'] is num
+              ? (rawStream['Channels']! as num).toInt()
+              : null);
+    final String? deliveryMethod = _parseOptionalString(
+      rawStream['DeliveryMethod'],
+    );
+    final String? rawDeliveryUrl = _parseOptionalString(
+      rawStream['DeliveryUrl'],
+    );
+    final String? resolvedExternalUrl = rawDeliveryUrl != null
+        ? resolveSubpathSafeUrl(
+            canonicalServerUrl: canonicalServerUrl,
+            relativeOrAbsoluteUrl: rawDeliveryUrl,
+          )
+        : null;
+    final String? externalDeliveryUrl = resolvedExternalUrl != null
+        ? _appendApiKeyIfMissing(
+            url: resolvedExternalUrl,
+            canonicalServerUrl: canonicalServerUrl,
+            accessToken: accessToken,
+          )
+        : null;
+
+    final String displayTitle =
+        _parseOptionalString(rawStream['DisplayTitle']) ??
+        _parseOptionalString(rawStream['Title']) ??
+        _synthesizeDisplayTitle(
+          languageCode: languageCode,
+          codec: codec,
+          channelLayout: channelLayout,
+          streamIndex: streamIndex,
+        );
+
+    final bool isTextSubtitle =
+        isSubtitle &&
+        codec != null &&
+        _plainTextSubtitleCodecs.contains(codec.toLowerCase());
+
+    return JellyfinMediaStreamTrack(
+      index: streamIndex,
+      isAudio: isAudio,
+      isSubtitle: isSubtitle,
+      displayTitle: displayTitle,
+      languageCode: languageCode,
+      codec: codec,
+      channels: channels,
+      channelLayout: channelLayout,
+      isDefault: rawStream['IsDefault'] == true,
+      isForced: rawStream['IsForced'] == true,
+      isExternal: rawStream['IsExternal'] == true,
+      isTextSubtitle: isTextSubtitle,
+      deliveryMethod: deliveryMethod,
+      externalDeliveryUrl: externalDeliveryUrl,
+    );
+  }
+
+  static String _buildDirectPlayUrl({
+    required String canonicalServerUrl,
+    required String itemId,
+    required String mediaSourceId,
+    required String playSessionId,
+    required String accessToken,
+  }) {
+    final String baseUrlWithSlash = canonicalServerUrl.endsWith('/')
+        ? canonicalServerUrl
+        : '$canonicalServerUrl/';
+    final Uri baseUri = Uri.parse(baseUrlWithSlash);
+    final Uri resolvedUri = baseUri.resolve(
+      JellyfinApiPaths.videoStream(itemId),
+    );
+    return resolvedUri
+        .replace(
+          queryParameters: <String, String>{
+            'static': 'true',
+            'mediaSourceId': mediaSourceId,
+            if (playSessionId.isNotEmpty) 'playSessionId': playSessionId,
+            'api_key': accessToken,
+          },
+        )
+        .toString();
+  }
+
+  /// Resolves a Jellyfin-returned relative or absolute URL against
+  /// [canonicalServerUrl] while strictly preserving reverse-proxy subpaths
+  /// (such as `https://media.example.com:8920/jellyfin`) and enforcing ADR-0005
+  /// mandatory HTTPS (`https://` only).
+  ///
+  /// Returns `null` for cleartext `http://`, arbitrary schemes (`file://`,
+  /// `ftp://`, etc.), or protocol-relative (`//host/...`, `///host/...`)
+  /// payloads so `libmpv`'s native sockets can never bypass OS HTTPS policies.
+  static String? resolveSubpathSafeUrl({
+    required String canonicalServerUrl,
+    required String relativeOrAbsoluteUrl,
+  }) {
+    final String trimmed = relativeOrAbsoluteUrl.trim();
+    if (trimmed.isEmpty || trimmed.startsWith('//')) {
+      return null;
+    }
+
+    if (trimmed.contains('://')) {
+      final Uri? absoluteUri = Uri.tryParse(trimmed);
+      if (absoluteUri == null ||
+          absoluteUri.scheme.toLowerCase() != 'https' ||
+          absoluteUri.host.isEmpty) {
+        return null;
+      }
+      return absoluteUri.toString();
+    }
+
+    final String baseUrlWithSlash = canonicalServerUrl.endsWith('/')
+        ? canonicalServerUrl
+        : '$canonicalServerUrl/';
+    final Uri? baseUri = Uri.tryParse(baseUrlWithSlash);
+    if (baseUri == null ||
+        baseUri.scheme.toLowerCase() != 'https' ||
+        baseUri.host.isEmpty) {
+      return null;
+    }
+    final String basePath = baseUri.path;
+
+    // If Jellyfin already prefixed the returned URL with the reverse-proxy
+    // subpath (e.g. `/jellyfin/videos/...`), resolve from the origin directly
+    // so the subpath is not duplicated.
+    final Uri resolvedUri;
+    if (basePath.length > 1 && trimmed.startsWith(basePath)) {
+      resolvedUri = baseUri.resolve(trimmed);
+    } else {
+      final String relativeWithoutLeadingSlash = trimmed.startsWith('/')
+          ? trimmed.substring(1)
+          : trimmed;
+      // Reject multi-slash inputs such as `///evil.example/sub.srt` whose
+      // stripped form still starts with `/` or `//`.
+      if (relativeWithoutLeadingSlash.startsWith('/')) {
+        return null;
+      }
+      resolvedUri = baseUri.resolve(relativeWithoutLeadingSlash);
+    }
+
+    if (resolvedUri.scheme.toLowerCase() != 'https' ||
+        resolvedUri.host.isEmpty) {
+      return null;
+    }
+    return resolvedUri.toString();
+  }
+
+  /// Appends `api_key` to a Jellyfin subtitle delivery URL **only** when the
+  /// resolved URL is strictly same-origin with [canonicalServerUrl] (`https`,
+  /// matching host and port) and does not already carry an `api_key` parameter.
+  static String _appendApiKeyIfMissing({
+    required String url,
+    required String canonicalServerUrl,
+    required String accessToken,
+  }) {
+    final String trimmedToken = accessToken.trim();
+    if (trimmedToken.isEmpty) {
+      return url;
+    }
+    final Uri? parsed = Uri.tryParse(url);
+    final Uri? serverUri = Uri.tryParse(canonicalServerUrl);
+    if (parsed == null || serverUri == null) {
+      return url;
+    }
+    final bool isSameOriginHttps =
+        parsed.scheme.toLowerCase() == 'https' &&
+        serverUri.scheme.toLowerCase() == 'https' &&
+        parsed.host.toLowerCase() == serverUri.host.toLowerCase() &&
+        parsed.port == serverUri.port;
+    if (!isSameOriginHttps) {
+      return url;
+    }
+    final bool hasApiKey = parsed.queryParameters.keys.any(
+      (String key) => key.toLowerCase() == 'api_key',
+    );
+    if (hasApiKey) {
+      return url;
+    }
+    final Map<String, String> mergedQuery = Map<String, String>.from(
+      parsed.queryParameters,
+    )..['api_key'] = trimmedToken;
+    return parsed.replace(queryParameters: mergedQuery).toString();
+  }
+
+  static String _synthesizeDisplayTitle({
+    required String? languageCode,
+    required String? codec,
+    required String? channelLayout,
+    required int streamIndex,
+  }) {
+    final List<String> parts = <String>[
+      ?languageCode?.toUpperCase(),
+      ?codec?.toUpperCase(),
+      ?channelLayout,
+    ];
+    if (parts.isEmpty) {
+      return '#$streamIndex';
+    }
+    return parts.join(' · ');
+  }
+
+  static String? _parseOptionalString(Object? rawValue) {
+    if (rawValue is String && rawValue.trim().isNotEmpty) {
+      return rawValue.trim();
+    }
+    return null;
+  }
+}

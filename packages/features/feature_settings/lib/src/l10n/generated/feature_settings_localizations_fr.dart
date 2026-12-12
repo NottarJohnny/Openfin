@@ -1124,4 +1124,92 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
 
   @override
   String get componentsResetDialogCancel => 'Annuler';
+
+  @override
+  String get flagCapabilityPlayerEnabledTitle => 'Lecteur vidéo intégré';
+
+  @override
+  String get flagCapabilityPlayerEnabledDescription =>
+      'Active le lecteur vidéo plein écran Jellyfin ainsi que les actions Lire, Reprendre et Recommencer dans la Bibliothèque et la Fiche média.';
+
+  @override
+  String get flagPlayerFeatureSkipSegmentsTitle =>
+      'Passer l\'intro, le générique et le récapitulatif';
+
+  @override
+  String get flagPlayerFeatureSkipSegmentsDescription =>
+      'Interroge Jellyfin MediaSegments et affiche des pastilles flottantes Verre Liquide pour passer les intros, génériques et récapitulatifs.';
+
+  @override
+  String get flagPlayerFeatureAutoplayNextEpisodeTitle =>
+      'Lecture automatique de l\'épisode suivant';
+
+  @override
+  String get flagPlayerFeatureAutoplayNextEpisodeDescription =>
+      'Affiche la carte Épisode suivant pendant le générique et enchaîne automatiquement vers l\'épisode éligible suivant.';
+
+  @override
+  String get settingsComponentsTabPlayer => 'Lecteur';
+
+  @override
+  String get componentSlotVideoPlayerHudTitle => 'Interface du lecteur vidéo';
+
+  @override
+  String get componentSlotVideoPlayerHudDescription =>
+      'Choisissez le style de superposition plein écran affiché pendant la lecture vidéo Jellyfin.';
+
+  @override
+  String get componentVariantPlayerHudLiquidGlassTitle =>
+      'Interface Verre Liquide';
+
+  @override
+  String get componentVariantPlayerHudLiquidGlassDescription =>
+      'Boutons ronds translucides, menus ancrés en bas à droite, jauges gestuelles verticales et masquage automatique sans flou.';
+
+  @override
+  String get componentVariantPlayerHudLiquidGlassRatioBadge => 'HUD';
+
+  @override
+  String get settingsPlayerSubtitleSectionTitle => 'Apparence des sous-titres';
+
+  @override
+  String get settingsPlayerSubtitleSectionSubtitle =>
+      'Personnalisez le style des sous-titres texte avec un aperçu cinéma en direct.';
+
+  @override
+  String get settingsPlayerSubtitleBackgroundTitle =>
+      'Arrière-plan des sous-titres';
+
+  @override
+  String get settingsPlayerSubtitleBackgroundSubtitle =>
+      'Affiche un fond sombre translucide derrière les lignes de sous-titres pour améliorer le contraste.';
+
+  @override
+  String get settingsPlayerSubtitleOpacityTitle => 'Opacité de l\'arrière-plan';
+
+  @override
+  String get settingsPlayerSubtitleFontSizeTitle => 'Taille de la police';
+
+  @override
+  String get settingsPlayerSubtitleLivePreviewTitle => 'Aperçu en direct';
+
+  @override
+  String get settingsPlayerSubtitleLivePreviewSample =>
+      'La vérité se cache sous le verre.';
+
+  @override
+  String get settingsPlayerSubtitleFormatNote =>
+      'S\'applique aux sous-titres texte (SRT, VTT). Les sous-titres stylisés (ASS/SSA) et bitmap (PGS/VOBSUB) conservent leur rendu natif.';
+
+  @override
+  String get componentsPlayerResetButton =>
+      'Réinitialiser les paramètres du Lecteur';
+
+  @override
+  String get componentsPlayerResetDialogTitle =>
+      'Réinitialiser les paramètres du Lecteur ?';
+
+  @override
+  String get componentsPlayerResetDialogMessage =>
+      'Cela rétablit l\'apparence des sous-titres et la variante d\'interface du lecteur vidéo par défaut. Les autres onglets, le Thème, les Modules et les Intégrations restent intacts.';
 }

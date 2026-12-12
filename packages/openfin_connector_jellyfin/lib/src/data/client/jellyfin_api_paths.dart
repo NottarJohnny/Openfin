@@ -68,4 +68,30 @@ abstract final class JellyfinApiPaths {
   /// (`GET Items/{itemId}/Images/Backdrop`).
   static String itemBackdropImage(String itemId) =>
       'Items/${Uri.encodeComponent(itemId)}/Images/Backdrop';
+
+  /// Relative path for negotiating stream playback info
+  /// (`POST Items/{itemId}/PlaybackInfo`).
+  static String itemPlaybackInfo(String itemId) =>
+      'Items/${Uri.encodeComponent(itemId)}/PlaybackInfo';
+
+  /// Playback session start notification endpoint (`POST Sessions/Playing`).
+  static const String sessionsPlaying = 'Sessions/Playing';
+
+  /// Playback session progress notification endpoint
+  /// (`POST Sessions/Playing/Progress`).
+  static const String sessionsPlayingProgress = 'Sessions/Playing/Progress';
+
+  /// Playback session stop notification endpoint
+  /// (`POST Sessions/Playing/Stopped`).
+  static const String sessionsPlayingStopped = 'Sessions/Playing/Stopped';
+
+  /// Relative path for querying Intro/Outro/Recap media segments
+  /// (`GET MediaSegments/{itemId}`).
+  static String mediaSegments(String itemId) =>
+      'MediaSegments/${Uri.encodeComponent(itemId)}';
+
+  /// Relative path for Direct Play video streaming
+  /// (`GET Videos/{itemId}/stream`).
+  static String videoStream(String itemId) =>
+      'Videos/${Uri.encodeComponent(itemId)}/stream';
 }

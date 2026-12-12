@@ -1,0 +1,107 @@
+import 'package:meta/meta.dart';
+
+import '../../models/player/player_external_subtitle_source.dart';
+import '../../models/player/player_subtitle_render_style.dart';
+import '../../models/player/player_video_fit_mode.dart';
+import '../../results/result_action_type.dart';
+import '../base/base_request.dart';
+
+/// Request contract used to open a media stream inside an
+/// `OpenfinPlayerEngine`.
+@immutable
+final class OpenPlayerMediaRequest extends BaseRequest {
+  /// Creates an [OpenPlayerMediaRequest].
+  OpenPlayerMediaRequest({
+    required this.streamUrl,
+    Map<String, String> httpHeaders = const <String, String>{},
+    this.startPosition = Duration.zero,
+    Iterable<PlayerExternalSubtitleSource> externalSubtitles =
+        const <PlayerExternalSubtitleSource>[],
+    this.initialPlaybackSpeed = 1.0,
+    this.initialVideoFit = PlayerVideoFitMode.contain,
+    this.initialSubtitleStyle = PlayerSubtitleRenderStyle.defaults,
+    super.correlationId,
+    super.serverId,
+  }) : httpHeaders = Map<String, String>.unmodifiable(httpHeaders),
+       externalSubtitles = List<PlayerExternalSubtitleSource>.unmodifiable(
+         externalSubtitles,
+       ),
+       super(actionType: ResultActionType.command);
+
+  /// Fully resolved HTTPS media stream URL (Direct Play, Direct Stream, or HLS).
+  final String streamUrl;
+
+  /// Optional HTTP headers (for example Jellyfin authorization headers) passed
+  /// to the media engine.
+  final Map<String, String> httpHeaders;
+
+  /// Initial seek position applied upon opening the stream.
+  final Duration startPosition;
+
+  /// External subtitle sources available for this media stream.
+  final List<PlayerExternalSubtitleSource> externalSubtitles;
+
+  /// Initial playback rate multiplier (`0.5`–`2.0`).
+  final double initialPlaybackSpeed;
+
+  /// Initial video surface scaling mode.
+  final PlayerVideoFitMode initialVideoFit;
+
+  /// Initial text subtitle rendering style.
+  final PlayerSubtitleRenderStyle initialSubtitleStyle;
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) {
+      return true;
+    }
+    if (other is! OpenPlayerMediaRequest ||
+        other.streamUrl != streamUrl ||
+        other.startPosition != startPosition ||
+        other.initialPlaybackSpeed != initialPlaybackSpeed ||
+        other.initialVideoFit != initialVideoFit ||
+        other.initialSubtitleStyle != initialSubtitleStyle ||
+        other.correlationId != correlationId ||
+        other.serverId != serverId ||
+        other.httpHeaders.length != httpHeaders.length ||
+        other.externalSubtitles.length != externalSubtitles.length) {
+      return false;
+    }
+    for (final MapEntry<String, String> entry in httpHeaders.entries) {
+      if (other.httpHeaders[entry.key] != entry.value) {
+        return false;
+      }
+    }
+    for (int index = 0; index < externalSubtitles.length; index++) {
+      if (other.externalSubtitles[index] != externalSubtitles[index]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    streamUrl,
+    Object.hashAllUnordered(
+      httpHeaders.entries.map((entry) => Object.hash(entry.key, entry.value)),
+    ),
+    startPosition,
+    Object.hashAll(externalSubtitles),
+    initialPlaybackSpeed,
+    initialVideoFit,
+    initialSubtitleStyle,
+    correlationId,
+    serverId,
+  );
+
+  @override
+  String toString() {
+    return 'OpenPlayerMediaRequest('
+        'startPosition: $startPosition, '
+        'externalSubtitlesCount: ${externalSubtitles.length}, '
+        'initialPlaybackSpeed: $initialPlaybackSpeed, '
+        'initialVideoFit: $initialVideoFit'
+        ')';
+  }
+}

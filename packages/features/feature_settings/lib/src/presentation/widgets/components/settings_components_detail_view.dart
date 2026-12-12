@@ -10,6 +10,7 @@ import '../../state/feature_flags_view_state.dart';
 import '../navigation/settings_slot_category_detail_view.dart';
 import 'settings_components_general_tab_widget.dart';
 import 'settings_components_media_detail_tab_widget.dart';
+import 'settings_components_player_tab_widget.dart';
 import 'settings_components_slot_tab_widget.dart';
 import 'settings_components_tab.dart';
 
@@ -91,6 +92,7 @@ final class _SettingsComponentsDetailViewState
       ),
       SettingsComponentsTab.mediaDetail =>
         const SettingsComponentsMediaDetailTabWidget(),
+      SettingsComponentsTab.player => const SettingsComponentsPlayerTabWidget(),
     };
 
     return GlassTabbedDetailScaffoldWidget<SettingsComponentsTab>(
@@ -134,6 +136,13 @@ final class _SettingsComponentsDetailViewState
           itemKey: const ValueKey<String>(
             'settings_components_tab_media_detail',
           ),
+        ),
+        GlassSegmentedOption<SettingsComponentsTab>(
+          value: SettingsComponentsTab.player,
+          label: localizations.settingsComponentsTabPlayer,
+          icon: Icons.play_circle_outline_rounded,
+          selectedIcon: Icons.play_circle_rounded,
+          itemKey: const ValueKey<String>('settings_components_tab_player'),
         ),
       ],
       body: activeBody,

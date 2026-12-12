@@ -7,6 +7,9 @@ abstract final class OpenfinRoutePaths {
   /// Root route path for the unified Library (Jellyfin) module.
   static const String library = '/library';
 
+  /// Top-level fullscreen route path for the integrated Video Player module.
+  static const String player = '/player';
+
   /// Root route path for the Settings module.
   static const String settings = '/settings';
 

@@ -53,6 +53,7 @@ abstract final class MobileDockIconResolver {
     return switch (moduleId) {
       ModuleIds.catalogue => localizations.dockDestinationCatalogue,
       ModuleIds.library => localizations.dockDestinationLibrary,
+      ModuleIds.player => localizations.modulePlayerName,
       ModuleIds.settings => localizations.dockDestinationSettings,
       _ => moduleId,
     };

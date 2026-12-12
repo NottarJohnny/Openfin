@@ -18,4 +18,8 @@ abstract final class ComponentVariantIds {
   /// Default clean `2:3` poster header variant for
   /// `ComponentSlotIds.mediaDetail`.
   static const String detailStandardPoster = 'detail.standard_poster';
+
+  /// Default Liquid Glass fullscreen HUD variant for
+  /// `ComponentSlotIds.videoPlayerHud`.
+  static const String playerHudLiquidGlass = 'player.hud.liquid_glass';
 }

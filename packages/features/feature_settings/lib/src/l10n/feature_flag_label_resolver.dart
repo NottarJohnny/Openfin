@@ -35,6 +35,12 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagSettingsSectionComponentVariantsTitle,
       'flagComponentCarouselSpotlightBackdropTitle' =>
         localizations.flagComponentCarouselSpotlightBackdropTitle,
+      'flagCapabilityPlayerEnabledTitle' =>
+        localizations.flagCapabilityPlayerEnabledTitle,
+      'flagPlayerFeatureSkipSegmentsTitle' =>
+        localizations.flagPlayerFeatureSkipSegmentsTitle,
+      'flagPlayerFeatureAutoplayNextEpisodeTitle' =>
+        localizations.flagPlayerFeatureAutoplayNextEpisodeTitle,
       _ => definition.id,
     };
   }
@@ -71,6 +77,12 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagSettingsSectionComponentVariantsDescription,
       'flagComponentCarouselSpotlightBackdropDescription' =>
         localizations.flagComponentCarouselSpotlightBackdropDescription,
+      'flagCapabilityPlayerEnabledDescription' =>
+        localizations.flagCapabilityPlayerEnabledDescription,
+      'flagPlayerFeatureSkipSegmentsDescription' =>
+        localizations.flagPlayerFeatureSkipSegmentsDescription,
+      'flagPlayerFeatureAutoplayNextEpisodeDescription' =>
+        localizations.flagPlayerFeatureAutoplayNextEpisodeDescription,
       _ => definition.descriptionKey,
     };
   }

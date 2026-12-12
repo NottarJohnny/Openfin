@@ -21,6 +21,9 @@ class OpenfinMobileLocalizationsFr extends OpenfinMobileLocalizations {
   String get dockDestinationSettings => 'Paramètres';
 
   @override
+  String get modulePlayerName => 'Lecteur vidéo';
+
+  @override
   String dockDestinationSemantics(String label) {
     return 'Onglet $label';
   }

@@ -11,6 +11,7 @@ resolution: workspace
 dependencies:
   feature_catalogue: any
   feature_library: any
+  feature_player: any
   feature_settings: any
   flutter:
     sdk: flutter
@@ -25,7 +26,10 @@ dependencies:
   openfin_connector_seerr: any
   openfin_core: any
   openfin_design_system: any
+  openfin_player: any
+  screen_brightness: ^2.1.2
   shared_preferences: ^2.5.3
+  wakelock_plus: ^1.2.8
 
 dev_dependencies:
   flutter_lints: ^6.0.0

@@ -59,4 +59,19 @@ abstract final class FeatureFlagIds {
   /// views (`dependsOnFlags: [moduleCatalogue, moduleLibrary]`).
   static const String sectionDetailJellyfinCrossLink =
       'section.detail.jellyfin_cross_link';
+
+  /// Capability flag controlling the integrated video player route and all
+  /// Play, Resume, and Restart entry points across Library and Media Detail.
+  static const String capabilityPlayerEnabled = 'capability.player.enabled';
+
+  /// Capability flag controlling Jellyfin MediaSegments querying and Skip
+  /// Intro, Skip Outro, and Skip Recap pills during playback
+  /// (`dependsOnFlags: [capabilityPlayerEnabled]`).
+  static const String playerFeatureSkipSegments =
+      'player.feature.skip_segments';
+
+  /// Capability flag controlling Up Next episode prefetching and the Auto-Play
+  /// Next Episode countdown card (`dependsOnFlags: [capabilityPlayerEnabled]`).
+  static const String playerFeatureAutoplayNextEpisode =
+      'player.feature.autoplay_next_episode';
 }

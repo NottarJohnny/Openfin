@@ -122,6 +122,12 @@ abstract class OpenfinMobileLocalizations {
   /// **'Settings'**
   String get dockDestinationSettings;
 
+  /// Localized display name for the fullscreen Video Player module.
+  ///
+  /// In en, this message translates to:
+  /// **'Video Player'**
+  String get modulePlayerName;
+
   /// Accessibility label for a Floating Glass Dock destination.
   ///
   /// In en, this message translates to:

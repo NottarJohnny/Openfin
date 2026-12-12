@@ -26,4 +26,8 @@ abstract final class OpenfinStorageKeys {
   /// families.
   static const String mediaDetailPreferences =
       'openfin.media_detail_preferences.v1';
+
+  /// JSON-encoded subtitle appearance preferences (background visibility,
+  /// background opacity, and font size) applied to text subtitles (`SRT`/`VTT`).
+  static const String subtitlePreferences = 'openfin.subtitle_preferences.v1';
 }
