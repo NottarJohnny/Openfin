@@ -13,4 +13,8 @@ abstract final class ComponentSlotIds {
   /// Reserved injectable media detail family (e.g., Movie & Series detail
   /// layouts introduced in downstream issue #13).
   static const String mediaDetail = 'media.detail';
+
+  /// Injectable fullscreen video player HUD family (defaulting to
+  /// `ComponentVariantIds.playerHudLiquidGlass`).
+  static const String videoPlayerHud = 'video.player.hud';
 }

@@ -33,6 +33,10 @@ abstract final class UiSlotIds {
   static const String settingsComponentsMediaDetail =
       'settings.components.media_detail';
 
+  /// Extensible slot rendered inside the **UI Components → Player** Settings
+  /// tab below the Player HUD selector and Subtitle Appearance controls.
+  static const String settingsComponentsPlayer = 'settings.components.player';
+
   /// Extensible slot hosting runtime diagnostics and health readouts.
   static const String settingsDiagnostics = 'settings.diagnostics';
 

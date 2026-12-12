@@ -14,6 +14,16 @@ abstract final class OpenfinErrorCodes {
   static const String emptyMediaDetailPreferencesUpdate =
       'OPENFIN_EMPTY_MEDIA_DETAIL_PREFERENCES_UPDATE';
 
+  /// `UpdateSubtitlePreferencesRequest` contained no fields to change.
+  static const String emptySubtitlePreferencesUpdate =
+      'OPENFIN_EMPTY_SUBTITLE_PREFERENCES_UPDATE';
+
+  /// One or more supplied subtitle appearance preference values were outside
+  /// their valid ranges (for example, opacity outside `0.0..1.0` or font size
+  /// outside `14.0..40.0`).
+  static const String invalidSubtitlePreferences =
+      'OPENFIN_INVALID_SUBTITLE_PREFERENCES';
+
   /// One or more supplied ARGB color values failed opaque 32-bit validation.
   static const String invalidAccentColor = 'OPENFIN_INVALID_ACCENT_COLOR';
 
@@ -168,6 +178,38 @@ abstract final class OpenfinErrorCodes {
   /// Requested Jellyfin movie, series, season, or episode item was not found
   /// (`404 Not Found`).
   static const String jellyfinItemNotFound = 'OPENFIN_JELLYFIN_ITEM_NOT_FOUND';
+
+  /// Jellyfin `PlaybackInfo` returned no usable Direct Play, Direct Stream, or
+  /// HLS transcoding media source for the requested item.
+  static const String jellyfinNoPlayableMediaSource =
+      'OPENFIN_JELLYFIN_NO_PLAYABLE_MEDIA_SOURCE';
+
+  /// No concrete `OpenfinPlayerEngine` implementation was wired into the
+  /// active composition root.
+  static const String playerEngineNotConfigured =
+      'OPENFIN_PLAYER_ENGINE_NOT_CONFIGURED';
+
+  /// The active video playback engine failed to open, decode, or control the
+  /// target media stream.
+  static const String playerPlaybackFailed = 'OPENFIN_PLAYER_PLAYBACK_FAILED';
+
+  /// Requested playback speed was outside the supported `0.5..2.0` range.
+  static const String playerInvalidPlaybackSpeed =
+      'OPENFIN_PLAYER_INVALID_PLAYBACK_SPEED';
+
+  /// Requested seek target position was negative or invalid.
+  static const String playerInvalidSeekPosition =
+      'OPENFIN_PLAYER_INVALID_SEEK_POSITION';
+
+  /// Requested platform device control (for example Picture-in-Picture) is not
+  /// supported on the current host platform or OS version.
+  static const String playerDeviceControlUnsupported =
+      'OPENFIN_PLAYER_DEVICE_CONTROL_UNSUPPORTED';
+
+  /// A platform device control operation (wakelock, brightness, volume, or PiP)
+  /// failed at the host OS boundary.
+  static const String playerDeviceControlFailed =
+      'OPENFIN_PLAYER_DEVICE_CONTROL_FAILED';
 
   /// Supplied component slot identifier was empty or contained only whitespace.
   static const String invalidComponentSlotId =

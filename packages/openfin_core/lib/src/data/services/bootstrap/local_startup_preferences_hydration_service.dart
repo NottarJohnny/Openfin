@@ -6,11 +6,13 @@ import '../../../domain/models/feature_flags/feature_flag_state.dart';
 import '../../../domain/models/preferences/media_detail_display_preferences.dart';
 import '../../../domain/models/preferences/openfin_language_preference.dart';
 import '../../../domain/models/preferences/openfin_theme_preferences.dart';
+import '../../../domain/models/preferences/subtitle_appearance_preferences.dart';
 import '../../../domain/requests/bootstrap/hydrate_startup_preferences_request.dart';
 import '../../../domain/requests/components/get_component_variant_preferences_request.dart';
 import '../../../domain/requests/feature_flags/get_feature_flags_request.dart';
 import '../../../domain/requests/preferences/get_language_preference_request.dart';
 import '../../../domain/requests/preferences/get_media_detail_preferences_request.dart';
+import '../../../domain/requests/preferences/get_subtitle_preferences_request.dart';
 import '../../../domain/requests/preferences/get_theme_preferences_request.dart';
 import '../../../domain/results/collection_result.dart';
 import '../../../domain/results/object_result.dart';
@@ -22,6 +24,7 @@ import '../../../domain/services/components/component_variant_preferences_servic
 import '../../../domain/services/feature_flags/feature_flag_service.dart';
 import '../../../domain/services/preferences/language_preference_service.dart';
 import '../../../domain/services/preferences/media_detail_preferences_service.dart';
+import '../../../domain/services/preferences/subtitle_preferences_service.dart';
 import '../../../domain/services/preferences/theme_preferences_service.dart';
 
 /// Pure-Dart implementation of [StartupPreferencesHydrationService] that loads
@@ -41,19 +44,22 @@ final class LocalStartupPreferencesHydrationService
     implements StartupPreferencesHydrationService {
   /// Creates a [LocalStartupPreferencesHydrationService] coordinating
   /// [themePreferencesService], [languagePreferenceService],
-  /// [featureFlagService], optional [componentVariantPreferencesService], and
-  /// optional [mediaDetailPreferencesService].
+  /// [featureFlagService], optional [componentVariantPreferencesService],
+  /// optional [mediaDetailPreferencesService], and optional
+  /// [subtitlePreferencesService].
   const LocalStartupPreferencesHydrationService({
     required ThemePreferencesService themePreferencesService,
     required LanguagePreferenceService languagePreferenceService,
     required FeatureFlagService featureFlagService,
     ComponentVariantPreferencesService? componentVariantPreferencesService,
     MediaDetailPreferencesService? mediaDetailPreferencesService,
+    SubtitlePreferencesService? subtitlePreferencesService,
   }) : _themePreferencesService = themePreferencesService,
        _languagePreferenceService = languagePreferenceService,
        _featureFlagService = featureFlagService,
        _componentVariantPreferencesService = componentVariantPreferencesService,
-       _mediaDetailPreferencesService = mediaDetailPreferencesService;
+       _mediaDetailPreferencesService = mediaDetailPreferencesService,
+       _subtitlePreferencesService = subtitlePreferencesService;
 
   /// Service loading persisted appearance preferences.
   final ThemePreferencesService _themePreferencesService;
@@ -70,6 +76,9 @@ final class LocalStartupPreferencesHydrationService
   /// Optional service loading persisted Media Detail metadata pill visibility
   /// preferences.
   final MediaDetailPreferencesService? _mediaDetailPreferencesService;
+
+  /// Optional service loading persisted text subtitle appearance preferences.
+  final SubtitlePreferencesService? _subtitlePreferencesService;
 
   @override
   Future<ObjectResult<StartupPreferencesSnapshot>> hydrateStartupPreferences(
@@ -120,6 +129,22 @@ final class LocalStartupPreferencesHydrationService
               ),
             );
 
+      final SubtitlePreferencesService? subtitleService =
+          _subtitlePreferencesService;
+      final Future<ObjectResult<SubtitleAppearancePreferences>>
+      subtitlePreferencesFuture = subtitleService != null
+          ? subtitleService.getSubtitlePreferences(
+              GetSubtitlePreferencesRequest(
+                correlationId: request.correlationId,
+              ),
+            )
+          : Future<ObjectResult<SubtitleAppearancePreferences>>.value(
+              const ObjectResult<SubtitleAppearancePreferences>.success(
+                actionType: ResultActionType.fetch,
+                data: SubtitleAppearancePreferences.defaults,
+              ),
+            );
+
       final (
         ObjectResult<OpenfinThemePreferences> themeResult,
         ObjectResult<OpenfinLanguagePreference> languageResult,
@@ -127,12 +152,14 @@ final class LocalStartupPreferencesHydrationService
         ObjectResult<ComponentVariantPreferences> componentVariantsResult,
         ObjectResult<MediaDetailDisplayPreferences>
         mediaDetailPreferencesResult,
+        ObjectResult<SubtitleAppearancePreferences> subtitlePreferencesResult,
       ) = await (
         themeFuture,
         languageFuture,
         featureFlagsFuture,
         componentVariantsFuture,
         mediaDetailPreferencesFuture,
+        subtitlePreferencesFuture,
       ).wait;
 
       final OpenfinError? themeRecoveryError = _resolveGroupError(
@@ -175,6 +202,15 @@ final class LocalStartupPreferencesHydrationService
                 'MediaDetailPreferencesService failed during startup '
                 'hydration; default Media Detail pill visibility restored.',
           );
+      final OpenfinError? subtitlePreferencesRecoveryError = _resolveGroupError(
+        isSuccess:
+            subtitlePreferencesResult.isSuccess &&
+            subtitlePreferencesResult.data != null,
+        error: subtitlePreferencesResult.error,
+        fallbackTechnicalMessage:
+            'SubtitlePreferencesService failed during startup hydration; '
+            'default subtitle appearance restored.',
+      );
 
       final StartupPreferencesSnapshot snapshot = StartupPreferencesSnapshot(
         themePreferences:
@@ -193,6 +229,10 @@ final class LocalStartupPreferencesHydrationService
             MediaDetailDisplayPreferences.defaults,
         mediaDetailPreferencesRecoveryError:
             mediaDetailPreferencesRecoveryError,
+        subtitlePreferences:
+            subtitlePreferencesResult.data ??
+            SubtitleAppearancePreferences.defaults,
+        subtitlePreferencesRecoveryError: subtitlePreferencesRecoveryError,
       );
 
       if (snapshot.hasRecoveryErrors) {

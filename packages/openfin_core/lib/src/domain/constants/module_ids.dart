@@ -10,6 +10,9 @@ abstract final class ModuleIds {
   /// Unified Jellyfin personal media library module (Movies & Series).
   static const String library = 'library';
 
+  /// Integrated fullscreen video player module.
+  static const String player = 'player';
+
   /// Core-required Settings module (`isCoreRequired: true`).
   static const String settings = 'settings';
 }

@@ -15,6 +15,15 @@ abstract final class OpenfinErrorLocalizationKeys {
   static const String emptyMediaDetailPreferencesUpdate =
       'errorEmptyMediaDetailPreferencesUpdate';
 
+  /// Localization key for subtitle preference updates with no changes
+  /// specified.
+  static const String emptySubtitlePreferencesUpdate =
+      'errorEmptySubtitlePreferencesUpdate';
+
+  /// Localization key for out-of-range subtitle appearance preference values.
+  static const String invalidSubtitlePreferences =
+      'errorInvalidSubtitlePreferences';
+
   /// Localization key for invalid or non-opaque accent color values.
   static const String invalidAccentColor = 'errorInvalidAccentColor';
 
@@ -141,6 +150,37 @@ abstract final class OpenfinErrorLocalizationKeys {
 
   /// Localization key when a requested Jellyfin item was not found.
   static const String jellyfinItemNotFound = 'errorJellyfinItemNotFound';
+
+  /// Localization key when Jellyfin returned no playable media source for the
+  /// requested item.
+  static const String jellyfinNoPlayableMediaSource =
+      'errorJellyfinNoPlayableMediaSource';
+
+  /// Localization key when no video playback engine is wired in the composition
+  /// root.
+  static const String playerEngineNotConfigured =
+      'errorPlayerEngineNotConfigured';
+
+  /// Localization key when the active video playback engine fails during
+  /// stream loading or playback.
+  static const String playerPlaybackFailed = 'errorPlayerPlaybackFailed';
+
+  /// Localization key when a requested playback speed is out of range.
+  static const String playerInvalidPlaybackSpeed =
+      'errorPlayerInvalidPlaybackSpeed';
+
+  /// Localization key when a requested seek target position is invalid.
+  static const String playerInvalidSeekPosition =
+      'errorPlayerInvalidSeekPosition';
+
+  /// Localization key when a device control (such as PiP) is unsupported on
+  /// the host platform.
+  static const String playerDeviceControlUnsupported =
+      'errorPlayerDeviceControlUnsupported';
+
+  /// Localization key when a host platform device control operation fails.
+  static const String playerDeviceControlFailed =
+      'errorPlayerDeviceControlFailed';
 
   /// Localization key for blank or invalid component slot identifiers.
   static const String invalidComponentSlotId = 'errorInvalidComponentSlotId';

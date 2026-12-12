@@ -6,6 +6,7 @@ import '../feature_flags/feature_flag_state.dart';
 import '../preferences/media_detail_display_preferences.dart';
 import '../preferences/openfin_language_preference.dart';
 import '../preferences/openfin_theme_preferences.dart';
+import '../preferences/subtitle_appearance_preferences.dart';
 
 /// Immutable snapshot of non-sensitive local preferences hydrated prior to
 /// rendering Frame 1.
@@ -25,11 +26,13 @@ final class StartupPreferencesSnapshot {
     required Iterable<FeatureFlagState> featureFlags,
     this.componentVariantPreferences = ComponentVariantPreferences.empty,
     this.mediaDetailPreferences = MediaDetailDisplayPreferences.defaults,
+    this.subtitlePreferences = SubtitleAppearancePreferences.defaults,
     this.themeRecoveryError,
     this.languageRecoveryError,
     this.featureFlagsRecoveryError,
     this.componentVariantRecoveryError,
     this.mediaDetailPreferencesRecoveryError,
+    this.subtitlePreferencesRecoveryError,
   }) : featureFlags = List<FeatureFlagState>.unmodifiable(featureFlags);
 
   /// Pre-hydrated appearance preferences (theme mode, 3-role accent palette,
@@ -69,6 +72,13 @@ final class StartupPreferencesSnapshot {
   /// preferences were corrupted and restored to defaults.
   final OpenfinError? mediaDetailPreferencesRecoveryError;
 
+  /// Pre-hydrated text subtitle appearance preferences (`SRT`/`VTT`).
+  final SubtitleAppearancePreferences subtitlePreferences;
+
+  /// Optional recovery error emitted when persisted subtitle appearance
+  /// preferences were corrupted and restored to defaults.
+  final OpenfinError? subtitlePreferencesRecoveryError;
+
   /// Returns `true` when at least one preference group recovered from corrupted
   /// local storage during pre-first-frame hydration.
   bool get hasRecoveryErrors =>
@@ -76,17 +86,20 @@ final class StartupPreferencesSnapshot {
       languageRecoveryError != null ||
       featureFlagsRecoveryError != null ||
       componentVariantRecoveryError != null ||
-      mediaDetailPreferencesRecoveryError != null;
+      mediaDetailPreferencesRecoveryError != null ||
+      subtitlePreferencesRecoveryError != null;
 
   /// First non-null recovery error in shell display priority order
   /// (`featureFlags` -> `language` -> `theme` -> `componentVariants` ->
-  /// `mediaDetailPreferences`), or `null` when all groups hydrated cleanly.
+  /// `mediaDetailPreferences` -> `subtitlePreferences`), or `null` when all
+  /// groups hydrated cleanly.
   OpenfinError? get primaryRecoveryError =>
       featureFlagsRecoveryError ??
       languageRecoveryError ??
       themeRecoveryError ??
       componentVariantRecoveryError ??
-      mediaDetailPreferencesRecoveryError;
+      mediaDetailPreferencesRecoveryError ??
+      subtitlePreferencesRecoveryError;
 
   @override
   bool operator ==(Object other) {
@@ -104,6 +117,9 @@ final class StartupPreferencesSnapshot {
         other.mediaDetailPreferences != mediaDetailPreferences ||
         other.mediaDetailPreferencesRecoveryError !=
             mediaDetailPreferencesRecoveryError ||
+        other.subtitlePreferences != subtitlePreferences ||
+        other.subtitlePreferencesRecoveryError !=
+            subtitlePreferencesRecoveryError ||
         other.featureFlags.length != featureFlags.length) {
       return false;
     }
@@ -127,6 +143,8 @@ final class StartupPreferencesSnapshot {
     componentVariantRecoveryError,
     mediaDetailPreferences,
     mediaDetailPreferencesRecoveryError,
+    subtitlePreferences,
+    subtitlePreferencesRecoveryError,
   );
 
   @override
@@ -142,7 +160,9 @@ final class StartupPreferencesSnapshot {
         'componentVariantRecoveryError: $componentVariantRecoveryError, '
         'mediaDetailPreferences: $mediaDetailPreferences, '
         'mediaDetailPreferencesRecoveryError: '
-        '$mediaDetailPreferencesRecoveryError'
+        '$mediaDetailPreferencesRecoveryError, '
+        'subtitlePreferences: $subtitlePreferences, '
+        'subtitlePreferencesRecoveryError: $subtitlePreferencesRecoveryError'
         ')';
   }
 }
