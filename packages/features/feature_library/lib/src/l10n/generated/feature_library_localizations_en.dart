@@ -457,4 +457,18 @@ class FeatureLibraryLocalizationsEn extends FeatureLibraryLocalizations {
 
   @override
   String get libraryDetailResetVariantAction => 'Reset to Default Layout';
+
+  @override
+  String get libraryDetailVersionLabel => 'Version';
+
+  @override
+  String get libraryDetailVersionPickerTitle => 'Select Version';
+
+  @override
+  String libraryDetailVersionFallback(int index) {
+    return 'Version $index';
+  }
+
+  @override
+  String get libraryDetailVersionTooltip => 'Select media version';
 }

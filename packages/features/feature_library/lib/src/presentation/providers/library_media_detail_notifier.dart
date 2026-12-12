@@ -576,6 +576,28 @@ final class LibraryMediaDetailNotifier
     state = state.copyWith(clearMutationError: true);
   }
 
+  /// Records the user's pre-launch physical version selection ([mediaSourceId])
+  /// for a movie or episode identified by [itemId].
+  void selectMediaSource({
+    required String itemId,
+    required String mediaSourceId,
+  }) {
+    final String trimmedItemId = itemId.trim();
+    final String trimmedSourceId = mediaSourceId.trim();
+    if (trimmedItemId.isEmpty || trimmedSourceId.isEmpty) {
+      return;
+    }
+    if (state.selectedMediaSourceIdByItemId[trimmedItemId] == trimmedSourceId) {
+      return;
+    }
+    state = state.copyWith(
+      selectedMediaSourceIdByItemId: <String, String>{
+        ...state.selectedMediaSourceIdByItemId,
+        trimmedItemId: trimmedSourceId,
+      },
+    );
+  }
+
   Future<void> _loadDetail() async {
     // WHY: Incrementing `_detailGeneration` before every fetch guarantees
     // stale async responses from rapid item switching or retries are ignored.
@@ -624,8 +646,16 @@ final class LibraryMediaDetailNotifier
         return;
       }
 
+      final JellyfinMediaDetail loadedDetail = detailResult.data!;
+      final Map<String, String> prunedSelections = _pruneSelectionForItem(
+        currentSelections: state.selectedMediaSourceIdByItemId,
+        itemId: loadedDetail.id,
+        availableSources: loadedDetail.mediaSources,
+      );
+
       state = state.copyWith(
-        detail: detailResult.data,
+        detail: loadedDetail,
+        selectedMediaSourceIdByItemId: prunedSelections,
         isLoadingDetail: false,
         clearDetailError: true,
         isAuthExpired: false,
@@ -766,11 +796,41 @@ final class LibraryMediaDetailNotifier
           ...state.episodesBySeasonNumber,
           seasonNumber: result.items,
         };
+    Map<String, String> prunedSelections = state.selectedMediaSourceIdByItemId;
+    for (final JellyfinEpisodeItem episode in result.items) {
+      prunedSelections = _pruneSelectionForItem(
+        currentSelections: prunedSelections,
+        itemId: episode.id,
+        availableSources: episode.mediaSources,
+      );
+    }
 
     state = state.copyWith(
       episodesBySeasonNumber: updatedCache,
+      selectedMediaSourceIdByItemId: prunedSelections,
       isLoadingEpisodes: false,
       clearEpisodesError: true,
     );
+  }
+
+  Map<String, String> _pruneSelectionForItem({
+    required Map<String, String> currentSelections,
+    required String itemId,
+    required List<JellyfinMediaSourceOption> availableSources,
+  }) {
+    final String? chosenId = currentSelections[itemId];
+    if (chosenId == null) {
+      return currentSelections;
+    }
+    final bool stillAvailable = availableSources.any(
+      (JellyfinMediaSourceOption option) => option.id == chosenId,
+    );
+    if (stillAvailable) {
+      return currentSelections;
+    }
+    final Map<String, String> nextSelections = Map<String, String>.from(
+      currentSelections,
+    )..remove(itemId);
+    return nextSelections;
   }
 }

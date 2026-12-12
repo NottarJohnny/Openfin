@@ -859,6 +859,30 @@ abstract class FeatureLibraryLocalizations {
   /// In en, this message translates to:
   /// **'Reset to Default Layout'**
   String get libraryDetailResetVariantAction;
+
+  /// No description provided for @libraryDetailVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get libraryDetailVersionLabel;
+
+  /// No description provided for @libraryDetailVersionPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Version'**
+  String get libraryDetailVersionPickerTitle;
+
+  /// No description provided for @libraryDetailVersionFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {index}'**
+  String libraryDetailVersionFallback(int index);
+
+  /// No description provided for @libraryDetailVersionTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Select media version'**
+  String get libraryDetailVersionTooltip;
 }
 
 class _FeatureLibraryLocalizationsDelegate

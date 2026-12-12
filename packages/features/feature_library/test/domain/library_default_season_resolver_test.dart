@@ -38,7 +38,7 @@ void main() {
     // Context: Jellyfin reports a NextUp episode in Season 3 while Season 2 also has unwatched episodes.
     // Expected result: resolveDefaultSeasonNumber prioritizes Season 3 (NextUp season).
     test('resolveDefaultSeason_withNextUp_selectsNextUpSeason', () {
-      const JellyfinEpisodeItem nextUp = JellyfinEpisodeItem(
+      final JellyfinEpisodeItem nextUp = JellyfinEpisodeItem(
         id: 'ep-s3e1',
         seriesId: 'series-1',
         seasonId: 's3',
