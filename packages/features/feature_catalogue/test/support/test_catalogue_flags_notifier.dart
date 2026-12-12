@@ -10,6 +10,11 @@ final class TestCatalogueFlagsNotifier
     return CatalogueFeatureFlagsState.allEnabled;
   }
 
+  /// Replaces the full Catalogue feature-flag snapshot live.
+  void setFlags(CatalogueFeatureFlagsState nextFlags) {
+    state = nextFlags;
+  }
+
   /// Toggles `section.detail.jellyfin_cross_link` live.
   void setJellyfinCrossLinkEnabled(bool isEnabled) {
     state = CatalogueFeatureFlagsState(
