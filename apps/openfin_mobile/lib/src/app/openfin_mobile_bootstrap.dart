@@ -1,12 +1,15 @@
 import 'package:feature_catalogue/feature_catalogue.dart';
 import 'package:feature_library/feature_library.dart';
+import 'package:feature_player/feature_player.dart';
 import 'package:feature_settings/feature_settings.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openfin_connector_jellyfin/openfin_connector_jellyfin.dart';
 import 'package:openfin_connector_seerr/openfin_connector_seerr.dart';
 import 'package:openfin_core/openfin_core.dart';
+import 'package:openfin_player/openfin_player.dart';
 
+import '../data/mobile_player_device_control_service.dart';
 import '../module/mobile_module_catalog.dart';
 import '../module/mobile_module_registry_provider.dart';
 import '../navigation/openfin_mobile_router_provider.dart';
@@ -37,6 +40,11 @@ abstract final class OpenfinMobileBootstrap {
     JellyfinMoviesService? jellyfinMoviesService,
     JellyfinSeriesService? jellyfinSeriesService,
     JellyfinMediaDetailService? jellyfinMediaDetailService,
+    JellyfinPlaybackService? jellyfinPlaybackService,
+    OpenfinPlayerEngineFactory? playerEngineFactory,
+    PlayerDeviceControlService? playerDeviceControlService,
+    PlayerVideoSurfaceBuilder? playerVideoSurfaceBuilder,
+    bool initializeMediaKit = true,
     SeerrConnectionService? seerrConnectionService,
     SeerrCatalogueService? seerrCatalogueService,
     SeerrMediaDetailService? seerrMediaDetailService,
@@ -45,6 +53,10 @@ abstract final class OpenfinMobileBootstrap {
     Locale? simulatedOsLocale,
     Key? scopeKey,
   }) async {
+    if (initializeMediaKit) {
+      OpenfinPlayerBootstrap.ensureInitialized();
+    }
+
     final ModuleRegistry resolvedRegistry =
         moduleRegistry ?? MobileModuleCatalog.buildRegistry();
     final ComponentRegistry resolvedComponentRegistry =
@@ -61,6 +73,29 @@ abstract final class OpenfinMobileBootstrap {
         jellyfinSeriesService ?? DioJellyfinSeriesService();
     final JellyfinMediaDetailService resolvedJellyfinMediaDetailService =
         jellyfinMediaDetailService ?? DioJellyfinMediaDetailService();
+    final JellyfinPlaybackService resolvedJellyfinPlaybackService =
+        jellyfinPlaybackService ?? DioJellyfinPlaybackService();
+    final OpenfinPlayerEngineFactory resolvedPlayerEngineFactory =
+        playerEngineFactory ?? const MediaKitPlayerEngineFactory();
+    final PlayerDeviceControlService resolvedPlayerDeviceControlService =
+        playerDeviceControlService ?? MobilePlayerDeviceControlService();
+    final PlayerVideoSurfaceBuilder resolvedPlayerVideoSurfaceBuilder =
+        playerVideoSurfaceBuilder ??
+        (
+          BuildContext context,
+          OpenfinPlayerEngine engine,
+          PlayerVideoFitMode videoFit,
+          SubtitleAppearancePreferences subtitlePreferences,
+        ) {
+          if (engine is MediaKitPlayerEngine) {
+            return MediaKitVideoSurfaceWidget(
+              engine: engine,
+              videoFit: videoFit,
+              subtitlePreferences: subtitlePreferences,
+            );
+          }
+          return const ColoredBox(color: Color(0xFF000000));
+        };
     final SeerrConnectionService resolvedSeerrConnectionService =
         seerrConnectionService ?? DioSeerrConnectionService();
     final SeerrCatalogueService resolvedSeerrCatalogueService =
@@ -89,6 +124,8 @@ abstract final class OpenfinMobileBootstrap {
     mediaDetailPreferencesService = PersistentMediaDetailPreferencesService(
       keyValueStore: localKeyValueStore,
     );
+    final PersistentSubtitlePreferencesService subtitlePreferencesService =
+        PersistentSubtitlePreferencesService(keyValueStore: localKeyValueStore);
 
     final LocalStartupPreferencesHydrationService hydrationService =
         LocalStartupPreferencesHydrationService(
@@ -98,6 +135,7 @@ abstract final class OpenfinMobileBootstrap {
           componentVariantPreferencesService:
               componentVariantPreferencesService,
           mediaDetailPreferencesService: mediaDetailPreferencesService,
+          subtitlePreferencesService: subtitlePreferencesService,
         );
 
     final ObjectResult<StartupPreferencesSnapshot> hydrationResult =
@@ -176,8 +214,80 @@ abstract final class OpenfinMobileBootstrap {
             isFiltersEnabled:
                 isModuleEnabled &&
                 (effectiveFlags[FeatureFlagIds.sectionLibraryFilters] ?? true),
+            isPlayerEnabled:
+                effectiveFlags[FeatureFlagIds.capabilityPlayerEnabled] ?? true,
           );
         }),
+        libraryPlaybackCallbackProvider.overrideWith((Ref ref) {
+          final bool isPlayerEnabled =
+              ref
+                  .watch(featureFlagsProvider)
+                  .effectiveFlagsMap[FeatureFlagIds.capabilityPlayerEnabled] ??
+              true;
+          if (!isPlayerEnabled) {
+            return null;
+          }
+          return (MediaPlaybackIntent intent) async {
+            await ref
+                .read(openfinMobileRouterProvider)
+                .push<void>(OpenfinRoutePaths.player, extra: intent);
+          };
+        }),
+        jellyfinPlaybackServiceProvider.overrideWithValue(
+          resolvedJellyfinPlaybackService,
+        ),
+        playerEngineFactoryProvider.overrideWithValue(
+          resolvedPlayerEngineFactory,
+        ),
+        playerDeviceControlServiceProvider.overrideWithValue(
+          resolvedPlayerDeviceControlService,
+        ),
+        playerVideoSurfaceBuilderProvider.overrideWithValue(
+          resolvedPlayerVideoSurfaceBuilder,
+        ),
+        playerJellyfinSessionProvider.overrideWith((Ref ref) {
+          final JellyfinConnectionViewState connectionState = ref.watch(
+            jellyfinConnectionProvider,
+          );
+          final JellyfinSessionCredentials? credentials =
+              connectionState.credentials;
+          return PlayerJellyfinSessionState(
+            isConfigured:
+                credentials != null &&
+                connectionState.status != JellyfinConnectionStatus.unconfigured,
+            serverUrl: credentials?.serverUrl,
+            userId: credentials?.userId,
+            deviceId: credentials?.deviceId,
+            accessToken: credentials?.accessToken,
+          );
+        }),
+        playerFeatureFlagsProvider.overrideWith((Ref ref) {
+          final Map<String, bool> effectiveFlags = ref
+              .watch(featureFlagsProvider)
+              .effectiveFlagsMap;
+          final bool isPlayerEnabled =
+              effectiveFlags[FeatureFlagIds.capabilityPlayerEnabled] ?? true;
+          return PlayerFeatureFlagsState(
+            isPlayerEnabled: isPlayerEnabled,
+            isSkipSegmentsEnabled:
+                isPlayerEnabled &&
+                (effectiveFlags[FeatureFlagIds.playerFeatureSkipSegments] ??
+                    true),
+            isAutoplayNextEnabled:
+                isPlayerEnabled &&
+                (effectiveFlags[FeatureFlagIds
+                        .playerFeatureAutoplayNextEpisode] ??
+                    true),
+          );
+        }),
+        playerSubtitlePreferencesProvider.overrideWith(
+          (Ref ref) => ref.watch(subtitlePreferencesProvider).preferences,
+        ),
+        playerActiveHudVariantProvider.overrideWith(
+          (Ref ref) => ref.watch(
+            resolvedComponentVariantProvider(ComponentSlotIds.videoPlayerHud),
+          ),
+        ),
         seerrConnectionServiceProvider.overrideWithValue(
           resolvedSeerrConnectionService,
         ),
@@ -326,6 +436,9 @@ abstract final class OpenfinMobileBootstrap {
         ),
         mediaDetailPreferencesServiceProvider.overrideWithValue(
           mediaDetailPreferencesService,
+        ),
+        subtitlePreferencesServiceProvider.overrideWithValue(
+          subtitlePreferencesService,
         ),
         componentRegistryProvider.overrideWithValue(resolvedComponentRegistry),
         startupPreferencesSnapshotProvider.overrideWithValue(resolvedSnapshot),

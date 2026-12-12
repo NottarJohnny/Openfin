@@ -1,5 +1,6 @@
 import 'package:feature_catalogue/feature_catalogue.dart';
 import 'package:feature_library/feature_library.dart';
+import 'package:feature_player/feature_player.dart';
 import 'package:feature_settings/feature_settings.dart';
 import 'package:openfin_core/openfin_core.dart';
 
@@ -24,6 +25,7 @@ abstract final class MobileModuleCatalog {
       modules: <OpenfinModuleDescriptor>[
         CatalogueModuleManifest.buildDescriptor(),
         LibraryModuleManifest.buildDescriptor(),
+        PlayerModuleManifest.buildDescriptor(),
         SettingsModuleManifest.buildDescriptor(),
       ],
     );

@@ -4,6 +4,7 @@
   "dockDestinationCatalogue": "Catalogue",
   "dockDestinationLibrary": "Bibliothèque",
   "dockDestinationSettings": "Paramètres",
+  "modulePlayerName": "Lecteur vidéo",
   "dockDestinationSemantics": "Onglet {label}",
   "integrationNameJellyfin": "Jellyfin",
   "integrationNameSeerr": "Seerr",

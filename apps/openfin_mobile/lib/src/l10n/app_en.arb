@@ -16,6 +16,10 @@
   "@dockDestinationSettings": {
     "description": "Floating Glass Dock label for the Settings module."
   },
+  "modulePlayerName": "Video Player",
+  "@modulePlayerName": {
+    "description": "Localized display name for the fullscreen Video Player module."
+  },
   "dockDestinationSemantics": "{label} tab",
   "@dockDestinationSemantics": {
     "description": "Accessibility label for a Floating Glass Dock destination.",

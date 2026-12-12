@@ -1,5 +1,6 @@
 import 'package:feature_catalogue/feature_catalogue.dart';
 import 'package:feature_library/feature_library.dart';
+import 'package:feature_player/feature_player.dart';
 import 'package:feature_settings/feature_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -202,6 +203,55 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
             ],
           ),
         ],
+      ),
+      // Top-level fullscreen video player route mounted OUTSIDE ShellRoute so
+      // the Floating Glass Dock is completely hidden during playback and
+      // restored seamlessly on pop. Guarded live by `capability.player.enabled`
+      // via `ModuleRegistry.isRouteLocationEnabled`.
+      GoRoute(
+        path: OpenfinRoutePaths.player,
+        redirect: (BuildContext playerRedirectContext, GoRouterState state) {
+          if (state.extra is! MediaPlaybackIntent) {
+            final Map<String, bool> effectiveFlags = ref
+                .read(featureFlagsProvider)
+                .effectiveFlagsMap;
+            return moduleRegistry.resolveFallbackRoutePath(
+              effectiveFlags: effectiveFlags,
+            );
+          }
+          return null;
+        },
+        pageBuilder: (BuildContext routeContext, GoRouterState state) {
+          final OpenfinMobileLocalizations localizations =
+              OpenfinMobileLocalizations.of(routeContext);
+          final MediaPlaybackIntent intent =
+              state.extra! as MediaPlaybackIntent;
+          return MaterialPage<void>(
+            key: state.pageKey,
+            child: ModuleErrorBoundaryWidget(
+              moduleId: ModuleIds.player,
+              moduleName: MobileDockIconResolver.resolveModuleName(
+                moduleId: ModuleIds.player,
+                localizations: localizations,
+              ),
+              fallbackTitle: localizations.moduleErrorFallbackTitle,
+              fallbackMessage: localizations.moduleErrorFallbackMessage,
+              retryLabel: localizations.moduleErrorRetryButton,
+              builder: (BuildContext boundaryContext) => PlayerPage(
+                intent: intent,
+                onClose: () {
+                  if (boundaryContext.canPop()) {
+                    boundaryContext.pop();
+                  } else {
+                    boundaryContext.go(OpenfinRoutePaths.library);
+                  }
+                },
+                onOpenSettingsIntegrations: () =>
+                    boundaryContext.go(OpenfinRoutePaths.settingsIntegrations),
+              ),
+            ),
+          );
+        },
       ),
     ],
   );
