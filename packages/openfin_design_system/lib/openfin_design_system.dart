@@ -8,12 +8,17 @@
 library;
 
 export 'src/components/controls/glass_action_button_widget.dart';
+export 'src/components/controls/glass_anchored_popover_controller.dart';
+export 'src/components/controls/glass_anchored_popover_trigger_widget.dart';
 export 'src/components/controls/glass_browse_top_control_bar_widget.dart';
 export 'src/components/controls/glass_chip_widget.dart';
 export 'src/components/controls/glass_filter_chip_selector_widget.dart';
 export 'src/components/controls/glass_icon_action_button_widget.dart';
 export 'src/components/controls/glass_icon_badge_button_widget.dart';
 export 'src/components/controls/glass_navigation_pill_tile_widget.dart';
+export 'src/components/controls/glass_popover_menu_item_data.dart';
+export 'src/components/controls/glass_popover_menu_surface_widget.dart';
+export 'src/components/controls/glass_popover_menu_tile_widget.dart';
 export 'src/components/controls/glass_range_input_row_widget.dart';
 export 'src/components/controls/glass_search_field_widget.dart';
 export 'src/components/controls/glass_segmented_control_widget.dart';
@@ -49,6 +54,7 @@ export 'src/components/media_detail/media_detail_action_data.dart';
 export 'src/components/media_detail/media_detail_contract.dart';
 export 'src/components/media_detail/media_detail_episode_card_widget.dart';
 export 'src/components/media_detail/media_detail_episode_data.dart';
+export 'src/components/media_detail/media_detail_episode_thumbnail_widget.dart';
 export 'src/components/media_detail/media_detail_episodes_section_data.dart';
 export 'src/components/media_detail/media_detail_episodes_skeleton_list_widget.dart';
 export 'src/components/media_detail/media_detail_language_pill_data.dart';

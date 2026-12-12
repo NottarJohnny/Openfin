@@ -39,6 +39,9 @@ final class PlayerRoundIconButtonWidget extends StatelessWidget {
   /// buttons.
   static const double seekControlIconSize = 26.0;
 
+  /// Disabled icon foreground opacity when [onPressed] is `null`.
+  static const double _disabledForegroundAlpha = 0.38;
+
   /// Icon displayed centered inside the circular button.
   final IconData icon;
 
@@ -61,7 +64,10 @@ final class PlayerRoundIconButtonWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final Color foregroundColor = isActive
+    final bool isEnabled = onPressed != null;
+    final Color foregroundColor = !isEnabled
+        ? colorScheme.onSurface.withValues(alpha: _disabledForegroundAlpha)
+        : isActive
         ? colorScheme.primary
         : colorScheme.onSurface;
 
@@ -69,14 +75,17 @@ final class PlayerRoundIconButtonWidget extends StatelessWidget {
       message: tooltip,
       child: Semantics(
         button: true,
+        enabled: isEnabled,
         label: tooltip,
         child: SizedBox(
           width: diameter,
           height: diameter,
           child: GlassSurfaceWidget(
             borderRadius: OpenfinRadius.pill,
-            isSelected: isActive,
-            tintColor: isActive ? colorScheme.primary : colorScheme.surface,
+            isSelected: isEnabled && isActive,
+            tintColor: isEnabled && isActive
+                ? colorScheme.primary
+                : colorScheme.surface,
             child: Material(
               type: MaterialType.transparency,
               child: InkWell(

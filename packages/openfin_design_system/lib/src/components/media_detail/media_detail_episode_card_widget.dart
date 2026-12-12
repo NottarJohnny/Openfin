@@ -1,38 +1,51 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../theme/openfin_contrast_resolver.dart';
 import '../../theme/openfin_glass_theme_extension.dart';
 import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/glass_status_tone.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../controls/glass_anchored_popover_controller.dart';
+import '../controls/glass_anchored_popover_trigger_widget.dart';
 import '../controls/glass_icon_action_button_widget.dart';
-import '../feedback/glass_progress_bar_widget.dart';
 import '../feedback/glass_status_badge_widget.dart';
-import '../media/media_artwork_surface_widget.dart';
 import 'collapsible_synopsis_text_widget.dart';
 import 'media_detail_episode_data.dart';
+import 'media_detail_episode_thumbnail_widget.dart';
 
 /// Zero-blur translucent Glass episode card rendered inside scrolling Series
-/// detail lists.
+/// detail lists (shared by Jellyfin Library and Seerr Catalogue).
 ///
 /// Layout:
-/// - **Left:** `16:9` episode still thumbnail with optional watched checkmark
-///   badge (Jellyfin) and bottom progress bar (partially watched Jellyfin).
-/// - **Center:** episode number + title, optional duration, air date /
-///   *"Upcoming"* badge, and collapsible 2-line description.
-/// - **Right:** optional Watch action button (disabled for unreleased
-///   episodes) and optional Watched toggle button (Jellyfin).
+/// - **Top row:**
+///   - **Left:** `16:9` [MediaDetailEpisodeThumbnailWidget] with centered
+///     Play/Resume overlay on playable Jellyfin episodes, top-right watched
+///     checkmark badge, and bottom resume progress bar.
+///   - **Center:** episode number + title, optional duration, air date, and
+///     *"Upcoming"* badge.
+///   - **Right:** single trailing `⋮` overflow button when `menuActions` is
+///     non-empty (omitted cleanly on Seerr).
+/// - **Bottom row:** full-width [CollapsibleSynopsisTextWidget] spanning
+///   underneath the thumbnail and metadata with 2-line clamping.
 ///
-/// Strictly uses zero `BackdropFilter` layers so long season lists scroll at
-/// full frame rate without exhausting Openfin's GPU blur budget.
-final class MediaDetailEpisodeCardWidget extends StatelessWidget {
+/// Long-pressing anywhere on the card opens the anchored Liquid Glass popover
+/// menu when `menuActions` is non-empty (and is ignored when empty, such as on
+/// Seerr). Strictly uses zero `BackdropFilter` layers while closed so long
+/// season lists scroll smoothly within Openfin's GPU blur budget.
+final class MediaDetailEpisodeCardWidget extends StatefulWidget {
   /// Creates a [MediaDetailEpisodeCardWidget].
   const MediaDetailEpisodeCardWidget({required this.episode, super.key});
 
-  /// Canonical `16:9` episode still aspect ratio.
-  static const double _thumbnailAspectRatio = 16 / 9;
+  /// Pure-UI episode descriptor.
+  final MediaDetailEpisodeData episode;
 
+  @override
+  State<MediaDetailEpisodeCardWidget> createState() =>
+      _MediaDetailEpisodeCardWidgetState();
+}
+
+final class _MediaDetailEpisodeCardWidgetState
+    extends State<MediaDetailEpisodeCardWidget> {
   /// Compact thumbnail width (`112dp`) on narrow viewports (`< 460dp`).
   static const double _compactThumbnailWidth = 112.0;
 
@@ -42,20 +55,31 @@ final class MediaDetailEpisodeCardWidget extends StatelessWidget {
   /// Narrow pane threshold switching between compact and standard thumbnail.
   static const double _narrowCardBreakpoint = 460.0;
 
-  /// Compact action button hit target (`44dp`) fitting cleanly in card columns.
+  /// Compact action button hit target (`44dp`) meeting touch accessibility.
   static const double _episodeActionButtonSize = 44.0;
 
-  /// Compact icon size inside episode card action buttons (`20dp`).
+  /// Compact icon size inside the trailing `⋮` overflow button (`20dp`).
   static const double _episodeActionIconSize = 20.0;
 
-  /// Diameter of the watched checkmark medallion overlaid on watched stills.
-  static const double _watchedBadgeSize = 24.0;
+  final GlassAnchoredPopoverController _popoverController =
+      GlassAnchoredPopoverController();
 
-  /// Pure-UI episode descriptor.
-  final MediaDetailEpisodeData episode;
+  @override
+  void dispose() {
+    _popoverController.dispose();
+    super.dispose();
+  }
+
+  void _handleCardLongPress() {
+    if (widget.episode.menuActions.isEmpty || widget.episode.isActionLoading) {
+      return;
+    }
+    _popoverController.open();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final MediaDetailEpisodeData episode = widget.episode;
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
     final TextTheme textTheme = Theme.of(context).textTheme;
     final OpenfinGlassThemeExtension glassTheme = context.openfinGlassTheme;
@@ -68,21 +92,10 @@ final class MediaDetailEpisodeCardWidget extends StatelessWidget {
     final Color cardBorderColor = glassTheme.subtleSurface.resolveBorderColor(
       isReducedTransparencyActive: isReducedTransparencyActive,
     );
-    final Color positiveColor = glassTheme.resolveStatusColor(
-      tone: GlassStatusTone.positive,
-      colorScheme: colorScheme,
-    );
-    final Color positiveForegroundColor =
-        OpenfinContrastResolver.selectAccessibleForegroundColor(positiveColor);
 
-    final bool hasResumeProgress =
-        !episode.isWatched &&
-        episode.progressFraction != null &&
-        episode.progressFraction! > 0.0 &&
-        episode.progressFraction! < 1.0;
-
-    final bool hasTrailingActions =
-        episode.canWatch || episode.onToggleWatchedPressed != null;
+    final bool hasMenuActions = episode.menuActions.isNotEmpty;
+    final bool hasOverview =
+        episode.overview != null && episode.overview!.trim().isNotEmpty;
 
     return LayoutBuilder(
       builder: (BuildContext layoutContext, BoxConstraints constraints) {
@@ -91,7 +104,7 @@ final class MediaDetailEpisodeCardWidget extends StatelessWidget {
             ? _compactThumbnailWidth
             : _standardThumbnailWidth;
 
-        return DecoratedBox(
+        final Widget cardSurface = DecoratedBox(
           decoration: BoxDecoration(
             color: cardFillColor,
             borderRadius: OpenfinRadius.large,
@@ -99,153 +112,128 @@ final class MediaDetailEpisodeCardWidget extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.all(OpenfinSpacing.small),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                SizedBox(
-                  width: thumbnailWidth,
-                  child: AspectRatio(
-                    aspectRatio: _thumbnailAspectRatio,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: <Widget>[
-                        MediaArtworkSurfaceWidget(
-                          imageUrl: episode.thumbnailUrl,
-                          fallbackIcon: Icons.tv_outlined,
-                          borderRadius: OpenfinRadius.small,
-                        ),
-                        if (episode.isWatched)
-                          Positioned(
-                            top: OpenfinSpacing.extraExtraSmall,
-                            right: OpenfinSpacing.extraExtraSmall,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: positiveColor,
-                              ),
-                              child: SizedBox(
-                                width: _watchedBadgeSize,
-                                height: _watchedBadgeSize,
-                                child: Icon(
-                                  Icons.check_rounded,
-                                  size: OpenfinSpacing.compactIconSize,
-                                  color: positiveForegroundColor,
-                                ),
-                              ),
-                            ),
-                          ),
-                        if (hasResumeProgress)
-                          Positioned(
-                            left: OpenfinSpacing.extraExtraSmall,
-                            right: OpenfinSpacing.extraExtraSmall,
-                            bottom: OpenfinSpacing.extraExtraSmall,
-                            child: GlassProgressBarWidget(
-                              progress: episode.progressFraction!,
-                            ),
-                          ),
-                      ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    MediaDetailEpisodeThumbnailWidget(
+                      width: thumbnailWidth,
+                      thumbnailUrl: episode.thumbnailUrl,
+                      isWatched: episode.isWatched,
+                      progressFraction: episode.progressFraction,
+                      showPlayOverlay: episode.canWatch,
+                      playTooltip: episode.watchTooltip,
+                      onPlayPressed: episode.onWatchPressed,
                     ),
-                  ),
-                ),
-                const SizedBox(width: OpenfinSpacing.small),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        '${episode.episodeNumberLabel} · ${episode.title}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleSmall?.copyWith(
-                          color: colorScheme.onSurface,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (episode.durationLabel != null ||
-                          episode.airDateLabel != null ||
-                          episode.upcomingBadgeLabel != null) ...<Widget>[
-                        const SizedBox(height: OpenfinSpacing.extraExtraSmall),
-                        Wrap(
-                          spacing: OpenfinSpacing.extraSmall,
-                          runSpacing: OpenfinSpacing.extraExtraSmall,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: <Widget>[
-                            if (episode.durationLabel != null)
-                              Text(
-                                episode.durationLabel!,
-                                style: textTheme.labelMedium?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            if (episode.airDateLabel != null)
-                              Text(
-                                episode.airDateLabel!,
-                                style: textTheme.labelMedium?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            if (episode.upcomingBadgeLabel != null)
-                              GlassStatusBadgeWidget(
-                                label: episode.upcomingBadgeLabel!,
-                                tone: GlassStatusTone.info,
-                              ),
-                          ],
-                        ),
-                      ],
-                      if (episode.overview != null &&
-                          episode.overview!.trim().isNotEmpty) ...<Widget>[
-                        const SizedBox(height: OpenfinSpacing.extraSmall),
-                        CollapsibleSynopsisTextWidget(
-                          key: ValueKey<String>(
-                            'episode_synopsis_${episode.episodeKey}',
+                    const SizedBox(width: OpenfinSpacing.small),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            '${episode.episodeNumberLabel} · ${episode.title}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleSmall?.copyWith(
+                              color: colorScheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                          text: episode.overview!,
-                          seeMoreLabel: episode.seeMoreLabel,
-                          seeLessLabel: episode.seeLessLabel,
-                          collapsedMaxLines: 2,
-                          textStyle: textTheme.bodySmall,
-                        ),
-                      ],
+                          if (episode.durationLabel != null ||
+                              episode.airDateLabel != null ||
+                              episode.upcomingBadgeLabel != null) ...<Widget>[
+                            const SizedBox(
+                              height: OpenfinSpacing.extraExtraSmall,
+                            ),
+                            Wrap(
+                              spacing: OpenfinSpacing.extraSmall,
+                              runSpacing: OpenfinSpacing.extraExtraSmall,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: <Widget>[
+                                if (episode.durationLabel != null)
+                                  Text(
+                                    episode.durationLabel!,
+                                    style: textTheme.labelMedium?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                if (episode.airDateLabel != null)
+                                  Text(
+                                    episode.airDateLabel!,
+                                    style: textTheme.labelMedium?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                if (episode.upcomingBadgeLabel != null)
+                                  GlassStatusBadgeWidget(
+                                    label: episode.upcomingBadgeLabel!,
+                                    tone: GlassStatusTone.info,
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (hasMenuActions) ...<Widget>[
+                      const SizedBox(width: OpenfinSpacing.extraExtraSmall),
+                      GlassAnchoredPopoverTriggerWidget(
+                        controller: _popoverController,
+                        items: episode.menuActions,
+                        triggerBuilder:
+                            (
+                              BuildContext triggerContext,
+                              VoidCallback togglePopover,
+                              bool isOpen,
+                            ) {
+                              return GlassIconActionButtonWidget(
+                                key: ValueKey<String>(
+                                  'episode_more_options_${episode.episodeKey}',
+                                ),
+                                icon: Icons.more_vert_rounded,
+                                tooltip:
+                                    episode.moreActionsTooltip ?? episode.title,
+                                isActive: isOpen,
+                                isLoading: episode.isActionLoading,
+                                onPressed: episode.isActionLoading
+                                    ? null
+                                    : togglePopover,
+                                size: _episodeActionButtonSize,
+                                iconSize: _episodeActionIconSize,
+                              );
+                            },
+                      ),
                     ],
-                  ),
+                  ],
                 ),
-                if (hasTrailingActions) ...<Widget>[
-                  const SizedBox(width: OpenfinSpacing.extraSmall),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      if (episode.canWatch)
-                        GlassIconActionButtonWidget(
-                          icon: Icons.play_arrow_rounded,
-                          tooltip: episode.watchTooltip ?? episode.title,
-                          onPressed: episode.onWatchPressed,
-                          size: _episodeActionButtonSize,
-                          iconSize: _episodeActionIconSize,
-                        ),
-                      if (episode.canWatch &&
-                          episode.onToggleWatchedPressed != null)
-                        const SizedBox(height: OpenfinSpacing.extraExtraSmall),
-                      if (episode.onToggleWatchedPressed != null)
-                        GlassIconActionButtonWidget(
-                          icon: episode.isWatched
-                              ? Icons.check_circle_rounded
-                              : Icons.check_circle_outline_rounded,
-                          tooltip: episode.watchedTooltip ?? episode.title,
-                          onPressed: episode.onToggleWatchedPressed,
-                          isActive: episode.isWatched,
-                          isLoading: episode.isTogglingWatched,
-                          tone: episode.isWatched
-                              ? GlassStatusTone.positive
-                              : GlassStatusTone.neutral,
-                          size: _episodeActionButtonSize,
-                          iconSize: _episodeActionIconSize,
-                        ),
-                    ],
+                if (hasOverview) ...<Widget>[
+                  const SizedBox(height: OpenfinSpacing.small),
+                  CollapsibleSynopsisTextWidget(
+                    key: ValueKey<String>(
+                      'episode_synopsis_${episode.episodeKey}',
+                    ),
+                    text: episode.overview!,
+                    seeMoreLabel: episode.seeMoreLabel,
+                    seeLessLabel: episode.seeLessLabel,
+                    collapsedMaxLines: 2,
+                    textStyle: textTheme.bodySmall,
                   ),
                 ],
               ],
             ),
           ),
+        );
+
+        if (!hasMenuActions) {
+          return cardSurface;
+        }
+
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onLongPress: _handleCardLongPress,
+          child: cardSurface,
         );
       },
     );

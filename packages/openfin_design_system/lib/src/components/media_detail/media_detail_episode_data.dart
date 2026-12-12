@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../controls/glass_popover_menu_item_data.dart';
+
 /// Pure-UI descriptor for a single Episode card rendered inside
 /// `MediaDetailEpisodeCardWidget`.
 @immutable
@@ -21,9 +23,9 @@ final class MediaDetailEpisodeData {
     this.canWatch = false,
     this.watchTooltip,
     this.onWatchPressed,
-    this.watchedTooltip,
-    this.onToggleWatchedPressed,
-    this.isTogglingWatched = false,
+    this.moreActionsTooltip,
+    this.menuActions = const <GlassPopoverMenuItemData>[],
+    this.isActionLoading = false,
   });
 
   /// Stable unique key for list diffing and collapsible synopsis state.
@@ -54,7 +56,8 @@ final class MediaDetailEpisodeData {
   /// Optional localized *"Upcoming"* badge displayed for future air dates.
   final String? upcomingBadgeLabel;
 
-  /// Optional episode plot description rendered with collapsible clamping.
+  /// Optional episode plot description rendered full-width with collapsible
+  /// clamping.
   final String? overview;
 
   /// Whether this episode is marked watched (Jellyfin).
@@ -64,23 +67,30 @@ final class MediaDetailEpisodeData {
   /// bottom overlay progress bar on the `16:9` thumbnail.
   final double? progressFraction;
 
-  /// Whether the Watch icon button should be shown for this episode.
+  /// Whether the centered Play/Resume thumbnail overlay should be shown for
+  /// this episode (omitted on unreleased episodes, Seerr, and when playback
+  /// is disabled).
   final bool canWatch;
 
-  /// Localized tooltip for the Watch icon button.
+  /// Localized tooltip and semantics label for the Play/Resume thumbnail
+  /// overlay.
   final String? watchTooltip;
 
-  /// Callback invoked when the user taps Watch, or `null` when disabled (for
-  /// example on unreleased episodes).
+  /// Callback invoked when the user taps the playable thumbnail, or `null`
+  /// when playback is unavailable.
   final VoidCallback? onWatchPressed;
 
-  /// Localized tooltip for the Toggle Watched icon button (Jellyfin).
-  final String? watchedTooltip;
+  /// Localized tooltip for the trailing overflow (`⋮`) button.
+  final String? moreActionsTooltip;
 
-  /// Callback invoked when toggling watched state (Jellyfin). When `null`,
-  /// the watched toggle button is omitted (Seerr).
-  final VoidCallback? onToggleWatchedPressed;
+  /// Optional secondary actions rendered inside the Liquid Glass anchored
+  /// popover menu (for example *Mark as watched / unwatched* and *Restart from
+  /// beginning* on Jellyfin). When empty, both the trailing `⋮` button and
+  /// card long-press menu trigger are omitted (Seerr).
+  final List<GlassPopoverMenuItemData> menuActions;
 
-  /// Displays an inline spinner on the watched toggle while mutating.
-  final bool isTogglingWatched;
+  /// Displays a compact loading indicator on the trailing `⋮` button and
+  /// prevents duplicate menu activations while an episode mutation is in
+  /// flight.
+  final bool isActionLoading;
 }
