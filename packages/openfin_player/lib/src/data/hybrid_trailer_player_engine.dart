@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:openfin_core/openfin_core.dart';
 
 import 'media_kit_player_engine.dart';
-import 'youtube_iframe_html_builder.dart';
+import 'youtube_embed_script_builder.dart';
 import 'youtube_iframe_player_engine.dart';
 
 /// Composite [OpenfinPlayerEngine] routing trailer playback requests to the
@@ -60,7 +60,7 @@ final class HybridTrailerPlayerEngine implements OpenfinPlayerEngine {
     }
 
     final bool isYoutubeEmbed =
-        YoutubeIframeHtmlBuilder.extractVideoIdFromEmbedUrl(
+        YoutubeEmbedScriptBuilder.extractVideoIdFromEmbedUrl(
           request.streamUrl,
         ) !=
         null;

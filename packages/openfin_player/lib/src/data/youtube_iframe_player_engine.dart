@@ -8,22 +8,22 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
-import 'youtube_iframe_html_builder.dart';
+import 'youtube_embed_script_builder.dart';
 
-/// Concrete [OpenfinPlayerEngine] powered by YouTube's official IFrame Player
-/// API inside Flutter's first-party `webview_flutter` WebView.
+/// Concrete [OpenfinPlayerEngine] loading YouTube's official embed page
+/// (`https://www.youtube.com/embed/<videoId>`) directly as the top-level
+/// WebView document and injecting same-origin DOM isolation CSS + HTML5
+/// `<video>` bridge scripts via [YoutubeEmbedScriptBuilder].
 ///
-/// ### Reliability & Lifecycle Guarantees
+/// ### Reliability & Zero-YouTube-HUD Guarantees
 /// - Immune to YouTube's 2026 PO-Token / `403` / `429` stream-scraping blocks
-///   because playback runs inside YouTube's official IFrame player with a valid
-///   HTTPS `baseUrl` (`https://com.openfin.openfin_mobile`) and
-///   `strict-origin-when-cross-origin` referrer policy.
-/// - In ambient loop mode (`request.loop == true`), waits until playback
-///   advances past `250 ms` (or a `450 ms` fallback timer after `PLAYING`)
-///   before emitting [PlayerEngineStatus.playing] so YouTube's brief startup
-///   fade completes while hidden at `opacity: 0.0`.
-/// - On [stop] or [disposeEngine], loads `about:blank` into the WebView to
-///   immediately halt native Android/iOS media decoding and audio output.
+///   and Error 153 (`Referer: https://com.openfin.openfin_mobile/`).
+/// - Because `www.youtube.com/embed/<videoId>` is the top-level document (not
+///   a cross-origin `<iframe>`), `runJavaScript` isolates the raw `<video>`
+///   element (`data-openfin-keep="1"`) and hides 100% of YouTube's mobile and
+///   desktop controls, title bars, pause icons, spinners, and watermarks.
+/// - On [stop] or [disposeEngine], executes bounded teardown commands (`200 ms`)
+///   so closing `/trailer` is always instantaneous.
 final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
   /// Creates a [YoutubeIframePlayerEngine].
   ///
@@ -39,43 +39,22 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     }
   }
 
-  /// Standard Desktop Chrome User-Agent preventing YouTube's mobile touch
-  /// overlay (center Play/Pause + Previous/Next buttons) from appearing inside
-  /// Android/iOS WebViews when `controls: 0` is configured.
-  static const String _desktopBrowserUserAgent =
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
-      'AppleWebKit/537.36 (KHTML, like Gecko) '
-      'Chrome/131.0.0.0 Safari/537.36';
+  /// Minimum playback timestamp (`150 ms`) required after DOM isolation before
+  /// lifting the loading curtain / crossfading ambient video.
+  static const double _videoRevealMinSeconds = 0.15;
 
-  /// Minimum playback timestamp (`3.2 s`) required in ambient loop mode before
-  /// crossfading over the static `16:9` backdrop so YouTube's ~3 s initial
-  /// overlay fade completes completely invisibly.
-  static const double _ambientRevealMinSeconds = 3.2;
+  /// Fallback reveal delay after `PLAYING` if `timeupdate` lags slightly.
+  static const Duration _videoRevealFallbackDelay = Duration(milliseconds: 350);
 
-  /// Fallback reveal delay after `PLAYING` in ambient loop mode if progress
-  /// polling lags slightly behind initial frame decode.
-  static const Duration _ambientRevealFallbackDelay = Duration(
-    milliseconds: 3500,
-  );
-
-  /// Minimum playback timestamp (`800 ms`) required in fullscreen mode before
-  /// lifting the loading curtain so startup thumbnail/spinner stay hidden.
-  static const double _fullscreenRevealMinSeconds = 0.8;
-
-  /// Fallback reveal delay after `PLAYING` in fullscreen mode.
-  static const Duration _fullscreenRevealFallbackDelay = Duration(
-    milliseconds: 1100,
-  );
-
-  /// Timeout guarding initial IFrame API load / player startup when offline.
+  /// Timeout guarding initial embed load when offline or blocked.
   static const Duration _startupTimeout = Duration(seconds: 15);
-
-  /// YouTube IFrame error codes indicating embed restriction or unavailability.
-  static const Set<int> _restrictedErrorCodes = <int>{100, 101, 150, 152, 153};
 
   /// Bounded timeout protecting WebView teardown commands from hanging route
   /// transitions when an Android WebView is mid-navigation.
   static const Duration _teardownCommandTimeout = Duration(milliseconds: 200);
+
+  /// YouTube error codes indicating embed restriction or unavailability.
+  static const Set<int> _restrictedErrorCodes = <int>{100, 101, 150, 152, 153};
 
   late final WebViewController _controller;
   Future<void>? _controllerInitFuture;
@@ -83,9 +62,9 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
 
   PlayerEngineState _currentState = PlayerEngineState.initial;
   bool _isDisposed = false;
-  bool _isLooping = false;
   bool _hasRevealedVideo = false;
   int _openGeneration = 0;
+  String? _activeInjectionScript;
   Timer? _videoRevealTimer;
   Timer? _startupTimeoutTimer;
 
@@ -104,9 +83,8 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
       return _disposedFailure(request.actionType);
     }
 
-    final String? videoId = YoutubeIframeHtmlBuilder.extractVideoIdFromEmbedUrl(
-      request.streamUrl,
-    );
+    final String? videoId =
+        YoutubeEmbedScriptBuilder.extractVideoIdFromEmbedUrl(request.streamUrl);
     if (videoId == null) {
       return ActionResult.failure(
         actionType: request.actionType,
@@ -125,7 +103,6 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
       _openGeneration += 1;
       final int currentGeneration = _openGeneration;
       _cancelTimers();
-      _isLooping = request.loop;
       _hasRevealedVideo = false;
 
       _emitState(
@@ -140,12 +117,18 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
         ),
       );
 
-      final String html = YoutubeIframeHtmlBuilder.buildHtml(
+      final bool initialMuted = request.initialVolume <= 0.0;
+      final Uri embedUri = YoutubeEmbedScriptBuilder.buildEmbedUri(
         videoId: videoId,
         autoPlay: request.autoPlay,
-        initialMuted: request.initialVolume <= 0.0,
+        initialMuted: initialMuted,
         loop: request.loop,
+      );
+      _activeInjectionScript = YoutubeEmbedScriptBuilder.buildInjectionScript(
         coverMode: request.initialVideoFit == PlayerVideoFitMode.cover,
+        loop: request.loop,
+        autoPlay: request.autoPlay,
+        initialMuted: initialMuted,
       );
 
       _startupTimeoutTimer = Timer(_startupTimeout, () {
@@ -161,23 +144,22 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
               code: OpenfinErrorCodes.trailerStreamResolutionFailed,
               localizationKey:
                   OpenfinErrorLocalizationKeys.trailerStreamResolutionFailed,
-              technicalMessage:
-                  'Timed out while loading YouTube IFrame player.',
+              technicalMessage: 'Timed out while loading YouTube embed player.',
             ),
           ),
         );
       });
 
-      // Wait for Desktop Chrome User-Agent, JS channel, and Android autoplay
-      // flags to finish configuring before loading the HTML host page.
       await _controllerInitFuture;
       if (_isDisposed || currentGeneration != _openGeneration) {
         return ActionResult.success(actionType: request.actionType);
       }
 
-      await _controller.loadHtmlString(
-        html,
-        baseUrl: YoutubeIframeHtmlBuilder.embedOrigin,
+      await _controller.loadRequest(
+        embedUri,
+        headers: const <String, String>{
+          'Referer': YoutubeEmbedScriptBuilder.refererHeaderValue,
+        },
       );
 
       return ActionResult.success(actionType: request.actionType);
@@ -187,8 +169,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
         error: OpenfinError(
           code: OpenfinErrorCodes.playerPlaybackFailed,
           localizationKey: OpenfinErrorLocalizationKeys.playerPlaybackFailed,
-          technicalMessage:
-              'Failed to load YouTube IFrame player: $caughtError',
+          technicalMessage: 'Failed to load YouTube embed player: $caughtError',
           cause: caughtError,
           stackTrace: stackTrace,
         ),
@@ -197,10 +178,6 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
   }
 
   /// Processes a raw JSON event payload emitted by `OpenfinYoutubeBridge`.
-  ///
-  /// Exposed with `@visibleForTesting` so state transitions and error-code
-  /// mappings are deterministically verified in unit tests without native
-  /// WebView platform channels.
   @visibleForTesting
   void handleBridgeMessage(String rawPayload) {
     if (_isDisposed) {
@@ -240,7 +217,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     if (_isDisposed) {
       return _disposedFailure(request.actionType);
     }
-    _cancelAmbientRevealTimer();
+    _cancelVideoRevealTimer();
     return _runJsCommand(request.actionType, 'window.openfinPause();');
   }
 
@@ -352,6 +329,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
       return ActionResult.success(actionType: request.actionType);
     }
     _openGeneration += 1;
+    _activeInjectionScript = null;
     _cancelTimers();
     try {
       await _controller
@@ -382,6 +360,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     }
     _isDisposed = true;
     _openGeneration += 1;
+    _activeInjectionScript = null;
     _cancelTimers();
     try {
       await _controller
@@ -413,18 +392,58 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
   Future<void> _configureController(WebViewController controller) async {
     await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
     await controller.setBackgroundColor(const Color(0xFF000000));
-    await controller.setUserAgent(_desktopBrowserUserAgent);
     await controller.addJavaScriptChannel(
-      YoutubeIframeHtmlBuilder.bridgeChannelName,
+      YoutubeEmbedScriptBuilder.bridgeChannelName,
       onMessageReceived: (JavaScriptMessage message) {
         handleBridgeMessage(message.message);
       },
+    );
+    await controller.setNavigationDelegate(
+      NavigationDelegate(
+        onProgress: (int progress) {
+          if (progress >= 40) {
+            _injectDomIsolationScript();
+          }
+        },
+        onPageFinished: (String url) {
+          if (url.contains('youtube.com/embed/') ||
+              url.contains('youtube-nocookie.com/embed/')) {
+            _injectDomIsolationScript();
+          }
+        },
+        onWebResourceError: (WebResourceError error) {
+          if (error.isForMainFrame ?? false) {
+            _cancelTimers();
+            _emitState(
+              _currentState.copyWith(
+                status: PlayerEngineStatus.error,
+                error: OpenfinError(
+                  code: OpenfinErrorCodes.trailerStreamResolutionFailed,
+                  localizationKey: OpenfinErrorLocalizationKeys
+                      .trailerStreamResolutionFailed,
+                  technicalMessage:
+                      'YouTube embed WebView failed to load: '
+                      '${error.description}',
+                ),
+              ),
+            );
+          }
+        },
+      ),
     );
 
     final Object platformController = controller.platform;
     if (platformController is AndroidWebViewController) {
       await platformController.setMediaPlaybackRequiresUserGesture(false);
     }
+  }
+
+  void _injectDomIsolationScript() {
+    final String? script = _activeInjectionScript;
+    if (_isDisposed || script == null) {
+      return;
+    }
+    unawaited(_controller.runJavaScript(script).catchError((Object _) {}));
   }
 
   void _handleReadyEvent(Map<Object?, Object?> payload) {
@@ -446,16 +465,10 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
       // PLAYING
       _cancelStartupTimeout();
       if (!_hasRevealedVideo) {
-        final double requiredSeconds = _isLooping
-            ? _ambientRevealMinSeconds
-            : _fullscreenRevealMinSeconds;
-        final Duration fallbackDelay = _isLooping
-            ? _ambientRevealFallbackDelay
-            : _fullscreenRevealFallbackDelay;
         final double seconds = (payload['position'] as num?)?.toDouble() ?? 0.0;
-        if (seconds >= requiredSeconds) {
+        if (seconds >= _videoRevealMinSeconds) {
           _hasRevealedVideo = true;
-          _cancelAmbientRevealTimer();
+          _cancelVideoRevealTimer();
           _emitState(
             _currentState.copyWith(
               status: PlayerEngineStatus.playing,
@@ -467,7 +480,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
           return;
         }
         final int generation = _openGeneration;
-        _videoRevealTimer ??= Timer(fallbackDelay, () {
+        _videoRevealTimer ??= Timer(_videoRevealFallbackDelay, () {
           if (_isDisposed || generation != _openGeneration) {
             return;
           }
@@ -497,7 +510,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     if (ytState == 2) {
       // PAUSED
       _cancelStartupTimeout();
-      _cancelAmbientRevealTimer();
+      _cancelVideoRevealTimer();
       _emitState(
         _currentState.copyWith(
           status: PlayerEngineStatus.paused,
@@ -523,7 +536,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     if (ytState == 0) {
       // ENDED (only reached when loop == false)
       _cancelStartupTimeout();
-      _cancelAmbientRevealTimer();
+      _cancelVideoRevealTimer();
       _emitState(
         _currentState.copyWith(
           status: PlayerEngineStatus.completed,
@@ -552,12 +565,9 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
           .round(),
     );
 
-    final double requiredRevealSeconds = _isLooping
-        ? _ambientRevealMinSeconds
-        : _fullscreenRevealMinSeconds;
-    if (!_hasRevealedVideo && positionSeconds >= requiredRevealSeconds) {
+    if (!_hasRevealedVideo && positionSeconds >= _videoRevealMinSeconds) {
       _hasRevealedVideo = true;
-      _cancelAmbientRevealTimer();
+      _cancelVideoRevealTimer();
       _cancelStartupTimeout();
       _emitState(
         _currentState.copyWith(
@@ -595,7 +605,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
               ? OpenfinErrorLocalizationKeys.trailerStreamRestricted
               : OpenfinErrorLocalizationKeys.playerPlaybackFailed,
           technicalMessage:
-              'YouTube IFrame player reported error code $errorCode.',
+              'YouTube embed player reported error code $errorCode.',
         ),
       ),
     );
@@ -614,7 +624,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
         error: OpenfinError(
           code: OpenfinErrorCodes.playerPlaybackFailed,
           localizationKey: OpenfinErrorLocalizationKeys.playerPlaybackFailed,
-          technicalMessage: 'YouTube IFrame JS command failed: $caughtError',
+          technicalMessage: 'YouTube embed JS command failed: $caughtError',
           cause: caughtError,
           stackTrace: stackTrace,
         ),
@@ -630,11 +640,11 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
   }
 
   void _cancelTimers() {
-    _cancelAmbientRevealTimer();
+    _cancelVideoRevealTimer();
     _cancelStartupTimeout();
   }
 
-  void _cancelAmbientRevealTimer() {
+  void _cancelVideoRevealTimer() {
     _videoRevealTimer?.cancel();
     _videoRevealTimer = null;
   }
