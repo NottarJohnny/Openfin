@@ -389,6 +389,20 @@ class FeatureLibraryLocalizationsFr extends FeatureLibraryLocalizations {
   String get libraryDetailTooltipWatchEpisode => 'Regarder l’épisode';
 
   @override
+  String get libraryDetailTooltipResumeEpisode => 'Reprendre l’épisode';
+
+  @override
+  String get libraryDetailTooltipEpisodeMoreOptions => 'Plus d’options';
+
+  @override
+  String get libraryDetailActionMarkSeasonWatched =>
+      'Marquer la saison comme vue';
+
+  @override
+  String get libraryDetailActionMarkSeasonUnwatched =>
+      'Marquer la saison comme non vue';
+
+  @override
   String get libraryDetailPlaybackComingSoon =>
       'Lecteur vidéo bientôt disponible';
 

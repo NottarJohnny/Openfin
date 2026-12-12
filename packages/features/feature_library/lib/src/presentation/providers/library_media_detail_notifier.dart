@@ -5,6 +5,7 @@ import 'package:openfin_core/openfin_core.dart';
 
 import '../../domain/library_default_season_resolver.dart';
 import '../../domain/library_detail_target.dart';
+import '../../domain/library_season_watched_policy.dart';
 import 'jellyfin_media_detail_service_provider.dart';
 import 'library_jellyfin_session_provider.dart';
 import 'library_jellyfin_session_state.dart';
@@ -295,16 +296,19 @@ final class LibraryMediaDetailNotifier
     final List<JellyfinEpisodeItem> updatedSeasonEpisodes =
         updatedEpisodesMap[episode.seasonNumber] ??
         const <JellyfinEpisodeItem>[];
-    final int remainingUnplayedInSeason = updatedSeasonEpisodes
-        .where((JellyfinEpisodeItem item) => !item.isPlayed)
-        .length;
+    final int remainingUnplayedInSeason =
+        LibrarySeasonWatchedPolicy.countUnplayedReleasedEpisodes(
+          updatedSeasonEpisodes,
+        );
+    final bool allReleasedInSeasonWatched =
+        LibrarySeasonWatchedPolicy.areAllReleasedEpisodesWatched(
+          updatedSeasonEpisodes,
+        );
     final List<JellyfinSeasonItem> updatedSeasons = <JellyfinSeasonItem>[
       for (final JellyfinSeasonItem season in previousSeasons)
         season.seasonNumber == episode.seasonNumber
             ? season.copyWith(
-                isPlayed:
-                    updatedSeasonEpisodes.isNotEmpty &&
-                    remainingUnplayedInSeason == 0,
+                isPlayed: allReleasedInSeasonWatched,
                 unplayedEpisodeCount: remainingUnplayedInSeason,
               )
             : season,
@@ -366,6 +370,205 @@ final class LibraryMediaDetailNotifier
       togglingEpisodeIds: remainingTogglingIds,
       clearMutationError: true,
     );
+
+    if (target.isSeries) {
+      await _refreshSeriesSummaryAfterMutation();
+    }
+  }
+
+  /// Optimistically marks all released episodes of [season] as watched or
+  /// unwatched via Jellyfin's season-level `PlayedItems/{seasonId}` endpoint,
+  /// updating the season pill checkmark, cached season episodes (leaving
+  /// unreleased episodes untouched), and refreshing series summary, NextUp,
+  /// and Library grid indicators on confirmation.
+  ///
+  /// Rolls back to the exact pre-mutation snapshot if Jellyfin fails, times
+  /// out, or returns `401 Unauthorized`.
+  Future<void> toggleSeasonPlayed(JellyfinSeasonItem season) async {
+    if (state.togglingSeasonIds.contains(season.id) ||
+        !_session.hasUsableCredentials) {
+      return;
+    }
+
+    final List<JellyfinEpisodeItem>? cachedSeasonEpisodes =
+        state.episodesBySeasonNumber[season.seasonNumber];
+    final bool? targetPlayed =
+        LibrarySeasonWatchedPolicy.resolveTargetPlayedState(
+          cachedEpisodes: cachedSeasonEpisodes,
+        );
+    if (targetPlayed == null || cachedSeasonEpisodes == null) {
+      return;
+    }
+
+    final JellyfinMediaDetail? previousDetail = state.detail;
+    final List<JellyfinSeasonItem> previousSeasons = state.seasons;
+    final Map<int, List<JellyfinEpisodeItem>> previousEpisodesMap =
+        state.episodesBySeasonNumber;
+
+    // WHY: Only released episodes are mutated optimistically so unreleased /
+    // upcoming episodes keep their unwatched/upcoming status intact, matching
+    // Jellyfin's server-side behavior for season-level `PlayedItems`.
+    final List<JellyfinEpisodeItem> updatedSeasonEpisodes =
+        <JellyfinEpisodeItem>[
+          for (final JellyfinEpisodeItem episode in cachedSeasonEpisodes)
+            episode.isUnreleased()
+                ? episode
+                : episode.copyWith(
+                    isPlayed: targetPlayed,
+                    clearPlaybackProgress: true,
+                    playbackPositionTicks: 0,
+                  ),
+        ];
+
+    final Map<int, List<JellyfinEpisodeItem>> updatedEpisodesMap =
+        <int, List<JellyfinEpisodeItem>>{
+          ...previousEpisodesMap,
+          season.seasonNumber: updatedSeasonEpisodes,
+        };
+
+    final int updatedSeasonUnplayedCount =
+        LibrarySeasonWatchedPolicy.countUnplayedReleasedEpisodes(
+          updatedSeasonEpisodes,
+        );
+    final List<JellyfinSeasonItem> updatedSeasons = <JellyfinSeasonItem>[
+      for (final JellyfinSeasonItem candidateSeason in previousSeasons)
+        candidateSeason.id == season.id
+            ? candidateSeason.copyWith(
+                isPlayed: targetPlayed,
+                unplayedEpisodeCount: updatedSeasonUnplayedCount,
+              )
+            : candidateSeason,
+    ];
+
+    final Set<String> nextTogglingSeasonIds = <String>{
+      ...state.togglingSeasonIds,
+      season.id,
+    };
+
+    state = state.copyWith(
+      seasons: updatedSeasons,
+      episodesBySeasonNumber: updatedEpisodesMap,
+      togglingSeasonIds: nextTogglingSeasonIds,
+      clearMutationError: true,
+    );
+
+    final JellyfinMediaDetailService service = ref.read(
+      jellyfinMediaDetailServiceProvider,
+    );
+    final ActionResult result = await service.togglePlayed(
+      ToggleJellyfinPlayedRequest(
+        serverUrl: _session.serverUrl!,
+        userId: _session.userId!,
+        deviceId: _session.deviceId!,
+        accessToken: _session.accessToken!,
+        itemId: season.id,
+        isPlayed: targetPlayed,
+      ),
+    );
+
+    if (_isDisposed) {
+      return;
+    }
+
+    final Set<String> remainingTogglingSeasonIds = <String>{
+      ...state.togglingSeasonIds,
+    }..remove(season.id);
+
+    if (result.isFailure) {
+      state = state.copyWith(
+        detail: previousDetail,
+        seasons: previousSeasons,
+        episodesBySeasonNumber: previousEpisodesMap,
+        togglingSeasonIds: remainingTogglingSeasonIds,
+        isAuthExpired:
+            state.isAuthExpired || result.status == ResultStatus.unauthorized,
+        mutationError:
+            result.error ??
+            const OpenfinError(
+              code: OpenfinErrorCodes.unexpected,
+              localizationKey: OpenfinErrorLocalizationKeys.unexpected,
+              technicalMessage: 'Failed to update season watched state.',
+            ),
+      );
+      return;
+    }
+
+    state = state.copyWith(
+      togglingSeasonIds: remainingTogglingSeasonIds,
+      clearMutationError: true,
+    );
+
+    await _refreshSeriesSummaryAfterMutation();
+  }
+
+  /// Refreshes series-level detail metadata and NextUp playback target after
+  /// an episode or season watched mutation succeeds, keeping the header
+  /// unplayed badge, primary Watch/Resume CTA, and Library grid synchronized.
+  Future<void> _refreshSeriesSummaryAfterMutation() async {
+    if (_isDisposed || !target.isSeries || !_session.hasUsableCredentials) {
+      return;
+    }
+    final int generation = _detailGeneration;
+    final JellyfinMediaDetailService service = ref.read(
+      jellyfinMediaDetailServiceProvider,
+    );
+
+    final Future<ObjectResult<JellyfinMediaDetail>> detailFuture = service
+        .getMediaDetail(
+          GetJellyfinMediaDetailRequest(
+            serverUrl: _session.serverUrl!,
+            userId: _session.userId!,
+            deviceId: _session.deviceId!,
+            accessToken: _session.accessToken!,
+            itemId: target.itemId,
+          ),
+        );
+    final Future<ObjectResult<JellyfinEpisodeItem?>> nextUpFuture = service
+        .getNextUpEpisode(
+          GetJellyfinNextUpRequest(
+            serverUrl: _session.serverUrl!,
+            userId: _session.userId!,
+            deviceId: _session.deviceId!,
+            accessToken: _session.accessToken!,
+            seriesId: target.itemId,
+          ),
+        );
+
+    final ObjectResult<JellyfinMediaDetail> detailResult = await detailFuture;
+    final ObjectResult<JellyfinEpisodeItem?> nextUpResult = await nextUpFuture;
+
+    if (_isDisposed || generation != _detailGeneration) {
+      return;
+    }
+
+    final JellyfinMediaDetail? refreshedDetail = detailResult.isSuccess
+        ? detailResult.data
+        : null;
+    final bool hasNextUpResponse = nextUpResult.isSuccess;
+    final JellyfinEpisodeItem? refreshedNextUp = hasNextUpResponse
+        ? nextUpResult.data
+        : null;
+
+    if (refreshedDetail != null || hasNextUpResponse) {
+      state = state.copyWith(
+        detail: refreshedDetail ?? state.detail,
+        nextUpEpisode: hasNextUpResponse
+            ? refreshedNextUp
+            : state.nextUpEpisode,
+        clearNextUpEpisode: hasNextUpResponse && refreshedNextUp == null,
+      );
+    }
+
+    if (refreshedDetail != null) {
+      ref
+          .read(libraryProvider.notifier)
+          .applyDetailItemMutation(
+            itemId: refreshedDetail.id,
+            isSeries: true,
+            isPlayed: refreshedDetail.isPlayed,
+            unplayedEpisodeCount: refreshedDetail.unplayedEpisodeCount,
+          );
+    }
   }
 
   /// Dismisses any active non-blocking mutation error banner.

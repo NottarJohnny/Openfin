@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
+import '../../../domain/library_season_watched_policy.dart';
 import '../../../l10n/generated/feature_library_localizations.dart';
 import '../../providers/library_media_detail_view_state.dart';
 
@@ -21,6 +22,7 @@ abstract final class LibraryMediaDetailContractMapper {
     required ValueChanged<int> onSelectSeason,
     required VoidCallback onRetryEpisodes,
     required ValueChanged<JellyfinEpisodeItem> onToggleEpisodePlayed,
+    ValueChanged<JellyfinSeasonItem>? onToggleSeasonPlayed,
     bool isPlayerEnabled = true,
     Widget? feedbackBannerWidget,
   }) {
@@ -140,6 +142,7 @@ abstract final class LibraryMediaDetailContractMapper {
             onRetryEpisodes: onRetryEpisodes,
             onTriggerPlayback: onTriggerPlayback,
             onToggleEpisodePlayed: onToggleEpisodePlayed,
+            onToggleSeasonPlayed: onToggleSeasonPlayed,
             isPlayerEnabled: isPlayerEnabled,
           )
         : null;
@@ -482,6 +485,7 @@ abstract final class LibraryMediaDetailContractMapper {
     required VoidCallback onRetryEpisodes,
     required ValueChanged<MediaPlaybackIntent> onTriggerPlayback,
     required ValueChanged<JellyfinEpisodeItem> onToggleEpisodePlayed,
+    required ValueChanged<JellyfinSeasonItem>? onToggleSeasonPlayed,
     required bool isPlayerEnabled,
   }) {
     final List<MediaDetailSeasonData> seasonPills = <MediaDetailSeasonData>[
@@ -496,6 +500,40 @@ abstract final class LibraryMediaDetailContractMapper {
           onSelected: () => onSelectSeason(season.seasonNumber),
         ),
     ];
+
+    MediaDetailActionData? selectedSeasonQuickAction;
+    if (onToggleSeasonPlayed != null &&
+        !state.isLoadingEpisodes &&
+        state.selectedSeasonNumber != null) {
+      JellyfinSeasonItem? selectedSeason;
+      for (final JellyfinSeasonItem season in state.seasons) {
+        if (season.seasonNumber == state.selectedSeasonNumber) {
+          selectedSeason = season;
+          break;
+        }
+      }
+      if (selectedSeason != null) {
+        final bool? targetPlayed =
+            LibrarySeasonWatchedPolicy.resolveTargetPlayedState(
+              cachedEpisodes:
+                  state.episodesBySeasonNumber[selectedSeason.seasonNumber],
+            );
+        if (targetPlayed != null) {
+          final JellyfinSeasonItem targetSeason = selectedSeason;
+          selectedSeasonQuickAction = MediaDetailActionData(
+            label: targetPlayed
+                ? localizations.libraryDetailActionMarkSeasonWatched
+                : localizations.libraryDetailActionMarkSeasonUnwatched,
+            icon: targetPlayed
+                ? Icons.check_circle_outline_rounded
+                : Icons.remove_done_rounded,
+            variant: GlassButtonVariant.secondary,
+            isLoading: state.togglingSeasonIds.contains(targetSeason.id),
+            onPressed: () => onToggleSeasonPlayed(targetSeason),
+          );
+        }
+      }
+    }
 
     final List<MediaDetailEpisodeData> episodeCards = <MediaDetailEpisodeData>[
       for (final JellyfinEpisodeItem episode in state.activeSeasonEpisodes)
@@ -512,6 +550,7 @@ abstract final class LibraryMediaDetailContractMapper {
 
     return MediaDetailEpisodesSectionData(
       seasons: seasonPills,
+      selectedSeasonQuickAction: selectedSeasonQuickAction,
       episodes: episodeCards,
       isLoadingEpisodes: state.isLoadingEpisodes,
       emptySeasonsMessage: localizations.libraryDetailNoSeasons,
@@ -534,8 +573,43 @@ abstract final class LibraryMediaDetailContractMapper {
     required bool isPlayerEnabled,
   }) {
     final bool isUnreleased = episode.isUnreleased();
+    final bool isPlayable = isPlayerEnabled && !isUnreleased;
+    final bool hasResumeProgress = episode.hasResumeProgress;
     final String episodeCode =
         'E${episode.episodeNumber.toString().padLeft(2, '0')}';
+
+    final List<GlassPopoverMenuItemData> menuActions =
+        <GlassPopoverMenuItemData>[
+          GlassPopoverMenuItemData(
+            id: 'toggle_watched_${episode.id}',
+            label: episode.isPlayed
+                ? localizations.libraryDetailTooltipMarkUnwatched
+                : localizations.libraryDetailTooltipMarkWatched,
+            icon: episode.isPlayed
+                ? Icons.check_circle_outline_rounded
+                : Icons.check_circle_rounded,
+            isLoading: isTogglingWatched,
+            tone: episode.isPlayed ? null : GlassStatusTone.positive,
+            onSelected: () => onToggleEpisodePlayed(episode),
+          ),
+          if (isPlayable && hasResumeProgress)
+            GlassPopoverMenuItemData(
+              id: 'restart_episode_${episode.id}',
+              label: localizations.libraryDetailTooltipRestart,
+              icon: Icons.replay_rounded,
+              onSelected: () => onTriggerPlayback(
+                MediaPlaybackIntent(
+                  itemId: detail.id,
+                  title: episode.title,
+                  isSeries: true,
+                  episodeId: episode.id,
+                  seasonNumber: episode.seasonNumber,
+                  episodeNumber: episode.episodeNumber,
+                  restartFromBeginning: true,
+                ),
+              ),
+            ),
+        ];
 
     return MediaDetailEpisodeData(
       episodeKey: episode.id,
@@ -556,12 +630,14 @@ abstract final class LibraryMediaDetailContractMapper {
           : null,
       overview: episode.overview,
       isWatched: episode.isPlayed,
-      progressFraction: episode.hasResumeProgress
+      progressFraction: hasResumeProgress
           ? episode.playbackProgressFraction
           : null,
-      canWatch: isPlayerEnabled,
-      watchTooltip: localizations.libraryDetailTooltipWatchEpisode,
-      onWatchPressed: (!isPlayerEnabled || isUnreleased)
+      canWatch: isPlayable,
+      watchTooltip: hasResumeProgress
+          ? localizations.libraryDetailTooltipResumeEpisode
+          : localizations.libraryDetailTooltipWatchEpisode,
+      onWatchPressed: !isPlayable
           ? null
           : () => onTriggerPlayback(
               MediaPlaybackIntent(
@@ -571,16 +647,14 @@ abstract final class LibraryMediaDetailContractMapper {
                 episodeId: episode.id,
                 seasonNumber: episode.seasonNumber,
                 episodeNumber: episode.episodeNumber,
-                resumePositionTicks: episode.hasResumeProgress
+                resumePositionTicks: hasResumeProgress
                     ? episode.playbackPositionTicks
                     : 0,
               ),
             ),
-      watchedTooltip: episode.isPlayed
-          ? localizations.libraryDetailTooltipMarkUnwatched
-          : localizations.libraryDetailTooltipMarkWatched,
-      onToggleWatchedPressed: () => onToggleEpisodePlayed(episode),
-      isTogglingWatched: isTogglingWatched,
+      moreActionsTooltip: localizations.libraryDetailTooltipEpisodeMoreOptions,
+      menuActions: menuActions,
+      isActionLoading: isTogglingWatched,
     );
   }
 

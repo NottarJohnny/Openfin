@@ -61,6 +61,11 @@ final class PlayerHudContract {
     this.skipSegmentLabel,
     this.onSkipSegment,
     this.upNext,
+    this.showEpisodeNavigation = false,
+    this.previousEpisodeTooltip,
+    this.nextEpisodeTooltip,
+    this.onPreviousEpisode,
+    this.onNextEpisode,
   });
 
   /// Formatted media title (`SxxExx — Episode Title` for TV episodes or movie
@@ -200,4 +205,22 @@ final class PlayerHudContract {
 
   /// Optional Up Next card payload displayed during Outro / final 15 seconds.
   final PlayerHudUpNextData? upNext;
+
+  /// Whether Previous/Next episode navigation buttons should be rendered in
+  /// the bottom action row (`true` for TV series episodes, `false` for movies).
+  final bool showEpisodeNavigation;
+
+  /// Localized tooltip and accessibility label for the Previous Episode button.
+  final String? previousEpisodeTooltip;
+
+  /// Localized tooltip and accessibility label for the Next Episode button.
+  final String? nextEpisodeTooltip;
+
+  /// Callback invoked when the user taps Previous Episode, or `null` when
+  /// disabled (for example on `S01E01` or a Special).
+  final VoidCallback? onPreviousEpisode;
+
+  /// Callback invoked when the user taps Next Episode, or `null` when
+  /// disabled (for example on the final episode or a Special).
+  final VoidCallback? onNextEpisode;
 }

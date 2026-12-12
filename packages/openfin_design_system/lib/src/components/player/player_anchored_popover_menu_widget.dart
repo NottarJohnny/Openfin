@@ -1,8 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../tokens/glass_surface_level.dart';
 import '../../tokens/openfin_spacing.dart';
-import '../surfaces/glass_surface_widget.dart';
+import '../controls/glass_popover_menu_surface_widget.dart';
 import 'player_hud_popover_option_data.dart';
 import 'player_popover_option_tile_widget.dart';
 
@@ -47,10 +46,6 @@ final class PlayerAnchoredPopoverMenuWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme colorScheme = theme.colorScheme;
-    final TextTheme textTheme = theme.textTheme;
-
     return Stack(
       children: <Widget>[
         // Full-viewport transparent tap barrier to dismiss the popover cleanly
@@ -68,57 +63,17 @@ final class PlayerAnchoredPopoverMenuWidget extends StatelessWidget {
           targetAnchor: Alignment.topRight,
           followerAnchor: Alignment.bottomRight,
           offset: const Offset(0.0, -OpenfinSpacing.extraSmall),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minWidth: popoverWidth,
-              maxWidth: popoverWidth,
-              maxHeight: popoverMaxHeight,
-            ),
-            child: GlassSurfaceWidget(
-              level: GlassSurfaceLevel.elevated,
-              padding: const EdgeInsets.all(OpenfinSpacing.extraSmall),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      OpenfinSpacing.small,
-                      OpenfinSpacing.extraExtraSmall,
-                      OpenfinSpacing.small,
-                      OpenfinSpacing.extraSmall,
-                    ),
-                    child: Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleSmall?.copyWith(
-                        color: colorScheme.onSurface,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  Divider(
-                    height: 1.0,
-                    thickness: OpenfinSpacing.glassBorderWidth,
-                    color: colorScheme.outlineVariant,
-                  ),
-                  const SizedBox(height: OpenfinSpacing.extraExtraSmall),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          for (final PlayerHudPopoverOptionData option
-                              in options)
-                            PlayerPopoverOptionTileWidget(option: option),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+          child: GlassPopoverMenuSurfaceWidget(
+            title: title,
+            width: popoverWidth,
+            maxHeight: popoverMaxHeight,
+            customBody: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                for (final PlayerHudPopoverOptionData option in options)
+                  PlayerPopoverOptionTileWidget(option: option),
+              ],
             ),
           ),
         ),

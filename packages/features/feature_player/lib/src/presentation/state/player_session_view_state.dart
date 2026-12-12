@@ -33,6 +33,7 @@ final class PlayerSessionViewState {
     Iterable<JellyfinMediaSegment> mediaSegments =
         const <JellyfinMediaSegment>[],
     this.activeSkipSegment,
+    this.previousEpisode,
     this.nextEpisode,
     this.isUpNextVisible = false,
     this.upNextCountdownSeconds = 10,
@@ -108,7 +109,12 @@ final class PlayerSessionViewState {
   /// Currently active skippable segment (`Intro`, `Outro`, or `Recap`), if any.
   final JellyfinMediaSegment? activeSkipSegment;
 
-  /// Prefetched next eligible TV episode for Up Next continuity, if any.
+  /// Prefetched preceding eligible TV episode for manual Previous Episode
+  /// HUD navigation, if any.
+  final JellyfinNextEpisodeTarget? previousEpisode;
+
+  /// Prefetched next eligible TV episode for Next Episode HUD navigation and
+  /// Up Next continuity, if any.
   final JellyfinNextEpisodeTarget? nextEpisode;
 
   /// Whether the Up Next countdown card is currently displayed.
@@ -190,6 +196,8 @@ final class PlayerSessionViewState {
     Iterable<JellyfinMediaSegment>? mediaSegments,
     JellyfinMediaSegment? activeSkipSegment,
     bool clearActiveSkipSegment = false,
+    JellyfinNextEpisodeTarget? previousEpisode,
+    bool clearPreviousEpisode = false,
     JellyfinNextEpisodeTarget? nextEpisode,
     bool clearNextEpisode = false,
     bool? isUpNextVisible,
@@ -241,6 +249,9 @@ final class PlayerSessionViewState {
       activeSkipSegment: clearActiveSkipSegment
           ? null
           : (activeSkipSegment ?? this.activeSkipSegment),
+      previousEpisode: clearPreviousEpisode
+          ? null
+          : (previousEpisode ?? this.previousEpisode),
       nextEpisode: clearNextEpisode ? null : (nextEpisode ?? this.nextEpisode),
       isUpNextVisible: isUpNextVisible ?? this.isUpNextVisible,
       upNextCountdownSeconds:

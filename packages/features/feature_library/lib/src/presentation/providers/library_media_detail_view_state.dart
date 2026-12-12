@@ -21,6 +21,7 @@ final class LibraryMediaDetailViewState {
     this.isTogglingFavorite = false,
     this.isTogglingPlayed = false,
     Iterable<String> togglingEpisodeIds = const <String>[],
+    Iterable<String> togglingSeasonIds = const <String>[],
     this.mutationError,
   }) : seasons = List<JellyfinSeasonItem>.unmodifiable(seasons),
        episodesBySeasonNumber =
@@ -31,7 +32,8 @@ final class LibraryMediaDetailViewState {
                  entry.key: List<JellyfinEpisodeItem>.unmodifiable(entry.value),
              },
            ),
-       togglingEpisodeIds = Set<String>.unmodifiable(togglingEpisodeIds);
+       togglingEpisodeIds = Set<String>.unmodifiable(togglingEpisodeIds),
+       togglingSeasonIds = Set<String>.unmodifiable(togglingSeasonIds);
 
   /// Initial loading state prior to the first Jellyfin detail response.
   static final LibraryMediaDetailViewState initial =
@@ -78,6 +80,10 @@ final class LibraryMediaDetailViewState {
   /// Set of episode IDs currently undergoing a Played/Unplayed mutation.
   final Set<String> togglingEpisodeIds;
 
+  /// Set of season IDs currently undergoing a season-level Played/Unplayed
+  /// mutation.
+  final Set<String> togglingSeasonIds;
+
   /// Optional non-blocking structured error from a failed Favorite or Played
   /// mutation (surfaced via an inline `GlassNoticeBannerWidget`).
   final OpenfinError? mutationError;
@@ -112,6 +118,7 @@ final class LibraryMediaDetailViewState {
     bool? isTogglingFavorite,
     bool? isTogglingPlayed,
     Iterable<String>? togglingEpisodeIds,
+    Iterable<String>? togglingSeasonIds,
     OpenfinError? mutationError,
     bool clearMutationError = false,
   }) {
@@ -136,6 +143,7 @@ final class LibraryMediaDetailViewState {
       isTogglingFavorite: isTogglingFavorite ?? this.isTogglingFavorite,
       isTogglingPlayed: isTogglingPlayed ?? this.isTogglingPlayed,
       togglingEpisodeIds: togglingEpisodeIds ?? this.togglingEpisodeIds,
+      togglingSeasonIds: togglingSeasonIds ?? this.togglingSeasonIds,
       mutationError: clearMutationError
           ? null
           : (mutationError ?? this.mutationError),

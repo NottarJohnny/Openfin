@@ -41,8 +41,8 @@ abstract interface class JellyfinMediaDetailService {
   /// Marks or unmarks a Jellyfin item as favorite for the authenticated user.
   Future<ActionResult> toggleFavorite(ToggleJellyfinFavoriteRequest request);
 
-  /// Marks or unmarks a Jellyfin movie, series, or episode as played for the
-  /// authenticated user.
+  /// Marks or unmarks a Jellyfin movie, series, season, or episode as played
+  /// for the authenticated user.
   Future<ActionResult> togglePlayed(ToggleJellyfinPlayedRequest request);
 
   /// Searches the user's Jellyfin library for a movie or series matching a

@@ -1,6 +1,8 @@
+import '../../models/jellyfin/jellyfin_adjacent_episodes.dart';
 import '../../models/jellyfin/jellyfin_media_segment.dart';
 import '../../models/jellyfin/jellyfin_next_episode_target.dart';
 import '../../models/jellyfin/jellyfin_playback_info.dart';
+import '../../requests/jellyfin/get_jellyfin_adjacent_episodes_request.dart';
 import '../../requests/jellyfin/get_jellyfin_media_segments_request.dart';
 import '../../requests/jellyfin/get_jellyfin_next_episode_request.dart';
 import '../../requests/jellyfin/get_jellyfin_playback_info_request.dart';
@@ -51,5 +53,16 @@ abstract interface class JellyfinPlaybackService {
   /// and unreleased/virtual episodes.
   Future<ObjectResult<JellyfinNextEpisodeTarget?>> getNextEpisode(
     GetJellyfinNextEpisodeRequest request,
+  );
+
+  /// Resolves both the immediately preceding and immediately following eligible
+  /// regular TV episodes around the currently playing episode.
+  ///
+  /// Cross-season transitions (e.g., `S01` finale ↔ `S02E01`) are supported
+  /// while excluding Specials (`Season 0`) and unreleased/virtual episodes.
+  /// When playing a Special directly, both adjacent targets are returned as
+  /// `null` via [JellyfinAdjacentEpisodes.empty].
+  Future<ObjectResult<JellyfinAdjacentEpisodes>> getAdjacentEpisodes(
+    GetJellyfinAdjacentEpisodesRequest request,
   );
 }

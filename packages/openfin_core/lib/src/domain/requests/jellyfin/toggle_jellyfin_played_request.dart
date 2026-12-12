@@ -4,7 +4,7 @@ import '../../models/credentials/jellyfin_session_credentials.dart';
 import '../../results/result_action_type.dart';
 import '../base/base_request.dart';
 
-/// Request contract used to mark or unmark a Jellyfin movie, series, or
+/// Request contract used to mark or unmark a Jellyfin movie, series, season, or
 /// episode as played via `POST` or `DELETE Users/{userId}/PlayedItems/{itemId}`.
 ///
 /// ### Security Invariant
@@ -36,7 +36,10 @@ final class ToggleJellyfinPlayedRequest extends BaseRequest {
   /// Persisted Jellyfin API access token.
   final String accessToken;
 
-  /// Target Jellyfin movie, series, or episode identifier.
+  /// Target Jellyfin movie, series, season, or episode identifier.
+  ///
+  /// Passing a Jellyfin season ID marks or unmarks all released episodes within
+  /// that season server-side.
   final String itemId;
 
   /// Target played state (`true` to mark watched, `false` to mark unwatched).

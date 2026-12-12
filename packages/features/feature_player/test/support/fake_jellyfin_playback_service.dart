@@ -7,7 +7,9 @@ final class FakeJellyfinPlaybackService implements JellyfinPlaybackService {
   FakeJellyfinPlaybackService({
     this.playbackInfoHandler,
     this.segments = const <JellyfinMediaSegment>[],
+    this.previousEpisode,
     this.nextEpisode,
+    this.adjacentEpisodesHandler,
   });
 
   /// Optional custom handler for [getPlaybackInfo].
@@ -16,10 +18,19 @@ final class FakeJellyfinPlaybackService implements JellyfinPlaybackService {
   )?
   playbackInfoHandler;
 
+  /// Optional custom handler for [getAdjacentEpisodes].
+  final Future<ObjectResult<JellyfinAdjacentEpisodes>> Function(
+    GetJellyfinAdjacentEpisodesRequest request,
+  )?
+  adjacentEpisodesHandler;
+
   /// Segments returned by [getMediaSegments].
   List<JellyfinMediaSegment> segments;
 
-  /// Next episode returned by [getNextEpisode].
+  /// Previous episode returned by [getAdjacentEpisodes].
+  JellyfinNextEpisodeTarget? previousEpisode;
+
+  /// Next episode returned by [getNextEpisode] and [getAdjacentEpisodes].
   JellyfinNextEpisodeTarget? nextEpisode;
 
   /// Recorded [GetJellyfinPlaybackInfoRequest] calls.
@@ -45,6 +56,10 @@ final class FakeJellyfinPlaybackService implements JellyfinPlaybackService {
   /// Recorded [GetJellyfinNextEpisodeRequest] calls.
   final List<GetJellyfinNextEpisodeRequest> nextEpisodeRequests =
       <GetJellyfinNextEpisodeRequest>[];
+
+  /// Recorded [GetJellyfinAdjacentEpisodesRequest] calls.
+  final List<GetJellyfinAdjacentEpisodesRequest> adjacentEpisodesRequests =
+      <GetJellyfinAdjacentEpisodesRequest>[];
 
   @override
   Future<ObjectResult<JellyfinPlaybackInfo>> getPlaybackInfo(
@@ -154,6 +169,23 @@ final class FakeJellyfinPlaybackService implements JellyfinPlaybackService {
     return ObjectResult<JellyfinNextEpisodeTarget?>.success(
       actionType: request.actionType,
       data: nextEpisode,
+    );
+  }
+
+  @override
+  Future<ObjectResult<JellyfinAdjacentEpisodes>> getAdjacentEpisodes(
+    GetJellyfinAdjacentEpisodesRequest request,
+  ) async {
+    adjacentEpisodesRequests.add(request);
+    if (adjacentEpisodesHandler != null) {
+      return adjacentEpisodesHandler!(request);
+    }
+    return ObjectResult<JellyfinAdjacentEpisodes>.success(
+      actionType: request.actionType,
+      data: JellyfinAdjacentEpisodes(
+        previousEpisode: previousEpisode,
+        nextEpisode: nextEpisode,
+      ),
     );
   }
 }

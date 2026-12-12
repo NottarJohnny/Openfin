@@ -734,6 +734,30 @@ abstract class FeatureLibraryLocalizations {
   /// **'Watch episode'**
   String get libraryDetailTooltipWatchEpisode;
 
+  /// No description provided for @libraryDetailTooltipResumeEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume episode'**
+  String get libraryDetailTooltipResumeEpisode;
+
+  /// No description provided for @libraryDetailTooltipEpisodeMoreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More options'**
+  String get libraryDetailTooltipEpisodeMoreOptions;
+
+  /// No description provided for @libraryDetailActionMarkSeasonWatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark season as watched'**
+  String get libraryDetailActionMarkSeasonWatched;
+
+  /// No description provided for @libraryDetailActionMarkSeasonUnwatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark season as unwatched'**
+  String get libraryDetailActionMarkSeasonUnwatched;
+
   /// No description provided for @libraryDetailPlaybackComingSoon.
   ///
   /// In en, this message translates to:

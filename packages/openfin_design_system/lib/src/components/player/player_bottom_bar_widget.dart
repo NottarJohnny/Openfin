@@ -32,6 +32,11 @@ final class PlayerBottomBarWidget extends StatelessWidget {
     required this.onScrubUpdate,
     required this.onScrubEnd,
     required this.onSelectPopover,
+    this.showEpisodeNavigation = false,
+    this.previousEpisodeTooltip,
+    this.nextEpisodeTooltip,
+    this.onPreviousEpisode,
+    this.onNextEpisode,
     super.key,
   });
 
@@ -86,6 +91,23 @@ final class PlayerBottomBarWidget extends StatelessWidget {
   /// Invoked when any bottom-right cluster button is tapped.
   final ValueChanged<PlayerHudPopoverType> onSelectPopover;
 
+  /// Whether Previous/Next episode buttons should be rendered on the left of
+  /// the bottom action row (`true` for TV series episodes, `false` for movies).
+  final bool showEpisodeNavigation;
+
+  /// Localized tooltip for the Previous Episode button.
+  final String? previousEpisodeTooltip;
+
+  /// Localized tooltip for the Next Episode button.
+  final String? nextEpisodeTooltip;
+
+  /// Callback invoked when the user taps Previous Episode, or `null` when
+  /// disabled.
+  final VoidCallback? onPreviousEpisode;
+
+  /// Callback invoked when the user taps Next Episode, or `null` when disabled.
+  final VoidCallback? onNextEpisode;
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -103,8 +125,33 @@ final class PlayerBottomBarWidget extends StatelessWidget {
         ),
         const SizedBox(height: OpenfinSpacing.extraExtraSmall),
         Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+          mainAxisAlignment: showEpisodeNavigation
+              ? MainAxisAlignment.spaceBetween
+              : MainAxisAlignment.end,
           children: <Widget>[
+            if (showEpisodeNavigation) ...<Widget>[
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  PlayerRoundIconButtonWidget(
+                    key: const ValueKey<String>(
+                      'player_previous_episode_button',
+                    ),
+                    icon: Icons.skip_previous_rounded,
+                    tooltip: previousEpisodeTooltip ?? '',
+                    onPressed: onPreviousEpisode,
+                  ),
+                  const SizedBox(width: OpenfinSpacing.extraSmall),
+                  PlayerRoundIconButtonWidget(
+                    key: const ValueKey<String>('player_next_episode_button'),
+                    icon: Icons.skip_next_rounded,
+                    tooltip: nextEpisodeTooltip ?? '',
+                    onPressed: onNextEpisode,
+                  ),
+                ],
+              ),
+              const Spacer(),
+            ],
             CompositedTransformTarget(
               link: qualityAnchorLink,
               child: PlayerRoundIconButtonWidget(

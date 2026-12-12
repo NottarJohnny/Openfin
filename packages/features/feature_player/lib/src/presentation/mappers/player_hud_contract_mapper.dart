@@ -43,6 +43,7 @@ abstract final class PlayerHudContractMapper {
     required VoidCallback onSkipSegment,
     required VoidCallback onPlayNextEpisodeNow,
     required VoidCallback onCancelUpNext,
+    VoidCallback? onPlayPreviousEpisodeNow,
     VoidCallback? onEnterPip,
   }) {
     final Duration position = state.effectivePosition;
@@ -160,6 +161,16 @@ abstract final class PlayerHudContractMapper {
       skipSegmentLabel: state.isInPipMode ? null : skipSegmentLabel,
       onSkipSegment: skipSegmentLabel != null ? onSkipSegment : null,
       upNext: state.isInPipMode ? null : upNextData,
+      showEpisodeNavigation: state.activeIntent.isSeries,
+      previousEpisodeTooltip: l10n.playerTooltipPreviousEpisode,
+      nextEpisodeTooltip: l10n.playerTooltipNextEpisode,
+      onPreviousEpisode:
+          state.activeIntent.isSeries && state.previousEpisode != null
+          ? onPlayPreviousEpisodeNow
+          : null,
+      onNextEpisode: state.activeIntent.isSeries && state.nextEpisode != null
+          ? onPlayNextEpisodeNow
+          : null,
     );
   }
 
