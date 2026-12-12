@@ -15,6 +15,7 @@ final class MediaCarouselItemData {
     required this.id,
     required this.title,
     this.subtitle,
+    this.ratingLabel,
     this.badgeLabel,
     this.badgeTone = GlassStatusTone.neutral,
     this.imageUrl,
@@ -33,6 +34,10 @@ final class MediaCarouselItemData {
 
   /// Optional supporting metadata line (e.g., release year and genre).
   final String? subtitle;
+
+  /// Optional formatted rating text rendered in the top-left pill of full-bleed
+  /// poster cards (for example, `8.4`).
+  final String? ratingLabel;
 
   /// Optional compact status pill label (e.g., Available, Requested, 4K HDR).
   final String? badgeLabel;
@@ -92,6 +97,7 @@ final class MediaCarouselItemData {
         other.id == id &&
         other.title == title &&
         other.subtitle == subtitle &&
+        other.ratingLabel == ratingLabel &&
         other.badgeLabel == badgeLabel &&
         other.badgeTone == badgeTone &&
         other.imageUrl == imageUrl &&
@@ -106,6 +112,7 @@ final class MediaCarouselItemData {
     id,
     title,
     subtitle,
+    ratingLabel,
     badgeLabel,
     badgeTone,
     imageUrl,

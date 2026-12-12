@@ -101,7 +101,7 @@ final class MediaSpotlightBackdropCardWidget extends StatelessWidget {
                   ),
                   GlassReadabilityScrimWidget(
                     borderRadius: OpenfinRadius.large,
-                    padding: const EdgeInsets.all(OpenfinSpacing.medium),
+                    padding: const EdgeInsets.all(OpenfinSpacing.small),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -125,7 +125,7 @@ final class MediaSpotlightBackdropCardWidget extends StatelessWidget {
                               item.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: textTheme.titleLarge?.copyWith(
+                              style: textTheme.titleMedium?.copyWith(
                                 color: scrimForegroundColor,
                               ),
                             ),
@@ -138,7 +138,7 @@ final class MediaSpotlightBackdropCardWidget extends StatelessWidget {
                                 item.subtitle!,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: textTheme.bodyMedium?.copyWith(
+                                style: textTheme.bodySmall?.copyWith(
                                   color: scrimSecondaryForegroundColor,
                                 ),
                               ),

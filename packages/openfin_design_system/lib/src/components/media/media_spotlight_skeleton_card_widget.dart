@@ -21,17 +21,17 @@ final class MediaSpotlightSkeletonCardWidget extends StatelessWidget {
   /// Subtle alpha applied to skeleton placeholder bars over the Glass surface.
   static const double _placeholderBlockAlpha = 0.16;
 
-  /// Height of the simulated badge placeholder pill (`22dp`).
-  static const double _badgeBarHeight = 22.0;
+  /// Height of the simulated badge placeholder pill (`20dp`).
+  static const double _badgeBarHeight = 20.0;
 
-  /// Width of the simulated badge placeholder pill (`76dp`).
-  static const double _badgeBarWidth = 76.0;
+  /// Width of the simulated badge placeholder pill (`64dp`).
+  static const double _badgeBarWidth = 64.0;
 
-  /// Height of the simulated title placeholder bar (`18dp`).
-  static const double _titleBarHeight = 18.0;
+  /// Height of the simulated title placeholder bar (`14dp`).
+  static const double _titleBarHeight = 14.0;
 
-  /// Height of the simulated subtitle placeholder bar (`12dp`).
-  static const double _subtitleBarHeight = 12.0;
+  /// Height of the simulated subtitle placeholder bar (`10dp`).
+  static const double _subtitleBarHeight = 10.0;
 
   /// Width fraction of the simulated title bar (`64%`).
   static const double _titleBarWidthFactor = 0.64;
@@ -59,7 +59,7 @@ final class MediaSpotlightSkeletonCardWidget extends StatelessWidget {
         child: GlassSurfaceWidget(
           level: GlassSurfaceLevel.subtle,
           enableBlur: false,
-          padding: const EdgeInsets.all(OpenfinSpacing.medium),
+          padding: const EdgeInsets.all(OpenfinSpacing.small),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,

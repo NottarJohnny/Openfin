@@ -7,17 +7,18 @@ import '../../tokens/openfin_spacing.dart';
 import '../controls/glass_action_button_widget.dart';
 import '../feedback/glass_empty_state_widget.dart';
 import '../surfaces/glass_section_header_widget.dart';
+import 'full_bleed_media_poster_card_widget.dart';
+import 'full_bleed_media_poster_skeleton_card_widget.dart';
 import 'media_carousel_contract.dart';
 import 'media_carousel_item_data.dart';
-import 'media_poster_card_widget.dart';
-import 'media_poster_skeleton_card_widget.dart';
 
 /// Built-in Variant 1 of Openfin's injectable `MediaCarousel` component family:
 /// **Classic Poster Rail (`2:3`)**.
 ///
-/// Renders a dense horizontal scrolling rail of `2:3` vertical poster cards
-/// ([MediaPosterCardWidget]) with zero `BackdropFilter` layers, geometry-
-/// matched loading skeletons ([MediaPosterSkeletonCardWidget]), and a localized
+/// Renders a dense horizontal scrolling rail of full-bleed `2:3` vertical
+/// poster cards ([FullBleedMediaPosterCardWidget]) with zero `BackdropFilter`
+/// layers, geometry-matched loading skeletons
+/// ([FullBleedMediaPosterSkeletonCardWidget]), and a localized
 /// [GlassEmptyStateWidget] when no items are present.
 final class ClassicPosterRailCarouselWidget extends StatefulWidget {
   /// Creates a [ClassicPosterRailCarouselWidget] bound to [contract].
@@ -42,10 +43,6 @@ final class _ClassicPosterRailCarouselWidgetState
   static const double _compactCardWidth = 136.0;
   static const double _mediumCardWidth = 152.0;
   static const double _expandedCardWidth = 168.0;
-
-  /// Base unscaled vertical budget for the 2-line title + subtitle block below
-  /// each poster image (`48dp`).
-  static const double _baseMetadataTextHeight = 48.0;
 
   /// Distance in logical pixels from the trailing scroll edge at which
   /// `onEndReached` is triggered.
@@ -72,6 +69,17 @@ final class _ClassicPosterRailCarouselWidgetState
     };
   }
 
+  Rect? _resolveCardGlobalRect(BuildContext cardContext) {
+    final RenderObject? renderObject = cardContext.findRenderObject();
+    if (renderObject is! RenderBox ||
+        !renderObject.attached ||
+        !renderObject.hasSize) {
+      return null;
+    }
+    final Offset globalTopLeft = renderObject.localToGlobal(Offset.zero);
+    return globalTopLeft & renderObject.size;
+  }
+
   bool _handleScrollNotification(ScrollNotification notification) {
     final VoidCallback? onEndReached = widget.contract.onEndReached;
     if (onEndReached == null || widget.contract.isLoading) {
@@ -92,14 +100,11 @@ final class _ClassicPosterRailCarouselWidgetState
   Widget build(BuildContext context) {
     final MediaCarouselContract contract = widget.contract;
     final double cardWidth = _resolveCardWidth(context.openfinBreakpoint);
-    final TextScaler textScaler = MediaQuery.textScalerOf(context);
-    final double posterHeight =
-        cardWidth / MediaPosterCardWidget.posterAspectRatio;
+    // WHY: Full-bleed poster cards render title, subtitle, rating pill, and
+    // availability badge inside the `2:3` poster frame, so the rail height is
+    // strictly `cardWidth / posterAspectRatio` with zero external footer height.
     final double railHeight =
-        posterHeight +
-        (OpenfinSpacing.small * 2) +
-        OpenfinSpacing.extraExtraSmall +
-        textScaler.scale(_baseMetadataTextHeight);
+        cardWidth / FullBleedMediaPosterCardWidget.posterAspectRatio;
 
     final Widget? headerTrailing =
         contract.seeAllLabel != null && contract.onSeeAllPressed != null
@@ -130,8 +135,10 @@ final class _ClassicPosterRailCarouselWidgetState
               itemCount: _skeletonItemCount,
               separatorBuilder: (BuildContext _, int _) =>
                   const SizedBox(width: OpenfinSpacing.small),
-              itemBuilder: (BuildContext _, int _) =>
-                  MediaPosterSkeletonCardWidget(width: cardWidth),
+              itemBuilder: (BuildContext _, int _) => SizedBox(
+                width: cardWidth,
+                child: const FullBleedMediaPosterSkeletonCardWidget(),
+              ),
             ),
           )
         else if (contract.items.isEmpty)
@@ -158,14 +165,46 @@ final class _ClassicPosterRailCarouselWidgetState
                     const SizedBox(width: OpenfinSpacing.small),
                 itemBuilder: (BuildContext _, int itemIndex) {
                   final MediaCarouselItemData item = contract.items[itemIndex];
+                  final void Function(
+                    MediaCarouselItemData item,
+                    Rect? sourceGlobalRect,
+                  )?
+                  onItemSelectedWithOrigin = contract.onItemSelectedWithOrigin;
                   final ValueChanged<MediaCarouselItemData>? onItemSelected =
                       contract.onItemSelected;
-                  return MediaPosterCardWidget(
-                    item: item,
+                  final bool hasSelectionHandler =
+                      onItemSelectedWithOrigin != null ||
+                      onItemSelected != null;
+
+                  return SizedBox(
                     width: cardWidth,
-                    onPressed: onItemSelected != null
-                        ? () => onItemSelected(item)
-                        : null,
+                    child: Builder(
+                      builder: (BuildContext cardContext) {
+                        return FullBleedMediaPosterCardWidget(
+                          key: ValueKey<String>('media_poster_card_${item.id}'),
+                          title: item.title,
+                          subtitle: item.subtitle,
+                          imageUrl: item.imageUrl,
+                          ratingLabel: item.ratingLabel,
+                          statusBadgeLabel: item.badgeLabel,
+                          statusBadgeTone: item.badgeTone,
+                          fallbackIcon: item.fallbackIcon,
+                          semanticLabel: item.effectiveSemanticLabel,
+                          onPressed: hasSelectionHandler
+                              ? () {
+                                  if (onItemSelectedWithOrigin != null) {
+                                    onItemSelectedWithOrigin(
+                                      item,
+                                      _resolveCardGlobalRect(cardContext),
+                                    );
+                                  } else {
+                                    onItemSelected?.call(item);
+                                  }
+                                }
+                              : null,
+                        );
+                      },
+                    ),
                   );
                 },
               ),

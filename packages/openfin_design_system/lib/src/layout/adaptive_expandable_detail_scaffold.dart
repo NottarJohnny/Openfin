@@ -1,29 +1,33 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../components/surfaces/glass_surface_widget.dart';
-import '../theme/openfin_theme_context_extension.dart';
-import '../tokens/glass_surface_level.dart';
 import '../tokens/openfin_breakpoint.dart';
 import '../tokens/openfin_radius.dart';
 import '../tokens/openfin_spacing.dart';
+import 'adaptive_detail_presentation_mode.dart';
+import 'glass_card_to_popup_transition_overlay_widget.dart';
 import 'glass_detail_pane_header_widget.dart';
 
-/// Adaptive Master-Detail shell optimized for media browsing grids where the
-/// Master grid occupies full width until an item is selected.
+/// Adaptive Master-Detail shell optimized for media browsing grids and
+/// horizontal carousel hubs where the Master pane occupies full width until an
+/// item is selected.
 ///
 /// ### Responsive & GPU Blur Behavior
 /// - **No selection (`detail == null`)**: renders [master] full-width in both
 ///   portrait and landscape viewports inside a single `GlassSurfaceWidget`
 ///   aligned with the bottom `SafeArea` and `OpenfinSpacing.small` margin
 ///   matching `FloatingGlassDockWidget`.
-/// - **Landscape split (`width >= 600dp && width > height`) with selection**:
-///   transitions to a `38%` Master / `62%` Detail split layout with a
+/// - **Landscape split (`AdaptiveDetailPresentationMode.adaptive`,
+///   `width >= 600dp && width > height`) with selection**: transitions to a
+///   `38%` Master / `62%` Detail split layout with a
 ///   [GlassDetailPaneHeaderWidget] Close control that dismisses Detail back to
 ///   full width.
-/// - **Portrait or compact (`< 600dp` or portrait) with selection**: keeps
-///   [master] mounted underneath so its exact scroll offset is preserved, and
-///   presents [detail] inside a dismissible `GlassSurfaceLevel.elevated` modal
-///   popup supporting Close button, barrier tap, and system Back (`PopScope`).
+/// - **Compact/portrait OR `AdaptiveDetailPresentationMode.popupAlways`**:
+///   keeps [master] mounted full-width underneath so its exact scroll offset
+///   is preserved, and presents [detail] via
+///   [GlassCardToPopupTransitionOverlayWidget] inside a dismissible
+///   `GlassSurfaceLevel.elevated` modal popup supporting Close button, barrier
+///   tap, and system Back (`PopScope`).
 final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
   /// Creates an [AdaptiveExpandableDetailScaffold].
   const AdaptiveExpandableDetailScaffold({
@@ -33,26 +37,20 @@ final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
     required this.closeDetailTooltip,
     this.detailTitle,
     this.closeDetailLabel,
+    this.detailPresentationMode = AdaptiveDetailPresentationMode.adaptive,
+    this.detailOriginGlobalRect,
     super.key,
   });
 
-  /// Scrim opacity dimming the Master grid behind the compact Detail popup.
-  static const double _compactBarrierAlpha = 0.56;
-
-  /// Maximum width of the compact/portrait Detail popup dialog.
-  static const double _compactDialogMaxWidth = 520.0;
-
-  /// Maximum height fraction of the compact/portrait Detail popup dialog.
-  static const double _compactDialogMaxHeightFactor = 0.84;
-
-  /// Primary browse subtree (for example, the Catalogue poster grid).
+  /// Primary browse subtree (for example, the Catalogue poster grid or For You
+  /// carousels).
   final Widget master;
 
   /// Selected item Detail subtree, or `null` when no item is selected.
   final Widget? detail;
 
   /// Callback invoked when the user dismisses Detail via Close button, barrier
-  /// tap (portrait/compact), or system Back gesture.
+  /// tap, or system Back gesture.
   final VoidCallback onCloseDetail;
 
   /// Localized accessibility tooltip for the Detail Close control.
@@ -63,6 +61,17 @@ final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
 
   /// Optional concise visible label beside the Detail Close icon.
   final String? closeDetailLabel;
+
+  /// Controls whether landscape `>= 600dp` viewports open a `38/62` split pane
+  /// ([AdaptiveDetailPresentationMode.adaptive]) or always present Detail as a
+  /// centered elevated Glass popup
+  /// ([AdaptiveDetailPresentationMode.popupAlways]).
+  final AdaptiveDetailPresentationMode detailPresentationMode;
+
+  /// Optional global screen-space [Rect] of the card tapped to open [detail],
+  /// forwarded to [GlassCardToPopupTransitionOverlayWidget] to drive the
+  /// card-to-popup morph transition.
+  final Rect? detailOriginGlobalRect;
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +92,9 @@ final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
             viewportWidth: constraints.maxWidth,
             viewportHeight: constraints.maxHeight,
           );
+          final bool shouldUseSplitDetail =
+              isSplitLayout &&
+              detailPresentationMode == AdaptiveDetailPresentationMode.adaptive;
           final bool isExpanded =
               activeBreakpoint == OpenfinBreakpoint.expanded;
           final double horizontalPadding = isSplitLayout
@@ -117,7 +129,7 @@ final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
                           Expanded(
-                            flex: isSplitLayout && hasDetail
+                            flex: shouldUseSplitDetail && hasDetail
                                 ? OpenfinSpacing.masterPaneFlex
                                 : 1,
                             child: GlassSurfaceWidget(
@@ -125,7 +137,7 @@ final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
                               child: master,
                             ),
                           ),
-                          if (isSplitLayout && hasDetail) ...<Widget>[
+                          if (shouldUseSplitDetail && hasDetail) ...<Widget>[
                             SizedBox(width: paneGutter),
                             Expanded(
                               flex: OpenfinSpacing.detailPaneFlex,
@@ -155,62 +167,19 @@ final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (!isSplitLayout && hasDetail)
+                // WHY: Keep `GlassCardToPopupTransitionOverlayWidget` mounted
+                // whenever popup presentation is active so dismissing `detail`
+                // to `null` plays the smooth reverse collapse animation before
+                // unmounting cleanly on `AnimationStatus.dismissed`.
+                if (!shouldUseSplitDetail)
                   Positioned.fill(
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: <Widget>[
-                        GestureDetector(
-                          key: const ValueKey<String>(
-                            'expandable_compact_detail_barrier',
-                          ),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: onCloseDetail,
-                          child: ColoredBox(
-                            color: layoutContext.openfinGlassTheme.canvasColor
-                                .withValues(alpha: _compactBarrierAlpha),
-                          ),
-                        ),
-                        Center(
-                          child: Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              OpenfinSpacing.medium,
-                              OpenfinSpacing.medium,
-                              OpenfinSpacing.medium,
-                              layoutContext.openfinDockBottomInset,
-                            ),
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: _compactDialogMaxWidth,
-                                maxHeight:
-                                    constraints.maxHeight *
-                                    _compactDialogMaxHeightFactor,
-                              ),
-                              child: GlassSurfaceWidget(
-                                key: const ValueKey<String>(
-                                  'expandable_compact_detail_popup',
-                                ),
-                                level: GlassSurfaceLevel.elevated,
-                                borderRadius: OpenfinRadius.extraLarge,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: <Widget>[
-                                    GlassDetailPaneHeaderWidget(
-                                      title: detailTitle,
-                                      closeLabel: closeDetailLabel,
-                                      closeTooltip: closeDetailTooltip,
-                                      onClose: onCloseDetail,
-                                    ),
-                                    Flexible(child: detail!),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: GlassCardToPopupTransitionOverlayWidget(
+                      detail: detail,
+                      detailTitle: detailTitle,
+                      closeDetailLabel: closeDetailLabel,
+                      closeDetailTooltip: closeDetailTooltip,
+                      originGlobalRect: detailOriginGlobalRect,
+                      onCloseDetail: onCloseDetail,
                     ),
                   ),
               ],
