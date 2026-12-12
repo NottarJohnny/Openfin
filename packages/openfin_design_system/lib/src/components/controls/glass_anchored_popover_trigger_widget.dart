@@ -124,7 +124,14 @@ final class _GlassAnchoredPopoverTriggerWidgetState
     }
 
     if (widget.items.isEmpty && _effectiveController.isOpen) {
-      _effectiveController.close();
+      // WHY: Defer closing to a post-frame callback so mutating
+      // `OverlayPortalController` and calling `setState` never occur
+      // synchronously during the widget build/update phase.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.items.isEmpty && _effectiveController.isOpen) {
+          _effectiveController.close();
+        }
+      });
     }
   }
 
