@@ -31,6 +31,7 @@ final class SeerrMediaDetail {
     Iterable<String> genres = const <String>[],
     Iterable<String> spokenLanguages = const <String>[],
     this.availabilityStatus = SeerrMediaAvailabilityStatus.unknown,
+    this.isOnUserWatchlist = false,
     Iterable<SeerrMediaRequestSummary> requests =
         const <SeerrMediaRequestSummary>[],
     Iterable<SeerrSeasonSummary> seasons = const <SeerrSeasonSummary>[],
@@ -103,6 +104,10 @@ final class SeerrMediaDetail {
   /// Overall Seerr request/library availability status.
   final SeerrMediaAvailabilityStatus availabilityStatus;
 
+  /// Whether the signed-in Seerr user currently has this title on their native
+  /// Seerr Watchlist (`onUserWatchlist`).
+  final bool isOnUserWatchlist;
+
   /// Unmodifiable list of Seerr requests associated with this media record.
   final List<SeerrMediaRequestSummary> requests;
 
@@ -149,6 +154,7 @@ final class SeerrMediaDetail {
         _areListsEqual<String>(other.genres, genres) &&
         _areListsEqual<String>(other.spokenLanguages, spokenLanguages) &&
         other.availabilityStatus == availabilityStatus &&
+        other.isOnUserWatchlist == isOnUserWatchlist &&
         _areListsEqual<SeerrMediaRequestSummary>(other.requests, requests) &&
         _areListsEqual<SeerrSeasonSummary>(other.seasons, seasons);
   }
@@ -175,6 +181,7 @@ final class SeerrMediaDetail {
     Object.hashAll(genres),
     Object.hashAll(spokenLanguages),
     availabilityStatus,
+    isOnUserWatchlist,
     Object.hashAll(requests),
     Object.hashAll(seasons),
   ]);
@@ -186,6 +193,7 @@ final class SeerrMediaDetail {
         'mediaType: $mediaType, '
         'title: $title, '
         'availabilityStatus: $availabilityStatus, '
+        'isOnUserWatchlist: $isOnUserWatchlist, '
         'seasonsCount: ${seasons.length}'
         ')';
   }
