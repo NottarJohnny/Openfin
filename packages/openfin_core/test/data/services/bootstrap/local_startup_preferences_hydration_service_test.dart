@@ -42,6 +42,7 @@ void main() {
       LocalKeyValueStore store, {
       FeatureFlagService? featureFlagService,
       ComponentVariantPreferencesService? componentVariantPreferencesService,
+      SubtitlePreferencesService? subtitlePreferencesService,
     }) {
       return LocalStartupPreferencesHydrationService(
         themePreferencesService: PersistentThemePreferencesService(
@@ -59,6 +60,9 @@ void main() {
         componentVariantPreferencesService:
             componentVariantPreferencesService ??
             PersistentComponentVariantPreferencesService(keyValueStore: store),
+        subtitlePreferencesService:
+            subtitlePreferencesService ??
+            PersistentSubtitlePreferencesService(keyValueStore: store),
       );
     }
 
@@ -443,6 +447,76 @@ void main() {
           isFalse,
         );
         expect(result.error, snapshot.componentVariantRecoveryError);
+      },
+    );
+
+    // Context: Valid subtitle appearance preferences are persisted alongside other preference groups.
+    // Expected result: Hydration restores subtitlePreferences verbatim in parallel with zero recovery errors.
+    test(
+      'hydrateStartupPreferences_validSubtitlePreferences_restoresSubtitlePreferences',
+      () async {
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore();
+        await PersistentSubtitlePreferencesService(
+          keyValueStore: store,
+        ).updateSubtitlePreferences(
+          const UpdateSubtitlePreferencesRequest(
+            showBackground: false,
+            backgroundOpacity: 0.35,
+            fontSize: 32.0,
+          ),
+        );
+
+        final ObjectResult<StartupPreferencesSnapshot> result = await hydrate(
+          buildService(store),
+        );
+
+        expect(result.isSuccess, isTrue);
+        expect(result.status, ResultStatus.success);
+        expect(result.data!.hasRecoveryErrors, isFalse);
+        expect(result.data!.subtitlePreferencesRecoveryError, isNull);
+        expect(
+          result.data!.subtitlePreferences,
+          const SubtitleAppearancePreferences(
+            showBackground: false,
+            backgroundOpacity: 0.35,
+            fontSize: 32.0,
+          ),
+        );
+      },
+    );
+
+    // Context: Only the subtitle preferences payload is corrupted while sibling preference groups are valid.
+    // Expected result: partialSuccess; subtitlePreferences falls back to defaults with a recovery error while sibling groups remain intact.
+    test(
+      'hydrateStartupPreferences_corruptedSubtitlePreferencesOnly_recoversSubtitlesAndKeepsSiblings',
+      () async {
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore(
+          initialEntries: <String, String>{
+            OpenfinStorageKeys.languagePreference: 'fr',
+            OpenfinStorageKeys.subtitlePreferences: '{broken-json',
+          },
+        );
+
+        final ObjectResult<StartupPreferencesSnapshot> result = await hydrate(
+          buildService(store),
+        );
+
+        expect(result.isSuccess, isTrue);
+        expect(result.status, ResultStatus.partialSuccess);
+        final StartupPreferencesSnapshot snapshot = result.data!;
+        expect(
+          snapshot.subtitlePreferences,
+          SubtitleAppearancePreferences.defaults,
+        );
+        expect(
+          snapshot.subtitlePreferencesRecoveryError?.code,
+          OpenfinErrorCodes.preferencesStorageCorrupted,
+        );
+        expect(snapshot.themeRecoveryError, isNull);
+        expect(snapshot.languageRecoveryError, isNull);
+        expect(snapshot.featureFlagsRecoveryError, isNull);
+        expect(snapshot.languagePreference, OpenfinLanguagePreference.french);
+        expect(result.error, snapshot.subtitlePreferencesRecoveryError);
       },
     );
   });

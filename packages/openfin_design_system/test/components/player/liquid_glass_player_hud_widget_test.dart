@@ -1,0 +1,175 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:openfin_design_system/openfin_design_system.dart';
+
+void main() {
+  group('LiquidGlassPlayerHudWidgetTest', () {
+    PlayerHudContract buildContract({
+      bool isHudVisible = true,
+      bool isPlaying = true,
+      bool isBuffering = false,
+      bool isControlsLocked = false,
+      bool isUnlockHintVisible = false,
+      bool isPipSupported = true,
+      PlayerHudPopoverType? activePopover,
+      VoidCallback? onBack,
+      VoidCallback? onTogglePlayPause,
+      VoidCallback? onToggleLock,
+      VoidCallback? onTapLockedScreen,
+      VoidCallback? onEnterPip,
+    }) {
+      return PlayerHudContract(
+        title: 'S02E05 — The Journey',
+        isHudVisible: isHudVisible,
+        isPlaying: isPlaying,
+        isBuffering: isBuffering,
+        isControlsLocked: isControlsLocked,
+        isUnlockHintVisible: isUnlockHintVisible,
+        isPipSupported: isPipSupported,
+        progressFraction: 0.35,
+        bufferedFraction: 0.6,
+        elapsedLabel: '12:34',
+        remainingLabel: '-24:10',
+        backTooltip: 'Back',
+        playTooltip: 'Play',
+        pauseTooltip: 'Pause',
+        rewindTooltip: 'Rewind 10s',
+        forwardTooltip: 'Forward 10s',
+        lockTooltip: 'Lock controls',
+        unlockTooltip: 'Unlock controls',
+        pipTooltip: 'Picture-in-Picture',
+        qualityTooltip: 'Quality',
+        audioTooltip: 'Audio',
+        subtitlesTooltip: 'Subtitles',
+        moreTooltip: 'More',
+        controlsLockedMessage: 'Controls locked',
+        onBack: onBack ?? () {},
+        onTogglePlayPause: onTogglePlayPause ?? () {},
+        onRewind10: () {},
+        onForward10: () {},
+        onToggleLock: onToggleLock ?? () {},
+        onTapLockedScreen: onTapLockedScreen ?? () {},
+        onEnterPip: onEnterPip ?? () {},
+        onScrubStart: () {},
+        onScrubUpdate: (_) {},
+        onScrubEnd: (_) {},
+        onSelectPopover: (_) {},
+        onDismissPopover: () {},
+        activePopover: activePopover,
+        activePopoverTitle: activePopover != null ? 'Audio' : null,
+        activePopoverOptions: activePopover != null
+            ? <PlayerHudPopoverOptionData>[
+                PlayerHudPopoverOptionData(
+                  id: 'eng',
+                  label: 'English 5.1',
+                  isSelected: true,
+                  onSelected: () {},
+                ),
+              ]
+            : const <PlayerHudPopoverOptionData>[],
+      );
+    }
+
+    Widget wrapWithTheme(Widget child, {bool reducedTransparency = false}) {
+      final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
+        configuration: OpenfinThemeConfiguration(
+          reducedTransparency: reducedTransparency,
+        ),
+        brightness: Brightness.dark,
+      );
+      return MaterialApp(
+        theme: darkTheme,
+        home: Scaffold(body: SizedBox(width: 840, height: 390, child: child)),
+      );
+    }
+
+    // Context: HUD is auto-hidden (isHudVisible == false) with no transient overlays.
+    // Expected result: Mounts zero BackdropFilter layers and hides top/center/bottom controls.
+    testWidgets('build_hudHidden_mountsZeroBackdropFilters', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapWithTheme(
+          LiquidGlassPlayerHudWidget(
+            contract: buildContract(isHudVisible: false),
+          ),
+        ),
+      );
+
+      expect(find.byType(BackdropFilter), findsNothing);
+      expect(find.text('S02E05 — The Journey'), findsNothing);
+      expect(find.text('12:34'), findsNothing);
+    });
+
+    // Context: HUD is visible with PiP supported and then with PiP unsupported.
+    // Expected result: Renders Top Bar title, timestamps, and shows/hides the PiP button according to isPipSupported.
+    testWidgets('build_hudVisible_rendersLayoutAndRespectsPipSupport', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapWithTheme(LiquidGlassPlayerHudWidget(contract: buildContract())),
+      );
+
+      expect(find.text('S02E05 — The Journey'), findsOneWidget);
+      expect(find.text('12:34'), findsOneWidget);
+      expect(find.text('-24:10'), findsOneWidget);
+      expect(find.byTooltip('Picture-in-Picture'), findsOneWidget);
+
+      await tester.pumpWidget(
+        wrapWithTheme(
+          LiquidGlassPlayerHudWidget(
+            contract: buildContract(isPipSupported: false),
+          ),
+        ),
+      );
+
+      expect(find.byTooltip('Picture-in-Picture'), findsNothing);
+    });
+
+    // Context: Control Lock is active with unlock hint visible.
+    // Expected result: Hides standard HUD bars, shows locked message + unlock button, and invokes onToggleLock when tapped.
+    testWidgets('build_controlsLocked_rendersUnlockOverlayAndInvokesCallback', (
+      WidgetTester tester,
+    ) async {
+      bool unlockCalled = false;
+      await tester.pumpWidget(
+        wrapWithTheme(
+          LiquidGlassPlayerHudWidget(
+            contract: buildContract(
+              isControlsLocked: true,
+              isUnlockHintVisible: true,
+              onToggleLock: () => unlockCalled = true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('S02E05 — The Journey'), findsNothing);
+      expect(find.text('Controls locked'), findsOneWidget);
+      await tester.tap(find.byTooltip('Unlock controls'));
+      await tester.pump();
+      expect(unlockCalled, isTrue);
+    });
+
+    // Context: Reduced Transparency mode is enabled while HUD and an anchored popover are visible.
+    // Expected result: Renders the popover cleanly with zero BackdropFilter blur layers.
+    testWidgets(
+      'build_reducedTransparencyModeWithPopover_mountsZeroBackdropFilters',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          wrapWithTheme(
+            LiquidGlassPlayerHudWidget(
+              contract: buildContract(
+                activePopover: PlayerHudPopoverType.audio,
+              ),
+            ),
+            reducedTransparency: true,
+          ),
+        );
+
+        expect(find.text('English 5.1'), findsOneWidget);
+        expect(find.byType(BackdropFilter), findsNothing);
+      },
+    );
+  });
+}
