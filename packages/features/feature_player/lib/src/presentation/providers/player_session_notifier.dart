@@ -1,0 +1,1387 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:openfin_core/openfin_core.dart';
+import 'package:openfin_design_system/openfin_design_system.dart';
+
+import '../../domain/player_active_segment_resolver.dart';
+import '../../domain/player_feature_flags_state.dart';
+import '../../domain/player_jellyfin_session_state.dart';
+import '../../domain/player_session_error_kind.dart';
+import '../../domain/player_track_continuity_resolver.dart';
+import '../state/player_session_view_state.dart';
+import 'jellyfin_playback_service_provider.dart';
+import 'player_device_control_service_provider.dart';
+import 'player_engine_factory_provider.dart';
+import 'player_feature_flags_provider.dart';
+import 'player_jellyfin_session_provider.dart';
+import 'player_subtitle_preferences_provider.dart';
+
+/// Auto-disposed family provider managing one active fullscreen playback
+/// session keyed by its launch [MediaPlaybackIntent].
+final playerSessionProvider = NotifierProvider.autoDispose
+    .family<PlayerSessionNotifier, PlayerSessionViewState, MediaPlaybackIntent>(
+      PlayerSessionNotifier.new,
+    );
+
+/// Core Riverpod state machine orchestrating Openfin's fullscreen video player.
+///
+/// ### Responsibilities & Invariants
+/// 1. **Direct Play → Automatic HLS Fallback**: Always negotiates Direct Play
+///    first; if opening or decoding fails before playback starts, automatically
+///    re-negotiates `PlaybackInfo(forceTranscoding: true)` once (guarded by
+///    `_hasAttemptedHlsFallback` to prevent infinite retry loops).
+/// 2. **HLS Track-Switch Renegotiation**: Switching audio tracks or selecting
+///    server-burned subtitles (`Encode`) on a transcoded HLS stream
+///    re-negotiates `PlaybackInfo` at the exact current timestamp so playback
+///    continues seamlessly without jumping back to `00:00`.
+/// 3. **Throttled + Event-Driven Jellyfin Sync**: Reports `Start` once upon
+///    playback start, periodic `timeupdate` every **30 seconds**, immediate
+///    updates on pause/unpause/seek/audio/subtitle changes, and `Stopped` on
+///    exit, episode transition, or fatal error. Sync failures never interrupt
+///    video playback.
+/// 4. **In-Session Language Continuity**: Tracks the user's selected audio and
+///    subtitle ISO language codes across Auto-Play episode transitions via
+///    [PlayerTrackContinuityResolver] without altering global Jellyfin account
+///    preferences.
+/// 5. **HUD Auto-Hide, Gestures, Skip Segments, Up Next, Wakelock & PiP**:
+///    Coordinates 5-second HUD auto-hide (pausing while popovers or scrubbing
+///    are active), Control Lock, accumulating `-10s`/`+10s` double-tap seek,
+///    session brightness & device volume swipes, pinch-to-zoom, 10-second Up
+///    Next countdown, wakelock strictly while playing, and Android PiP vs.
+///    background-pause lifecycle.
+final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
+  /// Creates a [PlayerSessionNotifier] scoped to [initialIntent].
+  PlayerSessionNotifier(this.initialIntent);
+
+  /// Initial movie or TV episode playback intent passed to `/player`.
+  final MediaPlaybackIntent initialIntent;
+
+  /// Periodic Jellyfin playback progress heartbeat interval (`30 seconds`).
+  static const Duration progressSyncInterval = Duration(seconds: 30);
+
+  /// Inactivity timeout before the full HUD auto-hides (`5 seconds`).
+  static const Duration hudAutoHideDelay = Duration(seconds: 5);
+
+  /// Temporary visibility duration for the Unlock button while locked (`3s`).
+  static const Duration unlockHintDuration = Duration(seconds: 3);
+
+  /// Double-tap seek increment (`10 seconds`).
+  static const int seekStepSeconds = 10;
+
+  /// Window during which consecutive double-taps accumulate (`1100ms`).
+  static const Duration seekFeedbackDuration = Duration(milliseconds: 1100);
+
+  /// Fade-out delay for vertical brightness/volume and pinch-to-zoom overlays.
+  static const Duration gestureFeedbackDuration = Duration(milliseconds: 900);
+
+  /// Default Up Next countdown duration (`10 seconds`).
+  static const int defaultUpNextCountdownSeconds = 10;
+
+  late final OpenfinPlayerEngine _engine;
+  StreamSubscription<PlayerEngineState>? _engineSubscription;
+  StreamSubscription<bool>? _pipSubscription;
+
+  Timer? _hudAutoHideTimer;
+  Timer? _progressSyncTimer;
+  Timer? _unlockHintTimer;
+  Timer? _seekFeedbackTimer;
+  Timer? _gestureFeedbackTimer;
+  Timer? _upNextCountdownTimer;
+
+  bool _isDisposed = false;
+  bool _hasReportedStart = false;
+  bool _hasReportedStop = false;
+  bool _hasAttemptedHlsFallback = false;
+  bool _isRenegotiatingStream = false;
+  bool _isTransitioningEpisode = false;
+
+  // In-session carried-over track language preferences for Auto-Play Next.
+  String? _preferredAudioLanguageCode;
+  String? _preferredSubtitleLanguageCode;
+  bool _explicitlyDisabledSubtitles = false;
+
+  // Baseline brightness/volume sampled at the start of a vertical swipe gesture.
+  double _gestureStartBrightness = 0.5;
+  double _gestureStartVolume = 0.5;
+
+  /// Exposes the active [OpenfinPlayerEngine] so `PlayerPage` can pass it to
+  /// `playerVideoSurfaceBuilderProvider`.
+  OpenfinPlayerEngine get engine => _engine;
+
+  @override
+  PlayerSessionViewState build() {
+    _engine = ref.read(playerEngineFactoryProvider).createEngine();
+    _engineSubscription = _engine.stateStream.listen(_handleEngineState);
+
+    final PlayerDeviceControlService deviceControls = ref.read(
+      playerDeviceControlServiceProvider,
+    );
+    _pipSubscription = deviceControls.isInPipModeStream.listen(
+      _handlePipModeChanged,
+    );
+
+    ref.onDispose(_cleanupResources);
+
+    unawaited(_initializeSession(initialIntent));
+    return PlayerSessionViewState(activeIntent: initialIntent);
+  }
+
+  /// Retries loading the active item from the last known playback position.
+  Future<void> retryPlayback() async {
+    final Duration resumePosition = state.effectivePosition;
+    final int resumeTicks =
+        resumePosition.inMicroseconds *
+        JellyfinMediaSegment.ticksPerMicrosecond;
+    final MediaPlaybackIntent retryIntent = MediaPlaybackIntent(
+      itemId: state.activeIntent.itemId,
+      title: state.activeIntent.title,
+      isSeries: state.activeIntent.isSeries,
+      episodeId: state.activeIntent.episodeId,
+      seasonNumber: state.activeIntent.seasonNumber,
+      episodeNumber: state.activeIntent.episodeNumber,
+      resumePositionTicks: resumeTicks > 0
+          ? resumeTicks
+          : state.activeIntent.resumePositionTicks,
+      restartFromBeginning:
+          resumeTicks <= 0 && state.activeIntent.restartFromBeginning,
+    );
+    await _loadIntent(retryIntent);
+  }
+
+  /// Toggles visibility of the full Liquid Glass HUD on single tap.
+  void toggleHudVisibility() {
+    if (state.isControlsLocked || state.isInPipMode) {
+      return;
+    }
+    if (state.activePopover != null) {
+      dismissPopover();
+      return;
+    }
+    final bool nextVisible = !state.isHudVisible;
+    state = state.copyWith(isHudVisible: nextVisible);
+    if (nextVisible) {
+      _resetHudAutoHideTimer();
+    } else {
+      _hudAutoHideTimer?.cancel();
+    }
+  }
+
+  /// Toggles play/pause on the active playback engine and immediately reports
+  /// the transition to Jellyfin.
+  Future<void> togglePlayPause() async {
+    if (state.isControlsLocked) {
+      return;
+    }
+    _resetHudAutoHideTimer();
+    if (state.isPlaying) {
+      await _engine.pause(const PlayerPlaybackCommandRequest());
+      unawaited(
+        _reportProgress(
+          eventName: JellyfinPlaybackProgressEvent.pause,
+          isPaused: true,
+        ),
+      );
+    } else {
+      await _engine.play(const PlayerPlaybackCommandRequest());
+      unawaited(
+        _reportProgress(
+          eventName: JellyfinPlaybackProgressEvent.unpause,
+          isPaused: false,
+        ),
+      );
+    }
+  }
+
+  /// Seeks relative to the current playback position by [deltaSeconds] (for
+  /// example `-10` or `+10`) and reports progress immediately.
+  Future<void> seekRelativeSeconds(
+    int deltaSeconds, {
+    bool isDoubleTapGesture = false,
+  }) async {
+    if (state.isControlsLocked) {
+      return;
+    }
+    final Duration duration = state.effectiveDuration;
+    final Duration current = state.effectivePosition;
+    Duration target = current + Duration(seconds: deltaSeconds);
+    if (target.isNegative) {
+      target = Duration.zero;
+    } else if (duration > Duration.zero && target > duration) {
+      target = duration;
+    }
+
+    if (isDoubleTapGesture) {
+      // Accumulate consecutive taps in the same direction without revealing the
+      // full HUD.
+      final int previousAccumulated = state.accumulatedSeekSeconds;
+      final bool isSameDirection =
+          (previousAccumulated > 0 && deltaSeconds > 0) ||
+          (previousAccumulated < 0 && deltaSeconds < 0);
+      final int nextAccumulated = isSameDirection
+          ? previousAccumulated + deltaSeconds
+          : deltaSeconds;
+      state = state.copyWith(accumulatedSeekSeconds: nextAccumulated);
+      _seekFeedbackTimer?.cancel();
+      _seekFeedbackTimer = Timer(seekFeedbackDuration, () {
+        if (!_isDisposed) {
+          state = state.copyWith(accumulatedSeekSeconds: 0);
+        }
+      });
+    } else {
+      _resetHudAutoHideTimer();
+    }
+
+    await _engine.seek(SeekPlayerRequest(targetPosition: target));
+    unawaited(
+      _reportProgress(
+        eventName: JellyfinPlaybackProgressEvent.seek,
+        overridePosition: target,
+      ),
+    );
+  }
+
+  /// Begins timeline scrubbing and pauses HUD auto-hide.
+  void beginScrub() {
+    _hudAutoHideTimer?.cancel();
+    state = state.copyWith(
+      isScrubbing: true,
+      scrubPreviewPosition: state.effectivePosition,
+    );
+  }
+
+  /// Updates the timeline preview timestamp during active scrubbing.
+  void updateScrubFraction(double normalizedFraction) {
+    final Duration duration = state.effectiveDuration;
+    if (duration <= Duration.zero) {
+      return;
+    }
+    final double clamped = normalizedFraction.clamp(0.0, 1.0);
+    final Duration previewPosition = Duration(
+      milliseconds: (duration.inMilliseconds * clamped).round(),
+    );
+    state = state.copyWith(scrubPreviewPosition: previewPosition);
+  }
+
+  /// Commits the scrubbed timestamp to the engine and reports seek progress.
+  Future<void> endScrubFraction(double normalizedFraction) async {
+    final Duration duration = state.effectiveDuration;
+    final double clamped = normalizedFraction.clamp(0.0, 1.0);
+    final Duration targetPosition = duration > Duration.zero
+        ? Duration(milliseconds: (duration.inMilliseconds * clamped).round())
+        : Duration.zero;
+    state = state.copyWith(isScrubbing: false, clearScrubPreviewPosition: true);
+    _resetHudAutoHideTimer();
+    await _engine.seek(SeekPlayerRequest(targetPosition: targetPosition));
+    unawaited(
+      _reportProgress(
+        eventName: JellyfinPlaybackProgressEvent.seek,
+        overridePosition: targetPosition,
+      ),
+    );
+  }
+
+  /// Opens or toggles one of the four bottom-right anchored popover menus.
+  void selectPopover(PlayerHudPopoverType popoverType) {
+    if (state.isControlsLocked) {
+      return;
+    }
+    if (state.activePopover == popoverType) {
+      dismissPopover();
+      return;
+    }
+    _hudAutoHideTimer?.cancel();
+    state = state.copyWith(isHudVisible: true, activePopover: popoverType);
+  }
+
+  /// Dismisses the currently open anchored popover menu and resumes HUD
+  /// auto-hide.
+  void dismissPopover() {
+    if (state.activePopover == null) {
+      return;
+    }
+    state = state.copyWith(clearActivePopover: true);
+    _resetHudAutoHideTimer();
+  }
+
+  /// Switches the active audio track, seamlessly renegotiating HLS
+  /// `PlaybackInfo` at the current timestamp if streaming via transcoding.
+  Future<void> selectAudioTrack(int streamIndex) async {
+    final JellyfinPlaybackSource? source = state.activeSource;
+    if (source == null) {
+      return;
+    }
+
+    final JellyfinMediaStreamTrack? selectedTrack = _findTrackByIndex(
+      source.audioTracks,
+      streamIndex,
+    );
+    _preferredAudioLanguageCode = selectedTrack?.languageCode;
+
+    state = state.copyWith(
+      activeAudioStreamIndex: streamIndex,
+      clearActivePopover: true,
+    );
+    _resetHudAutoHideTimer();
+
+    if (source.resolvedPlayMethod == JellyfinPlaybackMethod.transcode) {
+      // WHY: Transcoded HLS streams mux a single audio track on the server.
+      // Renegotiating PlaybackInfo at the exact current timestamp preserves
+      // playback continuity while switching the server-side audio track.
+      await _renegotiateHlsForTrackSwitch(
+        audioStreamIndex: streamIndex,
+        subtitleStreamIndex: state.activeSubtitleStreamIndex,
+      );
+      return;
+    }
+
+    final String? engineTrackId = _resolveEngineAudioTrackId(
+      source: source,
+      jellyfinStreamIndex: streamIndex,
+    );
+    if (engineTrackId != null) {
+      await _engine.setAudioTrack(
+        SetPlayerAudioTrackRequest(trackId: engineTrackId),
+      );
+    }
+
+    unawaited(
+      _reportProgress(
+        eventName: JellyfinPlaybackProgressEvent.audioTrackChange,
+      ),
+    );
+  }
+
+  /// Switches or disables (`streamIndex == null`) the active subtitle track.
+  Future<void> selectSubtitleTrack(int? streamIndex) async {
+    final JellyfinPlaybackSource? source = state.activeSource;
+    if (source == null) {
+      return;
+    }
+
+    if (streamIndex == null) {
+      _explicitlyDisabledSubtitles = true;
+      _preferredSubtitleLanguageCode = null;
+      state = state.copyWith(
+        clearActiveSubtitleStreamIndex: true,
+        clearActivePopover: true,
+      );
+      _resetHudAutoHideTimer();
+
+      if (source.resolvedPlayMethod == JellyfinPlaybackMethod.transcode) {
+        await _renegotiateHlsForTrackSwitch(
+          audioStreamIndex: state.activeAudioStreamIndex,
+          subtitleStreamIndex: -1,
+        );
+        return;
+      }
+
+      await _engine.setSubtitleTrack(const SetPlayerSubtitleTrackRequest());
+      unawaited(
+        _reportProgress(
+          eventName: JellyfinPlaybackProgressEvent.subtitleTrackChange,
+        ),
+      );
+      return;
+    }
+
+    final JellyfinMediaStreamTrack? selectedTrack = _findTrackByIndex(
+      source.subtitleTracks,
+      streamIndex,
+    );
+    _explicitlyDisabledSubtitles = false;
+    _preferredSubtitleLanguageCode = selectedTrack?.languageCode;
+
+    state = state.copyWith(
+      activeSubtitleStreamIndex: streamIndex,
+      clearActivePopover: true,
+    );
+    _resetHudAutoHideTimer();
+
+    if (source.resolvedPlayMethod == JellyfinPlaybackMethod.transcode &&
+        (selectedTrack?.requiresServerRenegotiation ?? false)) {
+      await _renegotiateHlsForTrackSwitch(
+        audioStreamIndex: state.activeAudioStreamIndex,
+        subtitleStreamIndex: streamIndex,
+      );
+      return;
+    }
+
+    if (selectedTrack != null &&
+        selectedTrack.isExternal &&
+        selectedTrack.externalDeliveryUrl != null) {
+      await _engine.setSubtitleTrack(
+        SetPlayerSubtitleTrackRequest(
+          trackId: '${selectedTrack.index}',
+          externalSubtitleUrl: selectedTrack.externalDeliveryUrl,
+          externalSubtitleTitle: selectedTrack.displayTitle,
+          externalSubtitleLanguageCode: selectedTrack.languageCode,
+          isTextSubtitle: selectedTrack.isTextSubtitle,
+        ),
+      );
+    } else {
+      final String? engineTrackId = _resolveEngineSubtitleTrackId(
+        source: source,
+        jellyfinStreamIndex: streamIndex,
+      );
+      await _engine.setSubtitleTrack(
+        SetPlayerSubtitleTrackRequest(
+          trackId: engineTrackId ?? '$streamIndex',
+          isTextSubtitle: selectedTrack?.isTextSubtitle ?? true,
+        ),
+      );
+    }
+
+    unawaited(
+      _reportProgress(
+        eventName: JellyfinPlaybackProgressEvent.subtitleTrackChange,
+      ),
+    );
+  }
+
+  /// Updates the active video surface scaling mode (`contain`, `cover`,
+  /// `stretch`).
+  Future<void> setVideoFitMode(
+    PlayerVideoFitMode fitMode, {
+    bool isPinchGesture = false,
+  }) async {
+    if (state.isControlsLocked) {
+      return;
+    }
+    await _engine.setVideoFit(SetPlayerVideoFitRequest(fitMode: fitMode));
+    if (isPinchGesture) {
+      state = state.copyWith(
+        videoFitMode: fitMode,
+        zoomFeedbackFitMode: fitMode,
+      );
+      _gestureFeedbackTimer?.cancel();
+      _gestureFeedbackTimer = Timer(gestureFeedbackDuration, () {
+        if (!_isDisposed) {
+          state = state.copyWith(clearZoomFeedbackFitMode: true);
+        }
+      });
+    } else {
+      state = state.copyWith(videoFitMode: fitMode, clearActivePopover: true);
+      _resetHudAutoHideTimer();
+    }
+  }
+
+  /// Updates the active playback speed (`0.5x`–`2.0x`).
+  Future<void> setPlaybackSpeed(double speed) async {
+    if (state.isControlsLocked) {
+      return;
+    }
+    final ActionResult result = await _engine.setPlaybackSpeed(
+      SetPlayerPlaybackSpeedRequest(speed: speed),
+    );
+    if (result.isSuccess) {
+      state = state.copyWith(playbackSpeed: speed, clearActivePopover: true);
+      _resetHudAutoHideTimer();
+    }
+  }
+
+  /// Toggles Control Lock on or off.
+  void toggleControlsLock() {
+    final bool nextLocked = !state.isControlsLocked;
+    _hudAutoHideTimer?.cancel();
+    _unlockHintTimer?.cancel();
+    if (nextLocked) {
+      state = state.copyWith(
+        isControlsLocked: true,
+        isHudVisible: false,
+        isUnlockHintVisible: true,
+        clearActivePopover: true,
+        clearGestureIndicator: true,
+      );
+      _scheduleUnlockHintHide();
+    } else {
+      state = state.copyWith(
+        isControlsLocked: false,
+        isUnlockHintVisible: false,
+        isHudVisible: true,
+      );
+      _resetHudAutoHideTimer();
+    }
+  }
+
+  /// Briefly reveals only the Unlock button when the user taps the screen
+  /// while Control Lock is active.
+  void handleTapWhileLocked() {
+    if (!state.isControlsLocked) {
+      return;
+    }
+    state = state.copyWith(isUnlockHintVisible: true);
+    _scheduleUnlockHintHide();
+  }
+
+  /// Begins a vertical brightness (left) or volume (right) swipe gesture.
+  Future<void> beginVerticalSwipeGesture({required bool isBrightness}) async {
+    if (state.isControlsLocked) {
+      return;
+    }
+    final PlayerDeviceControlService deviceControls = ref.read(
+      playerDeviceControlServiceProvider,
+    );
+    if (isBrightness) {
+      final ObjectResult<double> result = await deviceControls
+          .getCurrentBrightness();
+      _gestureStartBrightness = (result.data ?? 0.5).clamp(0.0, 1.0);
+    } else {
+      final ObjectResult<double> result = await deviceControls
+          .getCurrentVolume();
+      _gestureStartVolume = (result.data ?? 0.5).clamp(0.0, 1.0);
+    }
+  }
+
+  /// Updates session brightness or device media volume during a vertical swipe
+  /// without revealing the full HUD.
+  Future<void> updateVerticalSwipeGesture({
+    required bool isBrightness,
+    required double normalizedDelta,
+    required String semanticsLabel,
+  }) async {
+    if (state.isControlsLocked) {
+      return;
+    }
+    _gestureFeedbackTimer?.cancel();
+    final PlayerDeviceControlService deviceControls = ref.read(
+      playerDeviceControlServiceProvider,
+    );
+
+    if (isBrightness) {
+      final double nextLevel = (_gestureStartBrightness + normalizedDelta)
+          .clamp(0.0, 1.0);
+      _gestureStartBrightness = nextLevel;
+      state = state.copyWith(
+        gestureIndicator: PlayerHudGestureIndicatorData(
+          isBrightness: true,
+          normalizedLevel: nextLevel,
+          semanticsLabel: semanticsLabel,
+        ),
+      );
+      await deviceControls.setSessionBrightness(
+        SetPlayerBrightnessRequest(brightness: nextLevel),
+      );
+    } else {
+      final double nextLevel = (_gestureStartVolume + normalizedDelta).clamp(
+        0.0,
+        1.0,
+      );
+      _gestureStartVolume = nextLevel;
+      state = state.copyWith(
+        gestureIndicator: PlayerHudGestureIndicatorData(
+          isBrightness: false,
+          normalizedLevel: nextLevel,
+          semanticsLabel: semanticsLabel,
+        ),
+      );
+      await deviceControls.setDeviceVolume(
+        SetPlayerVolumeRequest(volume: nextLevel),
+      );
+    }
+  }
+
+  /// Schedules fade-out of the vertical brightness/volume indicator after the
+  /// drag completes.
+  void endVerticalSwipeGesture() {
+    _gestureFeedbackTimer?.cancel();
+    _gestureFeedbackTimer = Timer(gestureFeedbackDuration, () {
+      if (!_isDisposed) {
+        state = state.copyWith(clearGestureIndicator: true);
+      }
+    });
+  }
+
+  /// Jumps directly to the end of the currently active skippable segment
+  /// (`Intro`, `Outro`, or `Recap`).
+  Future<void> skipActiveSegment() async {
+    final JellyfinMediaSegment? segment = state.activeSkipSegment;
+    if (segment == null) {
+      return;
+    }
+    final Duration targetPosition = segment.endDuration;
+    state = state.copyWith(clearActiveSkipSegment: true);
+    await _engine.seek(SeekPlayerRequest(targetPosition: targetPosition));
+    unawaited(
+      _reportProgress(
+        eventName: JellyfinPlaybackProgressEvent.seek,
+        overridePosition: targetPosition,
+      ),
+    );
+  }
+
+  /// Dismisses the Up Next card and suppresses auto-advance for the remainder
+  /// of the current episode.
+  void cancelUpNext() {
+    _upNextCountdownTimer?.cancel();
+    state = state.copyWith(isUpNextVisible: false, isUpNextCancelled: true);
+  }
+
+  /// Transitions seamlessly in-place to the prefetched next TV episode without
+  /// closing the fullscreen player.
+  Future<void> playNextEpisodeNow() async {
+    final JellyfinNextEpisodeTarget? nextEpisode = state.nextEpisode;
+    if (nextEpisode == null || _isTransitioningEpisode) {
+      return;
+    }
+    _isTransitioningEpisode = true;
+    _upNextCountdownTimer?.cancel();
+
+    try {
+      await _reportStoppedOnce();
+      final MediaPlaybackIntent nextIntent = MediaPlaybackIntent(
+        itemId: nextEpisode.seriesId,
+        episodeId: nextEpisode.episodeId,
+        title: nextEpisode.title,
+        isSeries: true,
+        seasonNumber: nextEpisode.seasonNumber,
+        episodeNumber: nextEpisode.episodeNumber,
+      );
+      await _loadIntent(nextIntent);
+    } finally {
+      _isTransitioningEpisode = false;
+    }
+  }
+
+  /// Requests OS Picture-in-Picture mode manually (Android API 26+).
+  Future<void> enterPictureInPicture() async {
+    if (!state.isPipSupported) {
+      return;
+    }
+    final int width = state.engineState?.videoWidth ?? 16;
+    final int height = state.engineState?.videoHeight ?? 9;
+    final PlayerDeviceControlService deviceControls = ref.read(
+      playerDeviceControlServiceProvider,
+    );
+    final ActionResult result = await deviceControls.enterPictureInPicture(
+      EnterPlayerPipRequest(
+        aspectRatioNumerator: width,
+        aspectRatioDenominator: height,
+      ),
+    );
+    if (result.isSuccess && !_isDisposed) {
+      state = state.copyWith(isHudVisible: false, clearActivePopover: true);
+    }
+  }
+
+  /// Handles Flutter [AppLifecycleState] transitions (pausing playback and
+  /// releasing wakelock when backgrounded without PiP).
+  Future<void> handleAppLifecycleChanged(AppLifecycleState lifecycle) async {
+    if (_isDisposed) {
+      return;
+    }
+    if (lifecycle == AppLifecycleState.paused ||
+        lifecycle == AppLifecycleState.hidden) {
+      if (!state.isInPipMode && state.isPlaying) {
+        await _engine.pause(const PlayerPlaybackCommandRequest());
+        await _setWakelock(false);
+        unawaited(
+          _reportProgress(
+            eventName: JellyfinPlaybackProgressEvent.pause,
+            isPaused: true,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Reports final playback stop to Jellyfin and releases wakelock/brightness
+  /// cleanly before popping `PlayerPage`.
+  Future<void> closeSession() async {
+    _cancelAllTimers();
+    await _reportStoppedOnce();
+    await _engine.stop(const PlayerPlaybackCommandRequest());
+    await _setWakelock(false);
+    await _configureAutoPip(false);
+    final PlayerDeviceControlService deviceControls = ref.read(
+      playerDeviceControlServiceProvider,
+    );
+    await deviceControls.restoreSystemBrightness(
+      const RestorePlayerBrightnessRequest(),
+    );
+  }
+
+  Future<void> _initializeSession(MediaPlaybackIntent intent) async {
+    final PlayerDeviceControlService deviceControls = ref.read(
+      playerDeviceControlServiceProvider,
+    );
+    final ObjectResult<bool> pipResult = await deviceControls.isPipSupported();
+    if (!_isDisposed) {
+      state = state.copyWith(isPipSupported: pipResult.data ?? false);
+    }
+    await _loadIntent(intent);
+  }
+
+  Future<void> _loadIntent(
+    MediaPlaybackIntent intent, {
+    bool forceTranscoding = false,
+  }) async {
+    if (_isDisposed) {
+      return;
+    }
+    _cancelAllTimers();
+    _hasReportedStart = false;
+    _hasReportedStop = false;
+    _hasAttemptedHlsFallback = forceTranscoding;
+
+    state = state.copyWith(
+      activeIntent: intent,
+      isInitializing: true,
+      clearPlaybackInfo: true,
+      clearActiveSource: true,
+      clearActiveAudioStreamIndex: true,
+      clearActiveSubtitleStreamIndex: true,
+      mediaSegments: const <JellyfinMediaSegment>[],
+      clearActiveSkipSegment: true,
+      clearNextEpisode: true,
+      isUpNextVisible: false,
+      upNextCountdownSeconds: defaultUpNextCountdownSeconds,
+      isUpNextCancelled: false,
+      clearError: true,
+    );
+
+    final PlayerJellyfinSessionState session = ref.read(
+      playerJellyfinSessionProvider,
+    );
+    if (!session.hasCompleteCredentials) {
+      state = state.copyWith(
+        isInitializing: false,
+        errorKind: PlayerSessionErrorKind.unconfiguredServer,
+      );
+      return;
+    }
+
+    final String targetItemId = _resolveActiveItemId(intent);
+    final int startTimeTicks = intent.restartFromBeginning
+        ? 0
+        : intent.resumePositionTicks;
+
+    final JellyfinPlaybackService playbackService = ref.read(
+      jellyfinPlaybackServiceProvider,
+    );
+    final ObjectResult<JellyfinPlaybackInfo> infoResult = await playbackService
+        .getPlaybackInfo(
+          GetJellyfinPlaybackInfoRequest(
+            serverUrl: session.serverUrl!,
+            userId: session.userId!,
+            deviceId: session.deviceId!,
+            accessToken: session.accessToken!,
+            itemId: targetItemId,
+            startTimeTicks: startTimeTicks,
+            forceTranscoding: forceTranscoding,
+          ),
+        );
+
+    if (_isDisposed) {
+      return;
+    }
+
+    if (infoResult.isFailure || infoResult.data?.primarySource == null) {
+      state = state.copyWith(
+        isInitializing: false,
+        errorKind: _classifyErrorKind(infoResult.status),
+        errorTechnicalMessage: infoResult.error?.technicalMessage,
+      );
+      return;
+    }
+
+    final JellyfinPlaybackInfo playbackInfo = infoResult.data!;
+    final JellyfinPlaybackSource primarySource = playbackInfo.primarySource!;
+
+    final int? resolvedAudioIndex =
+        PlayerTrackContinuityResolver.resolveAudioStreamIndex(
+          source: primarySource,
+          preferredAudioLanguageCode: _preferredAudioLanguageCode,
+        );
+    final int? resolvedSubtitleIndex =
+        PlayerTrackContinuityResolver.resolveSubtitleStreamIndex(
+          source: primarySource,
+          preferredSubtitleLanguageCode: _preferredSubtitleLanguageCode,
+          explicitlyDisabledSubtitles: _explicitlyDisabledSubtitles,
+        );
+
+    state = state.copyWith(
+      playbackInfo: playbackInfo,
+      activeSource: primarySource,
+      activeAudioStreamIndex: resolvedAudioIndex,
+      activeSubtitleStreamIndex: resolvedSubtitleIndex,
+      clearActiveSubtitleStreamIndex: resolvedSubtitleIndex == null,
+    );
+
+    final Duration startPosition = Duration(
+      microseconds: startTimeTicks ~/ JellyfinMediaSegment.ticksPerMicrosecond,
+    );
+    final SubtitleAppearancePreferences subtitlePreferences = ref.read(
+      playerSubtitlePreferencesProvider,
+    );
+    final List<PlayerExternalSubtitleSource> externalSubtitles =
+        <PlayerExternalSubtitleSource>[
+          for (final JellyfinMediaStreamTrack track
+              in primarySource.subtitleTracks)
+            if (track.isExternal && track.externalDeliveryUrl != null)
+              PlayerExternalSubtitleSource(
+                id: '${track.index}',
+                url: track.externalDeliveryUrl!,
+                title: track.displayTitle,
+                languageCode: track.languageCode,
+                isTextSubtitle: track.isTextSubtitle,
+              ),
+        ];
+
+    final ActionResult openResult = await _engine.openMedia(
+      OpenPlayerMediaRequest(
+        streamUrl: primarySource.resolvedStreamUrl,
+        startPosition: startPosition,
+        externalSubtitles: externalSubtitles,
+        initialPlaybackSpeed: state.playbackSpeed,
+        initialVideoFit: state.videoFitMode,
+        initialSubtitleStyle: subtitlePreferences.toRenderStyle(),
+      ),
+    );
+
+    if (_isDisposed) {
+      return;
+    }
+
+    if (openResult.isFailure) {
+      await _attemptAutomaticHlsFallbackOrFail(
+        failureMessage: openResult.error?.technicalMessage,
+      );
+      return;
+    }
+
+    state = state.copyWith(isInitializing: false);
+    _resetHudAutoHideTimer();
+
+    // Fetch MediaSegments and Next Episode in the background respecting live
+    // feature flags so disabled capabilities trigger zero unnecessary requests.
+    final PlayerFeatureFlagsState flags = ref.read(playerFeatureFlagsProvider);
+    if (flags.isSkipSegmentsEnabled) {
+      unawaited(_fetchMediaSegments(session: session, itemId: targetItemId));
+    }
+    if (intent.isSeries && flags.isAutoplayNextEnabled) {
+      unawaited(_fetchNextEpisode(session: session, intent: intent));
+    }
+  }
+
+  Future<void> _renegotiateHlsForTrackSwitch({
+    required int? audioStreamIndex,
+    required int? subtitleStreamIndex,
+  }) async {
+    final PlayerJellyfinSessionState session = ref.read(
+      playerJellyfinSessionProvider,
+    );
+    if (!session.hasCompleteCredentials || _isRenegotiatingStream) {
+      return;
+    }
+    _isRenegotiatingStream = true;
+    final Duration currentPosition = state.effectivePosition;
+    final int currentTicks =
+        currentPosition.inMicroseconds *
+        JellyfinMediaSegment.ticksPerMicrosecond;
+
+    try {
+      final JellyfinPlaybackService playbackService = ref.read(
+        jellyfinPlaybackServiceProvider,
+      );
+      final ObjectResult<JellyfinPlaybackInfo> result = await playbackService
+          .getPlaybackInfo(
+            GetJellyfinPlaybackInfoRequest(
+              serverUrl: session.serverUrl!,
+              userId: session.userId!,
+              deviceId: session.deviceId!,
+              accessToken: session.accessToken!,
+              itemId: _resolveActiveItemId(state.activeIntent),
+              startTimeTicks: currentTicks,
+              audioStreamIndex: audioStreamIndex,
+              subtitleStreamIndex: subtitleStreamIndex,
+              mediaSourceId: state.activeSource?.mediaSourceId,
+              forceTranscoding: true,
+            ),
+          );
+      if (_isDisposed ||
+          result.isFailure ||
+          result.data?.primarySource == null) {
+        return;
+      }
+      final JellyfinPlaybackInfo updatedInfo = result.data!;
+      final JellyfinPlaybackSource updatedSource = updatedInfo.primarySource!;
+      state = state.copyWith(
+        playbackInfo: updatedInfo,
+        activeSource: updatedSource,
+      );
+
+      final SubtitleAppearancePreferences subtitlePreferences = ref.read(
+        playerSubtitlePreferencesProvider,
+      );
+      await _engine.openMedia(
+        OpenPlayerMediaRequest(
+          streamUrl: updatedSource.resolvedStreamUrl,
+          startPosition: currentPosition,
+          initialPlaybackSpeed: state.playbackSpeed,
+          initialVideoFit: state.videoFitMode,
+          initialSubtitleStyle: subtitlePreferences.toRenderStyle(),
+        ),
+      );
+      unawaited(
+        _reportProgress(
+          eventName: JellyfinPlaybackProgressEvent.audioTrackChange,
+          overridePosition: currentPosition,
+        ),
+      );
+    } finally {
+      _isRenegotiatingStream = false;
+    }
+  }
+
+  Future<void> _attemptAutomaticHlsFallbackOrFail({
+    String? failureMessage,
+  }) async {
+    final JellyfinPlaybackSource? activeSource = state.activeSource;
+    final bool canFallbackToHls =
+        !_hasAttemptedHlsFallback &&
+        activeSource != null &&
+        activeSource.resolvedPlayMethod != JellyfinPlaybackMethod.transcode;
+
+    if (canFallbackToHls) {
+      _hasAttemptedHlsFallback = true;
+      await _loadIntent(state.activeIntent, forceTranscoding: true);
+      return;
+    }
+
+    await _setWakelock(false);
+    await _configureAutoPip(false);
+    await _reportStoppedOnce();
+    if (!_isDisposed) {
+      state = state.copyWith(
+        isInitializing: false,
+        errorKind: PlayerSessionErrorKind.playbackFailed,
+        errorTechnicalMessage: failureMessage,
+      );
+    }
+  }
+
+  void _handleEngineState(PlayerEngineState engineState) {
+    if (_isDisposed) {
+      return;
+    }
+
+    final bool wasPlaying = state.isPlaying;
+    final bool isNowPlaying = engineState.isPlaying;
+    final PlayerFeatureFlagsState flags = ref.read(playerFeatureFlagsProvider);
+
+    final JellyfinMediaSegment? activeSkipSegment =
+        PlayerActiveSegmentResolver.resolveActiveSkippableSegment(
+          segments: state.mediaSegments,
+          position: engineState.position,
+          isSkipSegmentsEnabled: flags.isSkipSegmentsEnabled,
+        );
+
+    final Duration effectiveDuration = engineState.duration > Duration.zero
+        ? engineState.duration
+        : state.effectiveDuration;
+
+    state = state.copyWith(
+      engineState: engineState,
+      isInitializing:
+          engineState.status == PlayerEngineStatus.loading &&
+          state.isInitializing,
+      activeSkipSegment: activeSkipSegment,
+      clearActiveSkipSegment: activeSkipSegment == null,
+    );
+
+    if (engineState.status == PlayerEngineStatus.error) {
+      unawaited(
+        _attemptAutomaticHlsFallbackOrFail(
+          failureMessage: engineState.error?.technicalMessage,
+        ),
+      );
+      return;
+    }
+
+    if (isNowPlaying && !_hasReportedStart) {
+      _hasReportedStart = true;
+      unawaited(_reportPlaybackStart());
+      _startProgressSyncTimer();
+    }
+
+    if (wasPlaying != isNowPlaying) {
+      unawaited(_setWakelock(isNowPlaying));
+      unawaited(_configureAutoPip(isNowPlaying));
+    }
+
+    final bool shouldShowUpNext =
+        PlayerActiveSegmentResolver.shouldTriggerUpNext(
+          segments: state.mediaSegments,
+          position: engineState.position,
+          duration: effectiveDuration,
+          isCompleted: engineState.status == PlayerEngineStatus.completed,
+          isAutoplayNextEnabled: flags.isAutoplayNextEnabled,
+          hasNextEpisode: state.nextEpisode != null,
+          isUpNextCancelled: state.isUpNextCancelled,
+        );
+
+    if (shouldShowUpNext && !state.isUpNextVisible) {
+      _startUpNextCountdown();
+    }
+
+    if (engineState.status == PlayerEngineStatus.completed &&
+        !shouldShowUpNext) {
+      unawaited(_setWakelock(false));
+      unawaited(_configureAutoPip(false));
+      unawaited(_reportStoppedOnce());
+    }
+  }
+
+  void _handlePipModeChanged(bool isInPip) {
+    if (_isDisposed) {
+      return;
+    }
+    state = state.copyWith(
+      isInPipMode: isInPip,
+      isHudVisible: isInPip ? false : state.isHudVisible,
+      clearActivePopover: isInPip,
+    );
+  }
+
+  Future<void> _fetchMediaSegments({
+    required PlayerJellyfinSessionState session,
+    required String itemId,
+  }) async {
+    final JellyfinPlaybackService playbackService = ref.read(
+      jellyfinPlaybackServiceProvider,
+    );
+    final CollectionResult<JellyfinMediaSegment> result = await playbackService
+        .getMediaSegments(
+          GetJellyfinMediaSegmentsRequest(
+            serverUrl: session.serverUrl!,
+            userId: session.userId!,
+            deviceId: session.deviceId!,
+            accessToken: session.accessToken!,
+            itemId: itemId,
+          ),
+        );
+    if (!_isDisposed && result.isSuccess) {
+      state = state.copyWith(mediaSegments: result.items);
+    }
+  }
+
+  Future<void> _fetchNextEpisode({
+    required PlayerJellyfinSessionState session,
+    required MediaPlaybackIntent intent,
+  }) async {
+    final JellyfinPlaybackService playbackService = ref.read(
+      jellyfinPlaybackServiceProvider,
+    );
+    final ObjectResult<JellyfinNextEpisodeTarget?> result =
+        await playbackService.getNextEpisode(
+          GetJellyfinNextEpisodeRequest(
+            serverUrl: session.serverUrl!,
+            userId: session.userId!,
+            deviceId: session.deviceId!,
+            accessToken: session.accessToken!,
+            seriesId: intent.itemId,
+            currentEpisodeId: _resolveActiveItemId(intent),
+            currentSeasonNumber: intent.seasonNumber,
+            currentEpisodeNumber: intent.episodeNumber,
+          ),
+        );
+    if (!_isDisposed && result.isSuccess && result.data != null) {
+      state = state.copyWith(nextEpisode: result.data);
+    }
+  }
+
+  Future<void> _reportPlaybackStart() async {
+    final PlayerJellyfinSessionState session = ref.read(
+      playerJellyfinSessionProvider,
+    );
+    final JellyfinPlaybackInfo? playbackInfo = state.playbackInfo;
+    final JellyfinPlaybackSource? activeSource = state.activeSource;
+    if (!session.hasCompleteCredentials ||
+        playbackInfo == null ||
+        activeSource == null) {
+      return;
+    }
+    final JellyfinPlaybackService playbackService = ref.read(
+      jellyfinPlaybackServiceProvider,
+    );
+    await playbackService.reportPlaybackStart(
+      ReportJellyfinPlaybackStartRequest(
+        serverUrl: session.serverUrl!,
+        userId: session.userId!,
+        deviceId: session.deviceId!,
+        accessToken: session.accessToken!,
+        itemId: _resolveActiveItemId(state.activeIntent),
+        mediaSourceId: activeSource.mediaSourceId,
+        playSessionId: playbackInfo.playSessionId,
+        positionTicks: _toJellyfinTicks(state.effectivePosition),
+        playMethod: activeSource.resolvedPlayMethod,
+        audioStreamIndex: state.activeAudioStreamIndex,
+        subtitleStreamIndex: state.activeSubtitleStreamIndex ?? -1,
+        isPaused: !state.isPlaying,
+      ),
+    );
+  }
+
+  Future<void> _reportProgress({
+    required JellyfinPlaybackProgressEvent eventName,
+    bool? isPaused,
+    Duration? overridePosition,
+  }) async {
+    final PlayerJellyfinSessionState session = ref.read(
+      playerJellyfinSessionProvider,
+    );
+    final JellyfinPlaybackInfo? playbackInfo = state.playbackInfo;
+    final JellyfinPlaybackSource? activeSource = state.activeSource;
+    if (!session.hasCompleteCredentials ||
+        playbackInfo == null ||
+        activeSource == null) {
+      return;
+    }
+    final JellyfinPlaybackService playbackService = ref.read(
+      jellyfinPlaybackServiceProvider,
+    );
+    await playbackService.reportPlaybackProgress(
+      ReportJellyfinPlaybackProgressRequest(
+        serverUrl: session.serverUrl!,
+        userId: session.userId!,
+        deviceId: session.deviceId!,
+        accessToken: session.accessToken!,
+        itemId: _resolveActiveItemId(state.activeIntent),
+        mediaSourceId: activeSource.mediaSourceId,
+        playSessionId: playbackInfo.playSessionId,
+        positionTicks: _toJellyfinTicks(
+          overridePosition ?? state.effectivePosition,
+        ),
+        playMethod: activeSource.resolvedPlayMethod,
+        eventName: eventName,
+        audioStreamIndex: state.activeAudioStreamIndex,
+        subtitleStreamIndex: state.activeSubtitleStreamIndex ?? -1,
+        isPaused: isPaused ?? !state.isPlaying,
+      ),
+    );
+  }
+
+  Future<void> _reportStoppedOnce() async {
+    if (_hasReportedStop || !_hasReportedStart) {
+      return;
+    }
+    _hasReportedStop = true;
+    final PlayerJellyfinSessionState session = ref.read(
+      playerJellyfinSessionProvider,
+    );
+    final JellyfinPlaybackInfo? playbackInfo = state.playbackInfo;
+    final JellyfinPlaybackSource? activeSource = state.activeSource;
+    if (!session.hasCompleteCredentials ||
+        playbackInfo == null ||
+        activeSource == null) {
+      return;
+    }
+    final JellyfinPlaybackService playbackService = ref.read(
+      jellyfinPlaybackServiceProvider,
+    );
+    await playbackService.reportPlaybackStopped(
+      ReportJellyfinPlaybackStoppedRequest(
+        serverUrl: session.serverUrl!,
+        userId: session.userId!,
+        deviceId: session.deviceId!,
+        accessToken: session.accessToken!,
+        itemId: _resolveActiveItemId(state.activeIntent),
+        mediaSourceId: activeSource.mediaSourceId,
+        playSessionId: playbackInfo.playSessionId,
+        positionTicks: _toJellyfinTicks(state.effectivePosition),
+      ),
+    );
+  }
+
+  void _startProgressSyncTimer() {
+    _progressSyncTimer?.cancel();
+    _progressSyncTimer = Timer.periodic(progressSyncInterval, (_) {
+      if (!_isDisposed && state.isPlaying) {
+        unawaited(
+          _reportProgress(eventName: JellyfinPlaybackProgressEvent.timeUpdate),
+        );
+      }
+    });
+  }
+
+  void _startUpNextCountdown() {
+    _upNextCountdownTimer?.cancel();
+    state = state.copyWith(
+      isUpNextVisible: true,
+      upNextCountdownSeconds: defaultUpNextCountdownSeconds,
+    );
+    _upNextCountdownTimer = Timer.periodic(const Duration(seconds: 1), (
+      Timer timer,
+    ) {
+      if (_isDisposed || !state.isUpNextVisible || state.isUpNextCancelled) {
+        timer.cancel();
+        return;
+      }
+      final int nextRemaining = state.upNextCountdownSeconds - 1;
+      if (nextRemaining <= 0) {
+        timer.cancel();
+        unawaited(playNextEpisodeNow());
+      } else {
+        state = state.copyWith(upNextCountdownSeconds: nextRemaining);
+      }
+    });
+  }
+
+  void _resetHudAutoHideTimer() {
+    _hudAutoHideTimer?.cancel();
+    if (state.isControlsLocked ||
+        state.isScrubbing ||
+        state.activePopover != null) {
+      return;
+    }
+    _hudAutoHideTimer = Timer(hudAutoHideDelay, () {
+      if (!_isDisposed &&
+          !state.isScrubbing &&
+          state.activePopover == null &&
+          !state.isControlsLocked) {
+        state = state.copyWith(isHudVisible: false);
+      }
+    });
+  }
+
+  void _scheduleUnlockHintHide() {
+    _unlockHintTimer?.cancel();
+    _unlockHintTimer = Timer(unlockHintDuration, () {
+      if (!_isDisposed && state.isControlsLocked) {
+        state = state.copyWith(isUnlockHintVisible: false);
+      }
+    });
+  }
+
+  Future<void> _setWakelock(bool isEnabled) async {
+    final PlayerDeviceControlService deviceControls = ref.read(
+      playerDeviceControlServiceProvider,
+    );
+    await deviceControls.setWakelock(
+      SetPlayerWakelockRequest(isEnabled: isEnabled),
+    );
+  }
+
+  Future<void> _configureAutoPip(bool isEnabled) async {
+    if (!state.isPipSupported) {
+      return;
+    }
+    final int width = state.engineState?.videoWidth ?? 16;
+    final int height = state.engineState?.videoHeight ?? 9;
+    final PlayerDeviceControlService deviceControls = ref.read(
+      playerDeviceControlServiceProvider,
+    );
+    await deviceControls.configureAutoPictureInPicture(
+      ConfigurePlayerAutoPipRequest(
+        isEnabled: isEnabled,
+        aspectRatioNumerator: width,
+        aspectRatioDenominator: height,
+      ),
+    );
+  }
+
+  void _cancelAllTimers() {
+    _hudAutoHideTimer?.cancel();
+    _progressSyncTimer?.cancel();
+    _unlockHintTimer?.cancel();
+    _seekFeedbackTimer?.cancel();
+    _gestureFeedbackTimer?.cancel();
+    _upNextCountdownTimer?.cancel();
+  }
+
+  void _cleanupResources() {
+    _isDisposed = true;
+    _cancelAllTimers();
+    unawaited(_engineSubscription?.cancel());
+    unawaited(_pipSubscription?.cancel());
+    unawaited(_setWakelock(false));
+    unawaited(_configureAutoPip(false));
+    unawaited(
+      ref
+          .read(playerDeviceControlServiceProvider)
+          .restoreSystemBrightness(const RestorePlayerBrightnessRequest()),
+    );
+    unawaited(_reportStoppedOnce());
+    unawaited(_engine.disposeEngine(const PlayerPlaybackCommandRequest()));
+  }
+
+  String _resolveActiveItemId(MediaPlaybackIntent intent) {
+    final String? episodeId = intent.episodeId?.trim();
+    if (intent.isSeries && episodeId != null && episodeId.isNotEmpty) {
+      return episodeId;
+    }
+    return intent.itemId;
+  }
+
+  int _toJellyfinTicks(Duration position) {
+    if (position.isNegative) {
+      return 0;
+    }
+    return position.inMicroseconds * JellyfinMediaSegment.ticksPerMicrosecond;
+  }
+
+  PlayerSessionErrorKind _classifyErrorKind(ResultStatus status) {
+    if (status == ResultStatus.unauthorized) {
+      return PlayerSessionErrorKind.sessionExpired;
+    }
+    if (status == ResultStatus.offline) {
+      return PlayerSessionErrorKind.networkUnavailable;
+    }
+    return PlayerSessionErrorKind.playbackFailed;
+  }
+
+  JellyfinMediaStreamTrack? _findTrackByIndex(
+    List<JellyfinMediaStreamTrack> tracks,
+    int streamIndex,
+  ) {
+    for (final JellyfinMediaStreamTrack track in tracks) {
+      if (track.index == streamIndex) {
+        return track;
+      }
+    }
+    return null;
+  }
+
+  String? _resolveEngineAudioTrackId({
+    required JellyfinPlaybackSource source,
+    required int jellyfinStreamIndex,
+  }) {
+    final List<PlayerEngineTrack> engineTracks =
+        state.engineState?.audioTracks ?? const <PlayerEngineTrack>[];
+    if (engineTracks.isEmpty) {
+      return null;
+    }
+    final int positionInJellyfinList = source.audioTracks.indexWhere(
+      (track) => track.index == jellyfinStreamIndex,
+    );
+    if (positionInJellyfinList >= 0 &&
+        positionInJellyfinList < engineTracks.length) {
+      return engineTracks[positionInJellyfinList].id;
+    }
+    return engineTracks.first.id;
+  }
+
+  String? _resolveEngineSubtitleTrackId({
+    required JellyfinPlaybackSource source,
+    required int jellyfinStreamIndex,
+  }) {
+    final List<PlayerEngineTrack> engineTracks =
+        state.engineState?.subtitleTracks ?? const <PlayerEngineTrack>[];
+    if (engineTracks.isEmpty) {
+      return null;
+    }
+    final List<JellyfinMediaStreamTrack> embeddedSubtitles = source
+        .subtitleTracks
+        .where((track) => !track.isExternal)
+        .toList();
+    final int positionInEmbedded = embeddedSubtitles.indexWhere(
+      (track) => track.index == jellyfinStreamIndex,
+    );
+    if (positionInEmbedded >= 0 && positionInEmbedded < engineTracks.length) {
+      return engineTracks[positionInEmbedded].id;
+    }
+    return null;
+  }
+}

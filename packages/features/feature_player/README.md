@@ -1,0 +1,25 @@
+# `feature_player`
+
+Openfin fullscreen video player feature module delivering Jellyfin Direct Play / automatic HLS transcoding fallback, live audio/subtitle switching, real-time Jellyfin playback progress synchronization, Liquid Glass HUD (`ComponentSlotIds.videoPlayerHud`), mobile touch gestures, Picture-in-Picture, Skip Segments, and Auto-Play Next Episode.
+
+## Responsibility
+- Declares `PlayerModuleManifest` (`ModuleIds.player`, `/player`, requiring `IntegrationType.jellyfin`) and its three permanent capability feature flags (`capability.player.enabled`, `player.feature.skip_segments`, `player.feature.autoplay_next_episode`).
+- Orchestrates the playback session state machine (`PlayerSessionNotifier` / `playerSessionProvider`): `PlaybackInfo` negotiation, Direct Play → HLS fallback, HLS track-switch renegotiation preserving timestamp, 30-second throttled + event-driven Jellyfin progress reporting, in-session language carry-over, Skip `Intro`/`Outro`/`Recap` pills, 10-second Up Next countdown with seamless in-place episode transitions, 5-second HUD auto-hide, Control Lock, wakelock, and PiP vs. background-pause lifecycle.
+- Renders `PlayerPage` in automatic landscape immersive fullscreen (restoring prior orientation & system UI overlays cleanly on exit), hosting the injectable `ComponentSlotIds.videoPlayerHud` variant via `ComponentVariantHostWidget` inside `ModuleErrorBoundaryWidget`.
+
+## Public API Surface
+Exported exclusively through `package:feature_player/feature_player.dart`:
+- **Module**: `PlayerModuleManifest`.
+- **Domain**: `PlayerJellyfinSessionState`, `PlayerFeatureFlagsState`, `PlayerVideoSurfaceBuilder`, `PlayerSessionErrorKind`, `PlayerTrackContinuityResolver`, `PlayerActiveSegmentResolver`.
+- **Presentation**: `PlayerPage`, `PlayerSessionViewState`, `PlayerSessionNotifier`, `playerSessionProvider`, `playerEngineFactoryProvider`, `playerVideoSurfaceBuilderProvider`, `jellyfinPlaybackServiceProvider`, `playerDeviceControlServiceProvider`, `playerJellyfinSessionProvider`, `playerFeatureFlagsProvider`, `playerSubtitlePreferencesProvider`, `playerActiveHudVariantProvider`, `PlayerHudContractMapper`.
+- **Localization**: `FeaturePlayerLocalizations`, `PlayerTimeFormatter`, `PlayerTitleFormatter`.
+
+## Modules & Feature Flags
+- `capability.player.enabled` (`permanent`, default `true`)
+- `player.feature.skip_segments` (`permanent`, default `true`, depends on `capability.player.enabled`)
+- `player.feature.autoplay_next_episode` (`permanent`, default `true`, depends on `capability.player.enabled`)
+
+## Allowed Dependencies & Invariants
+- **Allowed internal Openfin dependencies**: `openfin_core` and `openfin_design_system` only.
+- **Strict engine decoupling**: Never imports `openfin_player` or `openfin_connector_jellyfin`; both are injected via overridable Riverpod providers at the composition root (`apps/openfin_mobile`).
+- **Localization**: Complete English (`en`) and French (`fr`) ARB coverage with zero hardcoded UI strings.

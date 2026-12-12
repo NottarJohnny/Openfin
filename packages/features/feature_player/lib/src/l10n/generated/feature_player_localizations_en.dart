@@ -1,0 +1,172 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'feature_player_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class FeaturePlayerLocalizationsEn extends FeaturePlayerLocalizations {
+  FeaturePlayerLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get playerTooltipBack => 'Close player';
+
+  @override
+  String get playerTooltipPlay => 'Play';
+
+  @override
+  String get playerTooltipPause => 'Pause';
+
+  @override
+  String get playerTooltipRewind10 => 'Rewind 10 seconds';
+
+  @override
+  String get playerTooltipForward10 => 'Forward 10 seconds';
+
+  @override
+  String get playerTooltipLock => 'Lock controls';
+
+  @override
+  String get playerTooltipUnlock => 'Unlock controls';
+
+  @override
+  String get playerTooltipPip => 'Picture-in-Picture';
+
+  @override
+  String get playerTooltipQuality => 'Stream quality';
+
+  @override
+  String get playerTooltipAudio => 'Audio tracks';
+
+  @override
+  String get playerTooltipSubtitles => 'Subtitles';
+
+  @override
+  String get playerTooltipMore => 'More options';
+
+  @override
+  String get playerBufferingLabel => 'Loading video…';
+
+  @override
+  String get playerPopoverQualityTitle => 'Quality';
+
+  @override
+  String get playerQualityAutoDirectPlay => 'Auto (Direct Play)';
+
+  @override
+  String get playerQualityAutoDirectStream => 'Auto (Direct Stream)';
+
+  @override
+  String get playerQualityAutoHls => 'Auto (HLS)';
+
+  @override
+  String get playerPopoverAudioTitle => 'Audio';
+
+  @override
+  String get playerPopoverSubtitlesTitle => 'Subtitles';
+
+  @override
+  String get playerSubtitleOff => 'Off';
+
+  @override
+  String get playerTrackUnknownLanguage => 'Unknown language';
+
+  @override
+  String get playerTrackDefaultBadge => 'Default';
+
+  @override
+  String get playerTrackForcedBadge => 'Forced';
+
+  @override
+  String get playerTrackExternalBadge => 'External';
+
+  @override
+  String get playerPopoverMoreTitle => 'Playback Options';
+
+  @override
+  String get playerAspectRatioSectionTitle => 'Aspect Ratio';
+
+  @override
+  String get playerFitContain => 'Contain';
+
+  @override
+  String get playerFitCover => 'Cover / Fill';
+
+  @override
+  String get playerFitStretch => 'Stretch';
+
+  @override
+  String get playerSpeedSectionTitle => 'Playback Speed';
+
+  @override
+  String get playerSkipIntro => 'Skip Intro';
+
+  @override
+  String get playerSkipOutro => 'Skip Outro';
+
+  @override
+  String get playerSkipRecap => 'Skip Recap';
+
+  @override
+  String get playerUpNextHeading => 'Next Episode';
+
+  @override
+  String playerUpNextCountdown(int seconds) {
+    return 'Playing in ${seconds}s';
+  }
+
+  @override
+  String get playerUpNextPlayNow => 'Play Now';
+
+  @override
+  String get playerUpNextCancel => 'Cancel';
+
+  @override
+  String get playerControlsLockedMessage => 'Controls locked';
+
+  @override
+  String get playerControlsTapToUnlock => 'Tap to unlock';
+
+  @override
+  String get playerBrightnessSemantics => 'Screen brightness';
+
+  @override
+  String get playerVolumeSemantics => 'Media volume';
+
+  @override
+  String get playerErrorUnconfiguredTitle => 'Jellyfin not configured';
+
+  @override
+  String get playerErrorUnconfiguredMessage =>
+      'Connect a Jellyfin server in Settings to stream videos.';
+
+  @override
+  String get playerErrorSessionExpiredTitle => 'Jellyfin session expired';
+
+  @override
+  String get playerErrorSessionExpiredMessage =>
+      'Sign in to your Jellyfin server again in Settings to continue watching.';
+
+  @override
+  String get playerErrorNetworkTitle => 'Connection interrupted';
+
+  @override
+  String get playerErrorNetworkMessage =>
+      'Unable to reach your Jellyfin server. Check your network connection and try again.';
+
+  @override
+  String get playerErrorPlaybackFailedTitle => 'Playback failed';
+
+  @override
+  String get playerErrorPlaybackFailedMessage =>
+      'Openfin could not play this video stream. Try again or close the player.';
+
+  @override
+  String get playerActionRetry => 'Retry';
+
+  @override
+  String get playerActionClose => 'Close';
+
+  @override
+  String get playerActionOpenSettings => 'Open Settings';
+}
