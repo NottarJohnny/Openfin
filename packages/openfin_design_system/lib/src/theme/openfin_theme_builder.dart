@@ -11,7 +11,7 @@ import 'openfin_glass_theme_extension.dart';
 import 'openfin_theme_configuration.dart';
 
 /// Builds complete Material 3 [ThemeData] instances for Openfin's **Dark
-/// Cinema** and **Light Pearlescent** Liquid Glass themes.
+/// Cinema** and **Warm Alabaster Cinema** Liquid Glass themes.
 ///
 /// Enforces WCAG 2.1 AA (`>= 4.5:1`) foreground contrast across all three
 /// configurable accent roles (**Primary**, **Secondary**, **Tertiary**) and
@@ -25,12 +25,12 @@ abstract final class OpenfinThemeBuilder {
   static const Color _darkPrimaryTextColor = Color(0xFFF5F7FB);
   static const Color _darkSecondaryTextColor = Color(0xFFB8C0D4);
 
-  // --- Light Pearlescent canvas & surface tokens ---
-  static const Color _lightCanvasColor = Color(0xFFF2F5FA);
-  static const Color _lightBaseSurfaceColor = Color(0xFFF8FAFE);
-  static const Color _lightSurfaceContainerHighColor = Color(0xFFE5ECF6);
-  static const Color _lightPrimaryTextColor = Color(0xFF0B1220);
-  static const Color _lightSecondaryTextColor = Color(0xFF42506A);
+  // --- Warm Alabaster Cinema (Light) canvas & surface tokens ---
+  static const Color _lightCanvasColor = Color(0xFFE4E0DA);
+  static const Color _lightBaseSurfaceColor = Color(0xFFF6F4F0);
+  static const Color _lightSurfaceContainerHighColor = Color(0xFFDDD8CF);
+  static const Color _lightPrimaryTextColor = Color(0xFF181512);
+  static const Color _lightSecondaryTextColor = Color(0xFF4A433C);
 
   // --- Calibrated semantic status tokens ---
   static const Color _darkPositiveColor = Color(0xFF10B981);
@@ -38,10 +38,10 @@ abstract final class OpenfinThemeBuilder {
   static const Color _darkInfoColor = Color(0xFF38BDF8);
   static const Color _darkDangerColor = Color(0xFFEF4444);
 
-  static const Color _lightPositiveColor = Color(0xFF059669);
-  static const Color _lightWarningColor = Color(0xFFD97706);
-  static const Color _lightInfoColor = Color(0xFF0284C7);
-  static const Color _lightDangerColor = Color(0xFFDC2626);
+  static const Color _lightPositiveColor = Color(0xFF047857);
+  static const Color _lightWarningColor = Color(0xFFB45309);
+  static const Color _lightInfoColor = Color(0xFF0369A1);
+  static const Color _lightDangerColor = Color(0xFFB91C1C);
 
   // --- Ambient glow & tonal container blend constants ---
   static const double _lightContainerAccentBlend = 0.16;
@@ -49,9 +49,9 @@ abstract final class OpenfinThemeBuilder {
   static const double _darkPrimaryGlowAlpha = 0.24;
   static const double _darkSecondaryGlowAlpha = 0.18;
   static const double _darkTertiaryGlowAlpha = 0.16;
-  static const double _lightPrimaryGlowAlpha = 0.18;
-  static const double _lightSecondaryGlowAlpha = 0.14;
-  static const double _lightTertiaryGlowAlpha = 0.12;
+  static const double _lightPrimaryGlowAlpha = 0.14;
+  static const double _lightSecondaryGlowAlpha = 0.11;
+  static const double _lightTertiaryGlowAlpha = 0.09;
 
   // --- Glass blur sigma budget constants ---
   static const double _subtleBlurSigma = 0.0;
@@ -275,48 +275,48 @@ abstract final class OpenfinThemeBuilder {
         ),
       ),
       subtleSurface: const GlassSurfaceStyle(
-        translucentFillColor: Color(0xB8FFFFFF),
-        opaqueFillColor: Color(0xFFFFFFFF),
-        borderColor: Color(0xD9FFFFFF),
-        opaqueBorderColor: Color(0xFFC8D2E3),
-        innerHighlightColor: Color(0xE6FFFFFF),
-        shadowColor: Color(0x120B1220),
+        translucentFillColor: Color(0xE6FDFCFA),
+        opaqueFillColor: Color(0xFFFDFCFA),
+        borderColor: Color(0x29181512),
+        opaqueBorderColor: Color(0xFFB8B0A4),
+        innerHighlightColor: Color(0x66FFFFFF),
+        shadowColor: Color(0x12181512),
         blurSigma: _subtleBlurSigma,
         borderWidth: OpenfinSpacing.glassBorderWidth,
         shadowBlurRadius: 10.0,
         shadowOffset: Offset(0, 4),
       ),
       regularSurface: const GlassSurfaceStyle(
-        translucentFillColor: Color(0xC9F8FAFE),
-        opaqueFillColor: Color(0xFFF9FBFF),
-        borderColor: Color(0xEBFFFFFF),
-        opaqueBorderColor: Color(0xFFBDC8DC),
-        innerHighlightColor: Color(0xF5FFFFFF),
-        shadowColor: Color(0x1C0B1220),
+        translucentFillColor: Color(0xDBF6F4F0),
+        opaqueFillColor: Color(0xFFF6F4F0),
+        borderColor: Color(0x24181512),
+        opaqueBorderColor: Color(0xFFC4BDB3),
+        innerHighlightColor: Color(0x80FFFFFF),
+        shadowColor: Color(0x1A181512),
         blurSigma: _regularBlurSigma,
         borderWidth: OpenfinSpacing.glassBorderWidth,
         shadowBlurRadius: 22.0,
         shadowOffset: Offset(0, 8),
       ),
       elevatedSurface: const GlassSurfaceStyle(
-        translucentFillColor: Color(0xDBFFFFFF),
+        translucentFillColor: Color(0xF0FFFFFF),
         opaqueFillColor: Color(0xFFFFFFFF),
-        borderColor: Color(0xF2FFFFFF),
-        opaqueBorderColor: Color(0xFFB0BDD4),
-        innerHighlightColor: Color(0xFFFFFFFF),
-        shadowColor: Color(0x240B1220),
+        borderColor: Color(0x2E181512),
+        opaqueBorderColor: Color(0xFFAAA194),
+        innerHighlightColor: Color(0x99FFFFFF),
+        shadowColor: Color(0x24181512),
         blurSigma: _elevatedBlurSigma,
         borderWidth: OpenfinSpacing.glassBorderWidth,
         shadowBlurRadius: 26.0,
         shadowOffset: Offset(0, 10),
       ),
       dockSurface: const GlassSurfaceStyle(
-        translucentFillColor: Color(0xE3FFFFFF),
+        translucentFillColor: Color(0xF0FFFFFF),
         opaqueFillColor: Color(0xFFFFFFFF),
-        borderColor: Color(0xF5FFFFFF),
-        opaqueBorderColor: Color(0xFFA6B4CC),
-        innerHighlightColor: Color(0xFFFFFFFF),
-        shadowColor: Color(0x2B0B1220),
+        borderColor: Color(0x33181512),
+        opaqueBorderColor: Color(0xFF9E9588),
+        innerHighlightColor: Color(0xA6FFFFFF),
+        shadowColor: Color(0x2B181512),
         blurSigma: _dockBlurSigma,
         borderWidth: OpenfinSpacing.glassBorderWidth,
         shadowBlurRadius: 28.0,
@@ -325,8 +325,8 @@ abstract final class OpenfinThemeBuilder {
       // Keep hero header scrims dark-calibrated in both Light and Dark themes
       // so white overlay typography over vivid artwork tints always exceeds
       // WCAG 2.1 AA (`>= 4.5:1`).
-      scrimTopColor: const Color(0x260B1220),
-      scrimBottomColor: const Color(0xD90B1220),
+      scrimTopColor: const Color(0x26181512),
+      scrimBottomColor: const Color(0xD9181512),
       positiveColor: _lightPositiveColor,
       warningColor: _lightWarningColor,
       infoColor: _lightInfoColor,

@@ -323,7 +323,6 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
     }
 
     return AdaptiveExpandableDetailScaffold(
-      detailTitle: selectedItem?.title,
       closeDetailLabel: l10n.libraryDetailCloseLabel,
       closeDetailTooltip: l10n.libraryDetailCloseTooltip,
       onCloseDetail: notifier.clearActiveSelection,

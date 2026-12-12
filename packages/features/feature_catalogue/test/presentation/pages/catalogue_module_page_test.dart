@@ -333,6 +333,12 @@ void main() {
         find.text('A linguist works to communicate with extraterrestrials.'),
         findsOneWidget,
       );
+      final GlassDetailPaneHeaderWidget compactHeader = tester
+          .widget<GlassDetailPaneHeaderWidget>(
+            find.byType(GlassDetailPaneHeaderWidget),
+          );
+      expect(compactHeader.title, isNull);
+      expect(find.byTooltip('Close detail'), findsOneWidget);
 
       // 2. Resize to landscape -> transitions to split Master-Detail pane
       tester.view.physicalSize = const Size(1100, 760);
@@ -345,6 +351,19 @@ void main() {
       expect(
         find.text('A linguist works to communicate with extraterrestrials.'),
         findsOneWidget,
+      );
+      final GlassDetailPaneHeaderWidget splitHeader = tester
+          .widget<GlassDetailPaneHeaderWidget>(
+            find.byType(GlassDetailPaneHeaderWidget),
+          );
+      expect(splitHeader.title, isNull);
+
+      // Close button remains interactive and dismisses the split Detail pane.
+      await tester.tap(find.byTooltip('Close detail'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('expandable_split_detail_pane')),
+        findsNothing,
       );
     });
 

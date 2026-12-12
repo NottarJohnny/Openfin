@@ -163,7 +163,7 @@ final class FullBleedMediaPosterCardWidget extends StatelessWidget {
                             DecoratedBox(
                               decoration: BoxDecoration(
                                 color: ratingPillBackground,
-                                borderRadius: OpenfinRadius.extraSmall,
+                                borderRadius: OpenfinRadius.pill,
                                 border: Border.all(
                                   color: glassTheme.subtleSurface
                                       .resolveBorderColor(

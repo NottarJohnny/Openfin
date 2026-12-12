@@ -22,7 +22,7 @@ import 'media_carousel_item_data.dart';
 /// - Wraps all overlaid text inside [GlassReadabilityScrimWidget] and resolves
 ///   foreground ink via [OpenfinContrastResolver] against
 ///   `glassTheme.scrimBottomColor` so typography maintains WCAG 2.1 AA contrast
-///   in both Dark Cinema and Light Pearlescent themes.
+///   in both Dark Cinema and Warm Alabaster Cinema themes.
 /// - Applies a subtle focus scale when [isFocused] toggles, automatically
 ///   collapsing to [OpenfinMotion.instant] when `context.isReducedMotionActive`
 ///   is enabled.

@@ -366,10 +366,20 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('2h 46m'), findsOneWidget);
         expect(find.text('Watch'), findsOneWidget);
+        final GlassDetailPaneHeaderWidget landscapeHeader = tester
+            .widget<GlassDetailPaneHeaderWidget>(
+              find.byType(GlassDetailPaneHeaderWidget),
+            );
+        expect(landscapeHeader.title, isNull);
 
         // Switch to compact viewport and inspect Series detail.
         tester.view.physicalSize = const Size(390, 844);
         await tester.pumpAndSettle();
+        final GlassDetailPaneHeaderWidget compactHeader = tester
+            .widget<GlassDetailPaneHeaderWidget>(
+              find.byType(GlassDetailPaneHeaderWidget),
+            );
+        expect(compactHeader.title, isNull);
         await tester.tap(find.byTooltip('Close detail view'));
         await tester.pumpAndSettle();
 

@@ -199,7 +199,6 @@ final class _CatalogueModulePageState
     }
 
     return AdaptiveExpandableDetailScaffold(
-      detailTitle: selectedItem?.title,
       closeDetailLabel: l10n.catalogueDetailCloseLabel,
       closeDetailTooltip: l10n.catalogueDetailCloseTooltip,
       onCloseDetail: notifier.clearSelection,

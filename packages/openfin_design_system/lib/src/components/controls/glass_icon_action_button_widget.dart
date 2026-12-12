@@ -4,7 +4,6 @@ import '../../theme/openfin_contrast_resolver.dart';
 import '../../theme/openfin_glass_theme_extension.dart';
 import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/glass_status_tone.dart';
-import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
 
 /// Reusable zero-blur icon-only Glass secondary action button with accessible
@@ -132,8 +131,7 @@ final class GlassIconActionButtonWidget extends StatelessWidget {
             height: size,
             child: Material(
               color: effectiveFillColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: OpenfinRadius.medium,
+              shape: CircleBorder(
                 side: BorderSide(
                   color: effectiveBorderColor,
                   width: isActive
@@ -144,7 +142,7 @@ final class GlassIconActionButtonWidget extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: isInteractive ? onPressed : null,
-                borderRadius: OpenfinRadius.medium,
+                customBorder: const CircleBorder(),
                 child: Center(child: indicatorContent),
               ),
             ),

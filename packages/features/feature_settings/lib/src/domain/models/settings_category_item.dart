@@ -5,20 +5,13 @@ import 'package:meta/meta.dart';
 @immutable
 final class SettingsCategoryItem {
   /// Creates a [SettingsCategoryItem].
-  const SettingsCategoryItem({
-    required this.categoryId,
-    required this.title,
-    required this.subtitle,
-  });
+  const SettingsCategoryItem({required this.categoryId, required this.title});
 
   /// Stable category identifier (see `OpenfinSettingsCategoryIds`).
   final String categoryId;
 
   /// Localized display heading for this Settings category.
   final String title;
-
-  /// Localized concise description shown beneath [title].
-  final String subtitle;
 
   @override
   bool operator ==(Object other) {
@@ -27,10 +20,9 @@ final class SettingsCategoryItem {
     }
     return other is SettingsCategoryItem &&
         other.categoryId == categoryId &&
-        other.title == title &&
-        other.subtitle == subtitle;
+        other.title == title;
   }
 
   @override
-  int get hashCode => Object.hash(categoryId, title, subtitle);
+  int get hashCode => Object.hash(categoryId, title);
 }

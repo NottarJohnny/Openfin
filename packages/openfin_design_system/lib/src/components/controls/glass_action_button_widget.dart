@@ -110,7 +110,7 @@ final class GlassActionButtonWidget extends StatelessWidget {
         child: Material(
           color: backgroundColor,
           shape: RoundedRectangleBorder(
-            borderRadius: OpenfinRadius.medium,
+            borderRadius: OpenfinRadius.pill,
             side: borderColor != null
                 ? BorderSide(color: borderColor)
                 : BorderSide.none,
@@ -118,7 +118,7 @@ final class GlassActionButtonWidget extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onPressed,
-            borderRadius: OpenfinRadius.medium,
+            borderRadius: OpenfinRadius.pill,
             child: buttonInterior,
           ),
         ),

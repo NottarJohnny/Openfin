@@ -98,29 +98,11 @@ abstract class FeatureSettingsLocalizations {
     Locale('fr'),
   ];
 
-  /// Primary title at the top of the Settings Master category list.
-  ///
-  /// In en, this message translates to:
-  /// **'Settings'**
-  String get settingsHeaderTitle;
-
-  /// Subtitle under the Settings Master header.
-  ///
-  /// In en, this message translates to:
-  /// **'Appearance, modules, integrations & diagnostics'**
-  String get settingsHeaderSubtitle;
-
   /// Settings category title for Language, Theme Mode, Accent Palette, and Reduced Transparency.
   ///
   /// In en, this message translates to:
   /// **'Appearance & Language'**
   String get settingsCategoryAppearanceTitle;
-
-  /// Settings category subtitle for Appearance & Language.
-  ///
-  /// In en, this message translates to:
-  /// **'Language, theme mode, 3-role accents & Reduced Transparency'**
-  String get settingsCategoryAppearanceSubtitle;
 
   /// Settings category title for live module and UI section toggles.
   ///
@@ -128,23 +110,11 @@ abstract class FeatureSettingsLocalizations {
   /// **'Modules & Feature Flags'**
   String get settingsCategoryModulesTitle;
 
-  /// Settings category subtitle for Modules & Feature Flags.
-  ///
-  /// In en, this message translates to:
-  /// **'Enable or disable pages and UI sections live'**
-  String get settingsCategoryModulesSubtitle;
-
   /// Settings category title for Jellyfin & Seerr server connectors.
   ///
   /// In en, this message translates to:
   /// **'Integrations'**
   String get settingsCategoryIntegrationsTitle;
-
-  /// Settings category subtitle for Integrations.
-  ///
-  /// In en, this message translates to:
-  /// **'Jellyfin & Seerr server connections'**
-  String get settingsCategoryIntegrationsSubtitle;
 
   /// Settings category title for dynamic UI component injection.
   ///
@@ -152,23 +122,11 @@ abstract class FeatureSettingsLocalizations {
   /// **'UI Components'**
   String get settingsCategoryComponentsTitle;
 
-  /// Settings category subtitle for UI Components.
-  ///
-  /// In en, this message translates to:
-  /// **'Dynamic interface extensions and layout components'**
-  String get settingsCategoryComponentsSubtitle;
-
   /// Settings category title for runtime diagnostics and core status.
   ///
   /// In en, this message translates to:
   /// **'About & Diagnostics'**
   String get settingsCategoryDiagnosticsTitle;
-
-  /// Settings category subtitle for About & Diagnostics.
-  ///
-  /// In en, this message translates to:
-  /// **'Core status, locale fallback & viewport breakpoint'**
-  String get settingsCategoryDiagnosticsSubtitle;
 
   /// Compact viewport Back button label returning from Settings detail to categories.
   ///

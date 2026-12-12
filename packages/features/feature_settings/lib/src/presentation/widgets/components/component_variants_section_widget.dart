@@ -15,10 +15,9 @@ import 'media_carousel_live_preview_widget.dart';
 /// (gated by `FeatureFlagIds.settingsSectionComponentVariants`).
 ///
 /// Lists every registered customizable component family from
-/// [componentRegistryProvider] alongside the interactive live preview
-/// ([MediaCarouselLivePreviewWidget]). Uses `context.isOpenfinSplitLayout` to
-/// arrange the selector and live preview side by side on landscape tablets and
-/// desktop (`>= 600dp`), and stacked vertically on compact / portrait viewports.
+/// [componentRegistryProvider] above the interactive live preview
+/// ([MediaCarouselLivePreviewWidget]) in a clean vertical stack across all
+/// viewports so the live carousel always receives the full Detail pane width.
 final class ComponentVariantsSectionWidget extends ConsumerWidget {
   /// Creates a [ComponentVariantsSectionWidget].
   ///
@@ -40,11 +39,6 @@ final class ComponentVariantsSectionWidget extends ConsumerWidget {
   /// inline per-card Reset button is shown.
   final bool showResetButton;
 
-  /// Proportional flex weights balancing the variant selector column against
-  /// the live carousel preview column on landscape split viewports.
-  static const int _selectorColumnFlex = 46;
-  static const int _previewColumnFlex = 54;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final FeatureSettingsLocalizations localizations =
@@ -58,7 +52,6 @@ final class ComponentVariantsSectionWidget extends ConsumerWidget {
     final ComponentVariantPreferencesNotifier preferencesNotifier = ref.read(
       componentVariantPreferencesProvider.notifier,
     );
-    final bool isSplitLayout = context.isOpenfinSplitLayout;
     final List<ComponentSlotDescriptor> registeredSlots = slotId == null
         ? componentRegistry.registeredSlots
         : <ComponentSlotDescriptor>[?componentRegistry.findSlotById(slotId!)];
@@ -109,24 +102,10 @@ final class ComponentVariantsSectionWidget extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: OpenfinSpacing.medium),
-        if (isSplitLayout && hasMediaCarouselSlot)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Expanded(flex: _selectorColumnFlex, child: selectorColumn),
-              const SizedBox(width: OpenfinSpacing.medium),
-              const Expanded(
-                flex: _previewColumnFlex,
-                child: MediaCarouselLivePreviewWidget(),
-              ),
-            ],
-          )
-        else ...<Widget>[
-          selectorColumn,
-          if (hasMediaCarouselSlot) ...<Widget>[
-            const SizedBox(height: OpenfinSpacing.medium),
-            const MediaCarouselLivePreviewWidget(),
-          ],
+        selectorColumn,
+        if (hasMediaCarouselSlot) ...<Widget>[
+          const SizedBox(height: OpenfinSpacing.medium),
+          const MediaCarouselLivePreviewWidget(),
         ],
       ],
     );

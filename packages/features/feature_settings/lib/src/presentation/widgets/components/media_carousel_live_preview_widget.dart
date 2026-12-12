@@ -126,6 +126,7 @@ final class _MediaCarouselLivePreviewWidgetState
           GlassSegmentedControlWidget<MediaCarouselPreviewMode>(
             key: const ValueKey<String>('media_carousel_preview_mode_selector'),
             selectedValue: _previewMode,
+            isPill: true,
             onValueChanged: _handlePreviewModeChanged,
             options: <GlassSegmentedOption<MediaCarouselPreviewMode>>[
               GlassSegmentedOption<MediaCarouselPreviewMode>(

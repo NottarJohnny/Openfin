@@ -1,4 +1,5 @@
 import 'package:feature_settings/feature_settings.dart';
+import 'package:feature_settings/src/presentation/widgets/navigation/settings_category_list_widget.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -349,5 +350,70 @@ void main() {
       expect(find.text('Language'), findsWidgets);
       expect(find.text('Appearance & Language'), findsOneWidget);
     });
+
+    // Context: SettingsModulePage renders on a landscape split viewport (1200x800).
+    // Expected result: SettingsCategoryListWidget renders GlassNavigationPillTileWidget items without any GlassSectionHeaderWidget, subtitles, or trailing chevrons, and SettingsAppearanceThemeTabWidget renders a pill GlassSegmentedControlWidget<OpenfinThemeMode>.
+    testWidgets(
+      'build_harmonizedSettingsChrome_rendersPillCategoriesAndPillThemeModeControl',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1200, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          buildHarness(viewportSize: const Size(1200, 800)),
+        );
+        await tester.pumpAndSettle();
+
+        final Finder categoryListFinder = find.byType(
+          SettingsCategoryListWidget,
+        );
+        expect(categoryListFinder, findsOneWidget);
+
+        // Master category list uses GlassNavigationPillTileWidget with no section header or chevrons.
+        expect(
+          find.descendant(
+            of: categoryListFinder,
+            matching: find.byType(GlassNavigationPillTileWidget),
+          ),
+          findsNWidgets(5),
+        );
+        expect(
+          find.descendant(
+            of: categoryListFinder,
+            matching: find.byType(GlassSectionHeaderWidget),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: categoryListFinder,
+            matching: find.byIcon(Icons.chevron_right_rounded),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: categoryListFinder,
+            matching: find.byIcon(Icons.chevron_right),
+          ),
+          findsNothing,
+        );
+        // Each pill tile renders exactly one single-line Text (no subtitles).
+        expect(
+          find.descendant(of: categoryListFinder, matching: find.byType(Text)),
+          findsNWidgets(5),
+        );
+
+        // Theme Mode selector in Appearance -> Theme uses full pill geometry with auto-collapse.
+        final GlassSegmentedControlWidget<OpenfinThemeMode> themeModeControl =
+            tester.widget<GlassSegmentedControlWidget<OpenfinThemeMode>>(
+              find.byKey(const ValueKey<String>('theme_mode_control')),
+            );
+        expect(themeModeControl.isPill, isTrue);
+        expect(themeModeControl.autoCollapseInactiveLabels, isTrue);
+      },
+    );
   });
 }

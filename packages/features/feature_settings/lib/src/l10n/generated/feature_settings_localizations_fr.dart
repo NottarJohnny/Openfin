@@ -9,46 +9,19 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
   FeatureSettingsLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
-  String get settingsHeaderTitle => 'Paramètres';
-
-  @override
-  String get settingsHeaderSubtitle =>
-      'Apparence, modules, intégrations et diagnostics';
-
-  @override
   String get settingsCategoryAppearanceTitle => 'Apparence et langue';
-
-  @override
-  String get settingsCategoryAppearanceSubtitle =>
-      'Langue, thème, accents à 3 rôles et transparence réduite';
 
   @override
   String get settingsCategoryModulesTitle => 'Modules et drapeaux';
 
   @override
-  String get settingsCategoryModulesSubtitle =>
-      'Activer ou désactiver pages et sections en direct';
-
-  @override
   String get settingsCategoryIntegrationsTitle => 'Intégrations';
-
-  @override
-  String get settingsCategoryIntegrationsSubtitle =>
-      'Connexions aux serveurs Jellyfin et Seerr';
 
   @override
   String get settingsCategoryComponentsTitle => 'Composants UI';
 
   @override
-  String get settingsCategoryComponentsSubtitle =>
-      'Extensions d\'interface dynamiques et composants';
-
-  @override
   String get settingsCategoryDiagnosticsTitle => 'À propos et diagnostics';
-
-  @override
-  String get settingsCategoryDiagnosticsSubtitle =>
-      'État du noyau, langue de secours et breakpoint';
 
   @override
   String get compactDetailBackLabel => 'Retour';

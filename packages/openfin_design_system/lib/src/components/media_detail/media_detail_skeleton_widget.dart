@@ -79,17 +79,17 @@ final class MediaDetailSkeletonWidget extends StatelessWidget {
                         GlassShimmerBoxWidget(
                           width: 64.0,
                           height: _pillHeight,
-                          borderRadius: OpenfinRadius.extraSmall,
+                          borderRadius: OpenfinRadius.pill,
                         ),
                         GlassShimmerBoxWidget(
                           width: 84.0,
                           height: _pillHeight,
-                          borderRadius: OpenfinRadius.extraSmall,
+                          borderRadius: OpenfinRadius.pill,
                         ),
                         GlassShimmerBoxWidget(
                           width: 56.0,
                           height: _pillHeight,
-                          borderRadius: OpenfinRadius.extraSmall,
+                          borderRadius: OpenfinRadius.pill,
                         ),
                       ],
                     ),
@@ -104,19 +104,19 @@ final class MediaDetailSkeletonWidget extends StatelessWidget {
               GlassShimmerBoxWidget(
                 width: _primaryButtonWidth,
                 height: OpenfinSpacing.minimumTouchTarget,
-                borderRadius: OpenfinRadius.medium,
+                borderRadius: OpenfinRadius.pill,
               ),
               SizedBox(width: OpenfinSpacing.extraSmall),
               GlassShimmerBoxWidget(
                 width: OpenfinSpacing.minimumTouchTarget,
                 height: OpenfinSpacing.minimumTouchTarget,
-                borderRadius: OpenfinRadius.medium,
+                borderRadius: OpenfinRadius.pill,
               ),
               SizedBox(width: OpenfinSpacing.extraSmall),
               GlassShimmerBoxWidget(
                 width: OpenfinSpacing.minimumTouchTarget,
                 height: OpenfinSpacing.minimumTouchTarget,
-                borderRadius: OpenfinRadius.medium,
+                borderRadius: OpenfinRadius.pill,
               ),
             ],
           ),

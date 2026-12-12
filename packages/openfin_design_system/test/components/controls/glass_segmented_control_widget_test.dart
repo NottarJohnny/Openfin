@@ -198,5 +198,156 @@ void main() {
         expect(find.text('Series'), findsOneWidget);
       },
     );
+
+    // Context: GlassSegmentedControlWidget renders with autoCollapseInactiveLabels enabled inside a wide container (640dp).
+    // Expected result: Displays all option labels simultaneously and stretches evenly across the full available width.
+    testWidgets(
+      'build_autoCollapseInactiveLabelsWideWidth_displaysAllLabelsEvenlyFullWidth',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildDarkTheme(),
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 640,
+                  child: GlassSegmentedControlWidget<_TestTab>(
+                    options: _buildIconOptions(),
+                    selectedValue: _TestTab.movies,
+                    isPill: true,
+                    autoCollapseInactiveLabels: true,
+                    onValueChanged: (_TestTab value) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Movies'), findsOneWidget);
+        expect(find.text('Series'), findsOneWidget);
+        expect(find.text('For You'), findsOneWidget);
+
+        final Size controlSize = tester.getSize(
+          find.byType(GlassSegmentedControlWidget<_TestTab>),
+        );
+        expect(controlSize.width, closeTo(640, 0.5));
+
+        final double moviesWidth = tester
+            .getSize(find.byKey(const ValueKey<String>('segmented_tab_movies')))
+            .width;
+        final double seriesWidth = tester
+            .getSize(find.byKey(const ValueKey<String>('segmented_tab_series')))
+            .width;
+        final double forYouWidth = tester
+            .getSize(
+              find.byKey(const ValueKey<String>('segmented_tab_for_you')),
+            )
+            .width;
+        expect(moviesWidth, closeTo(seriesWidth, 1.0));
+        expect(seriesWidth, closeTo(forYouWidth, 1.0));
+      },
+    );
+
+    // Context: GlassSegmentedControlWidget renders with autoCollapseInactiveLabels enabled inside a narrow container (260dp) or high TextScaler (1.5x).
+    // Expected result: Collapses inactive tabs to >= 48dp icon-only pills while expanding the active tab across remaining full width with zero overflow.
+    testWidgets(
+      'build_autoCollapseInactiveLabelsNarrowOrHighTextScale_collapsesInactiveAndExpandsActive',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildDarkTheme(),
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(320, 640),
+                textScaler: TextScaler.linear(1.5),
+              ),
+              child: Scaffold(
+                body: Center(
+                  child: SizedBox(
+                    width: 260,
+                    child: GlassSegmentedControlWidget<_TestTab>(
+                      options: _buildIconOptions(),
+                      selectedValue: _TestTab.movies,
+                      isPill: true,
+                      autoCollapseInactiveLabels: true,
+                      onValueChanged: (_TestTab value) {},
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Movies'), findsOneWidget);
+        expect(find.text('Series'), findsNothing);
+        expect(find.text('For You'), findsNothing);
+
+        final Size controlSize = tester.getSize(
+          find.byType(GlassSegmentedControlWidget<_TestTab>),
+        );
+        expect(controlSize.width, closeTo(260, 0.5));
+
+        final Size activeSize = tester.getSize(
+          find.byKey(const ValueKey<String>('segmented_tab_movies')),
+        );
+        final Size inactiveSeriesSize = tester.getSize(
+          find.byKey(const ValueKey<String>('segmented_tab_series')),
+        );
+        final Size inactiveForYouSize = tester.getSize(
+          find.byKey(const ValueKey<String>('segmented_tab_for_you')),
+        );
+
+        expect(
+          inactiveSeriesSize.width,
+          greaterThanOrEqualTo(OpenfinSpacing.minimumTouchTarget),
+        );
+        expect(
+          inactiveSeriesSize.height,
+          greaterThanOrEqualTo(OpenfinSpacing.minimumTouchTarget),
+        );
+        expect(
+          inactiveForYouSize.width,
+          greaterThanOrEqualTo(OpenfinSpacing.minimumTouchTarget),
+        );
+        expect(activeSize.width, greaterThan(inactiveSeriesSize.width));
+      },
+    );
+
+    // Context: GlassSegmentedControlWidget renders inside a narrow container (260dp) with autoCollapseInactiveLabels disabled (false).
+    // Expected result: Behavior remains unchanged and all option labels remain mounted instead of collapsing to icon-only.
+    testWidgets('build_autoCollapseDisabledNarrowWidth_keepsAllLabelsMounted', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildDarkTheme(),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 260,
+                child: GlassSegmentedControlWidget<_TestTab>(
+                  options: _buildIconOptions(),
+                  selectedValue: _TestTab.movies,
+                  isPill: true,
+                  onValueChanged: (_TestTab value) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Movies'), findsOneWidget);
+      expect(find.text('Series'), findsOneWidget);
+      expect(find.text('For You'), findsOneWidget);
+    });
   });
 }

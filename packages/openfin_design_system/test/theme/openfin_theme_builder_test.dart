@@ -157,5 +157,170 @@ void main() {
         );
       },
     );
+
+    // Context: OpenfinThemeBuilder builds the Warm Alabaster Cinema Light theme (standard and Reduced Transparency) alongside Dark Cinema.
+    // Expected result: Warm Alabaster Light uses #E4E0DA canvas, calibrated surface fills/borders, #181512/#4A433C text inks, calibrated semantic status tones, WCAG AA/AAA contrast, opaque Reduced Transparency borders, and leaves Dark Cinema (#09090D) untouched.
+    test(
+      'buildThemeData_warmAlabasterLightAndDarkCinema_matchesCalibratedTokensAndContrast',
+      () {
+        final ThemeData lightTheme = OpenfinThemeBuilder.buildThemeData(
+          configuration: const OpenfinThemeConfiguration(),
+          brightness: Brightness.light,
+        );
+        final OpenfinGlassThemeExtension lightGlass = lightTheme
+            .extension<OpenfinGlassThemeExtension>()!;
+        final ThemeData lightReducedTheme = OpenfinThemeBuilder.buildThemeData(
+          configuration: const OpenfinThemeConfiguration(
+            reducedTransparency: true,
+          ),
+          brightness: Brightness.light,
+        );
+        final OpenfinGlassThemeExtension lightReducedGlass = lightReducedTheme
+            .extension<OpenfinGlassThemeExtension>()!;
+
+        // Warm Alabaster Cinema canvas & text inks.
+        expect(lightGlass.canvasColor, const Color(0xFFE4E0DA));
+        expect(lightTheme.scaffoldBackgroundColor, const Color(0xFFE4E0DA));
+        expect(lightTheme.colorScheme.onSurface, const Color(0xFF181512));
+        expect(
+          lightTheme.colorScheme.onSurfaceVariant,
+          const Color(0xFF4A433C),
+        );
+
+        // Warm Alabaster surface fills & borders (Regular / Subtle / Elevated / Dock).
+        expect(
+          lightGlass.subtleSurface.translucentFillColor,
+          const Color(0xE6FDFCFA),
+        );
+        expect(
+          lightGlass.subtleSurface.opaqueFillColor,
+          const Color(0xFFFDFCFA),
+        );
+        expect(lightGlass.subtleSurface.borderColor, const Color(0x29181512));
+        expect(
+          lightGlass.subtleSurface.opaqueBorderColor,
+          const Color(0xFFB8B0A4),
+        );
+
+        expect(
+          lightGlass.regularSurface.translucentFillColor,
+          const Color(0xDBF6F4F0),
+        );
+        expect(
+          lightGlass.regularSurface.opaqueFillColor,
+          const Color(0xFFF6F4F0),
+        );
+        expect(lightGlass.regularSurface.borderColor, const Color(0x24181512));
+        expect(
+          lightGlass.regularSurface.opaqueBorderColor,
+          const Color(0xFFC4BDB3),
+        );
+
+        expect(
+          lightGlass.elevatedSurface.translucentFillColor,
+          const Color(0xF0FFFFFF),
+        );
+        expect(
+          lightGlass.elevatedSurface.opaqueFillColor,
+          const Color(0xFFFFFFFF),
+        );
+        expect(lightGlass.elevatedSurface.borderColor, const Color(0x2E181512));
+        expect(
+          lightGlass.elevatedSurface.opaqueBorderColor,
+          const Color(0xFFAAA194),
+        );
+
+        expect(
+          lightGlass.dockSurface.translucentFillColor,
+          const Color(0xF0FFFFFF),
+        );
+        expect(lightGlass.dockSurface.opaqueFillColor, const Color(0xFFFFFFFF));
+        expect(lightGlass.dockSurface.borderColor, const Color(0x33181512));
+        expect(
+          lightGlass.dockSurface.opaqueBorderColor,
+          const Color(0xFF9E9588),
+        );
+
+        // Reduced Transparency resolves opaque borders cleanly.
+        expect(lightReducedGlass.isReducedTransparencyEnabled, isTrue);
+        expect(
+          lightReducedGlass.regularSurface.resolveBorderColor(
+            isReducedTransparencyActive: true,
+          ),
+          const Color(0xFFC4BDB3),
+        );
+        expect(
+          lightReducedGlass.subtleSurface.resolveBorderColor(
+            isReducedTransparencyActive: true,
+          ),
+          const Color(0xFFB8B0A4),
+        );
+
+        // Calibrated semantic status tones for Light mode.
+        expect(lightGlass.positiveColor, const Color(0xFF047857));
+        expect(lightGlass.warningColor, const Color(0xFFB45309));
+        expect(lightGlass.infoColor, const Color(0xFF0369A1));
+        expect(lightGlass.dangerColor, const Color(0xFFB91C1C));
+
+        // WCAG AAA (>= 7:1) for primary ink and AA (>= 4.5:1) for secondary ink across light surfaces.
+        final List<Color> lightSurfaces = <Color>[
+          lightGlass.canvasColor,
+          lightGlass.regularSurface.opaqueFillColor,
+          lightGlass.subtleSurface.opaqueFillColor,
+          lightGlass.elevatedSurface.opaqueFillColor,
+          lightGlass.dockSurface.opaqueFillColor,
+        ];
+        for (final Color surface in lightSurfaces) {
+          expect(
+            OpenfinContrastResolver.calculateContrastRatio(
+              surface,
+              lightTheme.colorScheme.onSurface,
+            ),
+            greaterThanOrEqualTo(7.0),
+          );
+          expect(
+            OpenfinContrastResolver.calculateContrastRatio(
+              surface,
+              lightTheme.colorScheme.onSurfaceVariant,
+            ),
+            greaterThanOrEqualTo(
+              OpenfinContrastResolver.wcagAaMinimumContrastRatio,
+            ),
+          );
+        }
+
+        // WCAG AA (>= 4.5:1) on all four semantic status tones with resolved badge foregrounds.
+        for (final Color statusTone in <Color>[
+          lightGlass.positiveColor,
+          lightGlass.warningColor,
+          lightGlass.infoColor,
+          lightGlass.dangerColor,
+        ]) {
+          final Color badgeInk =
+              OpenfinContrastResolver.selectAccessibleForegroundColor(
+                statusTone,
+              );
+          expect(
+            OpenfinContrastResolver.calculateContrastRatio(
+              statusTone,
+              badgeInk,
+            ),
+            greaterThanOrEqualTo(
+              OpenfinContrastResolver.wcagAaMinimumContrastRatio,
+            ),
+          );
+        }
+
+        // Dark Cinema remains untouched (#09090D canvas).
+        final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
+          configuration: const OpenfinThemeConfiguration(),
+          brightness: Brightness.dark,
+        );
+        final OpenfinGlassThemeExtension darkGlass = darkTheme
+            .extension<OpenfinGlassThemeExtension>()!;
+        expect(darkGlass.canvasColor, const Color(0xFF09090D));
+        expect(darkTheme.scaffoldBackgroundColor, const Color(0xFF09090D));
+      },
+    );
   });
 }

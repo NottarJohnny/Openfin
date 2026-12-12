@@ -318,8 +318,16 @@ void main() {
         await tester.scrollUntilVisible(
           generalResetButton,
           300,
-          scrollable: find.byType(Scrollable).last,
+          scrollable: find
+              .byWidgetPredicate(
+                (Widget widget) =>
+                    widget is Scrollable &&
+                    widget.axisDirection == AxisDirection.down,
+              )
+              .first,
         );
+        await tester.ensureVisible(generalResetButton);
+        await tester.pumpAndSettle();
         await tester.tap(generalResetButton);
         await tester.pumpAndSettle();
 

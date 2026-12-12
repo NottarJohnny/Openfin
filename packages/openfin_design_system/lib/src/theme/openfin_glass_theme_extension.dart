@@ -29,7 +29,7 @@ final class OpenfinGlassThemeExtension
   });
 
   /// Base canvas background behind the ambient radial glows (`#09090D` in Dark
-  /// Cinema, `#F2F5FA` in Light Pearlescent).
+  /// Cinema, `#E4E0DA` in Warm Alabaster Cinema).
   final Color canvasColor;
 
   /// Active 3-glow ambient backdrop palette derived from the 3-role accent

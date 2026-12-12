@@ -113,12 +113,18 @@ final class GlassSegmentedItemWidget<T> extends StatelessWidget {
               padding: const EdgeInsets.only(
                 left: OpenfinSpacing.floatingDockIconLabelGap,
               ),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: _maxActiveLabelWidth,
-                ),
-                child: labelWidget,
-              ),
+              // When the active segment is Expanded inside a full-width track,
+              // omit the 112dp dock cap so Flexible bounds the label naturally
+              // across the full remaining width without truncating long French
+              // tab names.
+              child: expandItems
+                  ? labelWidget
+                  : ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        maxWidth: _maxActiveLabelWidth,
+                      ),
+                      child: labelWidget,
+                    ),
             )
           : const SizedBox.shrink(),
     );

@@ -46,6 +46,7 @@ final class SettingsAppearanceLanguageTabWidget extends ConsumerWidget {
         GlassSegmentedControlWidget<OpenfinLanguagePreference>(
           key: const ValueKey<String>('language_preference_control'),
           selectedValue: languageState.preference,
+          isPill: true,
           onValueChanged: (OpenfinLanguagePreference selectedLanguage) {
             unawaited(
               languageNotifier.updateLanguagePreference(selectedLanguage),

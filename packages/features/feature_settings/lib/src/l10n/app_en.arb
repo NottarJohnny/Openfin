@@ -1,52 +1,24 @@
 {
   "@@locale": "en",
-  "settingsHeaderTitle": "Settings",
-  "@settingsHeaderTitle": {
-    "description": "Primary title at the top of the Settings Master category list."
-  },
-  "settingsHeaderSubtitle": "Appearance, modules, integrations & diagnostics",
-  "@settingsHeaderSubtitle": {
-    "description": "Subtitle under the Settings Master header."
-  },
   "settingsCategoryAppearanceTitle": "Appearance & Language",
   "@settingsCategoryAppearanceTitle": {
     "description": "Settings category title for Language, Theme Mode, Accent Palette, and Reduced Transparency."
-  },
-  "settingsCategoryAppearanceSubtitle": "Language, theme mode, 3-role accents & Reduced Transparency",
-  "@settingsCategoryAppearanceSubtitle": {
-    "description": "Settings category subtitle for Appearance & Language."
   },
   "settingsCategoryModulesTitle": "Modules & Feature Flags",
   "@settingsCategoryModulesTitle": {
     "description": "Settings category title for live module and UI section toggles."
   },
-  "settingsCategoryModulesSubtitle": "Enable or disable pages and UI sections live",
-  "@settingsCategoryModulesSubtitle": {
-    "description": "Settings category subtitle for Modules & Feature Flags."
-  },
   "settingsCategoryIntegrationsTitle": "Integrations",
   "@settingsCategoryIntegrationsTitle": {
     "description": "Settings category title for Jellyfin & Seerr server connectors."
-  },
-  "settingsCategoryIntegrationsSubtitle": "Jellyfin & Seerr server connections",
-  "@settingsCategoryIntegrationsSubtitle": {
-    "description": "Settings category subtitle for Integrations."
   },
   "settingsCategoryComponentsTitle": "UI Components",
   "@settingsCategoryComponentsTitle": {
     "description": "Settings category title for dynamic UI component injection."
   },
-  "settingsCategoryComponentsSubtitle": "Dynamic interface extensions and layout components",
-  "@settingsCategoryComponentsSubtitle": {
-    "description": "Settings category subtitle for UI Components."
-  },
   "settingsCategoryDiagnosticsTitle": "About & Diagnostics",
   "@settingsCategoryDiagnosticsTitle": {
     "description": "Settings category title for runtime diagnostics and core status."
-  },
-  "settingsCategoryDiagnosticsSubtitle": "Core status, locale fallback & viewport breakpoint",
-  "@settingsCategoryDiagnosticsSubtitle": {
-    "description": "Settings category subtitle for About & Diagnostics."
   },
   "compactDetailBackLabel": "Back",
   "@compactDetailBackLabel": {
