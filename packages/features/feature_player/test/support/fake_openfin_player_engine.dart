@@ -75,7 +75,9 @@ final class FakeOpenfinPlayerEngine implements OpenfinPlayerEngine {
     }
     emitState(
       _state.copyWith(
-        status: PlayerEngineStatus.playing,
+        status: request.autoPlay
+            ? PlayerEngineStatus.playing
+            : PlayerEngineStatus.paused,
         position: request.startPosition,
         duration: _state.duration > Duration.zero
             ? _state.duration

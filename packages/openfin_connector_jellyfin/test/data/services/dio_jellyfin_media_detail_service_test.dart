@@ -283,5 +283,186 @@ void main() {
         expect(result.data?.title, 'Dune: Part Two');
       },
     );
+
+    // Context: Jellyfin returns a movie detail response containing two physical MediaSources entries.
+    // Expected result: getMediaDetail requests MediaSources in Fields and maps all JellyfinMediaSourceOption entries with video metadata.
+    test('getMediaDetail_multiVersionMovie_mapsAllMediaSources', () async {
+      RequestOptions? capturedOptions;
+      final StubJellyfinHttpClientAdapter adapter =
+          StubJellyfinHttpClientAdapter((
+            RequestOptions options,
+            Map<String, Object?>? body,
+          ) async {
+            capturedOptions = options;
+            return StubJellyfinHttpClientAdapter.jsonResponse(
+              statusCode: 200,
+              body: const <String, Object?>{
+                'Id': 'movie-multi',
+                'Name': 'Blade Runner 2049',
+                'Type': 'Movie',
+                'MediaSources': <Object?>[
+                  <String, Object?>{
+                    'Id': 'src-uhd',
+                    'Name': '2160p Remux',
+                    'Container': 'mkv',
+                    'Bitrate': 62000000,
+                    'Size': 65000000000,
+                    'MediaStreams': <Object?>[
+                      <String, Object?>{
+                        'Type': 'Video',
+                        'Codec': 'hevc',
+                        'Width': 3840,
+                        'Height': 2160,
+                        'VideoRange': 'HDR',
+                        'VideoRangeType': 'HDR10',
+                        'IsDefault': true,
+                      },
+                    ],
+                  },
+                  <String, Object?>{
+                    'Id': 'src-hd',
+                    'Name': '1080p Encode',
+                    'Container': 'mp4',
+                    'Bitrate': 9500000,
+                    'Size': 8500000000,
+                    'MediaStreams': <Object?>[
+                      <String, Object?>{
+                        'Type': 'Video',
+                        'Codec': 'h264',
+                        'Width': 1920,
+                        'Height': 1080,
+                        'IsDefault': true,
+                      },
+                    ],
+                  },
+                ],
+              },
+            );
+          });
+
+      final DioJellyfinMediaDetailService service =
+          DioJellyfinMediaDetailService(httpClientAdapter: adapter);
+
+      final ObjectResult<JellyfinMediaDetail> result = await service
+          .getMediaDetail(
+            const GetJellyfinMediaDetailRequest(
+              serverUrl: serverUrl,
+              userId: userId,
+              deviceId: deviceId,
+              accessToken: accessToken,
+              itemId: 'movie-multi',
+            ),
+          );
+
+      expect(result.isSuccess, isTrue);
+      expect(
+        capturedOptions?.queryParameters['Fields']?.toString(),
+        contains('MediaSources'),
+      );
+      final List<JellyfinMediaSourceOption> sources = result.data!.mediaSources;
+      expect(sources, hasLength(2));
+      expect(sources[0].id, 'src-uhd');
+      expect(sources[0].resolutionLabel, '4K');
+      expect(sources[0].dynamicRangeLabel, 'HDR10');
+      expect(sources[0].videoCodecLabel, 'HEVC');
+      expect(sources[1].id, 'src-hd');
+      expect(sources[1].resolutionLabel, '1080p');
+      expect(sources[1].videoCodecLabel, 'H.264');
+    });
+
+    // Context: Jellyfin returns season episodes where an episode has multiple MediaSources versions.
+    // Expected result: getSeasonEpisodes includes MediaSources in the fields query parameter and maps episode mediaSources.
+    test(
+      'getSeasonEpisodes_requestsMediaSourcesFieldAndMapsEpisodeSources',
+      () async {
+        RequestOptions? capturedOptions;
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? body,
+            ) async {
+              capturedOptions = options;
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: const <String, Object?>{
+                  'Items': <Object?>[
+                    <String, Object?>{
+                      'Id': 'ep-1',
+                      'Name': 'Pilot',
+                      'SeriesId': 'series-1',
+                      'SeasonId': 'season-1',
+                      'ParentIndexNumber': 1,
+                      'IndexNumber': 1,
+                      'MediaSources': <Object?>[
+                        <String, Object?>{
+                          'Id': 'ep-src-4k',
+                          'Name': '4K HDR',
+                          'Container': 'mkv',
+                          'Bitrate': 25000000,
+                          'MediaStreams': <Object?>[
+                            <String, Object?>{
+                              'Type': 'Video',
+                              'Codec': 'hevc',
+                              'Width': 3840,
+                              'Height': 2160,
+                              'VideoRange': 'HDR',
+                              'VideoRangeType': 'HDR10',
+                              'IsDefault': true,
+                            },
+                          ],
+                        },
+                        <String, Object?>{
+                          'Id': 'ep-src-1080p',
+                          'Name': '1080p Web-DL',
+                          'Container': 'mp4',
+                          'Bitrate': 6000000,
+                          'MediaStreams': <Object?>[
+                            <String, Object?>{
+                              'Type': 'Video',
+                              'Codec': 'h264',
+                              'Width': 1920,
+                              'Height': 1080,
+                              'IsDefault': true,
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                  'TotalRecordCount': 1,
+                },
+              );
+            });
+
+        final DioJellyfinMediaDetailService service =
+            DioJellyfinMediaDetailService(httpClientAdapter: adapter);
+
+        final CollectionResult<JellyfinEpisodeItem> result = await service
+            .getSeasonEpisodes(
+              const GetJellyfinSeasonEpisodesRequest(
+                serverUrl: serverUrl,
+                userId: userId,
+                deviceId: deviceId,
+                accessToken: accessToken,
+                seriesId: 'series-1',
+                seasonId: 'season-1',
+              ),
+            );
+
+        expect(result.isSuccess, isTrue);
+        expect(
+          capturedOptions?.queryParameters['fields']?.toString(),
+          contains('MediaSources'),
+        );
+        expect(result.items, hasLength(1));
+        final List<JellyfinMediaSourceOption> episodeSources =
+            result.items.first.mediaSources;
+        expect(episodeSources, hasLength(2));
+        expect(episodeSources[0].id, 'ep-src-4k');
+        expect(episodeSources[0].resolutionLabel, '4K');
+        expect(episodeSources[1].id, 'ep-src-1080p');
+        expect(episodeSources[1].resolutionLabel, '1080p');
+      },
+    );
   });
 }

@@ -12,6 +12,11 @@ void main() {
       bool isUnlockHintVisible = false,
       bool isPipSupported = true,
       PlayerHudPopoverType? activePopover,
+      String? activePopoverTitle,
+      List<PlayerHudPopoverOptionData>? activePopoverOptions,
+      String? transientNoticeMessage,
+      String? transientNoticeDismissTooltip,
+      VoidCallback? onDismissTransientNotice,
       VoidCallback? onBack,
       VoidCallback? onTogglePlayPause,
       VoidCallback? onToggleLock,
@@ -59,22 +64,28 @@ void main() {
         onSelectPopover: (_) {},
         onDismissPopover: () {},
         activePopover: activePopover,
-        activePopoverTitle: activePopover != null ? 'Audio' : null,
-        activePopoverOptions: activePopover != null
-            ? <PlayerHudPopoverOptionData>[
-                PlayerHudPopoverOptionData(
-                  id: 'eng',
-                  label: 'English 5.1',
-                  isSelected: true,
-                  onSelected: () {},
-                ),
-              ]
-            : const <PlayerHudPopoverOptionData>[],
+        activePopoverTitle:
+            activePopoverTitle ?? (activePopover != null ? 'Audio' : null),
+        activePopoverOptions:
+            activePopoverOptions ??
+            (activePopover != null
+                ? <PlayerHudPopoverOptionData>[
+                    PlayerHudPopoverOptionData(
+                      id: 'eng',
+                      label: 'English 5.1',
+                      isSelected: true,
+                      onSelected: () {},
+                    ),
+                  ]
+                : const <PlayerHudPopoverOptionData>[]),
         showEpisodeNavigation: showEpisodeNavigation,
         previousEpisodeTooltip: 'Previous episode',
         nextEpisodeTooltip: 'Next episode',
         onPreviousEpisode: onPreviousEpisode,
         onNextEpisode: onNextEpisode,
+        transientNoticeMessage: transientNoticeMessage,
+        transientNoticeDismissTooltip: transientNoticeDismissTooltip,
+        onDismissTransientNotice: onDismissTransientNotice,
       );
     }
 
@@ -285,5 +296,129 @@ void main() {
         );
       },
     );
+
+    // Context: Quality popover is open with a long quality ladder followed by a Version section with multiple physical media sources.
+    // Expected result: Renders the Quality section initially and scrolls cleanly to reveal the Version section and its options without overflow.
+    testWidgets(
+      'build_qualityPopoverWithVersionSection_rendersBothSectionsAndScrolls',
+      (WidgetTester tester) async {
+        String? selectedOptionId;
+        final List<PlayerHudPopoverOptionData> options =
+            <PlayerHudPopoverOptionData>[
+              PlayerHudPopoverOptionData(
+                id: 'quality_auto',
+                sectionHeader: 'Quality',
+                label: 'Auto (Original)',
+                subtitle: 'Direct Play',
+                isSelected: true,
+                onSelected: () => selectedOptionId = 'quality_auto',
+              ),
+              PlayerHudPopoverOptionData(
+                id: 'quality_2160p_80m',
+                label: '4K · 80 Mbps',
+                isSelected: false,
+                onSelected: () => selectedOptionId = 'quality_2160p_80m',
+              ),
+              PlayerHudPopoverOptionData(
+                id: 'quality_1080p_20m',
+                label: '1080p · 20 Mbps',
+                isSelected: false,
+                onSelected: () => selectedOptionId = 'quality_1080p_20m',
+              ),
+              PlayerHudPopoverOptionData(
+                id: 'quality_1080p_10m',
+                label: '1080p · 10 Mbps',
+                isSelected: false,
+                onSelected: () => selectedOptionId = 'quality_1080p_10m',
+              ),
+              PlayerHudPopoverOptionData(
+                id: 'quality_720p_4m',
+                label: '720p · 4 Mbps',
+                isSelected: false,
+                onSelected: () => selectedOptionId = 'quality_720p_4m',
+              ),
+              PlayerHudPopoverOptionData(
+                id: 'quality_480p_3m',
+                label: '480p · 3 Mbps',
+                isSelected: false,
+                onSelected: () => selectedOptionId = 'quality_480p_3m',
+              ),
+              PlayerHudPopoverOptionData(
+                id: 'version_src_4k',
+                sectionHeader: 'Version',
+                label: '4K Remux',
+                subtitle: '4K · HDR10 · HEVC · MKV',
+                isSelected: true,
+                onSelected: () => selectedOptionId = 'version_src_4k',
+              ),
+              PlayerHudPopoverOptionData(
+                id: 'version_src_1080p',
+                label: '1080p Web-DL',
+                subtitle: '1080p · H.264 · MP4',
+                isSelected: false,
+                onSelected: () => selectedOptionId = 'version_src_1080p',
+              ),
+            ];
+
+        await tester.pumpWidget(
+          wrapWithTheme(
+            LiquidGlassPlayerHudWidget(
+              contract: buildContract(
+                activePopover: PlayerHudPopoverType.quality,
+                activePopoverTitle: 'Quality & Version',
+                activePopoverOptions: options,
+              ),
+            ),
+          ),
+        );
+
+        expect(find.text('Quality & Version'), findsOneWidget);
+        expect(find.text('Quality'), findsOneWidget);
+        expect(find.text('Auto (Original)'), findsOneWidget);
+
+        await tester.scrollUntilVisible(
+          find.text('1080p Web-DL'),
+          120,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Version'), findsOneWidget);
+        expect(find.text('1080p Web-DL'), findsOneWidget);
+
+        await tester.tap(find.text('1080p Web-DL'));
+        await tester.pump();
+        expect(selectedOptionId, 'version_src_1080p');
+      },
+    );
+
+    // Context: A transient rollback notice is active while the standard HUD is hidden.
+    // Expected result: Renders PlayerTransientNoticeWidget with the notice message and invokes onDismissTransientNotice when the dismiss button is tapped.
+    testWidgets('build_transientNoticePresent_rendersNoticeAndInvokesDismiss', (
+      WidgetTester tester,
+    ) async {
+      bool dismissed = false;
+      await tester.pumpWidget(
+        wrapWithTheme(
+          LiquidGlassPlayerHudWidget(
+            contract: buildContract(
+              isHudVisible: false,
+              transientNoticeMessage:
+                  'Could not switch quality. Kept previous stream.',
+              transientNoticeDismissTooltip: 'Dismiss notice',
+              onDismissTransientNotice: () => dismissed = true,
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Could not switch quality. Kept previous stream.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Dismiss notice'));
+      await tester.pump();
+      expect(dismissed, isTrue);
+    });
   });
 }
