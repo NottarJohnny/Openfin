@@ -1,8 +1,10 @@
 import '../../../domain/constants/openfin_error_codes.dart';
 import '../../../domain/constants/openfin_error_localization_keys.dart';
+import '../../../domain/models/jellyfin/jellyfin_adjacent_episodes.dart';
 import '../../../domain/models/jellyfin/jellyfin_media_segment.dart';
 import '../../../domain/models/jellyfin/jellyfin_next_episode_target.dart';
 import '../../../domain/models/jellyfin/jellyfin_playback_info.dart';
+import '../../../domain/requests/jellyfin/get_jellyfin_adjacent_episodes_request.dart';
 import '../../../domain/requests/jellyfin/get_jellyfin_media_segments_request.dart';
 import '../../../domain/requests/jellyfin/get_jellyfin_next_episode_request.dart';
 import '../../../domain/requests/jellyfin/get_jellyfin_playback_info_request.dart';
@@ -89,6 +91,16 @@ final class UnconfiguredJellyfinPlaybackService
     GetJellyfinNextEpisodeRequest request,
   ) async {
     return ObjectResult<JellyfinNextEpisodeTarget?>.failure(
+      actionType: request.actionType,
+      error: _notConfiguredError,
+    );
+  }
+
+  @override
+  Future<ObjectResult<JellyfinAdjacentEpisodes>> getAdjacentEpisodes(
+    GetJellyfinAdjacentEpisodesRequest request,
+  ) async {
+    return ObjectResult<JellyfinAdjacentEpisodes>.failure(
       actionType: request.actionType,
       error: _notConfiguredError,
     );
