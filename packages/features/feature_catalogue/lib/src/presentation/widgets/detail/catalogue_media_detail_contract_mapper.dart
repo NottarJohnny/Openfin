@@ -88,7 +88,6 @@ abstract final class CatalogueMediaDetailContractMapper {
             onSelectSeason: onSelectSeason,
             onRetryEpisodes: onRetryEpisodes,
             onRequestSpecificSeasons: onRequestSpecificSeasons,
-            onOpenOnJellyfin: onOpenOnJellyfin,
           )
         : null;
 
@@ -389,7 +388,6 @@ abstract final class CatalogueMediaDetailContractMapper {
     required ValueChanged<int> onSelectSeason,
     required VoidCallback onRetryEpisodes,
     required ValueChanged<List<int>> onRequestSpecificSeasons,
-    ValueChanged<JellyfinCrossLinkMatch>? onOpenOnJellyfin,
   }) {
     final List<MediaDetailSeasonData> seasonPills = <MediaDetailSeasonData>[
       for (final SeerrSeasonSummary season in orderedSeasons)
@@ -429,20 +427,12 @@ abstract final class CatalogueMediaDetailContractMapper {
       }
     }
 
-    final JellyfinCrossLinkMatch? linkedMatch = state.jellyfinCrossLinkMatch;
-    final bool canWatchViaJellyfin =
-        linkedMatch != null && onOpenOnJellyfin != null;
-
     final List<MediaDetailEpisodeData> episodeCards = <MediaDetailEpisodeData>[
       for (final SeerrEpisodeItem episode in state.activeSeasonEpisodes)
         _mapEpisodeCard(
           detail: detail,
           episode: episode,
           localizations: localizations,
-          canWatchViaJellyfin: canWatchViaJellyfin,
-          onWatchViaJellyfin: canWatchViaJellyfin
-              ? () => onOpenOnJellyfin(linkedMatch)
-              : null,
         ),
     ];
 
@@ -477,13 +467,15 @@ abstract final class CatalogueMediaDetailContractMapper {
     required SeerrMediaDetail detail,
     required SeerrEpisodeItem episode,
     required FeatureCatalogueLocalizations localizations,
-    required bool canWatchViaJellyfin,
-    VoidCallback? onWatchViaJellyfin,
   }) {
     final bool isUnreleased = episode.isUnreleased();
     final String episodeCode =
         'E${episode.episodeNumber.toString().padLeft(2, '0')}';
 
+    // WHY: Seerr series detail adopts the redesigned full-width synopsis
+    // episode card while intentionally omitting both the thumbnail Play
+    // overlay (`canWatch: false`) and the trailing `⋮` overflow popover menu
+    // (`menuActions: []`, which also disables long-press menu triggering).
     return MediaDetailEpisodeData(
       episodeKey:
           '${detail.tmdbId}_s${episode.seasonNumber}_e${episode.episodeNumber}',
@@ -503,9 +495,6 @@ abstract final class CatalogueMediaDetailContractMapper {
           ? localizations.catalogueDetailUpcomingBadge
           : null,
       overview: episode.overview,
-      canWatch: canWatchViaJellyfin,
-      watchTooltip: localizations.catalogueDetailActionOpenOnJellyfin,
-      onWatchPressed: isUnreleased ? null : onWatchViaJellyfin,
     );
   }
 

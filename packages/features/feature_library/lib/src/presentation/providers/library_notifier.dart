@@ -490,6 +490,7 @@ final class LibraryNotifier extends Notifier<LibraryViewState> {
     required bool isSeries,
     bool? isFavorite,
     bool? isPlayed,
+    int? unplayedEpisodeCount,
   }) {
     if (isSeries) {
       final List<JellyfinSeriesItem> updatedItems = <JellyfinSeriesItem>[
@@ -506,9 +507,9 @@ final class LibraryNotifier extends Notifier<LibraryViewState> {
                   genres: series.genres,
                   posterUrl: series.posterUrl,
                   isPlayed: isPlayed ?? series.isPlayed,
-                  unplayedEpisodeCount: (isPlayed ?? false)
-                      ? 0
-                      : series.unplayedEpisodeCount,
+                  unplayedEpisodeCount:
+                      unplayedEpisodeCount ??
+                      ((isPlayed ?? false) ? 0 : series.unplayedEpisodeCount),
                   isFavorite: isFavorite ?? series.isFavorite,
                 )
               : series,
@@ -528,9 +529,11 @@ final class LibraryNotifier extends Notifier<LibraryViewState> {
               genres: currentSelected.genres,
               posterUrl: currentSelected.posterUrl,
               isPlayed: isPlayed ?? currentSelected.isPlayed,
-              unplayedEpisodeCount: (isPlayed ?? false)
-                  ? 0
-                  : currentSelected.unplayedEpisodeCount,
+              unplayedEpisodeCount:
+                  unplayedEpisodeCount ??
+                  ((isPlayed ?? false)
+                      ? 0
+                      : currentSelected.unplayedEpisodeCount),
               isFavorite: isFavorite ?? currentSelected.isFavorite,
             )
           : currentSelected;

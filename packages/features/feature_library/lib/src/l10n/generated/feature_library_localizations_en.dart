@@ -381,6 +381,19 @@ class FeatureLibraryLocalizationsEn extends FeatureLibraryLocalizations {
   String get libraryDetailTooltipWatchEpisode => 'Watch episode';
 
   @override
+  String get libraryDetailTooltipResumeEpisode => 'Resume episode';
+
+  @override
+  String get libraryDetailTooltipEpisodeMoreOptions => 'More options';
+
+  @override
+  String get libraryDetailActionMarkSeasonWatched => 'Mark season as watched';
+
+  @override
+  String get libraryDetailActionMarkSeasonUnwatched =>
+      'Mark season as unwatched';
+
+  @override
   String get libraryDetailPlaybackComingSoon => 'Video player coming soon';
 
   @override
