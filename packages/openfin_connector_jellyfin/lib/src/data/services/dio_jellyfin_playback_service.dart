@@ -464,6 +464,75 @@ final class DioJellyfinPlaybackService implements JellyfinPlaybackService {
     }
   }
 
+  @override
+  Future<ObjectResult<JellyfinAdjacentEpisodes>> getAdjacentEpisodes(
+    GetJellyfinAdjacentEpisodesRequest request,
+  ) async {
+    final _ValidatedPlaybackSession validated = _validateSessionInputs(
+      serverUrl: request.serverUrl,
+      userId: request.userId,
+      deviceId: request.deviceId,
+      accessToken: request.accessToken,
+      requiredIdentifier: request.seriesId,
+      identifierName: 'seriesId',
+    );
+    if (validated.validationError != null) {
+      return ObjectResult<JellyfinAdjacentEpisodes>.failure(
+        actionType: request.actionType,
+        status: ResultStatus.validationError,
+        error: validated.validationError!,
+      );
+    }
+
+    final String canonicalServerUrl = validated.canonicalServerUrl!;
+    final String seriesId = validated.requiredIdentifier!;
+    final Dio dioClient = _clientFactory.createClient(canonicalServerUrl);
+    try {
+      final Response<Object?> response = await dioClient.get<Object?>(
+        JellyfinApiPaths.showEpisodes(seriesId),
+        queryParameters: <String, Object?>{
+          'userId': validated.userId!,
+          'isMissing': false,
+          'fields': 'Overview,PrimaryImageAspectRatio',
+        },
+        options: _buildAuthOptions(
+          deviceId: validated.deviceId!,
+          accessToken: validated.accessToken!,
+        ),
+      );
+      final JellyfinItemsEnvelopeDto envelope =
+          JellyfinItemsEnvelopeDto.fromJson(response.data);
+      final JellyfinAdjacentEpisodes adjacentEpisodes =
+          JellyfinNextEpisodeResolver.resolveAdjacentEpisodes(
+            rawEpisodeItems: envelope.items,
+            canonicalServerUrl: canonicalServerUrl,
+            seriesId: seriesId,
+            currentEpisodeId: request.currentEpisodeId.trim(),
+            currentSeasonNumber: request.currentSeasonNumber,
+            currentEpisodeNumber: request.currentEpisodeNumber,
+          );
+      return ObjectResult<JellyfinAdjacentEpisodes>.success(
+        actionType: request.actionType,
+        data: adjacentEpisodes,
+      );
+    } on DioException catch (dioException, stackTrace) {
+      final ({ResultStatus status, OpenfinError error}) mappedFailure =
+          _mapDioException(dioException, stackTrace);
+      return ObjectResult<JellyfinAdjacentEpisodes>.failure(
+        actionType: request.actionType,
+        status: mappedFailure.status,
+        error: mappedFailure.error,
+      );
+    } on FormatException catch (formatException, stackTrace) {
+      return ObjectResult<JellyfinAdjacentEpisodes>.failure(
+        actionType: request.actionType,
+        error: _buildMalformedPayloadError(formatException, stackTrace),
+      );
+    } finally {
+      _closeClientIfOwned(dioClient);
+    }
+  }
+
   ({ResultStatus status, OpenfinError error}) _mapDioException(
     DioException dioException,
     StackTrace stackTrace,
