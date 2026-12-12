@@ -124,6 +124,25 @@ abstract final class SettingsModuleManifest {
             FeatureFlagIds.settingsSectionComponentVariants,
           ],
         ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.capabilityDetailTrailers,
+          scope: FeatureFlagScope.capability,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagCapabilityDetailTrailersTitle',
+          descriptionKey: 'flagCapabilityDetailTrailersDescription',
+        ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.detailFeatureBackgroundTrailerAutoplay,
+          scope: FeatureFlagScope.capability,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagDetailBackgroundTrailerAutoplayTitle',
+          descriptionKey: 'flagDetailBackgroundTrailerAutoplayDescription',
+          dependsOnFlags: const <String>[
+            FeatureFlagIds.capabilityDetailTrailers,
+          ],
+        ),
       ],
       sections: <OpenfinSectionDescriptor>[
         OpenfinSectionDescriptor(

@@ -84,5 +84,20 @@
   "playerNoticeCastMediaLoadFailed": "Impossible de charger le flux sur l'appareil Cast. Lecture reprise en local.",
   "playerNoticeCastDisconnectedResumedLocally": "Session Cast terminée. Lecture reprise en local.",
   "playerNoticeCastPermissionDenied": "L'autorisation d'accès au réseau local est requise pour détecter les appareils Cast.",
-  "playerNoticeCastDisabledResumedLocally": "La diffusion vidéo a été désactivée. Lecture reprise en local."
+  "playerNoticeCastDisabledResumedLocally": "La diffusion vidéo a été désactivée. Lecture reprise en local.",
+  "trailerPlayerBadgeLabel": "Bande-annonce",
+  "trailerPlayerLoadingLabel": "Chargement de la bande-annonce…",
+  "trailerTooltipMute": "Couper le son de la bande-annonce",
+  "trailerTooltipUnmute": "Activer le son de la bande-annonce",
+  "trailerActionOpenExternally": "Ouvrir dans une app externe",
+  "trailerErrorUnavailableTitle": "Lecture de la bande-annonce indisponible",
+  "trailerErrorUnavailableMessage": "Openfin n'a pas pu lire cette bande-annonce dans l'application. Réessayez ou ouvrez-la dans une app externe.",
+  "trailerErrorRestrictedTitle": "Bande-annonce restreinte",
+  "trailerErrorRestrictedMessage": "Cette bande-annonce ne peut pas être lue dans l'application en raison des restrictions du fournisseur. Vous pouvez l'ouvrir dans une app externe.",
+  "trailerErrorNetworkTitle": "Connexion interrompue",
+  "trailerErrorNetworkMessage": "Impossible de charger cette bande-annonce. Vérifiez votre connexion réseau et réessayez.",
+  "trailerErrorUnauthorizedTitle": "Autorisation du serveur requise",
+  "trailerErrorUnauthorizedMessage": "Votre session Jellyfin n'a pas pu être autorisée pour cette bande-annonce locale. Vérifiez vos identifiants dans les Paramètres ou réessayez.",
+  "trailerErrorExternalLaunchFailedTitle": "Ouverture externe impossible",
+  "trailerErrorExternalLaunchFailedMessage": "Aucune application externe ou navigateur compatible n'a été trouvé pour ouvrir ce lien."
 }

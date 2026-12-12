@@ -11,9 +11,11 @@ import 'package:openfin_player/openfin_player.dart';
 
 import '../data/method_channel_player_cast_service.dart';
 import '../data/mobile_player_device_control_service.dart';
+import '../data/url_launcher_external_url_service.dart';
 import '../module/mobile_module_catalog.dart';
 import '../module/mobile_module_registry_provider.dart';
 import '../navigation/openfin_mobile_router_provider.dart';
+import '../presentation/providers/ambient_trailer_focus_coordinator_provider.dart';
 import 'openfin_mobile_app.dart';
 
 /// Pre-first-frame composition helper for `openfin_mobile`.
@@ -51,6 +53,8 @@ abstract final class OpenfinMobileBootstrap {
     PlayerDeviceControlService? playerDeviceControlService,
     PlayerCastService? playerCastService,
     PlayerVideoSurfaceBuilder? playerVideoSurfaceBuilder,
+    TrailerStreamResolverService? trailerStreamResolverService,
+    ExternalUrlLauncherService? externalUrlLauncherService,
     bool initializeMediaKit = true,
     SeerrConnectionService? seerrConnectionService,
     SeerrCatalogueService? seerrCatalogueService,
@@ -88,6 +92,8 @@ abstract final class OpenfinMobileBootstrap {
         DioJellyfinRecommendationSeedService();
     final OpenfinPlayerEngineFactory resolvedPlayerEngineFactory =
         playerEngineFactory ?? const MediaKitPlayerEngineFactory();
+    final OpenfinPlayerEngineFactory resolvedTrailerPlayerEngineFactory =
+        playerEngineFactory ?? const HybridTrailerPlayerEngineFactory();
     final PlayerDeviceControlService resolvedPlayerDeviceControlService =
         playerDeviceControlService ?? MobilePlayerDeviceControlService();
     final PlayerCastService resolvedPlayerCastService =
@@ -100,6 +106,16 @@ abstract final class OpenfinMobileBootstrap {
           PlayerVideoFitMode videoFit,
           SubtitleAppearancePreferences subtitlePreferences,
         ) {
+          if (engine is HybridTrailerPlayerEngine) {
+            return TrailerVideoSurfaceWidget(
+              engine: engine,
+              videoFit: videoFit,
+              subtitlePreferences: subtitlePreferences,
+            );
+          }
+          if (engine is YoutubeIframePlayerEngine) {
+            return YoutubeIframeVideoSurfaceWidget(engine: engine);
+          }
           if (engine is MediaKitPlayerEngine) {
             return MediaKitVideoSurfaceWidget(
               engine: engine,
@@ -109,6 +125,11 @@ abstract final class OpenfinMobileBootstrap {
           }
           return const ColoredBox(color: _fallbackVideoSurfaceColor);
         };
+    final TrailerStreamResolverService resolvedTrailerStreamResolverService =
+        trailerStreamResolverService ??
+        const DirectTrailerStreamResolverService();
+    final ExternalUrlLauncherService resolvedExternalUrlLauncherService =
+        externalUrlLauncherService ?? const UrlLauncherExternalUrlService();
     final SeerrConnectionService resolvedSeerrConnectionService =
         seerrConnectionService ?? DioSeerrConnectionService();
     final SeerrCatalogueService resolvedSeerrCatalogueService =
@@ -222,6 +243,8 @@ abstract final class OpenfinMobileBootstrap {
               .effectiveFlagsMap;
           final bool isModuleEnabled =
               effectiveFlags[FeatureFlagIds.moduleLibrary] ?? true;
+          final bool isDetailTrailersEnabled =
+              effectiveFlags[FeatureFlagIds.capabilityDetailTrailers] ?? true;
           return (
             isModuleEnabled: isModuleEnabled,
             isFiltersEnabled:
@@ -229,7 +252,47 @@ abstract final class OpenfinMobileBootstrap {
                 (effectiveFlags[FeatureFlagIds.sectionLibraryFilters] ?? true),
             isPlayerEnabled:
                 effectiveFlags[FeatureFlagIds.capabilityPlayerEnabled] ?? true,
+            isDetailTrailersEnabled: isDetailTrailersEnabled,
+            isBackgroundTrailerAutoplayEnabled:
+                isDetailTrailersEnabled &&
+                (effectiveFlags[FeatureFlagIds
+                        .detailFeatureBackgroundTrailerAutoplay] ??
+                    true),
           );
+        }),
+        libraryAmbientTrailerDependenciesProvider.overrideWith((Ref ref) {
+          final AmbientTrailerFocusCoordinator focusCoordinator = ref.watch(
+            ambientTrailerFocusCoordinatorProvider,
+          );
+          return (
+            streamResolverService: resolvedTrailerStreamResolverService,
+            playerEngineFactory: resolvedTrailerPlayerEngineFactory,
+            focusCoordinator: focusCoordinator,
+            videoSurfaceBuilder:
+                (BuildContext context, OpenfinPlayerEngine engine) =>
+                    resolvedPlayerVideoSurfaceBuilder(
+                      context,
+                      engine,
+                      PlayerVideoFitMode.cover,
+                      SubtitleAppearancePreferences.defaults,
+                    ),
+          );
+        }),
+        libraryOpenTrailerCallbackProvider.overrideWith((Ref ref) {
+          final bool isTrailersEnabled =
+              ref
+                  .watch(featureFlagsProvider)
+                  .effectiveFlagsMap[FeatureFlagIds.capabilityDetailTrailers] ??
+              true;
+          if (!isTrailersEnabled) {
+            return null;
+          }
+          return (TrailerPlaybackIntent intent) async {
+            ref.read(ambientTrailerFocusCoordinatorProvider).notifyFocusLost();
+            await ref
+                .read(openfinMobileRouterProvider)
+                .push<void>(OpenfinRoutePaths.trailerPlayer, extra: intent);
+          };
         }),
         libraryPlaybackCallbackProvider.overrideWith((Ref ref) {
           final bool isPlayerEnabled =
@@ -241,6 +304,7 @@ abstract final class OpenfinMobileBootstrap {
             return null;
           }
           return (MediaPlaybackIntent intent) async {
+            ref.read(ambientTrailerFocusCoordinatorProvider).notifyFocusLost();
             await ref
                 .read(openfinMobileRouterProvider)
                 .push<void>(OpenfinRoutePaths.player, extra: intent);
@@ -252,12 +316,28 @@ abstract final class OpenfinMobileBootstrap {
         playerEngineFactoryProvider.overrideWithValue(
           resolvedPlayerEngineFactory,
         ),
+        trailerPlayerEngineFactoryProvider.overrideWithValue(
+          resolvedTrailerPlayerEngineFactory,
+        ),
         playerDeviceControlServiceProvider.overrideWithValue(
           resolvedPlayerDeviceControlService,
         ),
         playerCastServiceProvider.overrideWithValue(resolvedPlayerCastService),
         playerVideoSurfaceBuilderProvider.overrideWithValue(
           resolvedPlayerVideoSurfaceBuilder,
+        ),
+        trailerStreamResolverServiceProvider.overrideWithValue(
+          resolvedTrailerStreamResolverService,
+        ),
+        externalUrlLauncherServiceProvider.overrideWithValue(
+          resolvedExternalUrlLauncherService,
+        ),
+        trailerCapabilityEnabledProvider.overrideWith(
+          (Ref ref) =>
+              ref
+                  .watch(featureFlagsProvider)
+                  .effectiveFlagsMap[FeatureFlagIds.capabilityDetailTrailers] ??
+              true,
         ),
         playerJellyfinSessionProvider.overrideWith((Ref ref) {
           final JellyfinConnectionViewState connectionState = ref.watch(
@@ -420,6 +500,7 @@ abstract final class OpenfinMobileBootstrap {
         }),
         catalogueOpenOnJellyfinCallbackProvider.overrideWith((Ref ref) {
           return (JellyfinCrossLinkMatch match) {
+            ref.read(ambientTrailerFocusCoordinatorProvider).notifyFocusLost();
             final Uri targetUri = Uri(
               path: OpenfinRoutePaths.library,
               queryParameters: <String, String>{
@@ -428,6 +509,40 @@ abstract final class OpenfinMobileBootstrap {
               },
             );
             ref.read(openfinMobileRouterProvider).go(targetUri.toString());
+          };
+        }),
+        catalogueAmbientTrailerDependenciesProvider.overrideWith((Ref ref) {
+          final AmbientTrailerFocusCoordinator focusCoordinator = ref.watch(
+            ambientTrailerFocusCoordinatorProvider,
+          );
+          return (
+            streamResolverService: resolvedTrailerStreamResolverService,
+            playerEngineFactory: resolvedTrailerPlayerEngineFactory,
+            focusCoordinator: focusCoordinator,
+            videoSurfaceBuilder:
+                (BuildContext context, OpenfinPlayerEngine engine) =>
+                    resolvedPlayerVideoSurfaceBuilder(
+                      context,
+                      engine,
+                      PlayerVideoFitMode.cover,
+                      SubtitleAppearancePreferences.defaults,
+                    ),
+          );
+        }),
+        catalogueOpenTrailerCallbackProvider.overrideWith((Ref ref) {
+          final bool isTrailersEnabled =
+              ref
+                  .watch(featureFlagsProvider)
+                  .effectiveFlagsMap[FeatureFlagIds.capabilityDetailTrailers] ??
+              true;
+          if (!isTrailersEnabled) {
+            return null;
+          }
+          return (TrailerPlaybackIntent intent) async {
+            ref.read(ambientTrailerFocusCoordinatorProvider).notifyFocusLost();
+            await ref
+                .read(openfinMobileRouterProvider)
+                .push<void>(OpenfinRoutePaths.trailerPlayer, extra: intent);
           };
         }),
         catalogueSeerrSessionProvider.overrideWith((Ref ref) {
@@ -470,6 +585,8 @@ abstract final class OpenfinMobileBootstrap {
               effectiveFlags[FeatureFlagIds.moduleCatalogue] ?? true;
           final bool isLibraryEnabled =
               effectiveFlags[FeatureFlagIds.moduleLibrary] ?? true;
+          final bool isDetailTrailersEnabled =
+              effectiveFlags[FeatureFlagIds.capabilityDetailTrailers] ?? true;
           return CatalogueFeatureFlagsState(
             isModuleEnabled: isModuleEnabled,
             isFiltersEnabled:
@@ -517,6 +634,12 @@ abstract final class OpenfinMobileBootstrap {
                 isLibraryEnabled &&
                 (effectiveFlags[FeatureFlagIds
                         .sectionDetailJellyfinCrossLink] ??
+                    true),
+            isDetailTrailersEnabled: isDetailTrailersEnabled,
+            isBackgroundTrailerAutoplayEnabled:
+                isDetailTrailersEnabled &&
+                (effectiveFlags[FeatureFlagIds
+                        .detailFeatureBackgroundTrailerAutoplay] ??
                     true),
           );
         }),

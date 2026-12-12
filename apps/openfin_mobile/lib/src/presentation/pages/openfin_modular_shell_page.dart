@@ -8,6 +8,7 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 import '../../l10n/generated/openfin_mobile_localizations.dart';
 import '../../module/mobile_dock_icon_resolver.dart';
 import '../../module/mobile_module_registry_provider.dart';
+import '../providers/ambient_trailer_focus_coordinator_provider.dart';
 import '../widgets/shell_error_banner_widget.dart';
 
 /// Root composition shell hosting Openfin's `GlassAmbientBackdropWidget`,
@@ -95,6 +96,11 @@ final class OpenfinModularShellPage extends ConsumerWidget {
                     }
                     final OpenfinModuleDescriptor targetModule =
                         activeDockModules[tappedIndex];
+                    if (tappedIndex != selectedIndex) {
+                      ref
+                          .read(ambientTrailerFocusCoordinatorProvider)
+                          .notifyFocusLost();
+                    }
                     context.go(targetModule.routePath);
                   },
                 ),

@@ -112,5 +112,20 @@
   "playerNoticeCastMediaLoadFailed": "Couldn't load the stream on the Cast device. Resumed locally.",
   "playerNoticeCastDisconnectedResumedLocally": "Cast session ended. Resumed playback locally.",
   "playerNoticeCastPermissionDenied": "Local network permission is required to discover Cast devices.",
-  "playerNoticeCastDisabledResumedLocally": "Video casting was disabled. Resumed playback locally."
+  "playerNoticeCastDisabledResumedLocally": "Video casting was disabled. Resumed playback locally.",
+  "trailerPlayerBadgeLabel": "Trailer",
+  "trailerPlayerLoadingLabel": "Loading trailer…",
+  "trailerTooltipMute": "Mute trailer",
+  "trailerTooltipUnmute": "Unmute trailer",
+  "trailerActionOpenExternally": "Open Externally",
+  "trailerErrorUnavailableTitle": "Trailer playback unavailable",
+  "trailerErrorUnavailableMessage": "Openfin could not play this trailer in-app. Try again or open it externally.",
+  "trailerErrorRestrictedTitle": "Trailer restricted",
+  "trailerErrorRestrictedMessage": "This trailer cannot be played in-app due to provider restrictions. You can open it externally instead.",
+  "trailerErrorNetworkTitle": "Connection interrupted",
+  "trailerErrorNetworkMessage": "Unable to load this trailer. Check your network connection and try again.",
+  "trailerErrorUnauthorizedTitle": "Server authorization required",
+  "trailerErrorUnauthorizedMessage": "Your Jellyfin session could not be authorized for this local trailer. Check your server credentials in Settings or try again.",
+  "trailerErrorExternalLaunchFailedTitle": "Could not open externally",
+  "trailerErrorExternalLaunchFailedMessage": "No compatible external app or web browser was found to open this trailer link."
 }

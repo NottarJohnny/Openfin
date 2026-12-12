@@ -4,6 +4,7 @@ import '../../requests/player/open_player_media_request.dart';
 import '../../requests/player/player_playback_command_request.dart';
 import '../../requests/player/seek_player_request.dart';
 import '../../requests/player/set_player_audio_track_request.dart';
+import '../../requests/player/set_player_engine_volume_request.dart';
 import '../../requests/player/set_player_playback_speed_request.dart';
 import '../../requests/player/set_player_subtitle_track_request.dart';
 import '../../requests/player/set_player_video_fit_request.dart';
@@ -44,6 +45,10 @@ abstract interface class OpenfinPlayerEngine {
 
   /// Updates the active playback speed multiplier (`0.5`–`2.0`).
   Future<ActionResult> setPlaybackSpeed(SetPlayerPlaybackSpeedRequest request);
+
+  /// Updates the software engine volume (`0.0` muted to `100.0` full gain)
+  /// without mutating the device's system media volume.
+  Future<ActionResult> setVolume(SetPlayerEngineVolumeRequest request);
 
   /// Updates the active video surface fit mode (`contain`, `cover`, `stretch`).
   Future<ActionResult> setVideoFit(SetPlayerVideoFitRequest request);

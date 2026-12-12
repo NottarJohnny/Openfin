@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'media_detail_action_data.dart';
+import 'media_detail_ambient_header_data.dart';
 import 'media_detail_episodes_section_data.dart';
 import 'media_detail_language_pill_data.dart';
 import 'media_detail_pill_data.dart';
@@ -40,10 +41,13 @@ final class MediaDetailContract {
         const <MediaDetailLanguagePillData>[],
     this.subtitleLanguagesSemanticsLabel,
     this.primaryAction,
+    Iterable<MediaDetailActionData> secondaryLabeledActions =
+        const <MediaDetailActionData>[],
     this.mediaVersionSelector,
     Iterable<MediaDetailSecondaryActionData> secondaryActions =
         const <MediaDetailSecondaryActionData>[],
     Iterable<Widget> trailingSlotActionWidgets = const <Widget>[],
+    this.ambientTrailerHeader,
     this.feedbackBannerWidget,
     this.episodesSection,
   }) : primaryPills = List<MediaDetailPillData>.unmodifiable(primaryPills),
@@ -54,6 +58,9 @@ final class MediaDetailContract {
        ),
        subtitleLanguagePills = List<MediaDetailLanguagePillData>.unmodifiable(
          subtitleLanguagePills,
+       ),
+       secondaryLabeledActions = List<MediaDetailActionData>.unmodifiable(
+         secondaryLabeledActions,
        ),
        secondaryActions = List<MediaDetailSecondaryActionData>.unmodifiable(
          secondaryActions,
@@ -119,6 +126,10 @@ final class MediaDetailContract {
   /// Optional prominent labeled primary CTA rendered in the action bar.
   final MediaDetailActionData? primaryAction;
 
+  /// Optional labeled secondary CTAs rendered beside [primaryAction] (for
+  /// example **Watch Trailer**).
+  final List<MediaDetailActionData> secondaryLabeledActions;
+
   /// Optional pre-launch physical version selector rendered when a movie
   /// exposes multiple Jellyfin `MediaSources` and playback is enabled.
   final MediaDetailVersionSelectorData? mediaVersionSelector;
@@ -129,6 +140,10 @@ final class MediaDetailContract {
   /// Optional cross-module widgets injected via `UiSlotIds.mediaDetailActions`
   /// (for example Seerr *Open on Jellyfin*).
   final List<Widget> trailingSlotActionWidgets;
+
+  /// Optional ambient background trailer header configuration rendered above
+  /// the poster header when a trailer or backdrop is present.
+  final MediaDetailAmbientHeaderData? ambientTrailerHeader;
 
   /// Optional inline feedback notice banner (for example playback placeholder
   /// or mutation error notice).

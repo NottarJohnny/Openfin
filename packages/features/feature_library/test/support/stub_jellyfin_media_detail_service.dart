@@ -14,6 +14,7 @@ final class StubJellyfinMediaDetailService
     this.onToggleFavorite,
     this.onTogglePlayed,
     this.onFindItemByExternalIds,
+    this.onGetLocalTrailers,
   });
 
   /// Optional handler overriding [getMediaDetail].
@@ -53,6 +54,16 @@ final class StubJellyfinMediaDetailService
     FindJellyfinItemByExternalIdsRequest request,
   )?
   onFindItemByExternalIds;
+
+  /// Optional handler overriding [getLocalTrailers].
+  Future<CollectionResult<MediaTrailerSource>> Function(
+    GetJellyfinLocalTrailersRequest request,
+  )?
+  onGetLocalTrailers;
+
+  /// Recorded local trailer fetch requests.
+  final List<GetJellyfinLocalTrailersRequest> localTrailerRequests =
+      <GetJellyfinLocalTrailersRequest>[];
 
   /// Recorded detail fetch requests.
   final List<GetJellyfinMediaDetailRequest> detailRequests =
@@ -219,6 +230,21 @@ final class StubJellyfinMediaDetailService
     return ObjectResult<JellyfinCrossLinkMatch?>.success(
       actionType: request.actionType,
       data: null,
+    );
+  }
+
+  @override
+  Future<CollectionResult<MediaTrailerSource>> getLocalTrailers(
+    GetJellyfinLocalTrailersRequest request,
+  ) async {
+    localTrailerRequests.add(request);
+    if (onGetLocalTrailers != null) {
+      return onGetLocalTrailers!(request);
+    }
+    return CollectionResult<MediaTrailerSource>.success(
+      actionType: request.actionType,
+      items: const <MediaTrailerSource>[],
+      totalCount: 0,
     );
   }
 }

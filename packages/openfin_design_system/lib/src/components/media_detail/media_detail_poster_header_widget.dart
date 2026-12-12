@@ -17,8 +17,26 @@ final class MediaDetailPosterHeaderWidget extends StatelessWidget {
     this.posterUrl,
     this.fallbackIcon = Icons.movie_outlined,
     this.tagline,
+    this.onDarkScrim = false,
     super.key,
   });
+
+  /// WCAG 2.1 AA high-contrast foreground color used for titles overlaid on
+  /// dark cinema readability scrims in both Dark and Light themes.
+  static const Color _onDarkScrimTitleColor = Color(0xFFF5F6FA);
+
+  /// WCAG 2.1 AA high-contrast foreground color used for taglines overlaid on
+  /// dark cinema readability scrims in both Dark and Light themes.
+  static const Color _onDarkScrimTaglineColor = Color(0xFFDCE0EC);
+
+  /// Subtle cinema drop shadow improving title legibility over bright frames.
+  static const List<Shadow> _onDarkScrimTitleShadows = <Shadow>[
+    Shadow(color: Color(0x99000000), blurRadius: 8.0, offset: Offset(0.0, 1.0)),
+  ];
+
+  /// Dark-calibrated surface color for metadata pills overlaid on dark cinema
+  /// scrims when the host app is running in Light theme.
+  static const Color _onDarkScrimPillSurfaceColor = Color(0xB8141724);
 
   /// Canonical `2:3` poster aspect ratio (`width / height`).
   static const double _posterAspectRatio = 2 / 3;
@@ -48,11 +66,37 @@ final class MediaDetailPosterHeaderWidget extends StatelessWidget {
   /// Optional tagline displayed beneath [title] when provided.
   final String? tagline;
 
+  /// When `true`, calibrates title, tagline, and primary pill colors for
+  /// guaranteed WCAG 2.1 AA contrast over a dark cinema readability scrim
+  /// regardless of whether the host app is in Dark or Light theme.
+  final bool onDarkScrim;
+
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final TextTheme textTheme = Theme.of(context).textTheme;
+    final ThemeData baseTheme = Theme.of(context);
+    final ColorScheme colorScheme = baseTheme.colorScheme;
+    final TextTheme textTheme = baseTheme.textTheme;
     final String? normalizedTagline = tagline?.trim();
+
+    final Color titleColor = onDarkScrim
+        ? _onDarkScrimTitleColor
+        : colorScheme.onSurface;
+    final Color taglineColor = onDarkScrim
+        ? _onDarkScrimTaglineColor
+        : colorScheme.onSurfaceVariant;
+    final ThemeData pillsTheme =
+        onDarkScrim && baseTheme.brightness == Brightness.light
+        ? baseTheme.copyWith(
+            brightness: Brightness.dark,
+            colorScheme: colorScheme.copyWith(
+              brightness: Brightness.dark,
+              surface: _onDarkScrimPillSurfaceColor,
+              surfaceContainerHighest: _onDarkScrimPillSurfaceColor,
+              onSurface: _onDarkScrimTitleColor,
+              onSurfaceVariant: _onDarkScrimTaglineColor,
+            ),
+          )
+        : baseTheme;
 
     return LayoutBuilder(
       builder: (BuildContext layoutContext, BoxConstraints constraints) {
@@ -61,7 +105,7 @@ final class MediaDetailPosterHeaderWidget extends StatelessWidget {
             : _standardPosterWidth;
 
         return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: <Widget>[
             SizedBox(
               width: posterWidth,
@@ -78,12 +122,14 @@ final class MediaDetailPosterHeaderWidget extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(
                     title,
                     style: textTheme.headlineSmall?.copyWith(
-                      color: colorScheme.onSurface,
+                      color: titleColor,
                       fontWeight: FontWeight.w700,
+                      shadows: onDarkScrim ? _onDarkScrimTitleShadows : null,
                     ),
                   ),
                   if (normalizedTagline != null &&
@@ -92,14 +138,20 @@ final class MediaDetailPosterHeaderWidget extends StatelessWidget {
                     Text(
                       normalizedTagline,
                       style: textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                        color: taglineColor,
                         fontStyle: FontStyle.italic,
+                        shadows: onDarkScrim ? _onDarkScrimTitleShadows : null,
                       ),
                     ),
                   ],
                   if (primaryPills.isNotEmpty) ...<Widget>[
                     const SizedBox(height: OpenfinSpacing.small),
-                    MediaDetailMetadataPillsRowWidget(pills: primaryPills),
+                    Theme(
+                      data: pillsTheme,
+                      child: MediaDetailMetadataPillsRowWidget(
+                        pills: primaryPills,
+                      ),
+                    ),
                   ],
                 ],
               ),

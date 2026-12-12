@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import 'jellyfin_media_source_dto.dart';
 import 'jellyfin_media_stream_dto.dart';
+import 'jellyfin_remote_trailer_dto.dart';
 
 /// Raw JSON DTO representing a full Jellyfin Movie or Series detail payload
 /// returned by `GET Users/{userId}/Items/{itemId}`.
@@ -34,12 +35,18 @@ final class JellyfinMediaDetailDto {
     this.unplayedItemCount,
     this.playedPercentage,
     this.playbackPositionTicks,
+    this.localTrailerCount = 0,
+    List<JellyfinRemoteTrailerDto> remoteTrailers =
+        const <JellyfinRemoteTrailerDto>[],
   }) : taglines = List<String>.unmodifiable(taglines),
        backdropImageTags = List<String>.unmodifiable(backdropImageTags),
        genres = List<String>.unmodifiable(genres),
        providerIds = Map<String, String>.unmodifiable(providerIds),
        mediaStreams = List<JellyfinMediaStreamDto>.unmodifiable(mediaStreams),
-       mediaSources = List<JellyfinMediaSourceDto>.unmodifiable(mediaSources);
+       mediaSources = List<JellyfinMediaSourceDto>.unmodifiable(mediaSources),
+       remoteTrailers = List<JellyfinRemoteTrailerDto>.unmodifiable(
+         remoteTrailers,
+       );
 
   /// Parses a Jellyfin item detail JSON object.
   ///
@@ -130,6 +137,8 @@ final class JellyfinMediaDetailDto {
       unplayedItemCount: unplayedItemCount,
       playedPercentage: playedPercentage,
       playbackPositionTicks: playbackPositionTicks,
+      localTrailerCount: _readOptionalInt(rawJson['LocalTrailerCount']) ?? 0,
+      remoteTrailers: _readRemoteTrailers(rawJson['RemoteTrailers']),
     );
   }
 
@@ -205,6 +214,12 @@ final class JellyfinMediaDetailDto {
   /// Optional resume offset in ticks (`UserData.PlaybackPositionTicks`).
   final int? playbackPositionTicks;
 
+  /// Number of server-hosted Local Trailers (`LocalTrailerCount`).
+  final int localTrailerCount;
+
+  /// Unmodifiable list of remote trailers (`RemoteTrailers[]`).
+  final List<JellyfinRemoteTrailerDto> remoteTrailers;
+
   /// Extracts `MediaStreams` preferring the primary `MediaSources[0]` entry
   /// (which reflects the active media file on multi-version items) and falling
   /// back to the top-level `MediaStreams` array when `MediaSources` is absent.
@@ -239,6 +254,23 @@ final class JellyfinMediaDetailDto {
           JellyfinMediaSourceDto.tryFromJson(entry);
       if (sourceDto != null) {
         parsed.add(sourceDto);
+      }
+    }
+    return parsed;
+  }
+
+  static List<JellyfinRemoteTrailerDto> _readRemoteTrailers(
+    Object? rawRemoteTrailers,
+  ) {
+    if (rawRemoteTrailers is! List<Object?>) {
+      return const <JellyfinRemoteTrailerDto>[];
+    }
+    final List<JellyfinRemoteTrailerDto> parsed = <JellyfinRemoteTrailerDto>[];
+    for (final Object? entry in rawRemoteTrailers) {
+      final JellyfinRemoteTrailerDto? trailerDto =
+          JellyfinRemoteTrailerDto.tryFromJson(entry);
+      if (trailerDto != null) {
+        parsed.add(trailerDto);
       }
     }
     return parsed;

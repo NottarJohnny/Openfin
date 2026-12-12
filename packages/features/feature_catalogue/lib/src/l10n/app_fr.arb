@@ -174,5 +174,8 @@
   "catalogueDetailTooltipRemoveFromWishlist": "Retirer de ma liste d'envies",
   "catalogueDetailWishlistAddedSuccess": "Ajouté à votre liste d'envies Seerr.",
   "catalogueDetailWishlistRemovedSuccess": "Retiré de votre liste d'envies Seerr.",
-  "catalogueDetailWishlistError": "Impossible de mettre à jour votre liste d'envies Seerr. Veuillez réessayer."
+  "catalogueDetailWishlistError": "Impossible de mettre à jour votre liste d'envies Seerr. Veuillez réessayer.",
+  "catalogueDetailActionWatchTrailer": "Voir la bande-annonce",
+  "catalogueDetailTooltipMuteTrailer": "Couper le son de l'aperçu",
+  "catalogueDetailTooltipUnmuteTrailer": "Activer le son de l'aperçu"
 }

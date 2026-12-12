@@ -284,4 +284,56 @@ class FeaturePlayerLocalizationsFr extends FeaturePlayerLocalizations {
   @override
   String get playerNoticeCastDisabledResumedLocally =>
       'La diffusion vidéo a été désactivée. Lecture reprise en local.';
+
+  @override
+  String get trailerPlayerBadgeLabel => 'Bande-annonce';
+
+  @override
+  String get trailerPlayerLoadingLabel => 'Chargement de la bande-annonce…';
+
+  @override
+  String get trailerTooltipMute => 'Couper le son de la bande-annonce';
+
+  @override
+  String get trailerTooltipUnmute => 'Activer le son de la bande-annonce';
+
+  @override
+  String get trailerActionOpenExternally => 'Ouvrir dans une app externe';
+
+  @override
+  String get trailerErrorUnavailableTitle =>
+      'Lecture de la bande-annonce indisponible';
+
+  @override
+  String get trailerErrorUnavailableMessage =>
+      'Openfin n\'a pas pu lire cette bande-annonce dans l\'application. Réessayez ou ouvrez-la dans une app externe.';
+
+  @override
+  String get trailerErrorRestrictedTitle => 'Bande-annonce restreinte';
+
+  @override
+  String get trailerErrorRestrictedMessage =>
+      'Cette bande-annonce ne peut pas être lue dans l\'application en raison des restrictions du fournisseur. Vous pouvez l\'ouvrir dans une app externe.';
+
+  @override
+  String get trailerErrorNetworkTitle => 'Connexion interrompue';
+
+  @override
+  String get trailerErrorNetworkMessage =>
+      'Impossible de charger cette bande-annonce. Vérifiez votre connexion réseau et réessayez.';
+
+  @override
+  String get trailerErrorUnauthorizedTitle => 'Autorisation du serveur requise';
+
+  @override
+  String get trailerErrorUnauthorizedMessage =>
+      'Votre session Jellyfin n\'a pas pu être autorisée pour cette bande-annonce locale. Vérifiez vos identifiants dans les Paramètres ou réessayez.';
+
+  @override
+  String get trailerErrorExternalLaunchFailedTitle =>
+      'Ouverture externe impossible';
+
+  @override
+  String get trailerErrorExternalLaunchFailedMessage =>
+      'Aucune application externe ou navigateur compatible n\'a été trouvé pour ouvrir ce lien.';
 }

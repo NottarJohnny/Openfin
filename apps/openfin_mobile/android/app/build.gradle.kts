@@ -36,6 +36,12 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    lint {
+        // Avoid AGP lintVitalAnalyzeRelease JDK 17 vs JDK 21 List.removeLast()
+        // crash inside third-party plugin subprojects (webview_flutter_android).
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {

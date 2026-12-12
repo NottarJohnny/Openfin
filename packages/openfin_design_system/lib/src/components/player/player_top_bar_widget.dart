@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../tokens/openfin_spacing.dart';
+import '../feedback/glass_status_badge_widget.dart';
 import 'player_hud_cast_data.dart';
 import 'player_round_icon_button_widget.dart';
 
@@ -20,6 +21,8 @@ final class PlayerTopBarWidget extends StatelessWidget {
     required this.onLock,
     this.onEnterPip,
     this.castData,
+    this.subtitleBadgeLabel,
+    this.isMinimalTrailerMode = false,
     super.key,
   });
 
@@ -50,6 +53,14 @@ final class PlayerTopBarWidget extends StatelessWidget {
   /// Optional Cast button state rendered at the far top-right corner.
   final PlayerHudCastData? castData;
 
+  /// Optional compact status badge rendered beside [title] (for example
+  /// `Trailer` / `Bande-annonce`).
+  final String? subtitleBadgeLabel;
+
+  /// When `true`, hides PiP, Control Lock, and Cast buttons for minimal
+  /// fullscreen trailer playback.
+  final bool isMinimalTrailerMode;
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
@@ -68,40 +79,53 @@ final class PlayerTopBarWidget extends StatelessWidget {
         ),
         const SizedBox(width: OpenfinSpacing.small),
         Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.titleMedium?.copyWith(
-              color: colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
+          child: Row(
+            children: <Widget>[
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleMedium?.copyWith(
+                    color: colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (subtitleBadgeLabel != null &&
+                  subtitleBadgeLabel!.trim().isNotEmpty) ...<Widget>[
+                const SizedBox(width: OpenfinSpacing.extraSmall),
+                GlassStatusBadgeWidget(label: subtitleBadgeLabel!),
+              ],
+            ],
+          ),
+        ),
+        if (!isMinimalTrailerMode) ...<Widget>[
+          const SizedBox(width: OpenfinSpacing.small),
+          if (!isCasting && isPipSupported && onEnterPip != null) ...<Widget>[
+            PlayerRoundIconButtonWidget(
+              icon: Icons.picture_in_picture_alt_rounded,
+              tooltip: pipTooltip,
+              onPressed: onEnterPip,
             ),
-          ),
-        ),
-        const SizedBox(width: OpenfinSpacing.small),
-        if (!isCasting && isPipSupported && onEnterPip != null) ...<Widget>[
+            const SizedBox(width: OpenfinSpacing.extraSmall),
+          ],
           PlayerRoundIconButtonWidget(
-            icon: Icons.picture_in_picture_alt_rounded,
-            tooltip: pipTooltip,
-            onPressed: onEnterPip,
+            icon: Icons.lock_outline_rounded,
+            tooltip: lockTooltip,
+            onPressed: onLock,
           ),
-          const SizedBox(width: OpenfinSpacing.extraSmall),
-        ],
-        PlayerRoundIconButtonWidget(
-          icon: Icons.lock_outline_rounded,
-          tooltip: lockTooltip,
-          onPressed: onLock,
-        ),
-        if (showCastButton && activeCastData != null) ...<Widget>[
-          const SizedBox(width: OpenfinSpacing.extraSmall),
-          PlayerRoundIconButtonWidget(
-            icon: activeCastData.isCasting || activeCastData.isConnecting
-                ? Icons.cast_connected_rounded
-                : Icons.cast_rounded,
-            tooltip: activeCastData.tooltip,
-            isActive: activeCastData.isCasting || activeCastData.isConnecting,
-            onPressed: activeCastData.onPressed,
-          ),
+          if (showCastButton && activeCastData != null) ...<Widget>[
+            const SizedBox(width: OpenfinSpacing.extraSmall),
+            PlayerRoundIconButtonWidget(
+              icon: activeCastData.isCasting || activeCastData.isConnecting
+                  ? Icons.cast_connected_rounded
+                  : Icons.cast_rounded,
+              tooltip: activeCastData.tooltip,
+              isActive: activeCastData.isCasting || activeCastData.isConnecting,
+              onPressed: activeCastData.onPressed,
+            ),
+          ],
         ],
       ],
     );

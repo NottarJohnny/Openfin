@@ -20,6 +20,8 @@ final class CatalogueFeatureFlagsState {
     this.isUpcomingMoviesEnabled = true,
     this.isUpcomingSeriesEnabled = true,
     this.isJellyfinCrossLinkEnabled = true,
+    this.isDetailTrailersEnabled = true,
+    this.isBackgroundTrailerAutoplayEnabled = true,
   });
 
   /// Default snapshot with all Catalogue flags enabled.
@@ -58,6 +60,12 @@ final class CatalogueFeatureFlagsState {
 
   /// Effective state of `section.detail.jellyfin_cross_link`.
   final bool isJellyfinCrossLinkEnabled;
+
+  /// Effective state of `capability.detail.trailers`.
+  final bool isDetailTrailersEnabled;
+
+  /// Effective state of `detail.feature.background_trailer_autoplay`.
+  final bool isBackgroundTrailerAutoplayEnabled;
 
   /// Returns whether [railId] is currently enabled (requiring both
   /// [isModuleEnabled] and the rail's own section flag).
@@ -104,7 +112,10 @@ final class CatalogueFeatureFlagsState {
         other.isPopularSeriesEnabled == isPopularSeriesEnabled &&
         other.isUpcomingMoviesEnabled == isUpcomingMoviesEnabled &&
         other.isUpcomingSeriesEnabled == isUpcomingSeriesEnabled &&
-        other.isJellyfinCrossLinkEnabled == isJellyfinCrossLinkEnabled;
+        other.isJellyfinCrossLinkEnabled == isJellyfinCrossLinkEnabled &&
+        other.isDetailTrailersEnabled == isDetailTrailersEnabled &&
+        other.isBackgroundTrailerAutoplayEnabled ==
+            isBackgroundTrailerAutoplayEnabled;
   }
 
   @override
@@ -120,5 +131,7 @@ final class CatalogueFeatureFlagsState {
     isUpcomingMoviesEnabled,
     isUpcomingSeriesEnabled,
     isJellyfinCrossLinkEnabled,
+    isDetailTrailersEnabled,
+    isBackgroundTrailerAutoplayEnabled,
   );
 }

@@ -7,6 +7,7 @@ import '../../domain/library_default_season_resolver.dart';
 import '../../domain/library_detail_target.dart';
 import '../../domain/library_season_watched_policy.dart';
 import 'jellyfin_media_detail_service_provider.dart';
+import 'library_feature_flags_provider.dart';
 import 'library_jellyfin_session_provider.dart';
 import 'library_jellyfin_session_state.dart';
 import 'library_media_detail_view_state.dart';
@@ -49,6 +50,42 @@ final class LibraryMediaDetailNotifier
       libraryJellyfinSessionProvider,
     );
     ref.watch(jellyfinMediaDetailServiceProvider);
+
+    // Live hot-toggle listener: when `capability.detail.trailers` flips OFF,
+    // clear any resolved trailer immediately; when it flips ON while detail is
+    // already loaded, resolve trailers without refetching the full detail item.
+    ref.listen<bool>(
+      libraryFeatureFlagsProvider.select(
+        (
+          ({
+            bool isModuleEnabled,
+            bool isFiltersEnabled,
+            bool isPlayerEnabled,
+            bool isDetailTrailersEnabled,
+            bool isBackgroundTrailerAutoplayEnabled,
+          })
+          flags,
+        ) => flags.isDetailTrailersEnabled,
+      ),
+      (bool? previousEnabled, bool nextEnabled) {
+        if (_isDisposed) {
+          return;
+        }
+        if (!nextEnabled) {
+          state = state.copyWith(clearResolvedTrailer: true);
+          return;
+        }
+        final JellyfinMediaDetail? loadedDetail = state.detail;
+        if (loadedDetail != null && state.resolvedTrailer == null) {
+          unawaited(
+            _resolveTrailerForDetail(
+              detail: loadedDetail,
+              generation: _detailGeneration,
+            ),
+          );
+        }
+      },
+    );
 
     ref.onDispose(() {
       _isDisposed = true;
@@ -659,6 +696,10 @@ final class LibraryMediaDetailNotifier
         isLoadingDetail: false,
         clearDetailError: true,
         isAuthExpired: false,
+        clearResolvedTrailer: true,
+      );
+      unawaited(
+        _resolveTrailerForDetail(detail: loadedDetail, generation: generation),
       );
       return;
     }
@@ -735,11 +776,79 @@ final class LibraryMediaDetailNotifier
       isAuthExpired: false,
       isLoadingEpisodes: defaultSeasonNumber != null,
       clearEpisodesError: true,
+      clearResolvedTrailer: true,
+    );
+
+    unawaited(
+      _resolveTrailerForDetail(
+        detail: detailResult.data!,
+        generation: generation,
+      ),
     );
 
     if (defaultSeasonNumber != null) {
       await _loadEpisodesForSeason(defaultSeasonNumber);
     }
+  }
+
+  /// Resolves the primary Jellyfin trailer for [detail] without ever blocking
+  /// detail rendering:
+  /// 1. Skips all network work when `capability.detail.trailers` is disabled.
+  /// 2. Queries `getLocalTrailers` when `localTrailerCount > 0` and picks the
+  ///    first server-hosted Local Trailer.
+  /// 3. Falls back silently to `detail.remoteTrailers.first` when no Local
+  ///    Trailers exist or the Local Trailers request fails.
+  Future<void> _resolveTrailerForDetail({
+    required JellyfinMediaDetail detail,
+    required int generation,
+  }) async {
+    final bool isTrailersEnabled = ref
+        .read(libraryFeatureFlagsProvider)
+        .isDetailTrailersEnabled;
+    if (_isDisposed || !isTrailersEnabled || !_session.hasUsableCredentials) {
+      return;
+    }
+
+    MediaTrailerSource? candidateTrailer;
+    if (detail.localTrailerCount > 0) {
+      final JellyfinMediaDetailService service = ref.read(
+        jellyfinMediaDetailServiceProvider,
+      );
+      final CollectionResult<MediaTrailerSource> localTrailersResult =
+          await service.getLocalTrailers(
+            GetJellyfinLocalTrailersRequest(
+              serverUrl: _session.serverUrl!,
+              userId: _session.userId!,
+              deviceId: _session.deviceId!,
+              accessToken: _session.accessToken!,
+              itemId: detail.id,
+            ),
+          );
+      if (_isDisposed || generation != _detailGeneration) {
+        return;
+      }
+      if (localTrailersResult.isSuccess &&
+          localTrailersResult.items.isNotEmpty) {
+        candidateTrailer = localTrailersResult.items.first;
+      }
+    }
+
+    candidateTrailer ??= detail.remoteTrailers.isNotEmpty
+        ? detail.remoteTrailers.first
+        : null;
+
+    if (_isDisposed || generation != _detailGeneration) {
+      return;
+    }
+    if (!ref.read(libraryFeatureFlagsProvider).isDetailTrailersEnabled) {
+      state = state.copyWith(clearResolvedTrailer: true);
+      return;
+    }
+
+    state = state.copyWith(
+      resolvedTrailer: candidateTrailer,
+      clearResolvedTrailer: candidateTrailer == null,
+    );
   }
 
   Future<void> _loadEpisodesForSeason(int seasonNumber) async {

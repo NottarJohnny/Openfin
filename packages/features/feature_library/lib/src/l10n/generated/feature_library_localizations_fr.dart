@@ -483,4 +483,13 @@ class FeatureLibraryLocalizationsFr extends FeatureLibraryLocalizations {
 
   @override
   String get libraryDetailVersionTooltip => 'Choisir la version du média';
+
+  @override
+  String get libraryDetailActionWatchTrailer => 'Voir la bande-annonce';
+
+  @override
+  String get libraryDetailTooltipMuteTrailer => 'Couper le son de l\'aperçu';
+
+  @override
+  String get libraryDetailTooltipUnmuteTrailer => 'Activer le son de l\'aperçu';
 }

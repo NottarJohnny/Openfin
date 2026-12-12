@@ -18,6 +18,7 @@ export 'src/presentation/providers/jellyfin_library_movies_service_provider.dart
 export 'src/presentation/providers/jellyfin_library_series_service_provider.dart';
 export 'src/presentation/providers/jellyfin_media_detail_service_provider.dart';
 export 'src/presentation/providers/library_active_detail_variant_provider.dart';
+export 'src/presentation/providers/library_ambient_trailer_dependencies_provider.dart';
 export 'src/presentation/providers/library_feature_flags_provider.dart';
 export 'src/presentation/providers/library_feed_view_state.dart';
 export 'src/presentation/providers/library_jellyfin_session_provider.dart';
@@ -27,6 +28,7 @@ export 'src/presentation/providers/library_media_detail_preferences_provider.dar
 export 'src/presentation/providers/library_media_detail_view_state.dart';
 export 'src/presentation/providers/library_movies_tab_state.dart';
 export 'src/presentation/providers/library_notifier.dart';
+export 'src/presentation/providers/library_open_trailer_callback_provider.dart';
 export 'src/presentation/providers/library_playback_callback_provider.dart';
 export 'src/presentation/providers/library_reset_detail_variant_callback_provider.dart';
 export 'src/presentation/providers/library_series_tab_state.dart';

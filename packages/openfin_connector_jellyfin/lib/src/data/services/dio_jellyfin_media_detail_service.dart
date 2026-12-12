@@ -7,10 +7,12 @@ import '../client/jellyfin_authorization_header_builder.dart';
 import '../client/jellyfin_dio_client_factory.dart';
 import '../client/jellyfin_dio_error_mapper.dart';
 import '../dtos/jellyfin_items_envelope_dto.dart';
+import '../dtos/jellyfin_local_trailer_dto.dart';
 import '../dtos/jellyfin_media_detail_dto.dart';
 import '../mappers/jellyfin_episode_item_mapper.dart';
 import '../mappers/jellyfin_media_detail_mapper.dart';
 import '../mappers/jellyfin_season_item_mapper.dart';
+import '../mappers/jellyfin_trailer_mapper.dart';
 
 /// `dio`-backed implementation of [JellyfinMediaDetailService] fetching full
 /// Jellyfin Movie/Series detail records, seasons, episodes, NextUp targets,
@@ -45,7 +47,7 @@ final class DioJellyfinMediaDetailService
 
   static const String _detailFields =
       'Overview,Genres,ProviderIds,Taglines,MediaSources,MediaStreams,'
-      'OfficialRating,ChildCount,DateCreated';
+      'OfficialRating,ChildCount,DateCreated,RemoteTrailers';
 
   final JellyfinHttpClientConfig _clientConfig;
   final JellyfinDioClientFactory _clientFactory;
@@ -506,6 +508,96 @@ final class DioJellyfinMediaDetailService
       );
     } on FormatException catch (formatException, stackTrace) {
       return ObjectResult<JellyfinCrossLinkMatch?>.failure(
+        actionType: request.actionType,
+        error: _buildMalformedPayloadError(formatException, stackTrace),
+      );
+    } finally {
+      _closeClientIfOwned(dioClient);
+    }
+  }
+
+  @override
+  Future<CollectionResult<MediaTrailerSource>> getLocalTrailers(
+    GetJellyfinLocalTrailersRequest request,
+  ) async {
+    final _ValidatedJellyfinSession validated = _validateSessionInputs(
+      serverUrl: request.serverUrl,
+      userId: request.userId,
+      deviceId: request.deviceId,
+      accessToken: request.accessToken,
+      requiredIdentifier: request.itemId,
+      identifierName: 'itemId',
+    );
+    if (validated.validationError != null) {
+      return CollectionResult<MediaTrailerSource>.failure(
+        actionType: request.actionType,
+        status: ResultStatus.validationError,
+        error: validated.validationError!,
+      );
+    }
+
+    final String canonicalServerUrl = validated.canonicalServerUrl!;
+    final String authorizationHeader =
+        JellyfinAuthorizationHeaderBuilder.buildHeader(
+          clientName: _clientConfig.clientName,
+          deviceName: _clientConfig.deviceName,
+          deviceId: validated.deviceId!,
+          clientVersion: _clientConfig.clientVersion,
+          accessToken: validated.accessToken!,
+        );
+    final Dio dioClient = _clientFactory.createClient(canonicalServerUrl);
+    try {
+      // WHY: Read-only GET on LocalTrailers builds direct-stream URLs without
+      // invoking PlaybackInfo or Sessions/Playing*, guaranteeing parent Movie
+      // and Series watched status and resume positions remain untouched.
+      final Response<Object?> response = await dioClient.get<Object?>(
+        JellyfinApiPaths.userItemLocalTrailers(
+          validated.userId!,
+          validated.requiredIdentifier!,
+        ),
+        options: Options(
+          headers: <String, Object?>{
+            _authorizationHeaderName: authorizationHeader,
+          },
+        ),
+      );
+      final Object? rawData = response.data;
+      if (rawData is! List<Object?>) {
+        throw const FormatException(
+          'Jellyfin LocalTrailers response is not a JSON array.',
+        );
+      }
+      final List<JellyfinLocalTrailerDto> parsedDtos =
+          <JellyfinLocalTrailerDto>[];
+      for (final Object? entry in rawData) {
+        final JellyfinLocalTrailerDto? trailerDto =
+            JellyfinLocalTrailerDto.tryFromJson(entry);
+        if (trailerDto != null) {
+          parsedDtos.add(trailerDto);
+        }
+      }
+      final List<MediaTrailerSource> trailers =
+          JellyfinTrailerMapper.mapLocalTrailers(
+            localTrailers: parsedDtos,
+            canonicalServerUrl: canonicalServerUrl,
+            accessToken: validated.accessToken!,
+            authorizationHeader: authorizationHeader,
+          );
+      return CollectionResult<MediaTrailerSource>.success(
+        actionType: request.actionType,
+        items: trailers,
+        totalCount: trailers.length,
+      );
+    } on DioException catch (dioException, stackTrace) {
+      final ({ResultStatus status, OpenfinError error}) mappedFailure =
+          _mapDioException(dioException, stackTrace);
+      return CollectionResult<MediaTrailerSource>.failure(
+        actionType: request.actionType,
+        status: mappedFailure.status,
+        error: mappedFailure.error,
+      );
+    } on FormatException catch (formatException, stackTrace) {
+      return CollectionResult<MediaTrailerSource>.failure(
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );

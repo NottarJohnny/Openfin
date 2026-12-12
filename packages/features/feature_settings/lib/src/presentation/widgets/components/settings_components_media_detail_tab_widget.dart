@@ -10,12 +10,15 @@ import '../../../l10n/settings_error_message_resolver.dart';
 import '../../providers/components/component_registry_provider.dart';
 import '../../providers/components/component_variant_preferences_notifier.dart';
 import '../../providers/components/resolved_component_variant_provider.dart';
+import '../../providers/feature_flags/feature_flags_notifier.dart';
 import '../../providers/feature_flags/settings_slot_entries_provider.dart';
 import '../../providers/preferences/media_detail_preferences_notifier.dart';
 import '../../state/component_variant_preferences_view_state.dart';
+import '../../state/feature_flags_view_state.dart';
 import '../../state/media_detail_preferences_view_state.dart';
 import 'component_slot_family_card_widget.dart';
 import 'media_detail_pills_toggle_list_widget.dart';
+import 'media_detail_trailer_settings_section_widget.dart';
 
 /// Scrollable **Media Detail** tab inside **Settings → UI Components**.
 ///
@@ -38,6 +41,8 @@ final class SettingsComponentsMediaDetailTabWidget extends ConsumerWidget {
     required FeatureSettingsLocalizations localizations,
     required MediaDetailPreferencesNotifier mediaDetailNotifier,
     required ComponentVariantPreferencesNotifier variantNotifier,
+    required FeatureFlagsNotifier flagsNotifier,
+    required bool shouldResetAutoplayFlag,
     required bool hasMediaDetailSlot,
   }) async {
     final bool isConfirmed = await GlassConfirmationDialogWidget.show(
@@ -51,10 +56,16 @@ final class SettingsComponentsMediaDetailTabWidget extends ConsumerWidget {
     if (!isConfirmed || !context.mounted) {
       return;
     }
-    // WHY: Resetting the Media Detail tab atomically restores both all 10
-    // metadata pill switches and the media.detail component variant while
-    // leaving General (media.carousel), Theme, Modules, and Integrations intact.
+    // WHY: Resetting the Media Detail tab atomically restores all 10 metadata
+    // pill switches, the ambient trailer autoplay flag (back to default ON),
+    // and the media.detail component variant while leaving other tabs intact.
     await mediaDetailNotifier.resetToDefaults();
+    if (shouldResetAutoplayFlag) {
+      await flagsNotifier.setFlag(
+        flagId: FeatureFlagIds.detailFeatureBackgroundTrailerAutoplay,
+        isEnabled: true,
+      );
+    }
     if (hasMediaDetailSlot) {
       await variantNotifier.resetSlot(ComponentSlotIds.mediaDetail);
     }
@@ -81,6 +92,19 @@ final class SettingsComponentsMediaDetailTabWidget extends ConsumerWidget {
     final ComponentVariantPreferencesNotifier variantNotifier = ref.read(
       componentVariantPreferencesProvider.notifier,
     );
+    final FeatureFlagsViewState flagsState = ref.watch(featureFlagsProvider);
+    final FeatureFlagsNotifier flagsNotifier = ref.read(
+      featureFlagsProvider.notifier,
+    );
+    FeatureFlagState? autoplayFlag;
+    for (final FeatureFlagState flagState in flagsState.flags) {
+      if (flagState.definition.id ==
+          FeatureFlagIds.detailFeatureBackgroundTrailerAutoplay) {
+        autoplayFlag = flagState;
+        break;
+      }
+    }
+    final bool isAutoplayFlagDefault = autoplayFlag?.storedEnabled ?? true;
     final bool isMediaDetailVariantDefault = mediaDetailSlot == null
         ? true
         : ref
@@ -96,11 +120,13 @@ final class SettingsComponentsMediaDetailTabWidget extends ConsumerWidget {
     final bool areAllMediaDetailDefaults =
         mediaDetailState.preferences ==
             MediaDetailDisplayPreferences.defaults &&
+        isAutoplayFlagDefault &&
         isMediaDetailVariantDefault;
     final bool canResetMediaDetail =
         !areAllMediaDetailDefaults &&
         !mediaDetailState.isUpdating &&
-        !variantState.isUpdating;
+        !variantState.isUpdating &&
+        !flagsState.isUpdating;
 
     return ListView(
       key: const ValueKey<String>('settings_components_media_detail_tab_list'),
@@ -145,6 +171,8 @@ final class SettingsComponentsMediaDetailTabWidget extends ConsumerWidget {
           ),
           const SizedBox(height: OpenfinSpacing.medium),
         ],
+        const MediaDetailTrailerSettingsSectionWidget(),
+        const SizedBox(height: OpenfinSpacing.extraLarge),
         const MediaDetailPillsToggleListWidget(),
         if (mediaDetailSlot != null) ...<Widget>[
           const SizedBox(height: OpenfinSpacing.extraLarge),
@@ -168,6 +196,8 @@ final class SettingsComponentsMediaDetailTabWidget extends ConsumerWidget {
                       localizations: localizations,
                       mediaDetailNotifier: mediaDetailNotifier,
                       variantNotifier: variantNotifier,
+                      flagsNotifier: flagsNotifier,
+                      shouldResetAutoplayFlag: !isAutoplayFlagDefault,
                       hasMediaDetailSlot: mediaDetailSlot != null,
                     ),
                   );

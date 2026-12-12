@@ -271,5 +271,8 @@
   "catalogueDetailTooltipRemoveFromWishlist": "Remove from Wishlist",
   "catalogueDetailWishlistAddedSuccess": "Added to your Seerr wishlist.",
   "catalogueDetailWishlistRemovedSuccess": "Removed from your Seerr wishlist.",
-  "catalogueDetailWishlistError": "Could not update your Seerr wishlist. Please try again."
+  "catalogueDetailWishlistError": "Could not update your Seerr wishlist. Please try again.",
+  "catalogueDetailActionWatchTrailer": "Watch Trailer",
+  "catalogueDetailTooltipMuteTrailer": "Mute trailer preview",
+  "catalogueDetailTooltipUnmuteTrailer": "Unmute trailer preview"
 }

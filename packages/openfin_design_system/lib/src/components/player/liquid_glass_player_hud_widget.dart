@@ -164,6 +164,8 @@ final class _LiquidGlassPlayerHudWidgetState
                       onLock: contract.onToggleLock,
                       onEnterPip: contract.onEnterPip,
                       castData: contract.castData,
+                      subtitleBadgeLabel: contract.subtitleBadgeLabel,
+                      isMinimalTrailerMode: contract.isMinimalTrailerMode,
                     ),
                     Expanded(
                       child: PlayerCenterControlsWidget(
@@ -201,6 +203,11 @@ final class _LiquidGlassPlayerHudWidgetState
                       nextEpisodeTooltip: contract.nextEpisodeTooltip,
                       onPreviousEpisode: contract.onPreviousEpisode,
                       onNextEpisode: contract.onNextEpisode,
+                      isMinimalTrailerMode: contract.isMinimalTrailerMode,
+                      isMuted: contract.isMuted,
+                      muteTooltip: contract.muteTooltip,
+                      unmuteTooltip: contract.unmuteTooltip,
+                      onToggleMute: contract.onToggleMute,
                     ),
                   ],
                 ),

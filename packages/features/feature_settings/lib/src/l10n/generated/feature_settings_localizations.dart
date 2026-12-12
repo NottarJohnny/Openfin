@@ -2281,6 +2281,48 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'Enables the top-right Cast button in the video player to stream Jellyfin movies and episodes to Chromecast and AirPlay receivers.'**
   String get flagPlayerFeatureCastDescription;
+
+  /// Display title for the capability.detail.trailers feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Media Detail Trailers'**
+  String get flagCapabilityDetailTrailersTitle;
+
+  /// Description for the capability.detail.trailers feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Enables trailer discovery, ambient header previews, and the fullscreen Watch Trailer action in Movie and Series detail views.'**
+  String get flagCapabilityDetailTrailersDescription;
+
+  /// Display title for the detail.feature.background_trailer_autoplay feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambient Background Trailer Preview'**
+  String get flagDetailBackgroundTrailerAutoplayTitle;
+
+  /// Description for the detail.feature.background_trailer_autoplay feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically crossfades the detail backdrop into a muted, looping trailer preview after a brief settle delay.'**
+  String get flagDetailBackgroundTrailerAutoplayDescription;
+
+  /// Section header in Settings -> UI Components -> Media Detail for trailer playback preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Trailers & Ambient Preview'**
+  String get settingsMediaDetailTrailersSectionTitle;
+
+  /// Section subtitle in Settings -> UI Components -> Media Detail for trailer playback preferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Control muted looping trailer previews inside Movie and Series detail headers.'**
+  String get settingsMediaDetailTrailersSectionSubtitle;
+
+  /// Hint shown on the disabled ambient trailer autoplay switch when capability.detail.trailers is turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Media Detail Trailers in Modules & Feature Flags to turn on ambient background previews.'**
+  String get settingsMediaDetailTrailersCapabilityDisabledHint;
 }
 
 class _FeatureSettingsLocalizationsDelegate

@@ -363,5 +363,12 @@
   "flagSectionCatalogueUpcomingSeriesTitle": "Catalogue Pour vous — Séries à venir",
   "flagSectionCatalogueUpcomingSeriesDescription": "Affiche le carrousel des séries à venir dans l'espace Pour vous du Catalogue.",
   "flagPlayerFeatureCastTitle": "Diffusion vidéo (Chromecast et AirPlay)",
-  "flagPlayerFeatureCastDescription": "Active le bouton Cast en haut à droite du lecteur vidéo pour diffuser vos films et épisodes Jellyfin vers les récepteurs Chromecast et AirPlay."
+  "flagPlayerFeatureCastDescription": "Active le bouton Cast en haut à droite du lecteur vidéo pour diffuser vos films et épisodes Jellyfin vers les récepteurs Chromecast et AirPlay.",
+  "flagCapabilityDetailTrailersTitle": "Bandes-annonces dans les fiches médias",
+  "flagCapabilityDetailTrailersDescription": "Active la découverte de bandes-annonces, les aperçus vidéo ambiants en en-tête et le bouton Voir la bande-annonce dans les fiches Films et Séries.",
+  "flagDetailBackgroundTrailerAutoplayTitle": "Aperçu bande-annonce en arrière-plan",
+  "flagDetailBackgroundTrailerAutoplayDescription": "Enchaîne automatiquement en fondu l'arrière-plan de la fiche vers un aperçu vidéo muet en boucle après un court délai.",
+  "settingsMediaDetailTrailersSectionTitle": "Bandes-annonces et aperçu ambiant",
+  "settingsMediaDetailTrailersSectionSubtitle": "Contrôlez la lecture muette en boucle des bandes-annonces dans l'en-tête des fiches Films et Séries.",
+  "settingsMediaDetailTrailersCapabilityDisabledHint": "Activez « Bandes-annonces dans les fiches médias » dans Modules et fonctionnalités pour utiliser l'aperçu en arrière-plan."
 }

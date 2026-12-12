@@ -1263,4 +1263,31 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   @override
   String get flagPlayerFeatureCastDescription =>
       'Enables the top-right Cast button in the video player to stream Jellyfin movies and episodes to Chromecast and AirPlay receivers.';
+
+  @override
+  String get flagCapabilityDetailTrailersTitle => 'Media Detail Trailers';
+
+  @override
+  String get flagCapabilityDetailTrailersDescription =>
+      'Enables trailer discovery, ambient header previews, and the fullscreen Watch Trailer action in Movie and Series detail views.';
+
+  @override
+  String get flagDetailBackgroundTrailerAutoplayTitle =>
+      'Ambient Background Trailer Preview';
+
+  @override
+  String get flagDetailBackgroundTrailerAutoplayDescription =>
+      'Automatically crossfades the detail backdrop into a muted, looping trailer preview after a brief settle delay.';
+
+  @override
+  String get settingsMediaDetailTrailersSectionTitle =>
+      'Trailers & Ambient Preview';
+
+  @override
+  String get settingsMediaDetailTrailersSectionSubtitle =>
+      'Control muted looping trailer previews inside Movie and Series detail headers.';
+
+  @override
+  String get settingsMediaDetailTrailersCapabilityDisabledHint =>
+      'Enable Media Detail Trailers in Modules & Feature Flags to turn on ambient background previews.';
 }

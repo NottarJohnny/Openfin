@@ -21,6 +21,7 @@ export 'src/module/catalogue_module_manifest.dart';
 export 'src/presentation/pages/catalogue_module_page.dart';
 export 'src/presentation/providers/catalogue_active_carousel_variant_provider.dart';
 export 'src/presentation/providers/catalogue_active_detail_variant_provider.dart';
+export 'src/presentation/providers/catalogue_ambient_trailer_dependencies_provider.dart';
 export 'src/presentation/providers/catalogue_feature_flags_provider.dart';
 export 'src/presentation/providers/catalogue_feed_view_state.dart';
 export 'src/presentation/providers/catalogue_jellyfin_cross_link_resolver_provider.dart';
@@ -30,6 +31,7 @@ export 'src/presentation/providers/catalogue_media_detail_preferences_provider.d
 export 'src/presentation/providers/catalogue_media_detail_view_state.dart';
 export 'src/presentation/providers/catalogue_notifier.dart';
 export 'src/presentation/providers/catalogue_open_on_jellyfin_callback_provider.dart';
+export 'src/presentation/providers/catalogue_open_trailer_callback_provider.dart';
 export 'src/presentation/providers/catalogue_reset_carousel_variant_callback_provider.dart';
 export 'src/presentation/providers/catalogue_reset_detail_variant_callback_provider.dart';
 export 'src/presentation/providers/catalogue_seerr_session_provider.dart';

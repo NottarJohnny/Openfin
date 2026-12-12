@@ -616,4 +616,14 @@ class FeatureCatalogueLocalizationsFr extends FeatureCatalogueLocalizations {
   @override
   String get catalogueDetailWishlistError =>
       'Impossible de mettre à jour votre liste d\'envies Seerr. Veuillez réessayer.';
+
+  @override
+  String get catalogueDetailActionWatchTrailer => 'Voir la bande-annonce';
+
+  @override
+  String get catalogueDetailTooltipMuteTrailer => 'Couper le son de l\'aperçu';
+
+  @override
+  String get catalogueDetailTooltipUnmuteTrailer =>
+      'Activer le son de l\'aperçu';
 }

@@ -6,6 +6,7 @@ import '../../../domain/requests/player/open_player_media_request.dart';
 import '../../../domain/requests/player/player_playback_command_request.dart';
 import '../../../domain/requests/player/seek_player_request.dart';
 import '../../../domain/requests/player/set_player_audio_track_request.dart';
+import '../../../domain/requests/player/set_player_engine_volume_request.dart';
 import '../../../domain/requests/player/set_player_playback_speed_request.dart';
 import '../../../domain/requests/player/set_player_subtitle_track_request.dart';
 import '../../../domain/requests/player/set_player_video_fit_request.dart';
@@ -91,6 +92,14 @@ final class UnconfiguredOpenfinPlayerEngine implements OpenfinPlayerEngine {
   Future<ActionResult> setPlaybackSpeed(
     SetPlayerPlaybackSpeedRequest request,
   ) async {
+    return ActionResult.failure(
+      actionType: request.actionType,
+      error: _notConfiguredError,
+    );
+  }
+
+  @override
+  Future<ActionResult> setVolume(SetPlayerEngineVolumeRequest request) async {
     return ActionResult.failure(
       actionType: request.actionType,
       error: _notConfiguredError,

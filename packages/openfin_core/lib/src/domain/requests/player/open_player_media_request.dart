@@ -21,6 +21,9 @@ final class OpenPlayerMediaRequest extends BaseRequest {
     this.initialVideoFit = PlayerVideoFitMode.contain,
     this.initialSubtitleStyle = PlayerSubtitleRenderStyle.defaults,
     this.autoPlay = true,
+    this.initialVolume = 100.0,
+    this.loop = false,
+    this.externalAudioUrl,
     super.correlationId,
     super.serverId,
   }) : httpHeaders = Map<String, String>.unmodifiable(httpHeaders),
@@ -57,6 +60,20 @@ final class OpenPlayerMediaRequest extends BaseRequest {
   /// while the user had playback paused so the paused state is preserved.
   final bool autoPlay;
 
+  /// Initial software engine gain (`0.0` muted to `100.0` full gain).
+  ///
+  /// Ambient background trailers pass `0.0` so previews begin completely silent
+  /// without touching the host device's system media volume.
+  final double initialVolume;
+
+  /// Whether the engine should loop the single media item seamlessly upon
+  /// reaching the end of the stream (used for ambient detail trailers).
+  final bool loop;
+
+  /// Optional external HTTPS audio stream URL paired with a video-only
+  /// adaptive stream (wired to `libmpv`'s `audio-file` property).
+  final String? externalAudioUrl;
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) {
@@ -69,6 +86,9 @@ final class OpenPlayerMediaRequest extends BaseRequest {
         other.initialVideoFit != initialVideoFit ||
         other.initialSubtitleStyle != initialSubtitleStyle ||
         other.autoPlay != autoPlay ||
+        other.initialVolume != initialVolume ||
+        other.loop != loop ||
+        other.externalAudioUrl != externalAudioUrl ||
         other.correlationId != correlationId ||
         other.serverId != serverId ||
         other.httpHeaders.length != httpHeaders.length ||
@@ -100,6 +120,9 @@ final class OpenPlayerMediaRequest extends BaseRequest {
     initialVideoFit,
     initialSubtitleStyle,
     autoPlay,
+    initialVolume,
+    loop,
+    externalAudioUrl,
     correlationId,
     serverId,
   );
@@ -111,7 +134,10 @@ final class OpenPlayerMediaRequest extends BaseRequest {
         'externalSubtitlesCount: ${externalSubtitles.length}, '
         'initialPlaybackSpeed: $initialPlaybackSpeed, '
         'initialVideoFit: $initialVideoFit, '
-        'autoPlay: $autoPlay'
+        'autoPlay: $autoPlay, '
+        'initialVolume: $initialVolume, '
+        'loop: $loop, '
+        'hasExternalAudio: ${externalAudioUrl != null}'
         ')';
   }
 }

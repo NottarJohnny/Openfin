@@ -275,5 +275,194 @@ void main() {
         expect(service.detailRequests.length, 2);
       },
     );
+
+    // Context: Movie detail has both localTrailerCount > 0 and a remote YouTube trailer while capability.detail.trailers is enabled.
+    // Expected result: Prioritizes the server-hosted Jellyfin Local Trailer over the remote YouTube trailer.
+    test(
+      'loadDetail_localAndRemoteTrailersAvailable_prioritizesLocalTrailer',
+      () async {
+        const LibraryDetailTarget movieTarget = LibraryDetailTarget(
+          itemId: 'movie-trailer-1',
+          isSeries: false,
+        );
+        final MediaTrailerSource localTrailer = MediaTrailerSource(
+          id: 'local-trailer-1',
+          origin: MediaTrailerOrigin.jellyfinLocal,
+          kind: MediaTrailerKind.trailer,
+          name: 'Local HD Trailer',
+          directStreamUrl:
+              'https://jellyfin.example.com/Videos/local-trailer-1/stream?Static=true',
+        );
+        final MediaTrailerSource remoteTrailer = MediaTrailerSource(
+          id: 'yt-remote-1',
+          origin: MediaTrailerOrigin.youtube,
+          kind: MediaTrailerKind.trailer,
+          name: 'Remote YouTube Trailer',
+          youtubeVideoKey: 'yt-remote-1',
+          externalLaunchUrl: 'https://www.youtube.com/watch?v=yt-remote-1',
+        );
+
+        final StubJellyfinMediaDetailService service =
+            StubJellyfinMediaDetailService(
+              onGetMediaDetail: (GetJellyfinMediaDetailRequest request) async =>
+                  ObjectResult<JellyfinMediaDetail>.success(
+                    actionType: request.actionType,
+                    data: JellyfinMediaDetail(
+                      id: 'movie-trailer-1',
+                      title: 'Dune: Part Two',
+                      isSeries: false,
+                      localTrailerCount: 1,
+                      remoteTrailers: <MediaTrailerSource>[remoteTrailer],
+                    ),
+                  ),
+              onGetLocalTrailers:
+                  (GetJellyfinLocalTrailersRequest request) async =>
+                      CollectionResult<MediaTrailerSource>.success(
+                        actionType: request.actionType,
+                        items: <MediaTrailerSource>[localTrailer],
+                        totalCount: 1,
+                      ),
+            );
+
+        final ProviderContainer container = createContainer(service);
+        addTearDown(container.dispose);
+
+        final ProviderSubscription<LibraryMediaDetailViewState> sub = container
+            .listen(libraryMediaDetailProvider(movieTarget), (_, _) {});
+        addTearDown(sub.close);
+
+        await flushMicrotasks();
+
+        final LibraryMediaDetailViewState state = container.read(
+          libraryMediaDetailProvider(movieTarget),
+        );
+
+        expect(service.localTrailerRequests, hasLength(1));
+        expect(state.resolvedTrailer, equals(localTrailer));
+      },
+    );
+
+    // Context: Movie detail has localTrailerCount > 0 and a remote trailer, but getLocalTrailers fails.
+    // Expected result: Silently falls back to the first remote YouTube trailer without surfacing a detail error.
+    test(
+      'loadDetail_localTrailersFetchFails_fallsBackSilentlyToRemoteTrailer',
+      () async {
+        const LibraryDetailTarget movieTarget = LibraryDetailTarget(
+          itemId: 'movie-trailer-fallback',
+          isSeries: false,
+        );
+        final MediaTrailerSource remoteTrailer = MediaTrailerSource(
+          id: 'yt-fallback-1',
+          origin: MediaTrailerOrigin.youtube,
+          kind: MediaTrailerKind.trailer,
+          name: 'Remote Fallback Trailer',
+          youtubeVideoKey: 'yt-fallback-1',
+          externalLaunchUrl: 'https://www.youtube.com/watch?v=yt-fallback-1',
+        );
+
+        final StubJellyfinMediaDetailService
+        service = StubJellyfinMediaDetailService(
+          onGetMediaDetail: (GetJellyfinMediaDetailRequest request) async =>
+              ObjectResult<JellyfinMediaDetail>.success(
+                actionType: request.actionType,
+                data: JellyfinMediaDetail(
+                  id: 'movie-trailer-fallback',
+                  title: 'Interstellar',
+                  isSeries: false,
+                  localTrailerCount: 1,
+                  remoteTrailers: <MediaTrailerSource>[remoteTrailer],
+                ),
+              ),
+          onGetLocalTrailers: (GetJellyfinLocalTrailersRequest request) async =>
+              CollectionResult<MediaTrailerSource>.failure(
+                actionType: request.actionType,
+                status: ResultStatus.offline,
+                error: const OpenfinError(
+                  code: OpenfinErrorCodes.jellyfinServerUnreachable,
+                  localizationKey:
+                      OpenfinErrorLocalizationKeys.jellyfinServerUnreachable,
+                  technicalMessage: 'LocalTrailers endpoint failed',
+                ),
+              ),
+        );
+
+        final ProviderContainer container = createContainer(service);
+        addTearDown(container.dispose);
+
+        final ProviderSubscription<LibraryMediaDetailViewState> sub = container
+            .listen(libraryMediaDetailProvider(movieTarget), (_, _) {});
+        addTearDown(sub.close);
+
+        await flushMicrotasks();
+
+        final LibraryMediaDetailViewState state = container.read(
+          libraryMediaDetailProvider(movieTarget),
+        );
+
+        expect(service.localTrailerRequests, hasLength(1));
+        expect(state.detailError, isNull);
+        expect(state.resolvedTrailer, equals(remoteTrailer));
+      },
+    );
+
+    // Context: capability.detail.trailers feature flag is disabled.
+    // Expected result: Skips getLocalTrailers network call completely and keeps resolvedTrailer null.
+    test('loadDetail_trailersFlagDisabled_skipsLocalTrailerFetch', () async {
+      const LibraryDetailTarget movieTarget = LibraryDetailTarget(
+        itemId: 'movie-trailer-disabled',
+        isSeries: false,
+      );
+      final MediaTrailerSource remoteTrailer = MediaTrailerSource(
+        id: 'yt-disabled-1',
+        origin: MediaTrailerOrigin.youtube,
+        kind: MediaTrailerKind.trailer,
+        name: 'Remote Trailer',
+        youtubeVideoKey: 'yt-disabled-1',
+        externalLaunchUrl: 'https://www.youtube.com/watch?v=yt-disabled-1',
+      );
+
+      final StubJellyfinMediaDetailService service =
+          StubJellyfinMediaDetailService(
+            onGetMediaDetail: (GetJellyfinMediaDetailRequest request) async =>
+                ObjectResult<JellyfinMediaDetail>.success(
+                  actionType: request.actionType,
+                  data: JellyfinMediaDetail(
+                    id: 'movie-trailer-disabled',
+                    title: 'Tenet',
+                    isSeries: false,
+                    localTrailerCount: 2,
+                    remoteTrailers: <MediaTrailerSource>[remoteTrailer],
+                  ),
+                ),
+          );
+
+      final ProviderContainer container = ProviderContainer(
+        overrides: [
+          jellyfinMediaDetailServiceProvider.overrideWithValue(service),
+          libraryJellyfinSessionProvider.overrideWithValue(configuredSession),
+          libraryFeatureFlagsProvider.overrideWithValue((
+            isModuleEnabled: true,
+            isFiltersEnabled: true,
+            isPlayerEnabled: true,
+            isDetailTrailersEnabled: false,
+            isBackgroundTrailerAutoplayEnabled: false,
+          )),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final ProviderSubscription<LibraryMediaDetailViewState> sub = container
+          .listen(libraryMediaDetailProvider(movieTarget), (_, _) {});
+      addTearDown(sub.close);
+
+      await flushMicrotasks();
+
+      final LibraryMediaDetailViewState state = container.read(
+        libraryMediaDetailProvider(movieTarget),
+      );
+
+      expect(service.localTrailerRequests, isEmpty);
+      expect(state.resolvedTrailer, isNull);
+    });
   });
 }

@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import 'seerr_media_request_dto.dart';
+import 'seerr_related_video_dto.dart';
 import 'seerr_season_summary_dto.dart';
 
 /// Raw JSON DTO representing a full Seerr Movie or TV Series detail payload
@@ -34,11 +35,13 @@ final class SeerrMediaDetailDto {
     List<String> spokenLanguages = const <String>[],
     List<SeerrMediaRequestDto> requests = const <SeerrMediaRequestDto>[],
     List<SeerrSeasonSummaryDto> seasons = const <SeerrSeasonSummaryDto>[],
+    List<SeerrRelatedVideoDto> relatedVideos = const <SeerrRelatedVideoDto>[],
   }) : episodeRunTime = List<int>.unmodifiable(episodeRunTime),
        genres = List<String>.unmodifiable(genres),
        spokenLanguages = List<String>.unmodifiable(spokenLanguages),
        requests = List<SeerrMediaRequestDto>.unmodifiable(requests),
-       seasons = List<SeerrSeasonSummaryDto>.unmodifiable(seasons);
+       seasons = List<SeerrSeasonSummaryDto>.unmodifiable(seasons),
+       relatedVideos = List<SeerrRelatedVideoDto>.unmodifiable(relatedVideos);
 
   /// Parses a Seerr movie or TV detail JSON object, throwing a
   /// [FormatException] when malformed or missing a numeric `id`.
@@ -96,6 +99,7 @@ final class SeerrMediaDetailDto {
       spokenLanguages: _extractSpokenLanguages(rawJson['spokenLanguages']),
       requests: mediaInfo.requests,
       seasons: parsedSeasons,
+      relatedVideos: _extractRelatedVideos(rawJson['relatedVideos']),
     );
   }
 
@@ -175,6 +179,9 @@ final class SeerrMediaDetailDto {
 
   /// Unmodifiable list of TV seasons merged with `mediaInfo.seasons[]` status.
   final List<SeerrSeasonSummaryDto> seasons;
+
+  /// Unmodifiable list of raw `relatedVideos[]` entries returned by Seerr.
+  final List<SeerrRelatedVideoDto> relatedVideos;
 
   static String? _extractImdbId(Map<Object?, Object?> rawJson) {
     final Object? rawExternalIds = rawJson['externalIds'];
@@ -267,6 +274,24 @@ final class SeerrMediaDetailDto {
       }
     }
     return parsedSeasons;
+  }
+
+  static List<SeerrRelatedVideoDto> _extractRelatedVideos(
+    Object? rawRelatedVideos,
+  ) {
+    if (rawRelatedVideos is! List<Object?>) {
+      return const <SeerrRelatedVideoDto>[];
+    }
+    final List<SeerrRelatedVideoDto> parsedVideos = <SeerrRelatedVideoDto>[];
+    for (final Object? entry in rawRelatedVideos) {
+      final SeerrRelatedVideoDto? videoDto = SeerrRelatedVideoDto.tryFromJson(
+        entry,
+      );
+      if (videoDto != null) {
+        parsedVideos.add(videoDto);
+      }
+    }
+    return parsedVideos;
   }
 
   /// Extracts a single displayable age certification from either Seerr's TV

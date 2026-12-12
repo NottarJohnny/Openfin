@@ -203,6 +203,29 @@ abstract final class OpenfinErrorLocalizationKeys {
   /// Localization key when a requested Cast receiver volume is out of range.
   static const String playerCastInvalidVolume = 'errorPlayerCastInvalidVolume';
 
+  /// Localization key when a requested engine volume is outside `0.0..100.0`.
+  static const String playerInvalidVolume = 'errorPlayerInvalidVolume';
+
+  /// Localization key when no trailer stream resolver is configured in the
+  /// composition root.
+  static const String trailerResolverNotConfigured =
+      'errorTrailerResolverNotConfigured';
+
+  /// Localization key when direct trailer stream resolution fails.
+  static const String trailerStreamResolutionFailed =
+      'errorTrailerStreamResolutionFailed';
+
+  /// Localization key when a remote trailer video is restricted or unavailable.
+  static const String trailerStreamRestricted = 'errorTrailerStreamRestricted';
+
+  /// Localization key when launching an external HTTPS URL fails.
+  static const String externalUrlLaunchFailed = 'errorExternalUrlLaunchFailed';
+
+  /// Localization key when external URL launching is unsupported on the host
+  /// platform.
+  static const String externalUrlLaunchUnsupported =
+      'errorExternalUrlLaunchUnsupported';
+
   /// Localization key for blank or invalid component slot identifiers.
   static const String invalidComponentSlotId = 'errorInvalidComponentSlotId';
 

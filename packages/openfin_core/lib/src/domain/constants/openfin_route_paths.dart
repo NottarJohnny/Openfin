@@ -10,6 +10,9 @@ abstract final class OpenfinRoutePaths {
   /// Top-level fullscreen route path for the integrated Video Player module.
   static const String player = '/player';
 
+  /// Top-level fullscreen route path for the in-app **Watch Trailer** player.
+  static const String trailerPlayer = '/trailer';
+
   /// Root route path for the Settings module.
   static const String settings = '/settings';
 

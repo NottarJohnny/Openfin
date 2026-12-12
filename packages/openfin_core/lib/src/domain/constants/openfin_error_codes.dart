@@ -236,6 +236,33 @@ abstract final class OpenfinErrorCodes {
   static const String playerCastInvalidVolume =
       'OPENFIN_PLAYER_CAST_INVALID_VOLUME';
 
+  /// Requested software engine volume was outside the valid `0.0..100.0` range.
+  static const String playerInvalidVolume = 'OPENFIN_PLAYER_INVALID_VOLUME';
+
+  /// No concrete `TrailerStreamResolverService` implementation was wired into
+  /// the active composition root.
+  static const String trailerResolverNotConfigured =
+      'OPENFIN_TRAILER_RESOLVER_NOT_CONFIGURED';
+
+  /// Resolving a direct playable stream URL for the requested trailer failed
+  /// due to network, upstream format, or timeout errors.
+  static const String trailerStreamResolutionFailed =
+      'OPENFIN_TRAILER_STREAM_RESOLUTION_FAILED';
+
+  /// The target remote trailer video is unavailable or restricted (for example
+  /// age-restricted, geo-blocked, private, or removed).
+  static const String trailerStreamRestricted =
+      'OPENFIN_TRAILER_STREAM_RESTRICTED';
+
+  /// Launching an external HTTPS URL failed or no host OS handler accepted it.
+  static const String externalUrlLaunchFailed =
+      'OPENFIN_EXTERNAL_URL_LAUNCH_FAILED';
+
+  /// No concrete `ExternalUrlLauncherService` is configured on the host
+  /// platform.
+  static const String externalUrlLaunchUnsupported =
+      'OPENFIN_EXTERNAL_URL_LAUNCH_UNSUPPORTED';
+
   /// Supplied component slot identifier was empty or contained only whitespace.
   static const String invalidComponentSlotId =
       'OPENFIN_INVALID_COMPONENT_SLOT_ID';

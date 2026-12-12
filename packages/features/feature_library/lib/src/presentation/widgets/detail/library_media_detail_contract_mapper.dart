@@ -25,6 +25,8 @@ abstract final class LibraryMediaDetailContractMapper {
     ValueChanged<JellyfinSeasonItem>? onToggleSeasonPlayed,
     void Function(String itemId, String mediaSourceId)? onSelectMediaSource,
     bool isPlayerEnabled = true,
+    VoidCallback? onWatchTrailer,
+    MediaDetailAmbientHeaderData? ambientTrailerHeader,
     Widget? feedbackBannerWidget,
   }) {
     final JellyfinMediaDetail detail = state.detail!;
@@ -176,6 +178,17 @@ abstract final class LibraryMediaDetailContractMapper {
           )
         : null;
 
+    final List<MediaDetailActionData> secondaryLabeledActions =
+        <MediaDetailActionData>[
+          if (onWatchTrailer != null)
+            MediaDetailActionData(
+              label: localizations.libraryDetailActionWatchTrailer,
+              icon: Icons.smart_display_outlined,
+              variant: GlassButtonVariant.secondary,
+              onPressed: onWatchTrailer,
+            ),
+        ];
+
     return MediaDetailContract(
       title: detail.title,
       posterUrl: detail.posterUrl,
@@ -197,8 +210,10 @@ abstract final class LibraryMediaDetailContractMapper {
       subtitleLanguagesSemanticsLabel:
           localizations.libraryDetailSubtitleLanguagesLabel,
       primaryAction: primaryAction,
+      secondaryLabeledActions: secondaryLabeledActions,
       mediaVersionSelector: mediaVersionSelector,
       secondaryActions: secondaryActions,
+      ambientTrailerHeader: ambientTrailerHeader,
       feedbackBannerWidget: feedbackBannerWidget,
       episodesSection: episodesSection,
     );

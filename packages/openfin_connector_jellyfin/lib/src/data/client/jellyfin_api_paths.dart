@@ -36,6 +36,11 @@ abstract final class JellyfinApiPaths {
   static String userItem(String userId, String itemId) =>
       'Users/${Uri.encodeComponent(userId)}/Items/${Uri.encodeComponent(itemId)}';
 
+  /// Relative path for fetching server-hosted local trailers for a single item
+  /// (`GET Users/{userId}/Items/{itemId}/LocalTrailers`).
+  static String userItemLocalTrailers(String userId, String itemId) =>
+      'Users/${Uri.encodeComponent(userId)}/Items/${Uri.encodeComponent(itemId)}/LocalTrailers';
+
   /// Relative path for fetching seasons of a TV series
   /// (`GET Shows/{seriesId}/Seasons`).
   static String showSeasons(String seriesId) =>

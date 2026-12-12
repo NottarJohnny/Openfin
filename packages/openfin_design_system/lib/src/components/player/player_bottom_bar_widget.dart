@@ -37,6 +37,11 @@ final class PlayerBottomBarWidget extends StatelessWidget {
     this.nextEpisodeTooltip,
     this.onPreviousEpisode,
     this.onNextEpisode,
+    this.isMinimalTrailerMode = false,
+    this.isMuted = false,
+    this.muteTooltip,
+    this.unmuteTooltip,
+    this.onToggleMute,
     super.key,
   });
 
@@ -108,6 +113,22 @@ final class PlayerBottomBarWidget extends StatelessWidget {
   /// Callback invoked when the user taps Next Episode, or `null` when disabled.
   final VoidCallback? onNextEpisode;
 
+  /// When `true`, replaces the Quality/Audio/Subtitles/More popover cluster
+  /// with a single compact Mute/Unmute toggle button.
+  final bool isMinimalTrailerMode;
+
+  /// Whether fullscreen trailer audio is currently muted.
+  final bool isMuted;
+
+  /// Localized tooltip for muting trailer audio.
+  final String? muteTooltip;
+
+  /// Localized tooltip for unmuting trailer audio.
+  final String? unmuteTooltip;
+
+  /// Callback invoked when the user taps the fullscreen Mute/Unmute button.
+  final VoidCallback? onToggleMute;
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -152,46 +173,59 @@ final class PlayerBottomBarWidget extends StatelessWidget {
               ),
               const Spacer(),
             ],
-            CompositedTransformTarget(
-              link: qualityAnchorLink,
-              child: PlayerRoundIconButtonWidget(
-                icon: Icons.high_quality_rounded,
-                tooltip: qualityTooltip,
-                isActive: activePopover == PlayerHudPopoverType.quality,
-                onPressed: () => onSelectPopover(PlayerHudPopoverType.quality),
+            if (isMinimalTrailerMode) ...<Widget>[
+              PlayerRoundIconButtonWidget(
+                key: const ValueKey<String>('trailer_player_mute_button'),
+                icon: isMuted
+                    ? Icons.volume_off_rounded
+                    : Icons.volume_up_rounded,
+                tooltip: isMuted ? (unmuteTooltip ?? '') : (muteTooltip ?? ''),
+                isActive: isMuted,
+                onPressed: onToggleMute,
               ),
-            ),
-            const SizedBox(width: OpenfinSpacing.extraSmall),
-            CompositedTransformTarget(
-              link: audioAnchorLink,
-              child: PlayerRoundIconButtonWidget(
-                icon: Icons.audiotrack_rounded,
-                tooltip: audioTooltip,
-                isActive: activePopover == PlayerHudPopoverType.audio,
-                onPressed: () => onSelectPopover(PlayerHudPopoverType.audio),
+            ] else ...<Widget>[
+              CompositedTransformTarget(
+                link: qualityAnchorLink,
+                child: PlayerRoundIconButtonWidget(
+                  icon: Icons.high_quality_rounded,
+                  tooltip: qualityTooltip,
+                  isActive: activePopover == PlayerHudPopoverType.quality,
+                  onPressed: () =>
+                      onSelectPopover(PlayerHudPopoverType.quality),
+                ),
               ),
-            ),
-            const SizedBox(width: OpenfinSpacing.extraSmall),
-            CompositedTransformTarget(
-              link: subtitlesAnchorLink,
-              child: PlayerRoundIconButtonWidget(
-                icon: Icons.subtitles_rounded,
-                tooltip: subtitlesTooltip,
-                isActive: activePopover == PlayerHudPopoverType.subtitles,
-                onPressed: () =>
-                    onSelectPopover(PlayerHudPopoverType.subtitles),
+              const SizedBox(width: OpenfinSpacing.extraSmall),
+              CompositedTransformTarget(
+                link: audioAnchorLink,
+                child: PlayerRoundIconButtonWidget(
+                  icon: Icons.audiotrack_rounded,
+                  tooltip: audioTooltip,
+                  isActive: activePopover == PlayerHudPopoverType.audio,
+                  onPressed: () => onSelectPopover(PlayerHudPopoverType.audio),
+                ),
               ),
-            ),
-            const SizedBox(width: OpenfinSpacing.extraSmall),
-            CompositedTransformTarget(
-              link: moreAnchorLink,
-              child: PlayerRoundIconButtonWidget(
-                icon: Icons.more_vert_rounded,
-                tooltip: moreTooltip,
-                isActive: activePopover == PlayerHudPopoverType.more,
-                onPressed: () => onSelectPopover(PlayerHudPopoverType.more),
+              const SizedBox(width: OpenfinSpacing.extraSmall),
+              CompositedTransformTarget(
+                link: subtitlesAnchorLink,
+                child: PlayerRoundIconButtonWidget(
+                  icon: Icons.subtitles_rounded,
+                  tooltip: subtitlesTooltip,
+                  isActive: activePopover == PlayerHudPopoverType.subtitles,
+                  onPressed: () =>
+                      onSelectPopover(PlayerHudPopoverType.subtitles),
+                ),
               ),
-            ),
+              const SizedBox(width: OpenfinSpacing.extraSmall),
+              CompositedTransformTarget(
+                link: moreAnchorLink,
+                child: PlayerRoundIconButtonWidget(
+                  icon: Icons.more_vert_rounded,
+                  tooltip: moreTooltip,
+                  isActive: activePopover == PlayerHudPopoverType.more,
+                  onPressed: () => onSelectPopover(PlayerHudPopoverType.more),
+                ),
+              ),
+            ],
           ],
         ),
       ],

@@ -71,6 +71,12 @@ final class PlayerHudContract {
     this.transientNoticeDismissTooltip,
     this.onDismissTransientNotice,
     this.castData,
+    this.subtitleBadgeLabel,
+    this.isMinimalTrailerMode = false,
+    this.isMuted = false,
+    this.muteTooltip,
+    this.unmuteTooltip,
+    this.onToggleMute,
   });
 
   /// Formatted media title (`SxxExx — Episode Title` for TV episodes or movie
@@ -242,4 +248,26 @@ final class PlayerHudContract {
 
   /// Optional top-right Cast button state and action callback.
   final PlayerHudCastData? castData;
+
+  /// Optional compact badge label rendered beside [title] in the Top Bar
+  /// (for example localized `Trailer` / `Bande-annonce`).
+  final String? subtitleBadgeLabel;
+
+  /// When `true`, renders the minimal trailer HUD layout (hiding Control Lock,
+  /// PiP, Cast, and Quality/Audio/Subtitles/More popovers while exposing a
+  /// compact Mute/Unmute round toggle in the Bottom Bar).
+  final bool isMinimalTrailerMode;
+
+  /// Whether fullscreen trailer audio is currently muted (used when
+  /// [isMinimalTrailerMode] is `true`).
+  final bool isMuted;
+
+  /// Localized tooltip for muting fullscreen trailer audio.
+  final String? muteTooltip;
+
+  /// Localized tooltip for unmuting fullscreen trailer audio.
+  final String? unmuteTooltip;
+
+  /// Callback invoked when the user taps the fullscreen Mute/Unmute toggle.
+  final VoidCallback? onToggleMute;
 }

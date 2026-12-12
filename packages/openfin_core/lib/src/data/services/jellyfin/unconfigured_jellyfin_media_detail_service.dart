@@ -4,7 +4,9 @@ import '../../../domain/models/jellyfin/jellyfin_cross_link_match.dart';
 import '../../../domain/models/jellyfin/jellyfin_episode_item.dart';
 import '../../../domain/models/jellyfin/jellyfin_media_detail.dart';
 import '../../../domain/models/jellyfin/jellyfin_season_item.dart';
+import '../../../domain/models/trailer/media_trailer_source.dart';
 import '../../../domain/requests/jellyfin/find_jellyfin_item_by_external_ids_request.dart';
+import '../../../domain/requests/jellyfin/get_jellyfin_local_trailers_request.dart';
 import '../../../domain/requests/jellyfin/get_jellyfin_media_detail_request.dart';
 import '../../../domain/requests/jellyfin/get_jellyfin_next_up_request.dart';
 import '../../../domain/requests/jellyfin/get_jellyfin_season_episodes_request.dart';
@@ -99,6 +101,16 @@ final class UnconfiguredJellyfinMediaDetailService
     FindJellyfinItemByExternalIdsRequest request,
   ) async {
     return ObjectResult<JellyfinCrossLinkMatch?>.failure(
+      actionType: request.actionType,
+      error: _notConfiguredError,
+    );
+  }
+
+  @override
+  Future<CollectionResult<MediaTrailerSource>> getLocalTrailers(
+    GetJellyfinLocalTrailersRequest request,
+  ) async {
+    return CollectionResult<MediaTrailerSource>.failure(
       actionType: request.actionType,
       error: _notConfiguredError,
     );
