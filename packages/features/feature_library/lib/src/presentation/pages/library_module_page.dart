@@ -210,20 +210,18 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
 
   @override
   Widget build(BuildContext context) {
-    final ({bool isModuleEnabled, bool isFiltersEnabled}) flags = ref.watch(
-      libraryFeatureFlagsProvider,
-    );
+    final ({bool isModuleEnabled, bool isFiltersEnabled, bool isPlayerEnabled})
+    flags = ref.watch(libraryFeatureFlagsProvider);
 
     // Dismiss any open Glass Filter Popup immediately if
     // `section.library.filters` is toggled OFF live in Settings.
-    ref.listen<({bool isModuleEnabled, bool isFiltersEnabled})>(
-      libraryFeatureFlagsProvider,
-      (previous, next) {
-        if (_isFilterDialogOpen && !next.isFiltersEnabled && mounted) {
-          Navigator.of(context).maybePop();
-        }
-      },
-    );
+    ref.listen<
+      ({bool isModuleEnabled, bool isFiltersEnabled, bool isPlayerEnabled})
+    >(libraryFeatureFlagsProvider, (previous, next) {
+      if (_isFilterDialogOpen && !next.isFiltersEnabled && mounted) {
+        Navigator.of(context).maybePop();
+      }
+    });
 
     if (!flags.isModuleEnabled) {
       return const SizedBox.shrink();

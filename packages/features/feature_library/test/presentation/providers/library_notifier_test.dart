@@ -40,9 +40,15 @@ void main() {
           jellyfinLibraryMoviesServiceProvider.overrideWithValue(moviesService),
           jellyfinLibrarySeriesServiceProvider.overrideWithValue(seriesService),
           libraryJellyfinSessionProvider.overrideWithValue(session),
-          libraryFeatureFlagsProvider.overrideWith(
-            (Ref ref) => ref.watch(testFlagsProvider),
-          ),
+          libraryFeatureFlagsProvider.overrideWith((Ref ref) {
+            final ({bool isModuleEnabled, bool isFiltersEnabled}) flags = ref
+                .watch(testFlagsProvider);
+            return (
+              isModuleEnabled: flags.isModuleEnabled,
+              isFiltersEnabled: flags.isFiltersEnabled,
+              isPlayerEnabled: true,
+            );
+          }),
         ],
       );
       addTearDown(container.dispose);

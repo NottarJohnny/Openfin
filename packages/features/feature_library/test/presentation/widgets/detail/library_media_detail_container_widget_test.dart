@@ -47,7 +47,11 @@ void main() {
             (Ref ref) => ref.watch(testPreferencesProvider),
           ),
           if (playbackCallback != null)
-            libraryPlaybackCallbackProvider.overrideWithValue(playbackCallback),
+            libraryPlaybackCallbackProvider.overrideWithValue((
+              MediaPlaybackIntent intent,
+            ) async {
+              playbackCallback(intent);
+            }),
         ],
         child: MaterialApp(
           locale: const Locale('en'),

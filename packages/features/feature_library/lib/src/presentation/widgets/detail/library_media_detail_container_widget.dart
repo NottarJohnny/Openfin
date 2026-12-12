@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
@@ -6,9 +8,11 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 import '../../../domain/library_detail_target.dart';
 import '../../../l10n/generated/feature_library_localizations.dart';
 import '../../providers/library_active_detail_variant_provider.dart';
+import '../../providers/library_feature_flags_provider.dart';
 import '../../providers/library_media_detail_notifier.dart';
 import '../../providers/library_media_detail_preferences_provider.dart';
 import '../../providers/library_media_detail_view_state.dart';
+import '../../providers/library_notifier.dart';
 import '../../providers/library_playback_callback_provider.dart';
 import '../../providers/library_reset_detail_variant_callback_provider.dart';
 import 'library_media_detail_contract_mapper.dart';
@@ -55,17 +59,28 @@ final class _LibraryMediaDetailContainerWidgetState
     }
   }
 
-  void _handleTriggerPlayback(MediaPlaybackIntent intent) {
-    final ValueChanged<MediaPlaybackIntent>? callback = ref.read(
+  Future<void> _handleTriggerPlayback(MediaPlaybackIntent intent) async {
+    final Future<void> Function(MediaPlaybackIntent)? callback = ref.read(
       libraryPlaybackCallbackProvider,
     );
     if (callback != null) {
-      callback(intent);
+      await callback(intent);
+      if (!mounted) {
+        return;
+      }
+      // Refresh Media Detail and the active Library grid immediately after
+      // returning from the video player so progress bars and watched badges
+      // reflect the updated Jellyfin state.
+      await Future.wait<void>(<Future<void>>[
+        ref
+            .read(libraryMediaDetailProvider(widget.target).notifier)
+            .retryLoadDetail(),
+        ref.read(libraryProvider.notifier).retryInitialLoad(),
+      ]);
       return;
     }
 
-    // Until #24 (openfin_player) wires a concrete playback adapter, surface a
-    // clean, localized inline notice without throwing or blocking navigation.
+    // Fallback when no playback adapter is wired in tests or headless shells.
     if (!_showPlaybackComingSoonBanner) {
       setState(() {
         _showPlaybackComingSoonBanner = true;
@@ -92,6 +107,9 @@ final class _LibraryMediaDetailContainerWidgetState
     final VoidCallback? resetVariantCallback = ref.watch(
       libraryResetDetailVariantCallbackProvider,
     );
+    final bool isPlayerEnabled = ref
+        .watch(libraryFeatureFlagsProvider)
+        .isPlayerEnabled;
 
     if (viewState.isLoadingDetail && viewState.detail == null) {
       return MediaDetailSkeletonWidget(
@@ -156,12 +174,14 @@ final class _LibraryMediaDetailContainerWidgetState
           state: viewState,
           preferences: preferences,
           localizations: localizations,
-          onTriggerPlayback: _handleTriggerPlayback,
+          onTriggerPlayback: (MediaPlaybackIntent intent) =>
+              unawaited(_handleTriggerPlayback(intent)),
           onToggleFavorite: notifier.toggleFavorite,
           onTogglePlayed: notifier.togglePlayed,
           onSelectSeason: notifier.selectSeason,
           onRetryEpisodes: notifier.retryLoadActiveSeasonEpisodes,
           onToggleEpisodePlayed: notifier.toggleEpisodePlayed,
+          isPlayerEnabled: isPlayerEnabled,
           feedbackBannerWidget: feedbackBannerWidget,
         );
 

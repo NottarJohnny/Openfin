@@ -21,6 +21,7 @@ abstract final class LibraryMediaDetailContractMapper {
     required ValueChanged<int> onSelectSeason,
     required VoidCallback onRetryEpisodes,
     required ValueChanged<JellyfinEpisodeItem> onToggleEpisodePlayed,
+    bool isPlayerEnabled = true,
     Widget? feedbackBannerWidget,
   }) {
     final JellyfinMediaDetail detail = state.detail!;
@@ -73,12 +74,14 @@ abstract final class LibraryMediaDetailContractMapper {
           ]
         : const <MediaDetailLanguagePillData>[];
 
-    final MediaDetailActionData primaryAction = _buildPrimaryAction(
-      state: state,
-      detail: detail,
-      localizations: localizations,
-      onTriggerPlayback: onTriggerPlayback,
-    );
+    final MediaDetailActionData? primaryAction = isPlayerEnabled
+        ? _buildPrimaryAction(
+            state: state,
+            detail: detail,
+            localizations: localizations,
+            onTriggerPlayback: onTriggerPlayback,
+          )
+        : null;
 
     final List<MediaDetailSecondaryActionData> secondaryActions =
         <MediaDetailSecondaryActionData>[
@@ -111,8 +114,9 @@ abstract final class LibraryMediaDetailContractMapper {
             onPressed: onTogglePlayed,
           ),
           // Restart-from-beginning icon button appears exclusively for
-          // partially watched Jellyfin movies.
-          if (!detail.isSeries && detail.hasResumeProgress)
+          // partially watched Jellyfin movies when the player capability is
+          // enabled.
+          if (isPlayerEnabled && !detail.isSeries && detail.hasResumeProgress)
             MediaDetailSecondaryActionData(
               tooltip: localizations.libraryDetailTooltipRestart,
               icon: Icons.replay_rounded,
@@ -136,6 +140,7 @@ abstract final class LibraryMediaDetailContractMapper {
             onRetryEpisodes: onRetryEpisodes,
             onTriggerPlayback: onTriggerPlayback,
             onToggleEpisodePlayed: onToggleEpisodePlayed,
+            isPlayerEnabled: isPlayerEnabled,
           )
         : null;
 
@@ -477,6 +482,7 @@ abstract final class LibraryMediaDetailContractMapper {
     required VoidCallback onRetryEpisodes,
     required ValueChanged<MediaPlaybackIntent> onTriggerPlayback,
     required ValueChanged<JellyfinEpisodeItem> onToggleEpisodePlayed,
+    required bool isPlayerEnabled,
   }) {
     final List<MediaDetailSeasonData> seasonPills = <MediaDetailSeasonData>[
       for (final JellyfinSeasonItem season in state.seasons)
@@ -500,6 +506,7 @@ abstract final class LibraryMediaDetailContractMapper {
           localizations: localizations,
           onTriggerPlayback: onTriggerPlayback,
           onToggleEpisodePlayed: onToggleEpisodePlayed,
+          isPlayerEnabled: isPlayerEnabled,
         ),
     ];
 
@@ -524,6 +531,7 @@ abstract final class LibraryMediaDetailContractMapper {
     required FeatureLibraryLocalizations localizations,
     required ValueChanged<MediaPlaybackIntent> onTriggerPlayback,
     required ValueChanged<JellyfinEpisodeItem> onToggleEpisodePlayed,
+    required bool isPlayerEnabled,
   }) {
     final bool isUnreleased = episode.isUnreleased();
     final String episodeCode =
@@ -551,9 +559,9 @@ abstract final class LibraryMediaDetailContractMapper {
       progressFraction: episode.hasResumeProgress
           ? episode.playbackProgressFraction
           : null,
-      canWatch: true,
+      canWatch: isPlayerEnabled,
       watchTooltip: localizations.libraryDetailTooltipWatchEpisode,
-      onWatchPressed: isUnreleased
+      onWatchPressed: (!isPlayerEnabled || isUnreleased)
           ? null
           : () => onTriggerPlayback(
               MediaPlaybackIntent(

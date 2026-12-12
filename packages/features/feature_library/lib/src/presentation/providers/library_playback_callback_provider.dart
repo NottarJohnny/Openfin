@@ -1,16 +1,14 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openfin_core/openfin_core.dart';
 
-/// Overridable typed playback handoff callback invoked when the user activates
+/// Overridable async playback handoff callback invoked when the user activates
 /// Watch, Resume, Restart, or Episode Watch on a Jellyfin media item.
 ///
-/// When `null` (default until `openfin_player` is integrated in #24),
-/// `LibraryMediaDetailContainerWidget` displays a localized *"Video player
-/// coming soon"* feedback banner instead of throwing.
-final Provider<ValueChanged<MediaPlaybackIntent>?>
-libraryPlaybackCallbackProvider = Provider<ValueChanged<MediaPlaybackIntent>?>((
-  Ref ref,
-) {
-  return null;
-});
+/// Returning a [Future] allows `LibraryMediaDetailContainerWidget` to await
+/// returning from the fullscreen video player and automatically refresh
+/// Media Detail and Library progress/watched indicators.
+final Provider<Future<void> Function(MediaPlaybackIntent)?>
+libraryPlaybackCallbackProvider =
+    Provider<Future<void> Function(MediaPlaybackIntent)?>((Ref ref) {
+      return null;
+    });
