@@ -467,12 +467,15 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
     final int skipOffset = (request.page - 1) * request.pageSize;
     final Dio dioClient = _clientFactory.createClient(validation.canonicalUrl!);
     try {
+      // WHY: Seerr's `express-openapi-validator` rejects an unknown `sort`
+      // query parameter on `GET /api/v1/user/{userId}/requests` with HTTP 400.
+      // Only `take` and `skip` are declared in the OpenAPI schema, and the
+      // endpoint already orders user requests newest-first (`createdAt DESC`).
       final Response<Object?> response = await dioClient.get<Object?>(
         SeerrApiPaths.userRequests(request.userId),
         queryParameters: <String, Object?>{
           'take': request.pageSize,
           'skip': skipOffset,
-          'sort': 'added',
         },
         options: Options(
           headers: <String, Object?>{
