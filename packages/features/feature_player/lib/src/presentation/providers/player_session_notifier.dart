@@ -94,6 +94,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   Timer? _unlockHintTimer;
   Timer? _seekFeedbackTimer;
   Timer? _gestureFeedbackTimer;
+  Timer? _zoomFeedbackTimer;
   Timer? _upNextCountdownTimer;
 
   bool _isDisposed = false;
@@ -472,14 +473,19 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         videoFitMode: fitMode,
         zoomFeedbackFitMode: fitMode,
       );
-      _gestureFeedbackTimer?.cancel();
-      _gestureFeedbackTimer = Timer(gestureFeedbackDuration, () {
+      _zoomFeedbackTimer?.cancel();
+      _zoomFeedbackTimer = Timer(gestureFeedbackDuration, () {
         if (!_isDisposed) {
           state = state.copyWith(clearZoomFeedbackFitMode: true);
         }
       });
     } else {
-      state = state.copyWith(videoFitMode: fitMode, clearActivePopover: true);
+      _zoomFeedbackTimer?.cancel();
+      state = state.copyWith(
+        videoFitMode: fitMode,
+        clearActivePopover: true,
+        clearZoomFeedbackFitMode: true,
+      );
       _resetHudAutoHideTimer();
     }
   }
@@ -504,12 +510,14 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     _hudAutoHideTimer?.cancel();
     _unlockHintTimer?.cancel();
     if (nextLocked) {
+      _zoomFeedbackTimer?.cancel();
       state = state.copyWith(
         isControlsLocked: true,
         isHudVisible: false,
         isUnlockHintVisible: true,
         clearActivePopover: true,
         clearGestureIndicator: true,
+        clearZoomFeedbackFitMode: true,
       );
       _scheduleUnlockHintHide();
     } else {
@@ -1309,6 +1317,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     _unlockHintTimer?.cancel();
     _seekFeedbackTimer?.cancel();
     _gestureFeedbackTimer?.cancel();
+    _zoomFeedbackTimer?.cancel();
     _upNextCountdownTimer?.cancel();
   }
 

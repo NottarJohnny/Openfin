@@ -120,6 +120,10 @@ final class _PlayerGestureOverlayWidgetState
           onScaleUpdate: (ScaleUpdateDetails details) {
             if (_isPinching || details.pointerCount >= 2) {
               _isPinching = true;
+              if (_activeVerticalSwipeIsBrightness != null) {
+                _activeVerticalSwipeIsBrightness = null;
+                widget.onVerticalSwipeEnd();
+              }
               if (_hasCommittedPinchInGesture) {
                 return;
               }
@@ -149,7 +153,7 @@ final class _PlayerGestureOverlayWidgetState
             widget.onVerticalSwipeUpdate(isBrightness, normalizedDelta);
           },
           onScaleEnd: (_) {
-            if (_activeVerticalSwipeIsBrightness != null) {
+            if (!_isPinching && _activeVerticalSwipeIsBrightness != null) {
               widget.onVerticalSwipeEnd();
             }
             _activeVerticalSwipeIsBrightness = null;

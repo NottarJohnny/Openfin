@@ -834,5 +834,68 @@ void main() {
         'https://media.example.com/subtitles/ep-202-fre.srt',
       );
     });
+
+    // Context: Pinch-to-zoom on a real touchscreen can trigger a brief
+    // single-finger scale start followed by `endVerticalSwipeGesture()` right
+    // after `setVideoFitMode(..., isPinchGesture: true)`.
+    // Expected result: Ending the vertical swipe does not cancel the zoom
+    // feedback timer; `zoomFeedbackFitMode` still clears automatically after
+    // `PlayerSessionNotifier.gestureFeedbackDuration`.
+    testWidgets(
+      'setVideoFitMode_pinchGestureFollowedByVerticalSwipeEnd_clearsZoomFeedbackPill',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService();
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent movieIntent = MediaPlaybackIntent(
+          itemId: 'movie-zoom',
+          title: 'Zoom Test Movie',
+          isSeries: false,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(movieIntent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(movieIntent).notifier,
+        );
+        await notifier.setVideoFitMode(
+          PlayerVideoFitMode.cover,
+          isPinchGesture: true,
+        );
+        notifier.endVerticalSwipeGesture();
+
+        expect(
+          container
+              .read(playerSessionProvider(movieIntent))
+              .zoomFeedbackFitMode,
+          PlayerVideoFitMode.cover,
+        );
+
+        await tester.pump(PlayerSessionNotifier.gestureFeedbackDuration);
+
+        expect(
+          container
+              .read(playerSessionProvider(movieIntent))
+              .zoomFeedbackFitMode,
+          isNull,
+        );
+      },
+    );
   });
 }
