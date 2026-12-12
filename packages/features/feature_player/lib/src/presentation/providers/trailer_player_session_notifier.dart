@@ -313,7 +313,9 @@ final class TrailerPlayerSessionNotifier
     }
 
     await _setWakelock(true);
-    state = state.copyWith(isInitializing: false, clearErrorKind: true);
+    final bool stillLoading =
+        _engine!.currentState.status == PlayerEngineStatus.loading;
+    state = state.copyWith(isInitializing: stillLoading, clearErrorKind: true);
     _restartHudAutoHideTimer();
   }
 

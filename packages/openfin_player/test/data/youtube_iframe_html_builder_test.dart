@@ -49,6 +49,29 @@ void main() {
       expect(html, contains('mute: 1'));
       expect(html, contains('loop: 1'));
       expect(html, contains("playlist: 'Way9Dexny3w'"));
+      expect(html, contains('<div id="stage">'));
+      expect(html, contains('+ 260px'));
+    });
+
+    test('buildHtml_fullscreenContainMode_usesZeroCropStageOverscan', () {
+      // Context: Fullscreen Watch Trailer player requesting uncropped 16:9
+      // video with YouTube top/bottom HUD chrome clipped outside `#stage`.
+      final String html = YoutubeIframeHtmlBuilder.buildHtml(
+        videoId: 'Way9Dexny3w',
+        autoPlay: true,
+        initialMuted: false,
+        loop: false,
+        coverMode: false,
+      );
+
+      // Expected result: Centers a 16:9 `#stage` with +260px / -130px vertical
+      // overscan on `#player` and unmuted autoplay.
+      expect(html, contains('<div id="stage">'));
+      expect(html, contains('width: min(100vw, 177.78vh);'));
+      expect(html, contains('height: min(100vh, 56.25vw);'));
+      expect(html, contains('top: -130px;'));
+      expect(html, contains('height: calc(100% + 260px);'));
+      expect(html, contains('mute: 0'));
     });
   });
 }

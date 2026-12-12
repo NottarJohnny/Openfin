@@ -50,15 +50,18 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
   /// YouTube IFrame error codes indicating embed restriction or unavailability.
   static const Set<int> _restrictedErrorCodes = <int>{100, 101, 150, 152, 153};
 
+  /// Bounded timeout protecting WebView teardown commands from hanging route
+  /// transitions when an Android WebView is mid-navigation.
+  static const Duration _teardownCommandTimeout = Duration(milliseconds: 200);
+
   late final WebViewController _controller;
   final StreamController<PlayerEngineState> _stateController;
 
   PlayerEngineState _currentState = PlayerEngineState.initial;
   bool _isDisposed = false;
-  bool _isLooping = false;
-  bool _hasRevealedAmbientVideo = false;
+  bool _hasRevealedVideo = false;
   int _openGeneration = 0;
-  Timer? _ambientRevealTimer;
+  Timer? _videoRevealTimer;
   Timer? _startupTimeoutTimer;
 
   /// Underlying [WebViewController] rendered by `YoutubeIframeVideoSurfaceWidget`.
@@ -97,8 +100,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
       _openGeneration += 1;
       final int currentGeneration = _openGeneration;
       _cancelTimers();
-      _isLooping = request.loop;
-      _hasRevealedAmbientVideo = false;
+      _hasRevealedVideo = false;
 
       _emitState(
         _currentState.copyWith(
@@ -319,10 +321,14 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     _openGeneration += 1;
     _cancelTimers();
     try {
-      await _controller.runJavaScript('window.openfinStop();');
-      await _controller.loadHtmlString('<!DOCTYPE html><html></html>');
+      await _controller
+          .runJavaScript('window.openfinStop();')
+          .timeout(_teardownCommandTimeout);
+      await _controller
+          .loadHtmlString('<!DOCTYPE html><html></html>')
+          .timeout(_teardownCommandTimeout);
     } on Object {
-      // Best-effort teardown on stop.
+      // Best-effort bounded teardown so Android WebView never stalls close.
     }
     _emitState(
       _currentState.copyWith(
@@ -345,10 +351,14 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     _openGeneration += 1;
     _cancelTimers();
     try {
-      await _controller.runJavaScript('window.openfinStop();');
-      await _controller.loadHtmlString('<!DOCTYPE html><html></html>');
+      await _controller
+          .runJavaScript('window.openfinStop();')
+          .timeout(_teardownCommandTimeout);
+      await _controller
+          .loadHtmlString('<!DOCTYPE html><html></html>')
+          .timeout(_teardownCommandTimeout);
     } on Object {
-      // Best-effort WebView media shutdown on dispose.
+      // Best-effort bounded WebView media shutdown on dispose.
     }
     await _stateController.close();
     return ActionResult.success(actionType: request.actionType);
@@ -402,10 +412,10 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     if (ytState == 1) {
       // PLAYING
       _cancelStartupTimeout();
-      if (_isLooping && !_hasRevealedAmbientVideo) {
+      if (!_hasRevealedVideo) {
         final double seconds = (payload['position'] as num?)?.toDouble() ?? 0.0;
         if (seconds >= _ambientRevealMinSeconds) {
-          _hasRevealedAmbientVideo = true;
+          _hasRevealedVideo = true;
           _cancelAmbientRevealTimer();
           _emitState(
             _currentState.copyWith(
@@ -418,11 +428,11 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
           return;
         }
         final int generation = _openGeneration;
-        _ambientRevealTimer ??= Timer(_ambientRevealFallbackDelay, () {
+        _videoRevealTimer ??= Timer(_ambientRevealFallbackDelay, () {
           if (_isDisposed || generation != _openGeneration) {
             return;
           }
-          _hasRevealedAmbientVideo = true;
+          _hasRevealedVideo = true;
           _emitState(
             _currentState.copyWith(
               status: PlayerEngineStatus.playing,
@@ -503,10 +513,8 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
           .round(),
     );
 
-    if (_isLooping &&
-        !_hasRevealedAmbientVideo &&
-        positionSeconds >= _ambientRevealMinSeconds) {
-      _hasRevealedAmbientVideo = true;
+    if (!_hasRevealedVideo && positionSeconds >= _ambientRevealMinSeconds) {
+      _hasRevealedVideo = true;
       _cancelAmbientRevealTimer();
       _cancelStartupTimeout();
       _emitState(
@@ -585,8 +593,8 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
   }
 
   void _cancelAmbientRevealTimer() {
-    _ambientRevealTimer?.cancel();
-    _ambientRevealTimer = null;
+    _videoRevealTimer?.cancel();
+    _videoRevealTimer = null;
   }
 
   void _cancelStartupTimeout() {

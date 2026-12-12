@@ -103,16 +103,27 @@ final class _TrailerPlayerPageState extends ConsumerState<TrailerPlayerPage>
     await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[]);
   }
 
+  /// Maximum time awaited for engine teardown before popping `/trailer` so
+  /// route dismissal is always immediate and never stalls on native WebView
+  /// platform channels.
+  static const Duration _closeTeardownTimeout = Duration(milliseconds: 300);
+
   Future<void> _handleClose() async {
     if (_isClosing) {
       return;
     }
     _isClosing = true;
-    await ref
-        .read(trailerPlayerSessionProvider(widget.intent).notifier)
-        .closeSession();
-    if (mounted) {
-      widget.onClose();
+    try {
+      await ref
+          .read(trailerPlayerSessionProvider(widget.intent).notifier)
+          .closeSession()
+          .timeout(_closeTeardownTimeout);
+    } on Object {
+      // Best-effort teardown; never block popping `/trailer`.
+    } finally {
+      if (mounted) {
+        widget.onClose();
+      }
     }
   }
 
@@ -121,11 +132,17 @@ final class _TrailerPlayerPageState extends ConsumerState<TrailerPlayerPage>
       return;
     }
     _isClosing = true;
-    await ref
-        .read(trailerPlayerSessionProvider(widget.intent).notifier)
-        .closeSession();
-    if (mounted) {
-      widget.onOpenSettingsIntegrations!();
+    try {
+      await ref
+          .read(trailerPlayerSessionProvider(widget.intent).notifier)
+          .closeSession()
+          .timeout(_closeTeardownTimeout);
+    } on Object {
+      // Best-effort teardown; never block navigation to Settings.
+    } finally {
+      if (mounted) {
+        widget.onOpenSettingsIntegrations!();
+      }
     }
   }
 
@@ -228,13 +245,6 @@ final class _TrailerPlayerPageState extends ConsumerState<TrailerPlayerPage>
         body: Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            if (sessionState.errorKind != null || sessionState.isInitializing)
-              Positioned.fill(
-                child: MediaArtworkSurfaceWidget(
-                  imageUrl: widget.intent.backdropUrl,
-                  fallbackIcon: Icons.local_movies_outlined,
-                ),
-              ),
             if (sessionState.errorKind == null)
               Positioned.fill(
                 child: GestureDetector(
@@ -248,7 +258,13 @@ final class _TrailerPlayerPageState extends ConsumerState<TrailerPlayerPage>
                   ),
                 ),
               ),
-            if (sessionState.errorKind != null)
+            if (sessionState.errorKind != null) ...<Widget>[
+              Positioned.fill(
+                child: MediaArtworkSurfaceWidget(
+                  imageUrl: widget.intent.backdropUrl,
+                  fallbackIcon: Icons.local_movies_outlined,
+                ),
+              ),
               Positioned.fill(
                 child: TrailerPlayerErrorRecoveryWidget(
                   errorKind: sessionState.errorKind!,
@@ -263,15 +279,27 @@ final class _TrailerPlayerPageState extends ConsumerState<TrailerPlayerPage>
                       : null,
                   onClose: () => unawaited(_handleClose()),
                 ),
-              )
-            else if (sessionState.isInitializing)
+              ),
+            ] else if (sessionState.isInitializing) ...<Widget>[
+              // Opaque cinema curtain painted above the loading WebView/video
+              // surface so YouTube's startup thumbnail and red spinner stay
+              // completely hidden until real frames start playing.
+              Positioned.fill(
+                child: ColoredBox(
+                  color: Colors.black,
+                  child: MediaArtworkSurfaceWidget(
+                    imageUrl: widget.intent.backdropUrl,
+                    fallbackIcon: Icons.local_movies_outlined,
+                  ),
+                ),
+              ),
               Positioned.fill(
                 child: PlayerLoadingOverlayWidget(
                   title: widget.intent.mediaTitle,
                   onClose: () => unawaited(_handleClose()),
                 ),
-              )
-            else
+              ),
+            ] else
               Positioned.fill(
                 child: LiquidGlassPlayerHudWidget(contract: hudContract),
               ),

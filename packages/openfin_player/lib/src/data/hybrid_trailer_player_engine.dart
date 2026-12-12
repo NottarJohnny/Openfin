@@ -215,7 +215,9 @@ final class HybridTrailerPlayerEngine implements OpenfinPlayerEngine {
     final OpenfinPlayerEngine? previous = _activeDelegate;
     _activeDelegate = null;
     if (previous != null) {
-      await previous.stop(const PlayerPlaybackCommandRequest());
+      // `disposeEngine` already halts media playback and releases native
+      // resources; skipping a redundant preceding `stop` avoids double
+      // WebView unload races on Android.
       await previous.disposeEngine(const PlayerPlaybackCommandRequest());
     }
   }

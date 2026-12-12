@@ -60,29 +60,44 @@ abstract final class YoutubeIframeHtmlBuilder {
     final int muteInt = initialMuted ? 1 : 0;
     final int loopInt = loop ? 1 : 0;
 
-    // WHY: In ambient header mode (`coverMode == true`), scaling the 16:9
-    // iframe slightly (`1.18x`) and pinning it centered crops out letterboxing
-    // and any subtle top/bottom YouTube title/watermark bands cleanly inside
-    // the rounded ClipRRect header container.
+    // WHY: Even with `controls: 0`, YouTube renders a top title/Share bar
+    // (~60 px) and a bottom "Watch on YouTube" / "More videos" bar (~60-110 px)
+    // inside the iframe bounds. Wrapping `#player` inside a clipped `#stage`
+    // and extending `#player`'s height by +260 px (centered vertically) causes
+    // YouTube's internal 16:9 fitter to place 100% of the uncropped video dead-
+    // center inside `#stage` while pushing all top/bottom YouTube chrome
+    // outside the clipped viewport.
+    final String stageCss = coverMode
+        ? '''
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+'''
+        : '''
+      position: relative;
+      width: min(100vw, 177.78vh);
+      height: min(100vh, 56.25vw);
+      overflow: hidden;
+''';
+
     final String iframeCss = coverMode
         ? '''
       position: absolute;
       top: 50%;
       left: 50%;
-      width: 100vw;
-      height: 56.25vw;
-      min-height: 100vh;
-      min-width: 177.78vh;
-      transform: translate(-50%, -50%) scale(1.16);
+      width: max(100vw, 177.78vh);
+      height: calc(max(100vh, 56.25vw) + 260px);
+      transform: translate(-50%, -50%);
       border: 0;
       pointer-events: none;
 '''
         : '''
       position: absolute;
-      top: 0;
+      top: -130px;
       left: 0;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: calc(100% + 260px);
       border: 0;
       pointer-events: none;
 ''';
@@ -102,6 +117,12 @@ abstract final class YoutubeIframeHtmlBuilder {
       height: 100%;
       overflow: hidden;
       background-color: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stage {
+$stageCss
     }
     #player {
 $iframeCss
@@ -109,7 +130,9 @@ $iframeCss
   </style>
 </head>
 <body>
-  <div id="player"></div>
+  <div id="stage">
+    <div id="player"></div>
+  </div>
   <script>
     var openfinPlayer = null;
     var openfinProgressTimer = null;
