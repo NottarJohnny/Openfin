@@ -251,5 +251,8 @@
       }
     }
   },
-  "libraryDetailVersionTooltip": "Select media version"
+  "libraryDetailVersionTooltip": "Select media version",
+  "libraryDetailActionWatchTrailer": "Watch Trailer",
+  "libraryDetailTooltipMuteTrailer": "Mute trailer preview",
+  "libraryDetailTooltipUnmuteTrailer": "Unmute trailer preview"
 }

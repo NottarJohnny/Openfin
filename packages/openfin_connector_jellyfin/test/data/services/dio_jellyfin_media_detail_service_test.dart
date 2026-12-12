@@ -464,5 +464,141 @@ void main() {
         expect(episodeSources[1].resolutionLabel, '1080p');
       },
     );
+
+    // Context: Jellyfin returns LocalTrailerCount and RemoteTrailers on a media detail item.
+    // Expected result: getMediaDetail requests RemoteTrailers in Fields and maps localTrailerCount and YouTube remoteTrailers.
+    test(
+      'getMediaDetail_withTrailerMetadata_mapsLocalCountAndRemoteTrailers',
+      () async {
+        RequestOptions? capturedOptions;
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? body,
+            ) async {
+              capturedOptions = options;
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: const <String, Object?>{
+                  'Id': 'movie-trailer-1',
+                  'Name': 'Arrival',
+                  'Type': 'Movie',
+                  'LocalTrailerCount': 2,
+                  'RemoteTrailers': <Object?>[
+                    <String, Object?>{
+                      'Url': 'https://www.youtube.com/watch?v=tFMo3UJ4B4g',
+                      'Name': 'Official Trailer',
+                    },
+                    <String, Object?>{
+                      'Url': 'https://vimeo.com/12345',
+                      'Name': 'Unsupported Host',
+                    },
+                  ],
+                },
+              );
+            });
+
+        final DioJellyfinMediaDetailService service =
+            DioJellyfinMediaDetailService(httpClientAdapter: adapter);
+
+        final ObjectResult<JellyfinMediaDetail> result = await service
+            .getMediaDetail(
+              const GetJellyfinMediaDetailRequest(
+                serverUrl: serverUrl,
+                userId: userId,
+                deviceId: deviceId,
+                accessToken: accessToken,
+                itemId: 'movie-trailer-1',
+              ),
+            );
+
+        expect(result.isSuccess, isTrue);
+        expect(
+          capturedOptions?.queryParameters['Fields']?.toString(),
+          contains('RemoteTrailers'),
+        );
+        expect(result.data!.localTrailerCount, equals(2));
+        expect(result.data!.remoteTrailers, hasLength(1));
+        expect(
+          result.data!.remoteTrailers.single.youtubeVideoKey,
+          equals('tFMo3UJ4B4g'),
+        );
+        expect(
+          result.data!.remoteTrailers.single.origin,
+          equals(MediaTrailerOrigin.youtube),
+        );
+      },
+    );
+
+    // Context: Jellyfin returns server-hosted local trailer items for a movie under a /jellyfin subpath.
+    // Expected result: getLocalTrailers issues only a read-only GET on LocalTrailers (zero PlaybackInfo or Sessions/Playing calls) and returns subpath-safe Direct Play stream URLs with Authorization headers.
+    test(
+      'getLocalTrailers_validResponse_returnsDirectStreamsWithoutPlaybackReporting',
+      () async {
+        final List<RequestOptions> capturedRequests = <RequestOptions>[];
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? body,
+            ) async {
+              capturedRequests.add(options);
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: const <Object?>[
+                  <String, Object?>{
+                    'Id': 'trailer-item-99',
+                    'Name': 'Dune Local Trailer',
+                    'MediaSources': <Object?>[
+                      <String, Object?>{'Id': 'trailer-source-1'},
+                    ],
+                  },
+                ],
+              );
+            });
+
+        final DioJellyfinMediaDetailService service =
+            DioJellyfinMediaDetailService(httpClientAdapter: adapter);
+
+        final CollectionResult<MediaTrailerSource> result = await service
+            .getLocalTrailers(
+              const GetJellyfinLocalTrailersRequest(
+                serverUrl: serverUrl,
+                userId: userId,
+                deviceId: deviceId,
+                accessToken: accessToken,
+                itemId: 'movie-101',
+              ),
+            );
+
+        expect(result.isSuccess, isTrue);
+        expect(capturedRequests, hasLength(1));
+        expect(capturedRequests.single.method, equals('GET'));
+        expect(
+          capturedRequests.single.uri.path,
+          equals('/jellyfin/Users/$userId/Items/movie-101/LocalTrailers'),
+        );
+        // Verify watch-status invariance: zero Sessions/Playing* or PlaybackInfo calls.
+        for (final RequestOptions request in capturedRequests) {
+          expect(request.uri.path, isNot(contains('Sessions/Playing')));
+          expect(request.uri.path, isNot(contains('PlaybackInfo')));
+        }
+        expect(result.items, hasLength(1));
+        final MediaTrailerSource localTrailer = result.items.single;
+        expect(localTrailer.isJellyfinLocal, isTrue);
+        expect(
+          localTrailer.directStreamUrl,
+          startsWith(
+            'https://media.example.com/jellyfin/Videos/trailer-item-99/stream',
+          ),
+        );
+        expect(localTrailer.directStreamUrl, contains('Static=true'));
+        expect(
+          localTrailer.directStreamUrl,
+          contains('MediaSourceId=trailer-source-1'),
+        );
+        expect(localTrailer.httpHeaders['Authorization'], isNotEmpty);
+        expect(localTrailer.externalLaunchUrl, isNull);
+      },
+    );
   });
 }

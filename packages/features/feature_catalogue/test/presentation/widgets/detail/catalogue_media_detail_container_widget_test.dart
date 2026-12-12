@@ -360,5 +360,107 @@ void main() {
         expect(find.text('Removed from your Seerr wishlist.'), findsWidgets);
       },
     );
+
+    // Context: Seerr movie detail includes a prioritized YouTube trailer while capability.detail.trailers is enabled, then toggled OFF live.
+    // Expected result: Shows the "Watch Trailer" CTA and invokes the fullscreen trailer callback when enabled; hides "Watch Trailer" immediately when capability.detail.trailers is toggled OFF.
+    testWidgets(
+      'watchTrailerAction_trailerPresentAndCapabilityToggled_showsThenHidesLive',
+      (WidgetTester tester) async {
+        final MediaTrailerSource trailer = MediaTrailerSource(
+          id: 'tFMo3UJ4B4g',
+          origin: MediaTrailerOrigin.youtube,
+          kind: MediaTrailerKind.trailer,
+          name: 'Official Trailer',
+          isOfficial: true,
+          languageCode: 'en',
+          youtubeVideoKey: 'tFMo3UJ4B4g',
+          externalLaunchUrl: 'https://www.youtube.com/watch?v=tFMo3UJ4B4g',
+        );
+        final StubSeerrMediaDetailService
+        detailService = StubSeerrMediaDetailService(
+          onGetMovieDetail: (GetSeerrMovieDetailRequest request) async {
+            return ObjectResult<SeerrMediaDetail>.success(
+              actionType: request.actionType,
+              data: SeerrMediaDetail(
+                tmdbId: 329865,
+                mediaType: SeerrMediaType.movie,
+                title: 'Arrival',
+                overview:
+                    'A linguist works to communicate with extraterrestrials.',
+                releaseYear: 2016,
+                runtimeMinutes: 116,
+                trailers: <MediaTrailerSource>[trailer],
+              ),
+            );
+          },
+        );
+
+        TrailerPlaybackIntent? launchedIntent;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              seerrMediaDetailServiceProvider.overrideWithValue(detailService),
+              catalogueSeerrSessionProvider.overrideWithValue(
+                standardUserSession,
+              ),
+              catalogueFeatureFlagsProvider.overrideWith(
+                (Ref ref) => ref.watch(testFlagsProvider),
+              ),
+              catalogueOpenTrailerCallbackProvider.overrideWithValue((
+                TrailerPlaybackIntent intent,
+              ) async {
+                launchedIntent = intent;
+              }),
+            ],
+            child: MaterialApp(
+              locale: const Locale('en'),
+              supportedLocales: FeatureCatalogueLocalizations.supportedLocales,
+              localizationsDelegates:
+                  FeatureCatalogueLocalizations.localizationsDelegates,
+              theme: OpenfinThemeBuilder.buildThemeData(
+                configuration: const OpenfinThemeConfiguration(),
+                brightness: Brightness.dark,
+              ),
+              home: Scaffold(
+                body: GlassDockInsetScope(
+                  bottomInset: 84,
+                  child: CatalogueMediaDetailContainerWidget(
+                    target: movieTarget,
+                    onOpenIntegrations: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Watch Trailer'), findsOneWidget);
+
+        await tester.ensureVisible(find.text('Watch Trailer'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Watch Trailer'));
+        await tester.pump();
+        expect(launchedIntent, isNotNull);
+        expect(launchedIntent!.mediaTitle, equals('Arrival'));
+        expect(launchedIntent!.trailer.youtubeVideoKey, equals('tFMo3UJ4B4g'));
+
+        final ProviderContainer container = ProviderScope.containerOf(
+          tester.element(find.byType(CatalogueMediaDetailContainerWidget)),
+        );
+        container
+            .read(testFlagsProvider.notifier)
+            .setFlags(
+              const CatalogueFeatureFlagsState(
+                isDetailTrailersEnabled: false,
+                isBackgroundTrailerAutoplayEnabled: false,
+              ),
+            );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Watch Trailer'), findsNothing);
+      },
+    );
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
@@ -15,10 +17,12 @@ import '../../providers/catalogue_media_detail_notifier.dart';
 import '../../providers/catalogue_media_detail_preferences_provider.dart';
 import '../../providers/catalogue_media_detail_view_state.dart';
 import '../../providers/catalogue_open_on_jellyfin_callback_provider.dart';
+import '../../providers/catalogue_open_trailer_callback_provider.dart';
 import '../../providers/catalogue_reset_detail_variant_callback_provider.dart';
 import '../../providers/catalogue_seerr_session_provider.dart';
 import '../../providers/catalogue_seerr_session_state.dart';
 import '../../providers/catalogue_slot_entries_provider.dart';
+import 'catalogue_ambient_trailer_host_widget.dart';
 import 'catalogue_media_detail_contract_mapper.dart';
 import 'seerr_admin_remove_media_dialog_widget.dart';
 import 'seerr_request_media_dialog_widget.dart';
@@ -206,6 +210,9 @@ final class _CatalogueMediaDetailContainerWidgetState
     );
     final ValueChanged<JellyfinCrossLinkMatch>? openOnJellyfinCallback = ref
         .watch(catalogueOpenOnJellyfinCallbackProvider);
+    final CatalogueOpenTrailerCallback? openTrailerCallback = ref.watch(
+      catalogueOpenTrailerCallbackProvider,
+    );
     final List<GlassSlotEntry> externalActionEntries = ref.watch(
       catalogueSlotEntriesProvider(UiSlotIds.mediaDetailActions),
     );
@@ -318,43 +325,89 @@ final class _CatalogueMediaDetailContainerWidgetState
       );
     }
 
-    final MediaDetailContract contract =
-        CatalogueMediaDetailContractMapper.mapToContract(
-          state: viewState,
-          preferences: preferences,
-          session: session,
-          localizations: localizations,
-          onRequestMedia: _handleOpenRequestDialog,
-          onRequestSpecificSeasons: (List<int> seasons) =>
-              _handleOpenRequestDialog(preselectedSeasons: seasons),
-          onCancelPendingRequest: _handleCancelPendingRequest,
-          onRemoveMedia: _handleRemoveMedia,
-          onSelectSeason: notifier.selectSeason,
-          onRetryEpisodes: notifier.retryLoadActiveSeasonEpisodes,
-          onToggleWatchlist: notifier.toggleWatchlist,
-          onOpenOnJellyfin: flags.isJellyfinCrossLinkEnabled
-              ? openOnJellyfinCallback
-              : null,
-          trailingSlotActionWidgets: trailingSlotActionWidgets,
-          feedbackBannerWidget: feedbackBannerWidget,
-        );
+    final SeerrMediaDetail loadedDetail = viewState.detail!;
+    final String activeLocaleCode = Localizations.localeOf(
+      context,
+    ).languageCode;
+    final MediaTrailerSource? prioritizedTrailer = flags.isDetailTrailersEnabled
+        ? SeerrTrailerPrioritizer.selectPrimaryTrailer(
+            candidates: loadedDetail.trailers,
+            preferredLanguageCode: activeLocaleCode,
+          )
+        : null;
 
-    return ComponentVariantHostWidget(
-      slotId: ComponentSlotIds.mediaDetail,
-      variantId: activeVariant.variantId,
-      componentDisplayName: viewState.detail!.title,
-      isDefaultVariant: activeVariant.isDefault,
-      fallbackTitle: localizations.catalogueErrorTitle,
-      fallbackMessage: localizations.catalogueErrorUnexpected,
-      retryLabel: localizations.catalogueRetryAction,
-      resetToDefaultLabel: localizations.catalogueDetailResetVariantAction,
-      onResetToDefaultPressed: resetVariantCallback,
-      builder: (BuildContext variantContext) {
-        return switch (activeVariant.variantId) {
-          ComponentVariantIds.detailStandardPoster ||
-          _ => StandardPosterMediaDetailWidget(contract: contract),
-        };
-      },
+    return CatalogueAmbientTrailerHostWidget(
+      trailer: prioritizedTrailer,
+      isTrailersCapabilityEnabled: flags.isDetailTrailersEnabled,
+      isAutoplayEnabled: flags.isBackgroundTrailerAutoplayEnabled,
+      builder:
+          (
+            BuildContext hostContext,
+            MediaDetailAmbientHeaderData? ambientHeaderData,
+            Future<void> Function() pauseForExternalNavigation,
+            Future<void> Function() resumeAfterExternalNavigation,
+          ) {
+            final VoidCallback? onWatchTrailer =
+                flags.isDetailTrailersEnabled &&
+                    prioritizedTrailer != null &&
+                    openTrailerCallback != null
+                ? () {
+                    unawaited(() async {
+                      await pauseForExternalNavigation();
+                      await openTrailerCallback(
+                        TrailerPlaybackIntent(
+                          mediaTitle: loadedDetail.title,
+                          trailer: prioritizedTrailer,
+                          backdropUrl: loadedDetail.backdropUrl,
+                        ),
+                      );
+                      await resumeAfterExternalNavigation();
+                    }());
+                  }
+                : null;
+
+            final MediaDetailContract contract =
+                CatalogueMediaDetailContractMapper.mapToContract(
+                  state: viewState,
+                  preferences: preferences,
+                  session: session,
+                  localizations: localizations,
+                  onRequestMedia: _handleOpenRequestDialog,
+                  onRequestSpecificSeasons: (List<int> seasons) =>
+                      _handleOpenRequestDialog(preselectedSeasons: seasons),
+                  onCancelPendingRequest: _handleCancelPendingRequest,
+                  onRemoveMedia: _handleRemoveMedia,
+                  onSelectSeason: notifier.selectSeason,
+                  onRetryEpisodes: notifier.retryLoadActiveSeasonEpisodes,
+                  onToggleWatchlist: notifier.toggleWatchlist,
+                  onWatchTrailer: onWatchTrailer,
+                  ambientTrailerHeader: ambientHeaderData,
+                  onOpenOnJellyfin: flags.isJellyfinCrossLinkEnabled
+                      ? openOnJellyfinCallback
+                      : null,
+                  trailingSlotActionWidgets: trailingSlotActionWidgets,
+                  feedbackBannerWidget: feedbackBannerWidget,
+                );
+
+            return ComponentVariantHostWidget(
+              slotId: ComponentSlotIds.mediaDetail,
+              variantId: activeVariant.variantId,
+              componentDisplayName: loadedDetail.title,
+              isDefaultVariant: activeVariant.isDefault,
+              fallbackTitle: localizations.catalogueErrorTitle,
+              fallbackMessage: localizations.catalogueErrorUnexpected,
+              retryLabel: localizations.catalogueRetryAction,
+              resetToDefaultLabel:
+                  localizations.catalogueDetailResetVariantAction,
+              onResetToDefaultPressed: resetVariantCallback,
+              builder: (BuildContext variantContext) {
+                return switch (activeVariant.variantId) {
+                  ComponentVariantIds.detailStandardPoster ||
+                  _ => StandardPosterMediaDetailWidget(contract: contract),
+                };
+              },
+            );
+          },
     );
   }
 }

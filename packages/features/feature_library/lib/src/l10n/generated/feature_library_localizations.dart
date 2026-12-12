@@ -883,6 +883,24 @@ abstract class FeatureLibraryLocalizations {
   /// In en, this message translates to:
   /// **'Select media version'**
   String get libraryDetailVersionTooltip;
+
+  /// No description provided for @libraryDetailActionWatchTrailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch Trailer'**
+  String get libraryDetailActionWatchTrailer;
+
+  /// No description provided for @libraryDetailTooltipMuteTrailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute trailer preview'**
+  String get libraryDetailTooltipMuteTrailer;
+
+  /// No description provided for @libraryDetailTooltipUnmuteTrailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute trailer preview'**
+  String get libraryDetailTooltipUnmuteTrailer;
 }
 
 class _FeatureLibraryLocalizationsDelegate

@@ -57,6 +57,8 @@ void main() {
               isModuleEnabled: flags.isModuleEnabled,
               isFiltersEnabled: flags.isFiltersEnabled,
               isPlayerEnabled: true,
+              isDetailTrailersEnabled: true,
+              isBackgroundTrailerAutoplayEnabled: true,
             );
           }),
           if (injectedDetailSlotEntries != null)

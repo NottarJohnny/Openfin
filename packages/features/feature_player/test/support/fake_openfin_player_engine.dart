@@ -39,6 +39,10 @@ final class FakeOpenfinPlayerEngine implements OpenfinPlayerEngine {
   final List<SetPlayerPlaybackSpeedRequest> playbackSpeedRequests =
       <SetPlayerPlaybackSpeedRequest>[];
 
+  /// Recorded [SetPlayerEngineVolumeRequest] calls.
+  final List<SetPlayerEngineVolumeRequest> volumeRequests =
+      <SetPlayerEngineVolumeRequest>[];
+
   /// Number of [play] calls recorded.
   int playCount = 0;
 
@@ -127,6 +131,12 @@ final class FakeOpenfinPlayerEngine implements OpenfinPlayerEngine {
     SetPlayerPlaybackSpeedRequest request,
   ) async {
     playbackSpeedRequests.add(request);
+    return ActionResult.success(actionType: request.actionType);
+  }
+
+  @override
+  Future<ActionResult> setVolume(SetPlayerEngineVolumeRequest request) async {
+    volumeRequests.add(request);
     return ActionResult.success(actionType: request.actionType);
   }
 

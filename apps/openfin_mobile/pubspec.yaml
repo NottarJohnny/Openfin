@@ -29,6 +29,7 @@ dependencies:
   openfin_player: any
   screen_brightness: ^2.1.2
   shared_preferences: ^2.5.3
+  url_launcher: ^6.3.1
   wakelock_plus: ^1.2.8
 
 dev_dependencies:

@@ -607,6 +607,96 @@ abstract class FeaturePlayerLocalizations {
   /// In en, this message translates to:
   /// **'Video casting was disabled. Resumed playback locally.'**
   String get playerNoticeCastDisabledResumedLocally;
+
+  /// No description provided for @trailerPlayerBadgeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Trailer'**
+  String get trailerPlayerBadgeLabel;
+
+  /// No description provided for @trailerPlayerLoadingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading trailer…'**
+  String get trailerPlayerLoadingLabel;
+
+  /// No description provided for @trailerTooltipMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute trailer'**
+  String get trailerTooltipMute;
+
+  /// No description provided for @trailerTooltipUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute trailer'**
+  String get trailerTooltipUnmute;
+
+  /// No description provided for @trailerActionOpenExternally.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Externally'**
+  String get trailerActionOpenExternally;
+
+  /// No description provided for @trailerErrorUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trailer playback unavailable'**
+  String get trailerErrorUnavailableTitle;
+
+  /// No description provided for @trailerErrorUnavailableMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Openfin could not play this trailer in-app. Try again or open it externally.'**
+  String get trailerErrorUnavailableMessage;
+
+  /// No description provided for @trailerErrorRestrictedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trailer restricted'**
+  String get trailerErrorRestrictedTitle;
+
+  /// No description provided for @trailerErrorRestrictedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This trailer cannot be played in-app due to provider restrictions. You can open it externally instead.'**
+  String get trailerErrorRestrictedMessage;
+
+  /// No description provided for @trailerErrorNetworkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection interrupted'**
+  String get trailerErrorNetworkTitle;
+
+  /// No description provided for @trailerErrorNetworkMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load this trailer. Check your network connection and try again.'**
+  String get trailerErrorNetworkMessage;
+
+  /// No description provided for @trailerErrorUnauthorizedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server authorization required'**
+  String get trailerErrorUnauthorizedTitle;
+
+  /// No description provided for @trailerErrorUnauthorizedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Jellyfin session could not be authorized for this local trailer. Check your server credentials in Settings or try again.'**
+  String get trailerErrorUnauthorizedMessage;
+
+  /// No description provided for @trailerErrorExternalLaunchFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open externally'**
+  String get trailerErrorExternalLaunchFailedTitle;
+
+  /// No description provided for @trailerErrorExternalLaunchFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible external app or web browser was found to open this trailer link.'**
+  String get trailerErrorExternalLaunchFailedMessage;
 }
 
 class _FeaturePlayerLocalizationsDelegate

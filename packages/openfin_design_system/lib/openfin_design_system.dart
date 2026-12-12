@@ -52,6 +52,8 @@ export 'src/components/media_detail/collapsible_synopsis_text_widget.dart';
 export 'src/components/media_detail/language_code_flag_resolver.dart';
 export 'src/components/media_detail/media_detail_action_bar_widget.dart';
 export 'src/components/media_detail/media_detail_action_data.dart';
+export 'src/components/media_detail/media_detail_ambient_header_data.dart';
+export 'src/components/media_detail/media_detail_ambient_header_widget.dart';
 export 'src/components/media_detail/media_detail_contract.dart';
 export 'src/components/media_detail/media_detail_episode_card_widget.dart';
 export 'src/components/media_detail/media_detail_episode_data.dart';
@@ -61,6 +63,7 @@ export 'src/components/media_detail/media_detail_episodes_skeleton_list_widget.d
 export 'src/components/media_detail/media_detail_language_pill_data.dart';
 export 'src/components/media_detail/media_detail_language_pill_widget.dart';
 export 'src/components/media_detail/media_detail_metadata_pills_row_widget.dart';
+export 'src/components/media_detail/media_detail_mute_toggle_widget.dart';
 export 'src/components/media_detail/media_detail_pill_data.dart';
 export 'src/components/media_detail/media_detail_poster_header_widget.dart';
 export 'src/components/media_detail/media_detail_season_data.dart';

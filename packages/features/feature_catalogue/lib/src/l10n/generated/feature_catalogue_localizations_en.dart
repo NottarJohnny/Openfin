@@ -605,4 +605,13 @@ class FeatureCatalogueLocalizationsEn extends FeatureCatalogueLocalizations {
   @override
   String get catalogueDetailWishlistError =>
       'Could not update your Seerr wishlist. Please try again.';
+
+  @override
+  String get catalogueDetailActionWatchTrailer => 'Watch Trailer';
+
+  @override
+  String get catalogueDetailTooltipMuteTrailer => 'Mute trailer preview';
+
+  @override
+  String get catalogueDetailTooltipUnmuteTrailer => 'Unmute trailer preview';
 }

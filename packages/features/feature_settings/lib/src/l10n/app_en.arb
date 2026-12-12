@@ -1493,5 +1493,33 @@
   "flagPlayerFeatureCastDescription": "Enables the top-right Cast button in the video player to stream Jellyfin movies and episodes to Chromecast and AirPlay receivers.",
   "@flagPlayerFeatureCastDescription": {
     "description": "Description for the player.feature.cast feature flag."
+  },
+  "flagCapabilityDetailTrailersTitle": "Media Detail Trailers",
+  "@flagCapabilityDetailTrailersTitle": {
+    "description": "Display title for the capability.detail.trailers feature flag."
+  },
+  "flagCapabilityDetailTrailersDescription": "Enables trailer discovery, ambient header previews, and the fullscreen Watch Trailer action in Movie and Series detail views.",
+  "@flagCapabilityDetailTrailersDescription": {
+    "description": "Description for the capability.detail.trailers feature flag."
+  },
+  "flagDetailBackgroundTrailerAutoplayTitle": "Ambient Background Trailer Preview",
+  "@flagDetailBackgroundTrailerAutoplayTitle": {
+    "description": "Display title for the detail.feature.background_trailer_autoplay feature flag."
+  },
+  "flagDetailBackgroundTrailerAutoplayDescription": "Automatically crossfades the detail backdrop into a muted, looping trailer preview after a brief settle delay.",
+  "@flagDetailBackgroundTrailerAutoplayDescription": {
+    "description": "Description for the detail.feature.background_trailer_autoplay feature flag."
+  },
+  "settingsMediaDetailTrailersSectionTitle": "Trailers & Ambient Preview",
+  "@settingsMediaDetailTrailersSectionTitle": {
+    "description": "Section header in Settings -> UI Components -> Media Detail for trailer playback preferences."
+  },
+  "settingsMediaDetailTrailersSectionSubtitle": "Control muted looping trailer previews inside Movie and Series detail headers.",
+  "@settingsMediaDetailTrailersSectionSubtitle": {
+    "description": "Section subtitle in Settings -> UI Components -> Media Detail for trailer playback preferences."
+  },
+  "settingsMediaDetailTrailersCapabilityDisabledHint": "Enable Media Detail Trailers in Modules & Feature Flags to turn on ambient background previews.",
+  "@settingsMediaDetailTrailersCapabilityDisabledHint": {
+    "description": "Hint shown on the disabled ambient trailer autoplay switch when capability.detail.trailers is turned off."
   }
 }

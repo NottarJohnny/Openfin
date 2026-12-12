@@ -115,4 +115,15 @@ abstract final class FeatureFlagIds {
   /// Capability flag controlling the top-right Cast button and Chromecast /
   /// AirPlay video casting (`dependsOnFlags: [capabilityPlayerEnabled]`).
   static const String playerFeatureCast = 'player.feature.cast';
+
+  /// Capability flag controlling all Media Detail trailer discovery, ambient
+  /// background trailer playback, and the fullscreen **Watch Trailer** action
+  /// across Catalogue and Library detail views.
+  static const String capabilityDetailTrailers = 'capability.detail.trailers';
+
+  /// Capability flag controlling automatic muted ambient background trailer
+  /// playback inside the upper `16:9` header of Movie and Series detail views
+  /// (`dependsOnFlags: [capabilityDetailTrailers]`).
+  static const String detailFeatureBackgroundTrailerAutoplay =
+      'detail.feature.background_trailer_autoplay';
 }

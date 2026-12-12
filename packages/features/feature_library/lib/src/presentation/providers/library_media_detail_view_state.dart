@@ -25,6 +25,7 @@ final class LibraryMediaDetailViewState {
     this.mutationError,
     Map<String, String> selectedMediaSourceIdByItemId =
         const <String, String>{},
+    this.resolvedTrailer,
   }) : seasons = List<JellyfinSeasonItem>.unmodifiable(seasons),
        episodesBySeasonNumber =
            Map<int, List<JellyfinEpisodeItem>>.unmodifiable(
@@ -97,6 +98,11 @@ final class LibraryMediaDetailViewState {
   /// item ID.
   final Map<String, String> selectedMediaSourceIdByItemId;
 
+  /// Resolved primary trailer candidate for this Jellyfin item (server-hosted
+  /// Local Trailer prioritized over Remote YouTube Trailer), or `null` when
+  /// unavailable or when `capability.detail.trailers` is disabled.
+  final MediaTrailerSource? resolvedTrailer;
+
   /// Resolves the active `MediaSource.Id` for [itemId] against
   /// [availableSources], falling back to the first source when no explicit
   /// selection exists or when the previously selected ID is no longer present.
@@ -154,6 +160,8 @@ final class LibraryMediaDetailViewState {
     OpenfinError? mutationError,
     bool clearMutationError = false,
     Map<String, String>? selectedMediaSourceIdByItemId,
+    MediaTrailerSource? resolvedTrailer,
+    bool clearResolvedTrailer = false,
   }) {
     return LibraryMediaDetailViewState(
       detail: clearDetail ? null : (detail ?? this.detail),
@@ -182,6 +190,9 @@ final class LibraryMediaDetailViewState {
           : (mutationError ?? this.mutationError),
       selectedMediaSourceIdByItemId:
           selectedMediaSourceIdByItemId ?? this.selectedMediaSourceIdByItemId,
+      resolvedTrailer: clearResolvedTrailer
+          ? null
+          : (resolvedTrailer ?? this.resolvedTrailer),
     );
   }
 }

@@ -284,4 +284,55 @@ class FeaturePlayerLocalizationsEn extends FeaturePlayerLocalizations {
   @override
   String get playerNoticeCastDisabledResumedLocally =>
       'Video casting was disabled. Resumed playback locally.';
+
+  @override
+  String get trailerPlayerBadgeLabel => 'Trailer';
+
+  @override
+  String get trailerPlayerLoadingLabel => 'Loading trailer…';
+
+  @override
+  String get trailerTooltipMute => 'Mute trailer';
+
+  @override
+  String get trailerTooltipUnmute => 'Unmute trailer';
+
+  @override
+  String get trailerActionOpenExternally => 'Open Externally';
+
+  @override
+  String get trailerErrorUnavailableTitle => 'Trailer playback unavailable';
+
+  @override
+  String get trailerErrorUnavailableMessage =>
+      'Openfin could not play this trailer in-app. Try again or open it externally.';
+
+  @override
+  String get trailerErrorRestrictedTitle => 'Trailer restricted';
+
+  @override
+  String get trailerErrorRestrictedMessage =>
+      'This trailer cannot be played in-app due to provider restrictions. You can open it externally instead.';
+
+  @override
+  String get trailerErrorNetworkTitle => 'Connection interrupted';
+
+  @override
+  String get trailerErrorNetworkMessage =>
+      'Unable to load this trailer. Check your network connection and try again.';
+
+  @override
+  String get trailerErrorUnauthorizedTitle => 'Server authorization required';
+
+  @override
+  String get trailerErrorUnauthorizedMessage =>
+      'Your Jellyfin session could not be authorized for this local trailer. Check your server credentials in Settings or try again.';
+
+  @override
+  String get trailerErrorExternalLaunchFailedTitle =>
+      'Could not open externally';
+
+  @override
+  String get trailerErrorExternalLaunchFailedMessage =>
+      'No compatible external app or web browser was found to open this trailer link.';
 }

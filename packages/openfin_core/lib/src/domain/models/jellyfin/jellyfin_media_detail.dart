@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../trailer/media_trailer_source.dart';
 import 'jellyfin_external_ids.dart';
 import 'jellyfin_media_source_option.dart';
 import 'jellyfin_media_stream_summary.dart';
@@ -37,11 +38,14 @@ final class JellyfinMediaDetail {
     this.playbackProgressFraction,
     this.playbackPositionTicks = 0,
     this.runtimeTicks = 0,
+    this.localTrailerCount = 0,
+    Iterable<MediaTrailerSource> remoteTrailers = const <MediaTrailerSource>[],
   }) : genres = List<String>.unmodifiable(genres),
        mediaSources = List<JellyfinMediaSourceOption>.unmodifiable(
          mediaSources,
        ),
-       mediaStreams = mediaStreams ?? JellyfinMediaStreamSummary.empty;
+       mediaStreams = mediaStreams ?? JellyfinMediaStreamSummary.empty,
+       remoteTrailers = List<MediaTrailerSource>.unmodifiable(remoteTrailers);
 
   /// Unique Jellyfin item identifier.
   final String id;
@@ -121,6 +125,14 @@ final class JellyfinMediaDetail {
   /// Total media runtime in Jellyfin ticks (`10,000,000` ticks = 1 second).
   final int runtimeTicks;
 
+  /// Number of server-hosted Local Trailers reported by Jellyfin
+  /// (`LocalTrailerCount`).
+  final int localTrailerCount;
+
+  /// Unmodifiable list of remote YouTube trailers reported by Jellyfin
+  /// (`RemoteTrailers`).
+  final List<MediaTrailerSource> remoteTrailers;
+
   /// Returns `true` when this movie is partially watched and has a meaningful
   /// resume position.
   bool get hasResumeProgress =>
@@ -183,6 +195,8 @@ final class JellyfinMediaDetail {
       playbackPositionTicks:
           playbackPositionTicks ?? this.playbackPositionTicks,
       runtimeTicks: runtimeTicks,
+      localTrailerCount: localTrailerCount,
+      remoteTrailers: remoteTrailers,
     );
   }
 
@@ -216,7 +230,9 @@ final class JellyfinMediaDetail {
         other.unplayedEpisodeCount == unplayedEpisodeCount &&
         other.playbackProgressFraction == playbackProgressFraction &&
         other.playbackPositionTicks == playbackPositionTicks &&
-        other.runtimeTicks == runtimeTicks;
+        other.runtimeTicks == runtimeTicks &&
+        other.localTrailerCount == localTrailerCount &&
+        _areTrailerListsEqual(other.remoteTrailers, remoteTrailers);
   }
 
   @override
@@ -246,6 +262,8 @@ final class JellyfinMediaDetail {
     playbackProgressFraction,
     playbackPositionTicks,
     runtimeTicks,
+    localTrailerCount,
+    Object.hashAll(remoteTrailers),
   ]);
 
   @override
@@ -280,6 +298,21 @@ final class JellyfinMediaDetail {
     }
     for (int sourceIndex = 0; sourceIndex < first.length; sourceIndex += 1) {
       if (first[sourceIndex] != second[sourceIndex]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  static bool _areTrailerListsEqual(
+    List<MediaTrailerSource> first,
+    List<MediaTrailerSource> second,
+  ) {
+    if (first.length != second.length) {
+      return false;
+    }
+    for (int trailerIndex = 0; trailerIndex < first.length; trailerIndex += 1) {
+      if (first[trailerIndex] != second[trailerIndex]) {
         return false;
       }
     }

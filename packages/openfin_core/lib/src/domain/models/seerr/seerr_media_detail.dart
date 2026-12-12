@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../trailer/media_trailer_source.dart';
 import 'seerr_media_availability_status.dart';
 import 'seerr_media_request_summary.dart';
 import 'seerr_media_type.dart';
@@ -35,10 +36,12 @@ final class SeerrMediaDetail {
     Iterable<SeerrMediaRequestSummary> requests =
         const <SeerrMediaRequestSummary>[],
     Iterable<SeerrSeasonSummary> seasons = const <SeerrSeasonSummary>[],
+    Iterable<MediaTrailerSource> trailers = const <MediaTrailerSource>[],
   }) : genres = List<String>.unmodifiable(genres),
        spokenLanguages = List<String>.unmodifiable(spokenLanguages),
        requests = List<SeerrMediaRequestSummary>.unmodifiable(requests),
-       seasons = List<SeerrSeasonSummary>.unmodifiable(seasons);
+       seasons = List<SeerrSeasonSummary>.unmodifiable(seasons),
+       trailers = List<MediaTrailerSource>.unmodifiable(trailers);
 
   /// Stable numeric TMDB identifier for this title.
   final int tmdbId;
@@ -115,6 +118,10 @@ final class SeerrMediaDetail {
   /// last).
   final List<SeerrSeasonSummary> seasons;
 
+  /// Unmodifiable list of filtered YouTube `Trailer` and `Teaser` candidates
+  /// extracted from Seerr `relatedVideos`.
+  final List<MediaTrailerSource> trailers;
+
   /// Returns `true` when this detail record represents a TV series.
   bool get isSeries => mediaType == SeerrMediaType.tv;
 
@@ -156,7 +163,8 @@ final class SeerrMediaDetail {
         other.availabilityStatus == availabilityStatus &&
         other.isOnUserWatchlist == isOnUserWatchlist &&
         _areListsEqual<SeerrMediaRequestSummary>(other.requests, requests) &&
-        _areListsEqual<SeerrSeasonSummary>(other.seasons, seasons);
+        _areListsEqual<SeerrSeasonSummary>(other.seasons, seasons) &&
+        _areListsEqual<MediaTrailerSource>(other.trailers, trailers);
   }
 
   @override
@@ -184,6 +192,7 @@ final class SeerrMediaDetail {
     isOnUserWatchlist,
     Object.hashAll(requests),
     Object.hashAll(seasons),
+    Object.hashAll(trailers),
   ]);
 
   @override

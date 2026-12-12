@@ -52,6 +52,14 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
           .effectiveFlagsMap;
       final String targetPath = routerState.uri.path;
 
+      if (targetPath == OpenfinRoutePaths.trailerPlayer) {
+        final bool isTrailersEnabled =
+            effectiveFlags[FeatureFlagIds.capabilityDetailTrailers] ?? true;
+        if (isTrailersEnabled) {
+          return null;
+        }
+      }
+
       if (moduleRegistry.isRouteLocationEnabled(
         routeLocation: targetPath,
         effectiveFlags: effectiveFlags,
@@ -244,6 +252,57 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
                     boundaryContext.pop();
                   } else {
                     boundaryContext.go(OpenfinRoutePaths.library);
+                  }
+                },
+                onOpenSettingsIntegrations: () =>
+                    boundaryContext.go(OpenfinRoutePaths.settingsIntegrations),
+              ),
+            ),
+          );
+        },
+      ),
+      // Top-level fullscreen **Watch Trailer** route mounted OUTSIDE ShellRoute
+      // so the Floating Glass Dock and Master pane are hidden during playback
+      // and restored seamlessly on pop. Guarded live by
+      // `capability.detail.trailers`.
+      GoRoute(
+        path: OpenfinRoutePaths.trailerPlayer,
+        redirect: (BuildContext trailerRedirectContext, GoRouterState state) {
+          final Map<String, bool> effectiveFlags = ref
+              .read(featureFlagsProvider)
+              .effectiveFlagsMap;
+          final bool isTrailersEnabled =
+              effectiveFlags[FeatureFlagIds.capabilityDetailTrailers] ?? true;
+          if (!isTrailersEnabled || state.extra is! TrailerPlaybackIntent) {
+            return moduleRegistry.resolveFallbackRoutePath(
+              effectiveFlags: effectiveFlags,
+            );
+          }
+          return null;
+        },
+        pageBuilder: (BuildContext routeContext, GoRouterState state) {
+          final OpenfinMobileLocalizations localizations =
+              OpenfinMobileLocalizations.of(routeContext);
+          final TrailerPlaybackIntent intent =
+              state.extra! as TrailerPlaybackIntent;
+          return MaterialPage<void>(
+            key: state.pageKey,
+            child: ModuleErrorBoundaryWidget(
+              moduleId: ModuleIds.player,
+              moduleName: MobileDockIconResolver.resolveModuleName(
+                moduleId: ModuleIds.player,
+                localizations: localizations,
+              ),
+              fallbackTitle: localizations.moduleErrorFallbackTitle,
+              fallbackMessage: localizations.moduleErrorFallbackMessage,
+              retryLabel: localizations.moduleErrorRetryButton,
+              builder: (BuildContext boundaryContext) => TrailerPlayerPage(
+                intent: intent,
+                onClose: () {
+                  if (boundaryContext.canPop()) {
+                    boundaryContext.pop();
+                  } else {
+                    boundaryContext.go(OpenfinRoutePaths.catalogue);
                   }
                 },
                 onOpenSettingsIntegrations: () =>

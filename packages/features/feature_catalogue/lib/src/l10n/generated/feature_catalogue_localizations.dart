@@ -1147,6 +1147,24 @@ abstract class FeatureCatalogueLocalizations {
   /// In en, this message translates to:
   /// **'Could not update your Seerr wishlist. Please try again.'**
   String get catalogueDetailWishlistError;
+
+  /// No description provided for @catalogueDetailActionWatchTrailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch Trailer'**
+  String get catalogueDetailActionWatchTrailer;
+
+  /// No description provided for @catalogueDetailTooltipMuteTrailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute trailer preview'**
+  String get catalogueDetailTooltipMuteTrailer;
+
+  /// No description provided for @catalogueDetailTooltipUnmuteTrailer.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute trailer preview'**
+  String get catalogueDetailTooltipUnmuteTrailer;
 }
 
 class _FeatureCatalogueLocalizationsDelegate

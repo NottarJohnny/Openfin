@@ -13,6 +13,7 @@ final class MediaDetailActionBarWidget extends StatelessWidget {
   /// Creates a [MediaDetailActionBarWidget].
   const MediaDetailActionBarWidget({
     this.primaryAction,
+    this.secondaryLabeledActions = const <MediaDetailActionData>[],
     this.secondaryActions = const <MediaDetailSecondaryActionData>[],
     this.trailingSlotActionWidgets = const <Widget>[],
     super.key,
@@ -20,6 +21,9 @@ final class MediaDetailActionBarWidget extends StatelessWidget {
 
   /// Optional prominent labeled primary button.
   final MediaDetailActionData? primaryAction;
+
+  /// Optional labeled secondary action buttons (for example **Watch Trailer**).
+  final List<MediaDetailActionData> secondaryLabeledActions;
 
   /// Optional icon-only secondary action buttons (Favorite, Watched, Restart,
   /// Cancel Request, Remove Media / Request Removal).
@@ -32,6 +36,7 @@ final class MediaDetailActionBarWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final MediaDetailActionData? resolvedPrimaryAction = primaryAction;
     if (resolvedPrimaryAction == null &&
+        secondaryLabeledActions.isEmpty &&
         secondaryActions.isEmpty &&
         trailingSlotActionWidgets.isEmpty) {
       return const SizedBox.shrink();
@@ -53,6 +58,18 @@ final class MediaDetailActionBarWidget extends StatelessWidget {
                 (resolvedPrimaryAction.isEnabled &&
                     !resolvedPrimaryAction.isLoading)
                 ? resolvedPrimaryAction.onPressed
+                : null,
+          ),
+        for (final MediaDetailActionData labeledAction
+            in secondaryLabeledActions)
+          GlassActionButtonWidget(
+            label: labeledAction.label,
+            icon: labeledAction.isLoading
+                ? Icons.hourglass_top_rounded
+                : labeledAction.icon,
+            variant: labeledAction.variant,
+            onPressed: (labeledAction.isEnabled && !labeledAction.isLoading)
+                ? labeledAction.onPressed
                 : null,
           ),
         for (final MediaDetailSecondaryActionData secondaryAction

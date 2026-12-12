@@ -471,4 +471,13 @@ class FeatureLibraryLocalizationsEn extends FeatureLibraryLocalizations {
 
   @override
   String get libraryDetailVersionTooltip => 'Select media version';
+
+  @override
+  String get libraryDetailActionWatchTrailer => 'Watch Trailer';
+
+  @override
+  String get libraryDetailTooltipMuteTrailer => 'Mute trailer preview';
+
+  @override
+  String get libraryDetailTooltipUnmuteTrailer => 'Unmute trailer preview';
 }

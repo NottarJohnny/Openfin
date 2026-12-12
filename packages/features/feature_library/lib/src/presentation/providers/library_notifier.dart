@@ -58,7 +58,13 @@ final class LibraryNotifier extends Notifier<LibraryViewState> {
     // (not only on final provider disposal). Resetting `_isDisposed` here
     // ensures microtasks scheduled by a live flag or session rebuild execute.
     _isDisposed = false;
-    final ({bool isModuleEnabled, bool isFiltersEnabled, bool isPlayerEnabled})
+    final ({
+      bool isModuleEnabled,
+      bool isFiltersEnabled,
+      bool isPlayerEnabled,
+      bool isDetailTrailersEnabled,
+      bool isBackgroundTrailerAutoplayEnabled,
+    })
     flags = ref.watch(libraryFeatureFlagsProvider);
     final LibraryJellyfinSessionState session = ref.watch(
       libraryJellyfinSessionProvider,

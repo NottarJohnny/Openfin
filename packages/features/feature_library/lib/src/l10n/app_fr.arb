@@ -130,5 +130,8 @@
   "libraryDetailVersionLabel": "Version",
   "libraryDetailVersionPickerTitle": "Choisir la version",
   "libraryDetailVersionFallback": "Version {index}",
-  "libraryDetailVersionTooltip": "Choisir la version du média"
+  "libraryDetailVersionTooltip": "Choisir la version du média",
+  "libraryDetailActionWatchTrailer": "Voir la bande-annonce",
+  "libraryDetailTooltipMuteTrailer": "Couper le son de l'aperçu",
+  "libraryDetailTooltipUnmuteTrailer": "Activer le son de l'aperçu"
 }

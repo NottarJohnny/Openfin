@@ -22,6 +22,8 @@ Exported exclusively through `package:feature_settings/feature_settings.dart`:
 - `settings.integration.seerr` (`settings.integrations`, permanent, default ON, `priority: 20`, depends on `module.settings`)
 - `settings.section.component_variants` (`settings.components`, permanent, default ON, `priority: 10`, depends on `module.settings`)
 - `component.carousel.spotlight_backdrop` (capability, permanent, default ON, depends on `settings.section.component_variants`)
+- `capability.detail.trailers` (capability, permanent, default ON)
+- `detail.feature.background_trailer_autoplay` (capability, permanent, default ON, depends on `capability.detail.trailers`; surfaced in **Settings → UI Components → Media Detail** via `MediaDetailTrailerSettingsSectionWidget`)
 
 ## Allowed Dependencies & Invariants
 - **Allowed internal Openfin dependencies**: `openfin_core` and `openfin_design_system` only (zero horizontal feature imports, zero connector imports, barrel-only imports).

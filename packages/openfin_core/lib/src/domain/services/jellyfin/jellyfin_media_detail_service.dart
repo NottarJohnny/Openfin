@@ -2,7 +2,9 @@ import '../../models/jellyfin/jellyfin_cross_link_match.dart';
 import '../../models/jellyfin/jellyfin_episode_item.dart';
 import '../../models/jellyfin/jellyfin_media_detail.dart';
 import '../../models/jellyfin/jellyfin_season_item.dart';
+import '../../models/trailer/media_trailer_source.dart';
 import '../../requests/jellyfin/find_jellyfin_item_by_external_ids_request.dart';
+import '../../requests/jellyfin/get_jellyfin_local_trailers_request.dart';
 import '../../requests/jellyfin/get_jellyfin_media_detail_request.dart';
 import '../../requests/jellyfin/get_jellyfin_next_up_request.dart';
 import '../../requests/jellyfin/get_jellyfin_season_episodes_request.dart';
@@ -50,5 +52,12 @@ abstract interface class JellyfinMediaDetailService {
   /// `ResultStatus.success` when no matching item exists.
   Future<ObjectResult<JellyfinCrossLinkMatch?>> findItemByExternalIds(
     FindJellyfinItemByExternalIdsRequest request,
+  );
+
+  /// Fetches server-hosted Local Trailers for a Jellyfin movie or series via
+  /// `GET Users/{userId}/Items/{itemId}/LocalTrailers` without reporting any
+  /// playback progress or altering parent watch status.
+  Future<CollectionResult<MediaTrailerSource>> getLocalTrailers(
+    GetJellyfinLocalTrailersRequest request,
   );
 }

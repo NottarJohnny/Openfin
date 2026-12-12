@@ -26,6 +26,8 @@ abstract final class CatalogueMediaDetailContractMapper {
     required ValueChanged<int> onSelectSeason,
     required VoidCallback onRetryEpisodes,
     VoidCallback? onToggleWatchlist,
+    VoidCallback? onWatchTrailer,
+    MediaDetailAmbientHeaderData? ambientTrailerHeader,
     ValueChanged<JellyfinCrossLinkMatch>? onOpenOnJellyfin,
     List<Widget> trailingSlotActionWidgets = const <Widget>[],
     Widget? feedbackBannerWidget,
@@ -93,6 +95,17 @@ abstract final class CatalogueMediaDetailContractMapper {
           )
         : null;
 
+    final List<MediaDetailActionData> secondaryLabeledActions =
+        <MediaDetailActionData>[
+          if (onWatchTrailer != null)
+            MediaDetailActionData(
+              label: localizations.catalogueDetailActionWatchTrailer,
+              icon: Icons.smart_display_outlined,
+              variant: GlassButtonVariant.secondary,
+              onPressed: onWatchTrailer,
+            ),
+        ];
+
     return MediaDetailContract(
       title: detail.title,
       posterUrl: detail.posterUrl,
@@ -108,8 +121,10 @@ abstract final class CatalogueMediaDetailContractMapper {
       audioLanguagesSemanticsLabel:
           localizations.catalogueDetailAudioLanguagesLabel,
       primaryAction: primaryAction,
+      secondaryLabeledActions: secondaryLabeledActions,
       secondaryActions: secondaryActions,
       trailingSlotActionWidgets: trailingSlotActionWidgets,
+      ambientTrailerHeader: ambientTrailerHeader,
       feedbackBannerWidget: feedbackBannerWidget,
       episodesSection: episodesSection,
     );

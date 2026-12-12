@@ -13,8 +13,10 @@ import '../../providers/library_media_detail_notifier.dart';
 import '../../providers/library_media_detail_preferences_provider.dart';
 import '../../providers/library_media_detail_view_state.dart';
 import '../../providers/library_notifier.dart';
+import '../../providers/library_open_trailer_callback_provider.dart';
 import '../../providers/library_playback_callback_provider.dart';
 import '../../providers/library_reset_detail_variant_callback_provider.dart';
+import 'library_ambient_trailer_host_widget.dart';
 import 'library_media_detail_contract_mapper.dart';
 
 /// Feature-level Jellyfin Media Detail container connecting
@@ -60,7 +62,12 @@ final class _LibraryMediaDetailContainerWidgetState
     }
   }
 
-  Future<void> _handleTriggerPlayback(MediaPlaybackIntent intent) async {
+  Future<void> _handleTriggerPlayback(
+    MediaPlaybackIntent intent, {
+    required Future<void> Function() pauseAmbientTrailer,
+    required Future<void> Function() resumeAmbientTrailer,
+  }) async {
+    await pauseAmbientTrailer();
     final Future<void> Function(MediaPlaybackIntent)? callback = ref.read(
       libraryPlaybackCallbackProvider,
     );
@@ -78,6 +85,7 @@ final class _LibraryMediaDetailContainerWidgetState
             .retryLoadDetail(),
         ref.read(libraryProvider.notifier).retryInitialLoad(),
       ]);
+      await resumeAmbientTrailer();
       return;
     }
 
@@ -87,6 +95,7 @@ final class _LibraryMediaDetailContainerWidgetState
         _showPlaybackComingSoonBanner = true;
       });
     }
+    await resumeAmbientTrailer();
   }
 
   @override
@@ -108,9 +117,18 @@ final class _LibraryMediaDetailContainerWidgetState
     final VoidCallback? resetVariantCallback = ref.watch(
       libraryResetDetailVariantCallbackProvider,
     );
-    final bool isPlayerEnabled = ref
-        .watch(libraryFeatureFlagsProvider)
-        .isPlayerEnabled;
+    final ({
+      bool isModuleEnabled,
+      bool isFiltersEnabled,
+      bool isPlayerEnabled,
+      bool isDetailTrailersEnabled,
+      bool isBackgroundTrailerAutoplayEnabled,
+    })
+    libraryFlags = ref.watch(libraryFeatureFlagsProvider);
+    final bool isPlayerEnabled = libraryFlags.isPlayerEnabled;
+    final LibraryOpenTrailerCallback? openTrailerCallback = ref.watch(
+      libraryOpenTrailerCallbackProvider,
+    );
 
     if (viewState.isLoadingDetail && viewState.detail == null) {
       return MediaDetailSkeletonWidget(
@@ -170,41 +188,88 @@ final class _LibraryMediaDetailContainerWidgetState
       );
     }
 
-    final MediaDetailContract contract =
-        LibraryMediaDetailContractMapper.mapToContract(
-          state: viewState,
-          preferences: preferences,
-          localizations: localizations,
-          onTriggerPlayback: (MediaPlaybackIntent intent) =>
-              unawaited(_handleTriggerPlayback(intent)),
-          onToggleFavorite: notifier.toggleFavorite,
-          onTogglePlayed: notifier.togglePlayed,
-          onSelectSeason: notifier.selectSeason,
-          onRetryEpisodes: notifier.retryLoadActiveSeasonEpisodes,
-          onToggleEpisodePlayed: notifier.toggleEpisodePlayed,
-          onToggleSeasonPlayed: notifier.toggleSeasonPlayed,
-          onSelectMediaSource: (String itemId, String mediaSourceId) => notifier
-              .selectMediaSource(itemId: itemId, mediaSourceId: mediaSourceId),
-          isPlayerEnabled: isPlayerEnabled,
-          feedbackBannerWidget: feedbackBannerWidget,
-        );
+    final JellyfinMediaDetail loadedDetail = viewState.detail!;
+    final MediaTrailerSource? resolvedTrailer =
+        libraryFlags.isDetailTrailersEnabled ? viewState.resolvedTrailer : null;
 
-    return ComponentVariantHostWidget(
-      slotId: ComponentSlotIds.mediaDetail,
-      variantId: activeVariant.variantId,
-      componentDisplayName: viewState.detail!.title,
-      isDefaultVariant: activeVariant.isDefault,
-      fallbackTitle: localizations.libraryErrorTitle,
-      fallbackMessage: localizations.libraryErrorUnexpected,
-      retryLabel: localizations.libraryRetryAction,
-      resetToDefaultLabel: localizations.libraryDetailResetVariantAction,
-      onResetToDefaultPressed: resetVariantCallback,
-      builder: (BuildContext variantContext) {
-        return switch (activeVariant.variantId) {
-          ComponentVariantIds.detailStandardPoster ||
-          _ => StandardPosterMediaDetailWidget(contract: contract),
-        };
-      },
+    return LibraryAmbientTrailerHostWidget(
+      trailer: resolvedTrailer,
+      isTrailersCapabilityEnabled: libraryFlags.isDetailTrailersEnabled,
+      isAutoplayEnabled: libraryFlags.isBackgroundTrailerAutoplayEnabled,
+      builder:
+          (
+            BuildContext hostContext,
+            MediaDetailAmbientHeaderData? ambientHeaderData,
+            Future<void> Function() pauseForExternalNavigation,
+            Future<void> Function() resumeAfterExternalNavigation,
+          ) {
+            final VoidCallback? onWatchTrailer =
+                libraryFlags.isDetailTrailersEnabled &&
+                    resolvedTrailer != null &&
+                    openTrailerCallback != null
+                ? () {
+                    unawaited(() async {
+                      await pauseForExternalNavigation();
+                      await openTrailerCallback(
+                        TrailerPlaybackIntent(
+                          mediaTitle: loadedDetail.title,
+                          trailer: resolvedTrailer,
+                          backdropUrl: loadedDetail.backdropUrl,
+                        ),
+                      );
+                      await resumeAfterExternalNavigation();
+                    }());
+                  }
+                : null;
+
+            final MediaDetailContract contract =
+                LibraryMediaDetailContractMapper.mapToContract(
+                  state: viewState,
+                  preferences: preferences,
+                  localizations: localizations,
+                  onTriggerPlayback: (MediaPlaybackIntent intent) => unawaited(
+                    _handleTriggerPlayback(
+                      intent,
+                      pauseAmbientTrailer: pauseForExternalNavigation,
+                      resumeAmbientTrailer: resumeAfterExternalNavigation,
+                    ),
+                  ),
+                  onToggleFavorite: notifier.toggleFavorite,
+                  onTogglePlayed: notifier.togglePlayed,
+                  onSelectSeason: notifier.selectSeason,
+                  onRetryEpisodes: notifier.retryLoadActiveSeasonEpisodes,
+                  onToggleEpisodePlayed: notifier.toggleEpisodePlayed,
+                  onToggleSeasonPlayed: notifier.toggleSeasonPlayed,
+                  onSelectMediaSource: (String itemId, String mediaSourceId) =>
+                      notifier.selectMediaSource(
+                        itemId: itemId,
+                        mediaSourceId: mediaSourceId,
+                      ),
+                  isPlayerEnabled: isPlayerEnabled,
+                  onWatchTrailer: onWatchTrailer,
+                  ambientTrailerHeader: ambientHeaderData,
+                  feedbackBannerWidget: feedbackBannerWidget,
+                );
+
+            return ComponentVariantHostWidget(
+              slotId: ComponentSlotIds.mediaDetail,
+              variantId: activeVariant.variantId,
+              componentDisplayName: loadedDetail.title,
+              isDefaultVariant: activeVariant.isDefault,
+              fallbackTitle: localizations.libraryErrorTitle,
+              fallbackMessage: localizations.libraryErrorUnexpected,
+              retryLabel: localizations.libraryRetryAction,
+              resetToDefaultLabel:
+                  localizations.libraryDetailResetVariantAction,
+              onResetToDefaultPressed: resetVariantCallback,
+              builder: (BuildContext variantContext) {
+                return switch (activeVariant.variantId) {
+                  ComponentVariantIds.detailStandardPoster ||
+                  _ => StandardPosterMediaDetailWidget(contract: contract),
+                };
+              },
+            );
+          },
     );
   }
 }

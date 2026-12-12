@@ -210,13 +210,25 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
 
   @override
   Widget build(BuildContext context) {
-    final ({bool isModuleEnabled, bool isFiltersEnabled, bool isPlayerEnabled})
+    final ({
+      bool isModuleEnabled,
+      bool isFiltersEnabled,
+      bool isPlayerEnabled,
+      bool isDetailTrailersEnabled,
+      bool isBackgroundTrailerAutoplayEnabled,
+    })
     flags = ref.watch(libraryFeatureFlagsProvider);
 
     // Dismiss any open Glass Filter Popup immediately if
     // `section.library.filters` is toggled OFF live in Settings.
     ref.listen<
-      ({bool isModuleEnabled, bool isFiltersEnabled, bool isPlayerEnabled})
+      ({
+        bool isModuleEnabled,
+        bool isFiltersEnabled,
+        bool isPlayerEnabled,
+        bool isDetailTrailersEnabled,
+        bool isBackgroundTrailerAutoplayEnabled,
+      })
     >(libraryFeatureFlagsProvider, (previous, next) {
       if (_isFilterDialogOpen && !next.isFiltersEnabled && mounted) {
         Navigator.of(context).maybePop();

@@ -4,6 +4,7 @@ import '../dtos/jellyfin_media_detail_dto.dart';
 import 'jellyfin_image_url_builder.dart';
 import 'jellyfin_media_source_option_mapper.dart';
 import 'jellyfin_media_stream_parser.dart';
+import 'jellyfin_trailer_mapper.dart';
 
 /// Maps a raw [JellyfinMediaDetailDto] payload into an immutable
 /// [JellyfinMediaDetail] domain entity, resolving poster/backdrop URLs,
@@ -97,6 +98,10 @@ abstract final class JellyfinMediaDetailMapper {
       playbackProgressFraction: playbackProgressFraction,
       playbackPositionTicks: dto.playbackPositionTicks ?? 0,
       runtimeTicks: dto.runTimeTicks ?? 0,
+      localTrailerCount: dto.localTrailerCount > 0 ? dto.localTrailerCount : 0,
+      remoteTrailers: JellyfinTrailerMapper.mapRemoteTrailers(
+        dto.remoteTrailers,
+      ),
     );
   }
 

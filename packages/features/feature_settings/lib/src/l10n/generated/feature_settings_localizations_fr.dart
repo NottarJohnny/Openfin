@@ -1276,4 +1276,32 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
   @override
   String get flagPlayerFeatureCastDescription =>
       'Active le bouton Cast en haut à droite du lecteur vidéo pour diffuser vos films et épisodes Jellyfin vers les récepteurs Chromecast et AirPlay.';
+
+  @override
+  String get flagCapabilityDetailTrailersTitle =>
+      'Bandes-annonces dans les fiches médias';
+
+  @override
+  String get flagCapabilityDetailTrailersDescription =>
+      'Active la découverte de bandes-annonces, les aperçus vidéo ambiants en en-tête et le bouton Voir la bande-annonce dans les fiches Films et Séries.';
+
+  @override
+  String get flagDetailBackgroundTrailerAutoplayTitle =>
+      'Aperçu bande-annonce en arrière-plan';
+
+  @override
+  String get flagDetailBackgroundTrailerAutoplayDescription =>
+      'Enchaîne automatiquement en fondu l\'arrière-plan de la fiche vers un aperçu vidéo muet en boucle après un court délai.';
+
+  @override
+  String get settingsMediaDetailTrailersSectionTitle =>
+      'Bandes-annonces et aperçu ambiant';
+
+  @override
+  String get settingsMediaDetailTrailersSectionSubtitle =>
+      'Contrôlez la lecture muette en boucle des bandes-annonces dans l\'en-tête des fiches Films et Séries.';
+
+  @override
+  String get settingsMediaDetailTrailersCapabilityDisabledHint =>
+      'Activez « Bandes-annonces dans les fiches médias » dans Modules et fonctionnalités pour utiliser l\'aperçu en arrière-plan.';
 }

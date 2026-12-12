@@ -6,6 +6,7 @@ import '../dtos/seerr_media_detail_dto.dart';
 import '../dtos/seerr_media_request_dto.dart';
 import '../dtos/seerr_season_summary_dto.dart';
 import 'seerr_catalogue_item_mapper.dart';
+import 'seerr_related_video_mapper.dart';
 
 /// Maps raw [SeerrMediaDetailDto] and [SeerrMediaRequestDto] payloads into
 /// immutable [SeerrMediaDetail] and [SeerrMediaRequestSummary] domain
@@ -97,6 +98,7 @@ abstract final class SeerrMediaDetailMapper {
       isOnUserWatchlist: dto.onUserWatchlist,
       requests: requests,
       seasons: seasons,
+      trailers: SeerrRelatedVideoMapper.toDomainList(dto.relatedVideos),
     );
   }
 
