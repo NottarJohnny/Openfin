@@ -80,6 +80,12 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   static const int defaultUpNextCountdownSeconds = 10;
 
   late final OpenfinPlayerEngine _engine;
+  late final PlayerDeviceControlService _deviceControls;
+  late final JellyfinPlaybackService _playbackService;
+  PlayerJellyfinSessionState _cachedSession = const PlayerJellyfinSessionState(
+    isConfigured: false,
+  );
+  late PlayerSessionViewState _latestState;
   StreamSubscription<PlayerEngineState>? _engineSubscription;
   StreamSubscription<bool>? _pipSubscription;
 
@@ -111,21 +117,28 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   OpenfinPlayerEngine get engine => _engine;
 
   @override
+  set state(PlayerSessionViewState value) {
+    _latestState = value;
+    super.state = value;
+  }
+
+  @override
   PlayerSessionViewState build() {
     _engine = ref.read(playerEngineFactoryProvider).createEngine();
+    _deviceControls = ref.read(playerDeviceControlServiceProvider);
+    _playbackService = ref.read(jellyfinPlaybackServiceProvider);
+    _cachedSession = ref.read(playerJellyfinSessionProvider);
+    _latestState = PlayerSessionViewState(activeIntent: initialIntent);
     _engineSubscription = _engine.stateStream.listen(_handleEngineState);
 
-    final PlayerDeviceControlService deviceControls = ref.read(
-      playerDeviceControlServiceProvider,
-    );
-    _pipSubscription = deviceControls.isInPipModeStream.listen(
+    _pipSubscription = _deviceControls.isInPipModeStream.listen(
       _handlePipModeChanged,
     );
 
     ref.onDispose(_cleanupResources);
 
     unawaited(_initializeSession(initialIntent));
-    return PlayerSessionViewState(activeIntent: initialIntent);
+    return _latestState;
   }
 
   /// Retries loading the active item from the last known playback position.
@@ -744,6 +757,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final PlayerJellyfinSessionState session = ref.read(
       playerJellyfinSessionProvider,
     );
+    _cachedSession = session;
     if (!session.hasCompleteCredentials) {
       state = state.copyWith(
         isInitializing: false,
@@ -1168,29 +1182,27 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     _hasReportedStop = true;
-    final PlayerJellyfinSessionState session = ref.read(
-      playerJellyfinSessionProvider,
-    );
-    final JellyfinPlaybackInfo? playbackInfo = state.playbackInfo;
-    final JellyfinPlaybackSource? activeSource = state.activeSource;
+    final PlayerJellyfinSessionState session = _isDisposed
+        ? _cachedSession
+        : ref.read(playerJellyfinSessionProvider);
+    final PlayerSessionViewState snapshot = _isDisposed ? _latestState : state;
+    final JellyfinPlaybackInfo? playbackInfo = snapshot.playbackInfo;
+    final JellyfinPlaybackSource? activeSource = snapshot.activeSource;
     if (!session.hasCompleteCredentials ||
         playbackInfo == null ||
         activeSource == null) {
       return;
     }
-    final JellyfinPlaybackService playbackService = ref.read(
-      jellyfinPlaybackServiceProvider,
-    );
-    await playbackService.reportPlaybackStopped(
+    await _playbackService.reportPlaybackStopped(
       ReportJellyfinPlaybackStoppedRequest(
         serverUrl: session.serverUrl!,
         userId: session.userId!,
         deviceId: session.deviceId!,
         accessToken: session.accessToken!,
-        itemId: _resolveActiveItemId(state.activeIntent),
+        itemId: _resolveActiveItemId(snapshot.activeIntent),
         mediaSourceId: activeSource.mediaSourceId,
         playSessionId: playbackInfo.playSessionId,
-        positionTicks: _toJellyfinTicks(state.effectivePosition),
+        positionTicks: _toJellyfinTicks(snapshot.effectivePosition),
       ),
     );
   }
@@ -1256,24 +1268,19 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   }
 
   Future<void> _setWakelock(bool isEnabled) async {
-    final PlayerDeviceControlService deviceControls = ref.read(
-      playerDeviceControlServiceProvider,
-    );
-    await deviceControls.setWakelock(
+    await _deviceControls.setWakelock(
       SetPlayerWakelockRequest(isEnabled: isEnabled),
     );
   }
 
   Future<void> _configureAutoPip(bool isEnabled) async {
-    if (!state.isPipSupported) {
+    final PlayerSessionViewState snapshot = _isDisposed ? _latestState : state;
+    if (!snapshot.isPipSupported) {
       return;
     }
-    final int width = state.engineState?.videoWidth ?? 16;
-    final int height = state.engineState?.videoHeight ?? 9;
-    final PlayerDeviceControlService deviceControls = ref.read(
-      playerDeviceControlServiceProvider,
-    );
-    await deviceControls.configureAutoPictureInPicture(
+    final int width = snapshot.engineState?.videoWidth ?? 16;
+    final int height = snapshot.engineState?.videoHeight ?? 9;
+    await _deviceControls.configureAutoPictureInPicture(
       ConfigurePlayerAutoPipRequest(
         isEnabled: isEnabled,
         aspectRatioNumerator: width,
@@ -1299,9 +1306,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     unawaited(_setWakelock(false));
     unawaited(_configureAutoPip(false));
     unawaited(
-      ref
-          .read(playerDeviceControlServiceProvider)
-          .restoreSystemBrightness(const RestorePlayerBrightnessRequest()),
+      _deviceControls.restoreSystemBrightness(
+        const RestorePlayerBrightnessRequest(),
+      ),
     );
     unawaited(_reportStoppedOnce());
     unawaited(_engine.disposeEngine(const PlayerPlaybackCommandRequest()));
