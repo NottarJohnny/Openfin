@@ -261,12 +261,357 @@ void main() {
       expect(result.isSuccess, isTrue);
       final RequestOptions recorded = adapter.recordedRequests.single;
       expect(recorded.uri.path, '/api/v1/search');
-      expect(recorded.queryParameters['query'], 'dune');
-      expect(recorded.queryParameters['language'], 'en');
+      expect(recorded.uri.query, 'query=dune&page=1&language=en');
+      expect(recorded.queryParameters, isEmpty);
       expect(result.items.length, 1);
       expect(result.items.first.tmdbId, 438631);
       expect(result.items.first.mediaType, SeerrMediaType.movie);
     });
+
+    // Context: searchMedia receives a multi-word query with leading, trailing, and mixed internal whitespace.
+    // Expected result: Sends %20-encoded spaces on the wire without + or double-encoding, preserves the Cookie header, and returns mapped items.
+    test(
+      'searchMedia_multiWordQuery_encodesSpacesWithPercent20AndZeroDoubleEncoding',
+      () async {
+        final StubSeerrHttpClientAdapter adapter = StubSeerrHttpClientAdapter((
+          RequestOptions options,
+          Map<String, Object?>? jsonBody,
+        ) async {
+          return StubSeerrHttpClientAdapter.jsonResponse(
+            statusCode: 200,
+            body: <String, Object?>{
+              'page': 1,
+              'totalPages': 1,
+              'totalResults': 1,
+              'results': <Object?>[
+                <String, Object?>{
+                  'id': 11,
+                  'mediaType': 'movie',
+                  'title': 'Star Wars',
+                  'releaseDate': '1977-05-25',
+                },
+              ],
+            },
+          );
+        });
+
+        final DioSeerrCatalogueService service = DioSeerrCatalogueService(
+          httpClientAdapter: adapter,
+        );
+
+        final CollectionResult<SeerrCatalogueItem> result = await service
+            .searchMedia(
+              const SearchSeerrCatalogueRequest(
+                serverUrl: serverUrl,
+                sessionCredential: sessionCookie,
+                query: '  star   wars\t ',
+                languageCode: 'en',
+              ),
+            );
+
+        expect(result.isSuccess, isTrue);
+        final RequestOptions recordedRequest = adapter.recordedRequests.single;
+        expect(
+          recordedRequest.uri.toString(),
+          'https://seerr.example.com/api/v1/search?query=star%20wars&page=1&language=en',
+        );
+        expect(recordedRequest.uri.query, isNot(contains('+')));
+        expect(recordedRequest.uri.query, isNot(contains('%2520')));
+        expect(recordedRequest.queryParameters, isEmpty);
+        expect(recordedRequest.headers['Cookie'], sessionCookie);
+        expect(result.items.length, 1);
+        expect(result.items.first.tmdbId, 11);
+        expect(result.items.first.title, 'Star Wars');
+      },
+    );
+
+    // Context: searchMedia is called with titles containing RFC 3986 reserved punctuation, percent signs, and UTF-8 accented characters.
+    // Expected result: Emits exact RFC 3986 uppercase percent-encoded query values on the wire with zero reserved characters and no double-encoding.
+    test(
+      'searchMedia_rfc3986ReservedAndUnicodeChars_emitsZeroReservedCharsOnWire',
+      () async {
+        final RegExp rfc3986ReservedPattern = RegExp(r"[:/?#\[\]@!$&'()*+,;=]");
+        final Map<String, String> queryExpectations = <String, String>{
+          "ocean's eleven": 'ocean%27s%20eleven',
+          'shazam!': 'shazam%21',
+          'spider-man (2002)': 'spider-man%20%282002%29',
+          'm*a*s*h': 'm%2Aa%2As%2Ah',
+          '100% wolf': '100%25%20wolf',
+          "le fabuleux destin d'amélie":
+              'le%20fabuleux%20destin%20d%27am%C3%A9lie',
+          'a+b&c=d/e:f?g#h': 'a%2Bb%26c%3Dd%2Fe%3Af%3Fg%23h',
+        };
+
+        final StubSeerrHttpClientAdapter adapter = StubSeerrHttpClientAdapter((
+          RequestOptions options,
+          Map<String, Object?>? jsonBody,
+        ) async {
+          return StubSeerrHttpClientAdapter.jsonResponse(
+            statusCode: 200,
+            body: <String, Object?>{
+              'page': 1,
+              'totalPages': 1,
+              'totalResults': 0,
+              'results': <Object?>[],
+            },
+          );
+        });
+
+        final DioSeerrCatalogueService service = DioSeerrCatalogueService(
+          httpClientAdapter: adapter,
+        );
+
+        for (final MapEntry<String, String> queryCase
+            in queryExpectations.entries) {
+          final int previousRequestCount = adapter.recordedRequests.length;
+          final CollectionResult<SeerrCatalogueItem> result = await service
+              .searchMedia(
+                SearchSeerrCatalogueRequest(
+                  serverUrl: serverUrl,
+                  sessionCredential: sessionCookie,
+                  query: queryCase.key,
+                  languageCode: 'en',
+                ),
+              );
+
+          expect(result.isSuccess, isTrue);
+          expect(adapter.recordedRequests.length, previousRequestCount + 1);
+          final RequestOptions recordedRequest = adapter.recordedRequests.last;
+          final String rawQuerySegment = recordedRequest.uri.query
+              .split('&')
+              .firstWhere((String segment) => segment.startsWith('query='));
+          final String rawQueryValue = rawQuerySegment.substring(
+            'query='.length,
+          );
+
+          expect(rawQueryValue, queryCase.value);
+          expect(rfc3986ReservedPattern.hasMatch(rawQueryValue), isFalse);
+          expect(rawQueryValue, isNot(contains('%2520')));
+          expect(rawQueryValue, isNot(contains('%2525')));
+          expect(rawQueryValue, isNot(contains('%2527')));
+        }
+      },
+    );
+
+    // Context: searchMedia receives a query containing only spaces, tabs, and newlines.
+    // Expected result: Short-circuits with an empty successful CollectionResult and performs zero HTTP requests.
+    test(
+      'searchMedia_whitespaceOnlyQuery_shortCircuitsWithoutHttpCall',
+      () async {
+        final StubSeerrHttpClientAdapter adapter = StubSeerrHttpClientAdapter((
+          RequestOptions options,
+          Map<String, Object?>? jsonBody,
+        ) async {
+          fail('No HTTP call should be issued for a whitespace-only query');
+        });
+
+        final DioSeerrCatalogueService service = DioSeerrCatalogueService(
+          httpClientAdapter: adapter,
+        );
+
+        final CollectionResult<SeerrCatalogueItem> result = await service
+            .searchMedia(
+              const SearchSeerrCatalogueRequest(
+                serverUrl: serverUrl,
+                sessionCredential: sessionCookie,
+                query: '   \t\n ',
+                languageCode: 'en',
+              ),
+            );
+
+        expect(result.isSuccess, isTrue);
+        expect(result.items, isEmpty);
+        expect(result.totalCount, 0);
+        expect(result.hasMore, isFalse);
+        expect(adapter.recordedRequests, isEmpty);
+      },
+    );
+
+    // Context: searchMedia requests page 2 of a multi-word query with a blank languageCode.
+    // Expected result: Preserves page=2, omits the language parameter from the raw query string, and returns page 2 results.
+    test(
+      'searchMedia_pageTwoAndBlankLanguage_preservesPaginationAndOmitsLanguage',
+      () async {
+        final StubSeerrHttpClientAdapter adapter = StubSeerrHttpClientAdapter((
+          RequestOptions options,
+          Map<String, Object?>? jsonBody,
+        ) async {
+          return StubSeerrHttpClientAdapter.jsonResponse(
+            statusCode: 200,
+            body: <String, Object?>{
+              'page': 2,
+              'totalPages': 3,
+              'totalResults': 45,
+              'results': <Object?>[
+                <String, Object?>{
+                  'id': 1891,
+                  'mediaType': 'movie',
+                  'title': 'The Empire Strikes Back',
+                  'releaseDate': '1980-05-20',
+                },
+              ],
+            },
+          );
+        });
+
+        final DioSeerrCatalogueService service = DioSeerrCatalogueService(
+          httpClientAdapter: adapter,
+        );
+
+        final CollectionResult<SeerrCatalogueItem> result = await service
+            .searchMedia(
+              const SearchSeerrCatalogueRequest(
+                serverUrl: serverUrl,
+                sessionCredential: sessionCookie,
+                query: 'star wars',
+                page: 2,
+                languageCode: '   ',
+              ),
+            );
+
+        expect(result.isSuccess, isTrue);
+        final RequestOptions recordedRequest = adapter.recordedRequests.single;
+        expect(recordedRequest.uri.query, 'query=star%20wars&page=2');
+        expect(result.page, 2);
+        expect(result.hasMore, isTrue);
+        expect(result.items.single.tmdbId, 1891);
+        expect(result.items.single.title, 'The Empire Strikes Back');
+      },
+    );
+
+    // Context: searchMedia targets a Seerr instance hosted behind a reverse-proxy subpath on a custom HTTPS port.
+    // Expected result: Preserves the /seerr subpath alongside the RFC 3986 encoded search query string.
+    test(
+      'searchMedia_reverseProxySubpath_preservesSubpathAndEncodedQuery',
+      () async {
+        final StubSeerrHttpClientAdapter adapter = StubSeerrHttpClientAdapter((
+          RequestOptions options,
+          Map<String, Object?>? jsonBody,
+        ) async {
+          return StubSeerrHttpClientAdapter.jsonResponse(
+            statusCode: 200,
+            body: <String, Object?>{
+              'page': 1,
+              'totalPages': 1,
+              'totalResults': 0,
+              'results': <Object?>[],
+            },
+          );
+        });
+
+        final DioSeerrCatalogueService service = DioSeerrCatalogueService(
+          httpClientAdapter: adapter,
+        );
+
+        final CollectionResult<SeerrCatalogueItem> result = await service
+            .searchMedia(
+              const SearchSeerrCatalogueRequest(
+                serverUrl: 'https://media.example.com:8443/seerr',
+                sessionCredential: sessionCookie,
+                query: 'star wars',
+                languageCode: 'en',
+              ),
+            );
+
+        expect(result.isSuccess, isTrue);
+        final RequestOptions recordedRequest = adapter.recordedRequests.single;
+        expect(
+          recordedRequest.uri.toString(),
+          'https://media.example.com:8443/seerr/api/v1/search?query=star%20wars&page=1&language=en',
+        );
+      },
+    );
+
+    // Context: Multi-word searchMedia calls encounter an insecure HTTP URL, an HTTP 401 unauthorized response, and an HTTP 500 server error.
+    // Expected result: Returns validationError (with zero HTTP calls), unauthorized (seerrSessionExpired), and failure (seerrUnexpectedResponse) respectively.
+    test(
+      'searchMedia_invalidUrlOrUnauthorizedOrServerError_returnsMappedFailure',
+      () async {
+        final StubSeerrHttpClientAdapter invalidUrlAdapter =
+            StubSeerrHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? jsonBody,
+            ) async {
+              fail('No HTTP call should be issued for an insecure HTTP URL');
+            });
+        final DioSeerrCatalogueService invalidUrlService =
+            DioSeerrCatalogueService(httpClientAdapter: invalidUrlAdapter);
+
+        final CollectionResult<SeerrCatalogueItem> invalidUrlResult =
+            await invalidUrlService.searchMedia(
+              const SearchSeerrCatalogueRequest(
+                serverUrl: 'http://seerr.example.com',
+                sessionCredential: sessionCookie,
+                query: 'star wars',
+                languageCode: 'en',
+              ),
+            );
+
+        expect(invalidUrlResult.isFailure, isTrue);
+        expect(invalidUrlResult.status, ResultStatus.validationError);
+        expect(invalidUrlAdapter.recordedRequests, isEmpty);
+
+        final StubSeerrHttpClientAdapter unauthorizedAdapter =
+            StubSeerrHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? jsonBody,
+            ) async {
+              return StubSeerrHttpClientAdapter.jsonResponse(
+                statusCode: 401,
+                body: <String, Object?>{'message': 'Unauthorized'},
+              );
+            });
+        final DioSeerrCatalogueService unauthorizedService =
+            DioSeerrCatalogueService(httpClientAdapter: unauthorizedAdapter);
+
+        final CollectionResult<SeerrCatalogueItem> unauthorizedResult =
+            await unauthorizedService.searchMedia(
+              const SearchSeerrCatalogueRequest(
+                serverUrl: serverUrl,
+                sessionCredential: sessionCookie,
+                query: 'star wars',
+                languageCode: 'en',
+              ),
+            );
+
+        expect(unauthorizedResult.isFailure, isTrue);
+        expect(unauthorizedResult.status, ResultStatus.unauthorized);
+        expect(
+          unauthorizedResult.error?.code,
+          OpenfinErrorCodes.seerrSessionExpired,
+        );
+
+        final StubSeerrHttpClientAdapter serverErrorAdapter =
+            StubSeerrHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? jsonBody,
+            ) async {
+              return StubSeerrHttpClientAdapter.jsonResponse(
+                statusCode: 500,
+                body: <String, Object?>{'message': 'Internal Server Error'},
+              );
+            });
+        final DioSeerrCatalogueService serverErrorService =
+            DioSeerrCatalogueService(httpClientAdapter: serverErrorAdapter);
+
+        final CollectionResult<SeerrCatalogueItem> serverErrorResult =
+            await serverErrorService.searchMedia(
+              const SearchSeerrCatalogueRequest(
+                serverUrl: serverUrl,
+                sessionCredential: sessionCookie,
+                query: 'star wars',
+                languageCode: 'en',
+              ),
+            );
+
+        expect(serverErrorResult.isFailure, isTrue);
+        expect(serverErrorResult.status, ResultStatus.failure);
+        expect(
+          serverErrorResult.error?.code,
+          OpenfinErrorCodes.seerrUnexpectedResponse,
+        );
+      },
+    );
 
     // Context: getGenres requests TV genres with French locale ('fr').
     // Expected result: Calls /api/v1/genres/tv with language=fr and returns the parsed SeerrGenre list.
