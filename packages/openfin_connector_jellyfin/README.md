@@ -1,6 +1,6 @@
 # `openfin_connector_jellyfin`
 
-Pure-Dart `dio` HTTP client connector implementing Openfin's `JellyfinConnectionService`, `JellyfinMoviesService`, `JellyfinSeriesService`, and `JellyfinMediaDetailService` contracts against Jellyfin REST APIs over mandatory HTTPS (`https://`).
+Pure-Dart `dio` HTTP client connector implementing Openfin's `JellyfinConnectionService`, `JellyfinMoviesService`, `JellyfinSeriesService`, `JellyfinMediaDetailService`, and `JellyfinPlaybackService` contracts against Jellyfin REST APIs over mandatory HTTPS (`https://`).
 
 ## Responsibility
 - Normalizes and validates user-entered HTTPS server URLs (supporting custom ports and reverse-proxy subpaths) while rejecting cleartext `http://` before any network I/O.
@@ -10,12 +10,14 @@ Pure-Dart `dio` HTTP client connector implementing Openfin's `JellyfinConnection
 - Fetches movie libraries (`GET Users/{userId}/Views` filtered to `CollectionType == 'movies'`), movie genres (`GET Genres`), and paginated movies (`GET Users/{userId}/Items` combining library scope, search, sort, genre, release-year range via `MinPremiereDate`/`MaxPremiereDate`, minimum community rating via `MinCommunityRating`, watched status, and favorites) with reverse-proxy-safe optimized poster URLs (`Items/{itemId}/Images/Primary`).
 - Fetches TV series libraries (`GET Users/{userId}/Views` filtered to `CollectionType == 'tvshows'`), TV series genres (`GET Genres` with `IncludeItemTypes=Series`), and paginated TV series (`GET Users/{userId}/Items` with `IncludeItemTypes=Series`, premiere-year range via `MinPremiereDate`/`MaxPremiereDate`, minimum community rating via `MinCommunityRating`, status/end-year normalization, and unplayed episode counts).
 - Fetches full Movie/Series detail records (`GET Users/{userId}/Items/{itemId}` with technical `MediaStreams` parsing for video/audio quality and distinct audio/subtitle languages), seasons (`GET Shows/{seriesId}/Seasons` with `Specials` sorted last), season episodes (`GET Shows/{seriesId}/Episodes`), NextUp episodes (`GET Shows/NextUp`), favorite/played mutations (`POST`/`DELETE Users/{userId}/FavoriteItems/{itemId}` and `PlayedItems/{itemId}`), and TMDB/IMDb external-ID cross-link lookups (`AnyProviderIdEquals`).
+- Negotiates Direct Play, Direct Stream, and HLS transcoding streams via `POST Items/{itemId}/PlaybackInfo` with a `libmpv` `DeviceProfile`, reports playback start/progress/stopped lifecycle events (`POST Sessions/Playing*`), queries Intro/Outro/Recap `MediaSegments` (`GET MediaSegments/{itemId}` with silent `404`/`501` degradation), and resolves cross-season next episodes while skipping Specials (`S00`) and unreleased items.
 
 ## Public API Surface
 Exported exclusively through `package:openfin_connector_jellyfin/openfin_connector_jellyfin.dart`:
 - `DioJellyfinConnectionService`
 - `DioJellyfinMediaDetailService`
 - `DioJellyfinMoviesService`
+- `DioJellyfinPlaybackService`
 - `DioJellyfinSeriesService`
 - `JellyfinHttpClientConfig`
 
