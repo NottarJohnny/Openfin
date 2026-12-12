@@ -13,6 +13,7 @@ final class SeerrMediaDetailDto {
     this.imdbId,
     this.mediaInfoId,
     this.mediaInfoStatus,
+    this.onUserWatchlist = false,
     this.title,
     this.name,
     this.tagline,
@@ -74,6 +75,7 @@ final class SeerrMediaDetailDto {
       imdbId: imdbId,
       mediaInfoId: mediaInfo.mediaInfoId,
       mediaInfoStatus: mediaInfo.mediaInfoStatus,
+      onUserWatchlist: rawJson['onUserWatchlist'] == true,
       title: _readOptionalString(rawJson['title']),
       name: _readOptionalString(rawJson['name']),
       tagline: _readOptionalString(rawJson['tagline']),
@@ -108,6 +110,9 @@ final class SeerrMediaDetailDto {
 
   /// Optional Seerr overall `mediaInfo.status` integer code.
   final int? mediaInfoStatus;
+
+  /// Whether Seerr reported `onUserWatchlist: true` for the signed-in user.
+  final bool onUserWatchlist;
 
   /// Movie title (`title`).
   final String? title;
