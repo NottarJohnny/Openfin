@@ -32,6 +32,8 @@ export 'src/presentation/providers/preferences/language_preference_notifier.dart
 export 'src/presentation/providers/preferences/language_preference_service_provider.dart';
 export 'src/presentation/providers/preferences/media_detail_preferences_notifier.dart';
 export 'src/presentation/providers/preferences/media_detail_preferences_service_provider.dart';
+export 'src/presentation/providers/preferences/subtitle_preferences_notifier.dart';
+export 'src/presentation/providers/preferences/subtitle_preferences_service_provider.dart';
 export 'src/presentation/providers/preferences/theme_preferences_notifier.dart';
 export 'src/presentation/providers/preferences/theme_preferences_service_provider.dart';
 export 'src/presentation/providers/storage/local_key_value_store_provider.dart';
@@ -43,6 +45,7 @@ export 'src/presentation/state/jellyfin_connection_view_state.dart';
 export 'src/presentation/state/language_preference_view_state.dart';
 export 'src/presentation/state/media_detail_preferences_view_state.dart';
 export 'src/presentation/state/seerr_connection_view_state.dart';
+export 'src/presentation/state/subtitle_preferences_view_state.dart';
 export 'src/presentation/state/theme_preferences_view_state.dart';
 export 'src/presentation/widgets/appearance/glass_surface_gallery_section_widget.dart';
 export 'src/presentation/widgets/components/component_variants_section_widget.dart';

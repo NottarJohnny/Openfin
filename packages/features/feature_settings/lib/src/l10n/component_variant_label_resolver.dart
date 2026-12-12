@@ -16,6 +16,8 @@ abstract final class ComponentVariantLabelResolver {
         localizations.componentSlotMediaCarouselTitle,
       'componentSlotMediaDetailTitle' =>
         localizations.componentSlotMediaDetailTitle,
+      'componentSlotVideoPlayerHudTitle' =>
+        localizations.componentSlotVideoPlayerHudTitle,
       _ => slot.slotId,
     };
   }
@@ -30,6 +32,8 @@ abstract final class ComponentVariantLabelResolver {
         localizations.componentSlotMediaCarouselDescription,
       'componentSlotMediaDetailDescription' =>
         localizations.componentSlotMediaDetailDescription,
+      'componentSlotVideoPlayerHudDescription' =>
+        localizations.componentSlotVideoPlayerHudDescription,
       _ => slot.descriptionKey,
     };
   }
@@ -46,6 +50,8 @@ abstract final class ComponentVariantLabelResolver {
         localizations.componentVariantCarouselSpotlightBackdropTitle,
       'componentVariantDetailStandardPosterTitle' =>
         localizations.componentVariantDetailStandardPosterTitle,
+      'componentVariantPlayerHudLiquidGlassTitle' =>
+        localizations.componentVariantPlayerHudLiquidGlassTitle,
       _ => variant.variantId,
     };
   }
@@ -62,6 +68,8 @@ abstract final class ComponentVariantLabelResolver {
         localizations.componentVariantCarouselSpotlightBackdropDescription,
       'componentVariantDetailStandardPosterDescription' =>
         localizations.componentVariantDetailStandardPosterDescription,
+      'componentVariantPlayerHudLiquidGlassDescription' =>
+        localizations.componentVariantPlayerHudLiquidGlassDescription,
       _ => variant.descriptionKey,
     };
   }
@@ -78,6 +86,8 @@ abstract final class ComponentVariantLabelResolver {
         localizations.componentVariantCarouselSpotlightBackdropRatioBadge,
       'componentVariantDetailStandardPosterRatioBadge' =>
         localizations.componentVariantDetailStandardPosterRatioBadge,
+      'componentVariantPlayerHudLiquidGlassRatioBadge' =>
+        localizations.componentVariantPlayerHudLiquidGlassRatioBadge,
       _ => variant.aspectRatioLabelKey,
     };
   }

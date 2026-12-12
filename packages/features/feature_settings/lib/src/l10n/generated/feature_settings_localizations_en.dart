@@ -1116,4 +1116,87 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
 
   @override
   String get componentsResetDialogCancel => 'Cancel';
+
+  @override
+  String get flagCapabilityPlayerEnabledTitle => 'Integrated Video Player';
+
+  @override
+  String get flagCapabilityPlayerEnabledDescription =>
+      'Enable the built-in fullscreen Jellyfin video player and Play, Resume, and Restart actions across Library and Media Detail.';
+
+  @override
+  String get flagPlayerFeatureSkipSegmentsTitle => 'Skip Intro, Outro & Recap';
+
+  @override
+  String get flagPlayerFeatureSkipSegmentsDescription =>
+      'Query Jellyfin MediaSegments and display floating Liquid Glass skip pills during Intro, Outro, and Recap segments.';
+
+  @override
+  String get flagPlayerFeatureAutoplayNextEpisodeTitle =>
+      'Auto-Play Next Episode';
+
+  @override
+  String get flagPlayerFeatureAutoplayNextEpisodeDescription =>
+      'Display the Up Next countdown card during episode outros and transition seamlessly to the next eligible episode.';
+
+  @override
+  String get settingsComponentsTabPlayer => 'Player';
+
+  @override
+  String get componentSlotVideoPlayerHudTitle => 'Video Player HUD';
+
+  @override
+  String get componentSlotVideoPlayerHudDescription =>
+      'Choose the fullscreen playback overlay style displayed during Jellyfin video streaming.';
+
+  @override
+  String get componentVariantPlayerHudLiquidGlassTitle => 'Liquid Glass HUD';
+
+  @override
+  String get componentVariantPlayerHudLiquidGlassDescription =>
+      'Round translucent glass controls, anchored bottom-right popovers, vertical swipe bars, and zero-blur auto-hide.';
+
+  @override
+  String get componentVariantPlayerHudLiquidGlassRatioBadge => 'HUD';
+
+  @override
+  String get settingsPlayerSubtitleSectionTitle => 'Subtitle Appearance';
+
+  @override
+  String get settingsPlayerSubtitleSectionSubtitle =>
+      'Customize text subtitle styling with a live cinema preview.';
+
+  @override
+  String get settingsPlayerSubtitleBackgroundTitle => 'Subtitle Background';
+
+  @override
+  String get settingsPlayerSubtitleBackgroundSubtitle =>
+      'Display a translucent dark backdrop behind subtitle lines for improved contrast.';
+
+  @override
+  String get settingsPlayerSubtitleOpacityTitle => 'Background Opacity';
+
+  @override
+  String get settingsPlayerSubtitleFontSizeTitle => 'Font Size';
+
+  @override
+  String get settingsPlayerSubtitleLivePreviewTitle => 'Live Preview';
+
+  @override
+  String get settingsPlayerSubtitleLivePreviewSample =>
+      'The truth is hidden beneath the glass.';
+
+  @override
+  String get settingsPlayerSubtitleFormatNote =>
+      'Applies to plain-text subtitles (SRT, VTT). Styled (ASS/SSA) and bitmap (PGS/VOBSUB) subtitles preserve their native rendering.';
+
+  @override
+  String get componentsPlayerResetButton => 'Reset Player Settings to Defaults';
+
+  @override
+  String get componentsPlayerResetDialogTitle => 'Reset Player Settings?';
+
+  @override
+  String get componentsPlayerResetDialogMessage =>
+      'This resets subtitle appearance preferences and the Video Player HUD variant back to their defaults. Other tabs, Theme, Modules, and Integrations remain untouched.';
 }
