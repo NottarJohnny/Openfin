@@ -5,6 +5,7 @@ import 'media_detail_episodes_section_data.dart';
 import 'media_detail_language_pill_data.dart';
 import 'media_detail_pill_data.dart';
 import 'media_detail_secondary_action_data.dart';
+import 'media_detail_version_selector_data.dart';
 
 /// Pure-UI headless contract consumed by every injectable layout variant
 /// registered under `ComponentSlotIds.mediaDetail` (such as
@@ -39,6 +40,7 @@ final class MediaDetailContract {
         const <MediaDetailLanguagePillData>[],
     this.subtitleLanguagesSemanticsLabel,
     this.primaryAction,
+    this.mediaVersionSelector,
     Iterable<MediaDetailSecondaryActionData> secondaryActions =
         const <MediaDetailSecondaryActionData>[],
     Iterable<Widget> trailingSlotActionWidgets = const <Widget>[],
@@ -116,6 +118,10 @@ final class MediaDetailContract {
 
   /// Optional prominent labeled primary CTA rendered in the action bar.
   final MediaDetailActionData? primaryAction;
+
+  /// Optional pre-launch physical version selector rendered when a movie
+  /// exposes multiple Jellyfin `MediaSources` and playback is enabled.
+  final MediaDetailVersionSelectorData? mediaVersionSelector;
 
   /// Icon-only secondary actions rendered beside [primaryAction].
   final List<MediaDetailSecondaryActionData> secondaryActions;

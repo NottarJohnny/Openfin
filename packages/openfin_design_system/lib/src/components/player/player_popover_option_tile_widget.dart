@@ -99,7 +99,7 @@ final class PlayerPopoverOptionTileWidget extends StatelessWidget {
                             ),
                             child: Text(
                               subtitle,
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: textTheme.labelSmall?.copyWith(
                                 color: colorScheme.onSurfaceVariant,

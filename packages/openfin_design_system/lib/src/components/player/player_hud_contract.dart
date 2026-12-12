@@ -66,6 +66,9 @@ final class PlayerHudContract {
     this.nextEpisodeTooltip,
     this.onPreviousEpisode,
     this.onNextEpisode,
+    this.transientNoticeMessage,
+    this.transientNoticeDismissTooltip,
+    this.onDismissTransientNotice,
   });
 
   /// Formatted media title (`SxxExx — Episode Title` for TV episodes or movie
@@ -223,4 +226,15 @@ final class PlayerHudContract {
   /// Callback invoked when the user taps Next Episode, or `null` when
   /// disabled (for example on the final episode or a Special).
   final VoidCallback? onNextEpisode;
+
+  /// Optional localized transient notice banner message displayed at top-center
+  /// (for example quality/version rollback feedback).
+  final String? transientNoticeMessage;
+
+  /// Optional localized tooltip for dismissing [transientNoticeMessage].
+  final String? transientNoticeDismissTooltip;
+
+  /// Optional callback invoked when the user dismisses
+  /// [transientNoticeMessage].
+  final VoidCallback? onDismissTransientNotice;
 }

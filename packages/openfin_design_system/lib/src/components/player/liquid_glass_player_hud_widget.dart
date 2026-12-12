@@ -14,6 +14,7 @@ import 'player_hud_up_next_data.dart';
 import 'player_locked_overlay_widget.dart';
 import 'player_skip_segment_pill_widget.dart';
 import 'player_top_bar_widget.dart';
+import 'player_transient_notice_widget.dart';
 import 'player_up_next_card_widget.dart';
 
 /// Default injectable fullscreen video player HUD variant registered under
@@ -62,6 +63,9 @@ final class _LiquidGlassPlayerHudWidgetState
   /// Bottom offset when the full HUD is hidden.
   static const double _overlayOffsetHiddenHud = OpenfinSpacing.large;
 
+  /// Top offset placing transient notices below the top HUD bar when visible.
+  static const double _transientNoticeOffsetWithHud = 72.0;
+
   final LayerLink _qualityAnchorLink = LayerLink();
   final LayerLink _audioAnchorLink = LayerLink();
   final LayerLink _subtitlesAnchorLink = LayerLink();
@@ -88,6 +92,7 @@ final class _LiquidGlassPlayerHudWidgetState
     final VoidCallback? onSkipSegment = contract.onSkipSegment;
     final PlayerHudUpNextData? upNext = contract.upNext;
     final PlayerHudPopoverType? activePopover = contract.activePopover;
+    final String? transientNoticeMessage = contract.transientNoticeMessage;
 
     final double floatingBottomOffset = contract.isHudVisible
         ? _overlayOffsetWithHud
@@ -251,6 +256,27 @@ final class _LiquidGlassPlayerHudWidgetState
             child: IgnorePointer(
               child: SafeArea(
                 child: PlayerFeedbackPillWidget(data: feedbackPill),
+              ),
+            ),
+          ),
+
+        // Transient non-fatal stream notice banner (for example quality or
+        // version switch rollback), spatially disjoint from bottom controls.
+        if (transientNoticeMessage != null && transientNoticeMessage.isNotEmpty)
+          Positioned(
+            top: contract.isHudVisible
+                ? _transientNoticeOffsetWithHud
+                : OpenfinSpacing.medium,
+            left: OpenfinSpacing.medium,
+            right: OpenfinSpacing.medium,
+            child: SafeArea(
+              bottom: false,
+              child: Center(
+                child: PlayerTransientNoticeWidget(
+                  message: transientNoticeMessage,
+                  dismissTooltip: contract.transientNoticeDismissTooltip,
+                  onDismiss: contract.onDismissTransientNotice,
+                ),
               ),
             ),
           ),

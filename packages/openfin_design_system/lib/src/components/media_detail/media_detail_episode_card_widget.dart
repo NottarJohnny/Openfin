@@ -12,6 +12,7 @@ import '../feedback/glass_status_badge_widget.dart';
 import 'collapsible_synopsis_text_widget.dart';
 import 'media_detail_episode_data.dart';
 import 'media_detail_episode_thumbnail_widget.dart';
+import 'media_detail_version_selector_widget.dart';
 
 /// Zero-blur translucent Glass episode card rendered inside scrolling Series
 /// detail lists (shared by Jellyfin Library and Seerr Catalogue).
@@ -172,6 +173,13 @@ final class _MediaDetailEpisodeCardWidgetState
                                     tone: GlassStatusTone.info,
                                   ),
                               ],
+                            ),
+                          ],
+                          if (episode.versionSelector != null) ...<Widget>[
+                            const SizedBox(height: OpenfinSpacing.extraSmall),
+                            MediaDetailVersionSelectorWidget(
+                              selector: episode.versionSelector!,
+                              isCompact: true,
                             ),
                           ],
                         ],

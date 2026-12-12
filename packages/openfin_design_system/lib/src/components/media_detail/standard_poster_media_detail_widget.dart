@@ -13,6 +13,7 @@ import 'media_detail_episodes_skeleton_list_widget.dart';
 import 'media_detail_metadata_pills_row_widget.dart';
 import 'media_detail_poster_header_widget.dart';
 import 'media_detail_season_pill_rail_widget.dart';
+import 'media_detail_version_selector_widget.dart';
 
 /// Default clean injectable layout variant (`detail.standard_poster`) for
 /// `ComponentSlotIds.mediaDetail`, consuming Openfin's headless
@@ -75,6 +76,12 @@ final class StandardPosterMediaDetailWidget extends StatelessWidget {
               primaryAction: contract.primaryAction,
               secondaryActions: contract.secondaryActions,
               trailingSlotActionWidgets: contract.trailingSlotActionWidgets,
+            ),
+          ],
+          if (contract.mediaVersionSelector != null) ...<Widget>[
+            const SizedBox(height: OpenfinSpacing.small),
+            MediaDetailVersionSelectorWidget(
+              selector: contract.mediaVersionSelector!,
             ),
           ],
           if (contract.feedbackBannerWidget != null) ...<Widget>[
