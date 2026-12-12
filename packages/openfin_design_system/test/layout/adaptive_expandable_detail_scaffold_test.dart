@@ -228,5 +228,208 @@ void main() {
         expect(scrollController.offset, 180.0);
       },
     );
+
+    // Context: Landscape tablet viewport (1200x760) with detailPresentationMode set to popupAlways, a scrolled master list, and a non-null detailOriginGlobalRect.
+    // Expected result: Keeps master full-width (> 1000dp) without a split pane, opens the centered popup, preserves master scroll offset, and dismisses cleanly via Close button and barrier tap.
+    testWidgets(
+      'build_popupAlwaysOnLandscape_rendersCenteredPopupAndPreservesFullWidthMaster',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1200, 760);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final ScrollController scrollController = ScrollController();
+        addTearDown(scrollController.dispose);
+
+        bool isSelected = false;
+        int closeCount = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildDarkTheme(),
+            home: StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) {
+                return Scaffold(
+                  body: AdaptiveExpandableDetailScaffold(
+                    detailPresentationMode:
+                        AdaptiveDetailPresentationMode.popupAlways,
+                    detailOriginGlobalRect: isSelected
+                        ? const Rect.fromLTWH(120, 180, 168, 252)
+                        : null,
+                    master: ListView.builder(
+                      key: const ValueKey<String>('popup_always_master_list'),
+                      controller: scrollController,
+                      itemCount: 30,
+                      itemBuilder: (BuildContext itemContext, int index) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: OpenfinSpacing.small,
+                            vertical: OpenfinSpacing.extraExtraSmall,
+                          ),
+                          child: GlassCardWidget(
+                            onTap: () {
+                              setState(() {
+                                isSelected = true;
+                              });
+                            },
+                            child: Text('Carousel Row $index'),
+                          ),
+                        );
+                      },
+                    ),
+                    detail: isSelected
+                        ? const Center(
+                            child: Text('Landscape Popup Detail Body'),
+                          )
+                        : null,
+                    detailTitle: 'Media Details',
+                    closeDetailLabel: 'Close',
+                    closeDetailTooltip: 'Close details',
+                    onCloseDetail: () {
+                      closeCount += 1;
+                      setState(() {
+                        isSelected = false;
+                      });
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        scrollController.jumpTo(220.0);
+        await tester.pump();
+        expect(scrollController.offset, 220.0);
+
+        await tester.tap(find.text('Carousel Row 6'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('expandable_split_detail_pane')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('expandable_compact_detail_popup')),
+          findsOneWidget,
+        );
+        expect(find.text('Landscape Popup Detail Body'), findsOneWidget);
+
+        final double masterWidth = tester
+            .getSize(
+              find.byKey(const ValueKey<String>('popup_always_master_list')),
+            )
+            .width;
+        expect(masterWidth, greaterThan(1000.0));
+        expect(scrollController.offset, 220.0);
+
+        // Dismiss via Close button.
+        await tester.tap(find.byTooltip('Close details'));
+        await tester.pumpAndSettle();
+
+        expect(closeCount, 1);
+        expect(
+          find.byKey(const ValueKey<String>('expandable_compact_detail_popup')),
+          findsNothing,
+        );
+        expect(scrollController.offset, 220.0);
+
+        // Re-open and dismiss via barrier tap.
+        await tester.tap(find.text('Carousel Row 6'));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('expandable_compact_detail_popup')),
+          findsOneWidget,
+        );
+
+        await tester.tapAt(const Offset(12, 12));
+        await tester.pumpAndSettle();
+
+        expect(closeCount, 2);
+        expect(
+          find.byKey(const ValueKey<String>('expandable_compact_detail_popup')),
+          findsNothing,
+        );
+        expect(scrollController.offset, 220.0);
+      },
+    );
+
+    // Context: AdaptiveExpandableDetailScaffold uses popupAlways with MediaQuery(disableAnimations: true) and a non-null detailOriginGlobalRect.
+    // Expected result: Opens and closes the centered popup immediately with zero animation exceptions or layout overflows.
+    testWidgets(
+      'build_popupAlwaysReducedMotion_transitionsInstantlyWithoutOverflow',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1200, 760);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        bool isSelected = false;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildDarkTheme(),
+            home: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(1200, 760),
+                disableAnimations: true,
+              ),
+              child: StatefulBuilder(
+                builder: (BuildContext context, StateSetter setState) {
+                  return Scaffold(
+                    body: AdaptiveExpandableDetailScaffold(
+                      detailPresentationMode:
+                          AdaptiveDetailPresentationMode.popupAlways,
+                      detailOriginGlobalRect: isSelected
+                          ? const Rect.fromLTWH(80, 120, 168, 252)
+                          : null,
+                      master: Center(
+                        child: GlassActionButtonWidget(
+                          label: 'Open Reduced Motion Detail',
+                          onPressed: () {
+                            setState(() {
+                              isSelected = true;
+                            });
+                          },
+                        ),
+                      ),
+                      detail: isSelected
+                          ? const Center(child: Text('Reduced Motion Detail'))
+                          : null,
+                      closeDetailTooltip: 'Close details',
+                      onCloseDetail: () {
+                        setState(() {
+                          isSelected = false;
+                        });
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await tester.tap(find.text('Open Reduced Motion Detail'));
+        await tester.pump();
+
+        expect(
+          find.byKey(const ValueKey<String>('expandable_compact_detail_popup')),
+          findsOneWidget,
+        );
+        expect(find.text('Reduced Motion Detail'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.byTooltip('Close details'));
+        await tester.pump();
+
+        expect(
+          find.byKey(const ValueKey<String>('expandable_compact_detail_popup')),
+          findsNothing,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

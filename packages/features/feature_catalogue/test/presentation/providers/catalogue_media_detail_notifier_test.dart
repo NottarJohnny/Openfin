@@ -173,5 +173,114 @@ void main() {
         expect(state.actionError, isNotNull);
       },
     );
+
+    // Context: User submits a new Seerr media request while the My Recent Requests rail is mounted.
+    // Expected result: Succeeds and triggers a fresh getUserRequests call on catalogueForYouRailProvider(CatalogueForYouRailId.recentRequests).
+    test('submitMediaRequest_onSuccess_refreshesRecentRequestsRail', () async {
+      final StubSeerrMediaDetailService detailService =
+          StubSeerrMediaDetailService();
+      final StubSeerrCatalogueService catalogueService =
+          StubSeerrCatalogueService();
+
+      final ProviderContainer container = ProviderContainer(
+        overrides: [
+          seerrMediaDetailServiceProvider.overrideWithValue(detailService),
+          seerrCatalogueServiceProvider.overrideWithValue(catalogueService),
+          catalogueSeerrSessionProvider.overrideWithValue(validSession),
+          catalogueFeatureFlagsProvider.overrideWithValue(
+            CatalogueFeatureFlagsState.allEnabled,
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container.listen(
+        catalogueForYouRailProvider(CatalogueForYouRailId.recentRequests),
+        (_, _) {},
+        fireImmediately: true,
+      );
+      container.listen(
+        catalogueMediaDetailProvider(movieTarget),
+        (_, _) {},
+        fireImmediately: true,
+      );
+      await flushAsync();
+
+      final int initialUserRequestsCount =
+          catalogueService.userRequestsCalls.length;
+      expect(initialUserRequestsCount, greaterThanOrEqualTo(1));
+
+      final bool submitted = await container
+          .read(catalogueMediaDetailProvider(movieTarget).notifier)
+          .submitMediaRequest(is4k: false);
+      await flushAsync();
+
+      expect(submitted, isTrue);
+      expect(detailService.createdRequests, hasLength(1));
+      expect(
+        catalogueService.userRequestsCalls.length,
+        greaterThan(initialUserRequestsCount),
+      );
+    });
+
+    // Context: User cancels a pending Seerr media request while the My Recent Requests rail is mounted.
+    // Expected result: Succeeds and triggers a fresh getUserRequests call on catalogueForYouRailProvider(CatalogueForYouRailId.recentRequests).
+    test(
+      'cancelPendingRequest_onSuccess_refreshesRecentRequestsRail',
+      () async {
+        final List<CancelSeerrMediaRequest> cancelledRequests =
+            <CancelSeerrMediaRequest>[];
+        final StubSeerrMediaDetailService detailService =
+            StubSeerrMediaDetailService(
+              onCancelMediaRequest: (CancelSeerrMediaRequest request) async {
+                cancelledRequests.add(request);
+                return ActionResult.success(actionType: request.actionType);
+              },
+            );
+        final StubSeerrCatalogueService catalogueService =
+            StubSeerrCatalogueService();
+
+        final ProviderContainer container = ProviderContainer(
+          overrides: [
+            seerrMediaDetailServiceProvider.overrideWithValue(detailService),
+            seerrCatalogueServiceProvider.overrideWithValue(catalogueService),
+            catalogueSeerrSessionProvider.overrideWithValue(validSession),
+            catalogueFeatureFlagsProvider.overrideWithValue(
+              CatalogueFeatureFlagsState.allEnabled,
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        container.listen(
+          catalogueForYouRailProvider(CatalogueForYouRailId.recentRequests),
+          (_, _) {},
+          fireImmediately: true,
+        );
+        container.listen(
+          catalogueMediaDetailProvider(movieTarget),
+          (_, _) {},
+          fireImmediately: true,
+        );
+        await flushAsync();
+
+        final int initialUserRequestsCount =
+            catalogueService.userRequestsCalls.length;
+        expect(initialUserRequestsCount, greaterThanOrEqualTo(1));
+
+        final bool cancelled = await container
+            .read(catalogueMediaDetailProvider(movieTarget).notifier)
+            .cancelPendingRequest(501);
+        await flushAsync();
+
+        expect(cancelled, isTrue);
+        expect(cancelledRequests, hasLength(1));
+        expect(cancelledRequests.single.requestId, 501);
+        expect(
+          catalogueService.userRequestsCalls.length,
+          greaterThan(initialUserRequestsCount),
+        );
+      },
+    );
   });
 }

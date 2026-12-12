@@ -105,5 +105,143 @@ void main() {
         expect(endReachedCalls, 1);
       },
     );
+
+    // Context: SpotlightBackdropCarouselWidget renders 5 items inside an expanded 1200dp viewport.
+    // Expected result: Caps each MediaSpotlightBackdropCardWidget width at <= 260dp with 16:9 height (~146dp), shows multiple cards simultaneously, zero BackdropFilter, and zero layout overflow.
+    testWidgets(
+      'build_expandedViewport_rendersCompactCardsWithDynamicViewportFraction',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1200, 760);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final List<MediaCarouselItemData> items =
+            List<MediaCarouselItemData>.generate(
+              5,
+              (int index) => MediaCarouselItemData(
+                id: 'movie-$index',
+                title: 'Spotlight Film $index',
+                subtitle: '2025 • Movie',
+                ratingLabel: '8.$index',
+                badgeLabel: 'Available',
+                badgeTone: GlassStatusTone.positive,
+              ),
+            );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: OpenfinThemeBuilder.buildThemeData(
+              configuration: const OpenfinThemeConfiguration(),
+              brightness: Brightness.dark,
+            ),
+            home: Scaffold(
+              body: SizedBox(
+                width: 1200,
+                child: SpotlightBackdropCarouselWidget(
+                  contract: MediaCarouselContract(
+                    sectionTitle: 'Trending Now',
+                    items: items,
+                    emptyTitle: 'Empty',
+                    emptyMessage: 'Nothing here',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final Finder cardFinder = find.byType(MediaSpotlightBackdropCardWidget);
+        final int renderedCardCount = tester.widgetList(cardFinder).length;
+        expect(renderedCardCount, greaterThanOrEqualTo(3));
+        expect(find.byType(BackdropFilter), findsNothing);
+        expect(tester.takeException(), isNull);
+
+        for (int index = 0; index < renderedCardCount; index++) {
+          final Size cardSize = tester.getSize(cardFinder.at(index));
+          expect(cardSize.width, lessThanOrEqualTo(260.0));
+          expect(
+            cardSize.height,
+            closeTo(
+              cardSize.width /
+                  MediaSpotlightBackdropCardWidget.backdropAspectRatio,
+              1.0,
+            ),
+          );
+        }
+      },
+    );
+
+    // Context: SpotlightBackdropCarouselWidget renders on a compact 360dp viewport with onItemSelectedWithOrigin wired.
+    // Expected result: Card width respects minimum width (>= 220dp), height >= 132dp, and tapping invokes onItemSelectedWithOrigin with a valid non-null Rect.
+    testWidgets('build_compactViewport_preservesMinimumWidthAndTapOriginRect', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      MediaCarouselItemData? selectedItem;
+      Rect? capturedOriginRect;
+
+      const List<MediaCarouselItemData> items = <MediaCarouselItemData>[
+        MediaCarouselItemData(
+          id: 'compact-1',
+          title: 'Arrival',
+          subtitle: '2016 • Movie',
+          ratingLabel: '7.9',
+        ),
+        MediaCarouselItemData(
+          id: 'compact-2',
+          title: 'Dune',
+          subtitle: '2021 • Movie',
+          ratingLabel: '8.1',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: OpenfinThemeBuilder.buildThemeData(
+            configuration: const OpenfinThemeConfiguration(),
+            brightness: Brightness.dark,
+          ),
+          home: Scaffold(
+            body: SizedBox(
+              width: 360,
+              child: SpotlightBackdropCarouselWidget(
+                contract: MediaCarouselContract(
+                  sectionTitle: 'Popular Movies',
+                  items: items,
+                  emptyTitle: 'Empty',
+                  emptyMessage: 'Nothing here',
+                  onItemSelectedWithOrigin:
+                      (MediaCarouselItemData item, Rect? sourceGlobalRect) {
+                        selectedItem = item;
+                        capturedOriginRect = sourceGlobalRect;
+                      },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final Finder firstCard = find.byKey(
+        const ValueKey<String>('media_spotlight_card_compact-1'),
+      );
+      final Size cardSize = tester.getSize(firstCard);
+      expect(cardSize.width, greaterThanOrEqualTo(220.0));
+      expect(cardSize.height, greaterThanOrEqualTo(132.0));
+      expect(find.byType(BackdropFilter), findsNothing);
+
+      await tester.tap(firstCard);
+      await tester.pump();
+
+      expect(selectedItem, items.first);
+      expect(capturedOriginRect, isNotNull);
+      expect(capturedOriginRect!.width, greaterThan(0));
+      expect(capturedOriginRect!.height, greaterThan(0));
+    });
   });
 }
