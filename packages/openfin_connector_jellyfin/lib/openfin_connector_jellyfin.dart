@@ -10,5 +10,6 @@ export 'src/data/services/dio_jellyfin_connection_service.dart';
 export 'src/data/services/dio_jellyfin_media_detail_service.dart';
 export 'src/data/services/dio_jellyfin_movies_service.dart';
 export 'src/data/services/dio_jellyfin_playback_service.dart';
+export 'src/data/services/dio_jellyfin_recommendation_seed_service.dart';
 export 'src/data/services/dio_jellyfin_series_service.dart';
 export 'src/domain/jellyfin_http_client_config.dart';
