@@ -7,6 +7,7 @@ import '../client/seerr_dio_client_factory.dart';
 import '../client/seerr_dio_error_mapper.dart';
 import '../client/seerr_discover_query_builder.dart';
 import '../client/seerr_media_metadata_hydrator.dart';
+import '../client/seerr_search_query_builder.dart';
 import '../dtos/seerr_paginated_media_response_dto.dart';
 import '../dtos/seerr_user_request_entry_dto.dart';
 import '../dtos/seerr_user_requests_response_dto.dart';
@@ -721,8 +722,10 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
       );
     }
 
-    final String trimmedQuery = request.query.trim();
-    if (trimmedQuery.isEmpty) {
+    final String normalizedQuery = SeerrSearchQueryBuilder.normalizeQuery(
+      request.query,
+    );
+    if (normalizedQuery.isEmpty) {
       return CollectionResult<SeerrCatalogueItem>.success(
         actionType: request.actionType,
         items: const <SeerrCatalogueItem>[],
@@ -732,18 +735,22 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
       );
     }
 
-    final Map<String, Object?> queryParameters = <String, Object?>{
-      'query': trimmedQuery,
-      'page': request.page,
-      if (request.languageCode.trim().isNotEmpty)
-        'language': request.languageCode.trim(),
-    };
+    // WHY: Passing the pre-encoded query string directly in `endpointPath`
+    // with an empty `queryParameters` map bypasses `Dio`'s
+    // `Transformer.urlEncodeQueryMap`, which would otherwise form-encode spaces
+    // as `+` (rejected by Seerr's `express-openapi-validator` with HTTP 400) or
+    // double-encode already percent-encoded `%` sequences into `%25`. Because
+    // `searchRequestPath` is strictly relative (`api/v1/search?...`) and
+    // `SeerrDioClientFactory` guarantees a trailing-slash `baseUrl`,
+    // `RequestOptions.uri` still preserves any reverse-proxy subpath.
+    final String searchRequestPath =
+        SeerrSearchQueryBuilder.buildSearchRequestPath(request);
 
     return _executePaginatedMediaQuery(
       canonicalServerUrl: validation.canonicalUrl!,
       sessionCookie: validation.sessionCookie!,
-      endpointPath: SeerrApiPaths.search,
-      queryParameters: queryParameters,
+      endpointPath: searchRequestPath,
+      queryParameters: const <String, Object?>{},
       actionType: request.actionType,
       pageSize: request.pageSize,
       requiredMediaType: request.mediaTypeFilter,
