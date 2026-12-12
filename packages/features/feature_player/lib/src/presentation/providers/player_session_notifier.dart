@@ -1441,14 +1441,33 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       if (_isDisposed || switchGeneration != _loadGeneration) {
         return;
       }
-      if (autoInfoResult.isSuccess &&
-          autoInfoResult.data?.primarySource != null) {
-        updatedInfo = autoInfoResult.data!;
-        updatedSource = _resolveSourceByIdOrPrimary(
-          playbackInfo: updatedInfo,
-          mediaSourceId: targetMediaSourceId,
+      if (autoInfoResult.isFailure ||
+          autoInfoResult.data?.primarySource == null) {
+        final bool isAutoForbidden =
+            autoInfoResult.error?.code ==
+            OpenfinErrorCodes.jellyfinInsufficientPermissions;
+        if (!isAutoForbidden &&
+            autoInfoResult.status == ResultStatus.unauthorized) {
+          _pendingSwitchRollbackSnapshot = null;
+          state = state.copyWith(
+            isSwitchingStream: false,
+            errorKind: PlayerSessionErrorKind.sessionExpired,
+            errorTechnicalMessage: autoInfoResult.error?.technicalMessage,
+          );
+          return;
+        }
+        await _rollbackToSnapshot(
+          snapshot: snapshot,
+          noticeKind: PlayerTransientNoticeKind.versionSwitchFailedRolledBack,
+          switchGeneration: switchGeneration,
         );
+        return;
       }
+      updatedInfo = autoInfoResult.data!;
+      updatedSource = _resolveSourceByIdOrPrimary(
+        playbackInfo: updatedInfo,
+        mediaSourceId: targetMediaSourceId,
+      );
       effectivePreset = null;
       didResetQualityToAuto = true;
     }
