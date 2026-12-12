@@ -343,12 +343,9 @@ void main() {
           overrides: [
             seerrCatalogueServiceProvider.overrideWithValue(stubService),
             catalogueSeerrSessionProvider.overrideWithValue(configuredSession),
-            catalogueFeatureFlagsProvider.overrideWithValue((
-              isModuleEnabled: true,
-              isFiltersEnabled: true,
-              isTrendingEnabled: true,
-              isJellyfinCrossLinkEnabled: true,
-            )),
+            catalogueFeatureFlagsProvider.overrideWithValue(
+              CatalogueFeatureFlagsState.allEnabled,
+            ),
           ],
         );
         addTearDown(container.dispose);
@@ -373,12 +370,9 @@ void main() {
         container.updateOverrides([
           seerrCatalogueServiceProvider.overrideWithValue(stubService),
           catalogueSeerrSessionProvider.overrideWithValue(configuredSession),
-          catalogueFeatureFlagsProvider.overrideWithValue((
-            isModuleEnabled: true,
-            isFiltersEnabled: false,
-            isTrendingEnabled: true,
-            isJellyfinCrossLinkEnabled: true,
-          )),
+          catalogueFeatureFlagsProvider.overrideWithValue(
+            const CatalogueFeatureFlagsState(isFiltersEnabled: false),
+          ),
         ]);
         container.invalidate(catalogueFeatureFlagsProvider);
         await flushMicrotasks();

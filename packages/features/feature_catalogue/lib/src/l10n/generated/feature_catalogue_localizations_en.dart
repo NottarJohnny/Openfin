@@ -198,10 +198,13 @@ class FeatureCatalogueLocalizationsEn extends FeatureCatalogueLocalizations {
   String get catalogueStatusAvailable => 'Available';
 
   @override
-  String get catalogueStatusPartiallyAvailable => 'Partial';
+  String get catalogueStatusPartiallyAvailable => 'Partially Available';
 
   @override
   String get catalogueStatusRequested => 'Requested';
+
+  @override
+  String get catalogueStatusProcessing => 'Processing';
 
   @override
   String get catalogueStatusPending => 'Pending';
@@ -230,14 +233,60 @@ class FeatureCatalogueLocalizationsEn extends FeatureCatalogueLocalizations {
       'Preview card — full details and Seerr request actions will plug into this slot in an upcoming update.';
 
   @override
-  String get catalogueForYouTrendingTitle => 'Trending on Seerr';
+  String get catalogueForYouTrendingTitle => 'Trending Now';
+
+  @override
+  String catalogueForYouRecommendedWatchedTitle(String title) {
+    return 'Because you watched $title';
+  }
+
+  @override
+  String catalogueForYouRecommendedRequestedTitle(String title) {
+    return 'Because you requested $title';
+  }
+
+  @override
+  String get catalogueForYouWatchlistTitle => 'My Wishlist';
+
+  @override
+  String get catalogueForYouRecentRequestsTitle => 'My Recent Requests';
+
+  @override
+  String get catalogueForYouPopularMoviesTitle => 'Popular Movies';
+
+  @override
+  String get catalogueForYouPopularSeriesTitle => 'Popular Series';
+
+  @override
+  String get catalogueForYouUpcomingMoviesTitle => 'Upcoming Movies';
+
+  @override
+  String get catalogueForYouUpcomingSeriesTitle => 'Upcoming Series';
+
+  @override
+  String get catalogueForYouSeeAllAction => 'See All';
+
+  @override
+  String get catalogueForYouRailErrorMessage =>
+      'Could not load this section right now.';
+
+  @override
+  String get catalogueForYouRailAuthExpiredMessage =>
+      'Your Seerr session expired. Reconnect in Settings → Integrations.';
+
+  @override
+  String get catalogueForYouOpenSettingsAction => 'Open Settings';
+
+  @override
+  String get catalogueForYouResetCarouselVariantAction =>
+      'Reset Carousel Style';
 
   @override
   String get catalogueForYouEmptyTitle => 'No For You sections enabled';
 
   @override
   String get catalogueForYouEmptyMessage =>
-      'Enable the Seerr Trending section in Modules & Feature Flags, or use search and Movies/Series tabs.';
+      'Enable one or more For You sections in Settings → Modules & Feature Flags, or browse Movies and Series.';
 
   @override
   String get catalogueOpenModulesSettingsAction => 'Open Modules Settings';
@@ -538,4 +587,22 @@ class FeatureCatalogueLocalizationsEn extends FeatureCatalogueLocalizations {
   @override
   String get catalogueDetailActionError =>
       'Unable to complete Seerr action. Please try again.';
+
+  @override
+  String get catalogueDetailTooltipAddToWishlist => 'Add to Wishlist';
+
+  @override
+  String get catalogueDetailTooltipRemoveFromWishlist => 'Remove from Wishlist';
+
+  @override
+  String get catalogueDetailWishlistAddedSuccess =>
+      'Added to your Seerr wishlist.';
+
+  @override
+  String get catalogueDetailWishlistRemovedSuccess =>
+      'Removed from your Seerr wishlist.';
+
+  @override
+  String get catalogueDetailWishlistError =>
+      'Could not update your Seerr wishlist. Please try again.';
 }

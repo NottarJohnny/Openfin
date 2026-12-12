@@ -60,8 +60,9 @@
   "catalogueValidationRuntimeNegative": "Runtime must be 0 or greater.",
   "catalogueValidationRuntimeRangeInvalid": "Minimum runtime cannot exceed maximum runtime.",
   "catalogueStatusAvailable": "Available",
-  "catalogueStatusPartiallyAvailable": "Partial",
+  "catalogueStatusPartiallyAvailable": "Partially Available",
   "catalogueStatusRequested": "Requested",
+  "catalogueStatusProcessing": "Processing",
   "catalogueStatusPending": "Pending",
   "catalogueDetailCloseTooltip": "Close detail",
   "catalogueDetailCloseLabel": "Close",
@@ -70,9 +71,36 @@
   "catalogueDetailUnrated": "Unrated",
   "catalogueDetailNoOverview": "No synopsis is available for this title yet.",
   "catalogueDetailPreviewNotice": "Preview card — full details and Seerr request actions will plug into this slot in an upcoming update.",
-  "catalogueForYouTrendingTitle": "Trending on Seerr",
+  "catalogueForYouTrendingTitle": "Trending Now",
+  "catalogueForYouRecommendedWatchedTitle": "Because you watched {title}",
+  "@catalogueForYouRecommendedWatchedTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueForYouRecommendedRequestedTitle": "Because you requested {title}",
+  "@catalogueForYouRecommendedRequestedTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogueForYouWatchlistTitle": "My Wishlist",
+  "catalogueForYouRecentRequestsTitle": "My Recent Requests",
+  "catalogueForYouPopularMoviesTitle": "Popular Movies",
+  "catalogueForYouPopularSeriesTitle": "Popular Series",
+  "catalogueForYouUpcomingMoviesTitle": "Upcoming Movies",
+  "catalogueForYouUpcomingSeriesTitle": "Upcoming Series",
+  "catalogueForYouSeeAllAction": "See All",
+  "catalogueForYouRailErrorMessage": "Could not load this section right now.",
+  "catalogueForYouRailAuthExpiredMessage": "Your Seerr session expired. Reconnect in Settings → Integrations.",
+  "catalogueForYouOpenSettingsAction": "Open Settings",
+  "catalogueForYouResetCarouselVariantAction": "Reset Carousel Style",
   "catalogueForYouEmptyTitle": "No For You sections enabled",
-  "catalogueForYouEmptyMessage": "Enable the Seerr Trending section in Modules & Feature Flags, or use search and Movies/Series tabs.",
+  "catalogueForYouEmptyMessage": "Enable one or more For You sections in Settings → Modules & Feature Flags, or browse Movies and Series.",
   "catalogueOpenModulesSettingsAction": "Open Modules Settings",
   "cataloguePaginationLoading": "Loading more titles…",
   "cataloguePaginationError": "Couldn't load the next page.",
@@ -238,5 +266,10 @@
   "catalogueDetailSessionExpiredAction": "Open Settings → Integrations",
   "catalogueDetailEpisodesErrorTitle": "Unable to load episodes",
   "catalogueDetailResetVariantAction": "Reset to Default Layout",
-  "catalogueDetailActionError": "Unable to complete Seerr action. Please try again."
+  "catalogueDetailActionError": "Unable to complete Seerr action. Please try again.",
+  "catalogueDetailTooltipAddToWishlist": "Add to Wishlist",
+  "catalogueDetailTooltipRemoveFromWishlist": "Remove from Wishlist",
+  "catalogueDetailWishlistAddedSuccess": "Added to your Seerr wishlist.",
+  "catalogueDetailWishlistRemovedSuccess": "Removed from your Seerr wishlist.",
+  "catalogueDetailWishlistError": "Could not update your Seerr wishlist. Please try again."
 }

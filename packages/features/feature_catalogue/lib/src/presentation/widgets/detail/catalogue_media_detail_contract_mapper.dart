@@ -25,6 +25,7 @@ abstract final class CatalogueMediaDetailContractMapper {
     required VoidCallback onRemoveMedia,
     required ValueChanged<int> onSelectSeason,
     required VoidCallback onRetryEpisodes,
+    VoidCallback? onToggleWatchlist,
     ValueChanged<JellyfinCrossLinkMatch>? onOpenOnJellyfin,
     List<Widget> trailingSlotActionWidgets = const <Widget>[],
     Widget? feedbackBannerWidget,
@@ -77,6 +78,7 @@ abstract final class CatalogueMediaDetailContractMapper {
           localizations: localizations,
           onCancelPendingRequest: onCancelPendingRequest,
           onRemoveMedia: onRemoveMedia,
+          onToggleWatchlist: onToggleWatchlist,
         );
 
     final MediaDetailEpisodesSectionData? episodesSection = detail.isSeries
@@ -307,9 +309,29 @@ abstract final class CatalogueMediaDetailContractMapper {
     required FeatureCatalogueLocalizations localizations,
     required ValueChanged<int> onCancelPendingRequest,
     required VoidCallback onRemoveMedia,
+    VoidCallback? onToggleWatchlist,
   }) {
     final List<MediaDetailSecondaryActionData> actions =
         <MediaDetailSecondaryActionData>[];
+
+    // Native Seerr Watchlist toggle action.
+    if (onToggleWatchlist != null) {
+      actions.add(
+        MediaDetailSecondaryActionData(
+          tooltip: state.isOnWatchlist
+              ? localizations.catalogueDetailTooltipRemoveFromWishlist
+              : localizations.catalogueDetailTooltipAddToWishlist,
+          icon: state.isOnWatchlist
+              ? Icons.bookmark_rounded
+              : Icons.bookmark_border_rounded,
+          tone: state.isOnWatchlist
+              ? GlassStatusTone.positive
+              : GlassStatusTone.neutral,
+          isLoading: state.isTogglingWatchlist,
+          onPressed: onToggleWatchlist,
+        ),
+      );
+    }
 
     // Cancel pending request icon (visible when a cancellable pending request
     // belongs to the user or the user has Manage Requests / Admin permission).

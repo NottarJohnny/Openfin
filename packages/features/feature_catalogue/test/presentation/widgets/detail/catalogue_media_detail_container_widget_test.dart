@@ -36,22 +36,12 @@ void main() {
 
     final NotifierProvider<
       TestCatalogueFlagsNotifier,
-      ({
-        bool isModuleEnabled,
-        bool isFiltersEnabled,
-        bool isTrendingEnabled,
-        bool isJellyfinCrossLinkEnabled,
-      })
+      CatalogueFeatureFlagsState
     >
     testFlagsProvider =
         NotifierProvider<
           TestCatalogueFlagsNotifier,
-          ({
-            bool isModuleEnabled,
-            bool isFiltersEnabled,
-            bool isTrendingEnabled,
-            bool isJellyfinCrossLinkEnabled,
-          })
+          CatalogueFeatureFlagsState
         >(TestCatalogueFlagsNotifier.new);
 
     Widget buildHarness({

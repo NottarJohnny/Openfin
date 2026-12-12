@@ -1,34 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Reactive bridge provider exposing live feature-flag states relevant to
-/// `feature_catalogue`:
-/// - `isModuleEnabled` (`module.catalogue`)
-/// - `isFiltersEnabled` (`section.catalogue.filters`)
-/// - `isTrendingEnabled` (`section.catalogue.trending`)
-/// - `isJellyfinCrossLinkEnabled` (`section.detail.jellyfin_cross_link`)
+import '../../domain/catalogue_feature_flags_state.dart';
+
+/// Reactive bridge provider exposing all live feature-flag states relevant to
+/// `feature_catalogue` (module, filters, all 8 `For You` discovery rails, and
+/// Jellyfin detail cross-link).
 ///
 /// Overridden in the app composition root (`OpenfinMobileBootstrap`).
-final Provider<
-  ({
-    bool isModuleEnabled,
-    bool isFiltersEnabled,
-    bool isTrendingEnabled,
-    bool isJellyfinCrossLinkEnabled,
-  })
->
-catalogueFeatureFlagsProvider =
-    Provider<
-      ({
-        bool isModuleEnabled,
-        bool isFiltersEnabled,
-        bool isTrendingEnabled,
-        bool isJellyfinCrossLinkEnabled,
-      })
-    >((Ref ref) {
-      return (
-        isModuleEnabled: true,
-        isFiltersEnabled: true,
-        isTrendingEnabled: true,
-        isJellyfinCrossLinkEnabled: true,
-      );
+final Provider<CatalogueFeatureFlagsState> catalogueFeatureFlagsProvider =
+    Provider<CatalogueFeatureFlagsState>((Ref ref) {
+      return CatalogueFeatureFlagsState.allEnabled;
     });

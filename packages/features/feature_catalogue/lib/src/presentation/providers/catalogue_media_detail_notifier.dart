@@ -5,11 +5,16 @@ import 'package:openfin_core/openfin_core.dart';
 
 import '../../domain/catalogue_default_season_resolver.dart';
 import '../../domain/catalogue_detail_target.dart';
+import '../../domain/catalogue_feature_flags_state.dart';
+import '../../domain/catalogue_for_you_rail_id.dart';
 import 'catalogue_feature_flags_provider.dart';
 import 'catalogue_jellyfin_cross_link_resolver_provider.dart';
 import 'catalogue_media_detail_view_state.dart';
 import 'catalogue_seerr_session_provider.dart';
 import 'catalogue_seerr_session_state.dart';
+import 'for_you/catalogue_for_you_rail_notifier.dart';
+import 'for_you/catalogue_for_you_rail_state.dart';
+import 'seerr_catalogue_service_provider.dart';
 import 'seerr_media_detail_service_provider.dart';
 
 /// Family Riverpod provider orchestrating full Seerr Movie & TV Series detail
@@ -51,13 +56,9 @@ final class CatalogueMediaDetailNotifier
     final CatalogueSeerrSessionState session = ref.watch(
       catalogueSeerrSessionProvider,
     );
-    final ({
-      bool isModuleEnabled,
-      bool isFiltersEnabled,
-      bool isTrendingEnabled,
-      bool isJellyfinCrossLinkEnabled,
-    })
-    flags = ref.watch(catalogueFeatureFlagsProvider);
+    final CatalogueFeatureFlagsState flags = ref.watch(
+      catalogueFeatureFlagsProvider,
+    );
     final CatalogueJellyfinCrossLinkResolver? crossLinkResolver = ref.watch(
       catalogueJellyfinCrossLinkResolverProvider,
     );
@@ -435,6 +436,112 @@ final class CatalogueMediaDetailNotifier
     return true;
   }
 
+  /// Toggles the active title's membership on the signed-in user's native Seerr
+  /// Watchlist (`POST /api/v1/watchlist` or `DELETE /api/v1/watchlist/{id}`).
+  ///
+  /// // WHY: Applies an optimistic toggle guarded by `isTogglingWatchlist` for
+  /// // responsive UI feedback, synchronizes `My Wishlist` live via
+  /// // `catalogueForYouRailProvider(CatalogueForYouRailId.watchlist)` on
+  /// // success (making the rail appear on first add or collapse cleanly when
+  /// // removing the last item), and rolls back `isOnWatchlist` cleanly with a
+  /// // structured error notice if the Seerr API call fails or returns 401/403.
+  Future<bool> toggleWatchlist() async {
+    final SeerrMediaDetail? detail = state.detail;
+    if (detail == null ||
+        !_session.hasUsableCredentials ||
+        state.isTogglingWatchlist) {
+      return false;
+    }
+
+    final bool wasOnWatchlist = state.isOnWatchlist;
+    final bool nextIsOnWatchlist = !wasOnWatchlist;
+
+    state = state.copyWith(
+      isOnWatchlist: nextIsOnWatchlist,
+      isTogglingWatchlist: true,
+      clearActionError: true,
+      clearActionSuccessKey: true,
+    );
+
+    final SeerrCatalogueService catalogueService = ref.read(
+      seerrCatalogueServiceProvider,
+    );
+    final ActionResult result = nextIsOnWatchlist
+        ? await catalogueService.addToWatchlist(
+            AddSeerrWatchlistItemRequest(
+              serverUrl: _session.serverUrl!,
+              sessionCredential: _session.sessionCredential!,
+              tmdbId: detail.tmdbId,
+              mediaType: detail.mediaType,
+              title: detail.title,
+            ),
+          )
+        : await catalogueService.removeFromWatchlist(
+            RemoveSeerrWatchlistItemRequest(
+              serverUrl: _session.serverUrl!,
+              sessionCredential: _session.sessionCredential!,
+              tmdbId: detail.tmdbId,
+              mediaType: detail.mediaType,
+            ),
+          );
+
+    if (_isDisposed) {
+      return false;
+    }
+
+    if (result.isFailure) {
+      state = state.copyWith(
+        isOnWatchlist: wasOnWatchlist,
+        isTogglingWatchlist: false,
+        isAuthExpired:
+            state.isAuthExpired || result.status == ResultStatus.unauthorized,
+        actionError:
+            result.error ??
+            const OpenfinError(
+              code: OpenfinErrorCodes.unexpected,
+              localizationKey: OpenfinErrorLocalizationKeys.unexpected,
+              technicalMessage: 'Failed to update Seerr watchlist membership.',
+            ),
+      );
+      return false;
+    }
+
+    state = state.copyWith(
+      isOnWatchlist: nextIsOnWatchlist,
+      isTogglingWatchlist: false,
+      actionSuccessKey: nextIsOnWatchlist
+          ? 'watchlist_added'
+          : 'watchlist_removed',
+      clearActionError: true,
+    );
+
+    final CatalogueForYouRailNotifier watchlistRailNotifier = ref.read(
+      catalogueForYouRailProvider(CatalogueForYouRailId.watchlist).notifier,
+    );
+    if (nextIsOnWatchlist) {
+      watchlistRailNotifier.applyWatchlistItemAdded(
+        SeerrCatalogueItem(
+          tmdbId: detail.tmdbId,
+          mediaType: detail.mediaType,
+          title: detail.title,
+          overview: detail.overview,
+          posterUrl: detail.posterUrl,
+          backdropUrl: detail.backdropUrl,
+          voteAverage: detail.voteAverage,
+          releaseYear: detail.releaseYear,
+          availabilityStatus: detail.availabilityStatus,
+        ),
+      );
+    } else {
+      watchlistRailNotifier.applyWatchlistItemRemoved(
+        tmdbId: detail.tmdbId,
+        mediaType: detail.mediaType,
+      );
+    }
+
+    return true;
+  }
+
   /// Dismisses any active non-blocking success or error notice banner.
   void dismissFeedbackNotice() {
     state = state.copyWith(clearActionError: true, clearActionSuccessKey: true);
@@ -514,6 +621,15 @@ final class CatalogueMediaDetailNotifier
         loadedDetail.isSeries &&
         nextSeasonNumber != null &&
         !state.episodesBySeasonNumber.containsKey(nextSeasonNumber);
+    final CatalogueForYouRailState watchlistRailState = ref.read(
+      catalogueForYouRailProvider(CatalogueForYouRailId.watchlist),
+    );
+    final bool resolvedIsOnWatchlist =
+        loadedDetail.isOnUserWatchlist ||
+        watchlistRailState.containsMedia(
+          tmdbId: loadedDetail.tmdbId,
+          mediaType: loadedDetail.mediaType,
+        );
 
     state = state.copyWith(
       detail: loadedDetail,
@@ -524,6 +640,7 @@ final class CatalogueMediaDetailNotifier
       isAuthExpired: false,
       isLoadingEpisodes: shouldLoadEpisodes,
       clearEpisodesError: true,
+      isOnWatchlist: resolvedIsOnWatchlist,
     );
 
     if (_isCrossLinkEnabled && _crossLinkResolver != null) {
