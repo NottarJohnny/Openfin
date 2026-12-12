@@ -184,6 +184,8 @@ final class _PlayerPageState extends ConsumerState<PlayerPage>
       onSelectPlaybackSpeed: (double speed) =>
           unawaited(notifier.setPlaybackSpeed(speed)),
       onSkipSegment: () => unawaited(notifier.skipActiveSegment()),
+      onPlayPreviousEpisodeNow: () =>
+          unawaited(notifier.playPreviousEpisodeNow()),
       onPlayNextEpisodeNow: () => unawaited(notifier.playNextEpisodeNow()),
       onCancelUpNext: notifier.cancelUpNext,
     );

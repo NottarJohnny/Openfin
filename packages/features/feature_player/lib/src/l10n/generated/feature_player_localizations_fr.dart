@@ -45,6 +45,12 @@ class FeaturePlayerLocalizationsFr extends FeaturePlayerLocalizations {
   String get playerTooltipMore => 'Plus d\'options';
 
   @override
+  String get playerTooltipPreviousEpisode => 'Épisode précédent';
+
+  @override
+  String get playerTooltipNextEpisode => 'Épisode suivant';
+
+  @override
   String get playerBufferingLabel => 'Chargement de la vidéo…';
 
   @override

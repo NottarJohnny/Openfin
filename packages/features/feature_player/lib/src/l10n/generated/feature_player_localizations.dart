@@ -170,6 +170,18 @@ abstract class FeaturePlayerLocalizations {
   /// **'More options'**
   String get playerTooltipMore;
 
+  /// No description provided for @playerTooltipPreviousEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous episode'**
+  String get playerTooltipPreviousEpisode;
+
+  /// No description provided for @playerTooltipNextEpisode.
+  ///
+  /// In en, this message translates to:
+  /// **'Next episode'**
+  String get playerTooltipNextEpisode;
+
   /// No description provided for @playerBufferingLabel.
   ///
   /// In en, this message translates to:

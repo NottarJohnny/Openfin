@@ -12,6 +12,8 @@
   "playerTooltipAudio": "Pistes audio",
   "playerTooltipSubtitles": "Sous-titres",
   "playerTooltipMore": "Plus d'options",
+  "playerTooltipPreviousEpisode": "Épisode précédent",
+  "playerTooltipNextEpisode": "Épisode suivant",
   "playerBufferingLabel": "Chargement de la vidéo…",
   "playerPopoverQualityTitle": "Qualité",
   "playerQualityAutoDirectPlay": "Auto (Lecture directe)",

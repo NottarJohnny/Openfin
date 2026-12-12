@@ -689,11 +689,45 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
   }
 
+  /// Transitions seamlessly in-place to the prefetched preceding TV episode
+  /// without closing the fullscreen player, starting from `00:00`.
+  Future<void> playPreviousEpisodeNow() async {
+    if (state.isControlsLocked || state.isInPipMode) {
+      return;
+    }
+    final JellyfinNextEpisodeTarget? previousEpisode = state.previousEpisode;
+    if (previousEpisode == null) {
+      return;
+    }
+    await _transitionToEpisode(previousEpisode);
+  }
+
   /// Transitions seamlessly in-place to the prefetched next TV episode without
-  /// closing the fullscreen player.
+  /// closing the fullscreen player, starting from `00:00`.
   Future<void> playNextEpisodeNow() async {
     final JellyfinNextEpisodeTarget? nextEpisode = state.nextEpisode;
-    if (nextEpisode == null || _isTransitioningEpisode) {
+    if (nextEpisode == null) {
+      return;
+    }
+    await _transitionToEpisode(nextEpisode);
+  }
+
+  /// Shared guarded episode transition routine for manual Previous/Next HUD
+  /// navigation and automatic Up Next handoff.
+  ///
+  /// ### Transition Invariants
+  /// - `_isTransitioningEpisode` ignores rapid duplicate taps while a
+  ///   transition is already in flight.
+  /// - Reports playback stopped for the departing episode at its current
+  ///   position before loading the target episode.
+  /// - Launches the target episode with `restartFromBeginning: true` (`00:00`)
+  ///   so manual navigation and Up Next ignore stale resume timestamps while
+  ///   preserving in-session audio/subtitle language preferences, playback speed,
+  ///   and video fit mode.
+  Future<void> _transitionToEpisode(
+    JellyfinNextEpisodeTarget targetEpisode,
+  ) async {
+    if (_isTransitioningEpisode) {
       return;
     }
     _isTransitioningEpisode = true;
@@ -701,15 +735,16 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
 
     try {
       await _reportStoppedOnce();
-      final MediaPlaybackIntent nextIntent = MediaPlaybackIntent(
-        itemId: nextEpisode.seriesId,
-        episodeId: nextEpisode.episodeId,
-        title: nextEpisode.title,
+      final MediaPlaybackIntent targetIntent = MediaPlaybackIntent(
+        itemId: targetEpisode.seriesId,
+        episodeId: targetEpisode.episodeId,
+        title: targetEpisode.title,
         isSeries: true,
-        seasonNumber: nextEpisode.seasonNumber,
-        episodeNumber: nextEpisode.episodeNumber,
+        seasonNumber: targetEpisode.seasonNumber,
+        episodeNumber: targetEpisode.episodeNumber,
+        restartFromBeginning: true,
       );
-      await _loadIntent(nextIntent);
+      await _loadIntent(targetIntent);
     } finally {
       _isTransitioningEpisode = false;
     }
@@ -829,6 +864,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
     _hasAppliedInitialTracks = false;
 
+    // WHY: Reset every transient per-episode HUD state (segments, Up Next,
+    // open popovers, gesture pills, scrubbing preview, and errors) upfront so
+    // switching episodes never leaks stale overlays from the departing episode.
     state = state.copyWith(
       activeIntent: intent,
       isInitializing: true,
@@ -836,8 +874,15 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       clearActiveSource: true,
       clearActiveAudioStreamIndex: true,
       clearActiveSubtitleStreamIndex: true,
+      isScrubbing: false,
+      clearScrubPreviewPosition: true,
+      clearActivePopover: true,
+      clearGestureIndicator: true,
+      accumulatedSeekSeconds: 0,
+      clearZoomFeedbackFitMode: true,
       mediaSegments: const <JellyfinMediaSegment>[],
       clearActiveSkipSegment: true,
+      clearPreviousEpisode: true,
       clearNextEpisode: true,
       isUpNextVisible: false,
       upNextCountdownSeconds: defaultUpNextCountdownSeconds,
@@ -961,8 +1006,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
 
-    // Fetch MediaSegments and Next Episode in the background respecting live
-    // feature flags so disabled capabilities trigger zero unnecessary requests.
+    // Fetch MediaSegments respecting `player.feature.skip_segments`, and fetch
+    // adjacent episodes unconditionally for TV series so manual Previous/Next
+    // HUD buttons work even when `player.feature.autoplay_next_episode` is OFF
+    // (that flag gates only the automatic Up Next countdown).
     final PlayerFeatureFlagsState flags = ref.read(playerFeatureFlagsProvider);
     if (flags.isSkipSegmentsEnabled) {
       unawaited(
@@ -973,9 +1020,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         ),
       );
     }
-    if (intent.isSeries && flags.isAutoplayNextEnabled) {
+    if (intent.isSeries) {
       unawaited(
-        _fetchNextEpisode(
+        _fetchAdjacentEpisodes(
           session: session,
           intent: intent,
           loadGeneration: loadGeneration,
@@ -1243,14 +1290,14 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
   }
 
-  Future<void> _fetchNextEpisode({
+  Future<void> _fetchAdjacentEpisodes({
     required PlayerJellyfinSessionState session,
     required MediaPlaybackIntent intent,
     required int loadGeneration,
   }) async {
-    final ObjectResult<JellyfinNextEpisodeTarget?> result =
-        await _playbackService.getNextEpisode(
-          GetJellyfinNextEpisodeRequest(
+    final ObjectResult<JellyfinAdjacentEpisodes> result = await _playbackService
+        .getAdjacentEpisodes(
+          GetJellyfinAdjacentEpisodesRequest(
             serverUrl: session.serverUrl!,
             userId: session.userId!,
             deviceId: session.deviceId!,
@@ -1265,7 +1312,13 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         loadGeneration == _loadGeneration &&
         result.isSuccess &&
         result.data != null) {
-      state = state.copyWith(nextEpisode: result.data);
+      final JellyfinAdjacentEpisodes adjacent = result.data!;
+      state = state.copyWith(
+        previousEpisode: adjacent.previousEpisode,
+        clearPreviousEpisode: adjacent.previousEpisode == null,
+        nextEpisode: adjacent.nextEpisode,
+        clearNextEpisode: adjacent.nextEpisode == null,
+      );
     }
   }
 

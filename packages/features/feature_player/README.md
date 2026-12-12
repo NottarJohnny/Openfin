@@ -4,7 +4,7 @@ Openfin fullscreen video player feature module delivering Jellyfin Direct Play /
 
 ## Responsibility
 - Declares `PlayerModuleManifest` (`ModuleIds.player`, `/player`, requiring `IntegrationType.jellyfin`) and its three permanent capability feature flags (`capability.player.enabled`, `player.feature.skip_segments`, `player.feature.autoplay_next_episode`).
-- Orchestrates the playback session state machine (`PlayerSessionNotifier` / `playerSessionProvider`): `PlaybackInfo` negotiation, Direct Play → HLS fallback, HLS track-switch renegotiation preserving timestamp, 30-second throttled + event-driven Jellyfin progress reporting, in-session language carry-over, Skip `Intro`/`Outro`/`Recap` pills, 10-second Up Next countdown with seamless in-place episode transitions, 5-second HUD auto-hide, Control Lock, wakelock, and PiP vs. background-pause lifecycle.
+- Orchestrates the playback session state machine (`PlayerSessionNotifier` / `playerSessionProvider`): `PlaybackInfo` negotiation, Direct Play → HLS fallback, HLS track-switch renegotiation preserving timestamp, 30-second throttled + event-driven Jellyfin progress reporting, in-session language carry-over, Skip `Intro`/`Outro`/`Recap` pills, manual Previous/Next episode HUD controls (cross-season, excluding `Season 0` Specials), 10-second Up Next countdown with seamless in-place episode transitions, 5-second HUD auto-hide, Control Lock, wakelock, and PiP vs. background-pause lifecycle.
 - Renders `PlayerPage` in automatic landscape immersive fullscreen (restoring prior orientation & system UI overlays cleanly on exit), hosting the injectable `ComponentSlotIds.videoPlayerHud` variant via `ComponentVariantHostWidget` inside `ModuleErrorBoundaryWidget`.
 
 ## Public API Surface
