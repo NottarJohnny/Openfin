@@ -347,5 +347,19 @@
   "settingsPlayerSubtitleFormatNote": "S'applique aux sous-titres texte (SRT, VTT). Les sous-titres stylisés (ASS/SSA) et bitmap (PGS/VOBSUB) conservent leur rendu natif.",
   "componentsPlayerResetButton": "Réinitialiser les paramètres du Lecteur",
   "componentsPlayerResetDialogTitle": "Réinitialiser les paramètres du Lecteur ?",
-  "componentsPlayerResetDialogMessage": "Cela rétablit l'apparence des sous-titres et la variante d'interface du lecteur vidéo par défaut. Les autres onglets, le Thème, les Modules et les Intégrations restent intacts."
+  "componentsPlayerResetDialogMessage": "Cela rétablit l'apparence des sous-titres et la variante d'interface du lecteur vidéo par défaut. Les autres onglets, le Thème, les Modules et les Intégrations restent intacts.",
+  "flagSectionCatalogueRecommendationsTitle": "Catalogue Pour vous — Recommandations",
+  "flagSectionCatalogueRecommendationsDescription": "Affiche un carrousel de recommandations contextualisé à partir de votre historique Jellyfin ou de vos demandes Seerr.",
+  "flagSectionCatalogueWatchlistTitle": "Catalogue Pour vous — Ma liste d'envies",
+  "flagSectionCatalogueWatchlistDescription": "Affiche votre liste d'envies Seerr dans l'espace Pour vous du Catalogue.",
+  "flagSectionCatalogueRecentRequestsTitle": "Catalogue Pour vous — Mes demandes récentes",
+  "flagSectionCatalogueRecentRequestsDescription": "Affiche vos demandes Seerr personnelles avec leur statut en direct dans l'espace Pour vous.",
+  "flagSectionCataloguePopularMoviesTitle": "Catalogue Pour vous — Films populaires",
+  "flagSectionCataloguePopularMoviesDescription": "Affiche le carrousel des films populaires avec un raccourci Voir tout dans l'espace Pour vous.",
+  "flagSectionCataloguePopularSeriesTitle": "Catalogue Pour vous — Séries populaires",
+  "flagSectionCataloguePopularSeriesDescription": "Affiche le carrousel des séries populaires avec un raccourci Voir tout dans l'espace Pour vous.",
+  "flagSectionCatalogueUpcomingMoviesTitle": "Catalogue Pour vous — Films à venir",
+  "flagSectionCatalogueUpcomingMoviesDescription": "Affiche le carrousel des films à venir dans l'espace Pour vous du Catalogue.",
+  "flagSectionCatalogueUpcomingSeriesTitle": "Catalogue Pour vous — Séries à venir",
+  "flagSectionCatalogueUpcomingSeriesDescription": "Affiche le carrousel des séries à venir dans l'espace Pour vous du Catalogue."
 }

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
+import '../../../support/stub_seerr_catalogue_service.dart';
 import '../../../support/stub_seerr_media_detail_service.dart';
 import '../../../support/test_catalogue_flags_notifier.dart';
 
@@ -36,26 +37,17 @@ void main() {
 
     final NotifierProvider<
       TestCatalogueFlagsNotifier,
-      ({
-        bool isModuleEnabled,
-        bool isFiltersEnabled,
-        bool isTrendingEnabled,
-        bool isJellyfinCrossLinkEnabled,
-      })
+      CatalogueFeatureFlagsState
     >
     testFlagsProvider =
         NotifierProvider<
           TestCatalogueFlagsNotifier,
-          ({
-            bool isModuleEnabled,
-            bool isFiltersEnabled,
-            bool isTrendingEnabled,
-            bool isJellyfinCrossLinkEnabled,
-          })
+          CatalogueFeatureFlagsState
         >(TestCatalogueFlagsNotifier.new);
 
     Widget buildHarness({
       required StubSeerrMediaDetailService detailService,
+      StubSeerrCatalogueService? catalogueService,
       CatalogueSeerrSessionState session = standardUserSession,
       CatalogueJellyfinCrossLinkResolver? crossLinkResolver,
       ValueChanged<JellyfinCrossLinkMatch>? onOpenOnJellyfin,
@@ -64,6 +56,8 @@ void main() {
       return ProviderScope(
         overrides: [
           seerrMediaDetailServiceProvider.overrideWithValue(detailService),
+          if (catalogueService != null)
+            seerrCatalogueServiceProvider.overrideWithValue(catalogueService),
           catalogueSeerrSessionProvider.overrideWithValue(session),
           catalogueFeatureFlagsProvider.overrideWith(
             (Ref ref) => ref.watch(testFlagsProvider),
@@ -328,6 +322,42 @@ void main() {
         expect(tester.takeException(), isA<StateError>());
         expect(find.text('Arrival'), findsOneWidget);
         expect(find.text('Unable to load catalogue'), findsOneWidget);
+      },
+    );
+
+    // Context: User taps Add to Wishlist and then Remove from Wishlist inside Media Detail.
+    // Expected result: Calls Seerr addToWatchlist and removeFromWatchlist APIs, toggles the action tooltip, and displays localized confirmation banners.
+    testWidgets(
+      'wishlistAction_tapAddAndRemove_callsSeerrWatchlistApiAndShowsFeedbackBanner',
+      (WidgetTester tester) async {
+        final StubSeerrMediaDetailService detailService =
+            StubSeerrMediaDetailService();
+        final StubSeerrCatalogueService catalogueService =
+            StubSeerrCatalogueService();
+
+        await tester.pumpWidget(
+          buildHarness(
+            detailService: detailService,
+            catalogueService: catalogueService,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byTooltip('Add to Wishlist'), findsOneWidget);
+
+        await tester.tap(find.byTooltip('Add to Wishlist'));
+        await tester.pumpAndSettle();
+
+        expect(catalogueService.addWatchlistRequests, hasLength(1));
+        expect(find.byTooltip('Remove from Wishlist'), findsOneWidget);
+        expect(find.text('Added to your Seerr wishlist.'), findsWidgets);
+
+        await tester.tap(find.byTooltip('Remove from Wishlist'));
+        await tester.pumpAndSettle();
+
+        expect(catalogueService.removeWatchlistRequests, hasLength(1));
+        expect(find.byTooltip('Add to Wishlist'), findsOneWidget);
+        expect(find.text('Removed from your Seerr wishlist.'), findsWidgets);
       },
     );
   });

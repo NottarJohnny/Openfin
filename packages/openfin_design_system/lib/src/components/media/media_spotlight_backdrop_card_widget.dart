@@ -94,7 +94,7 @@ final class MediaSpotlightBackdropCardWidget extends StatelessWidget {
                 fit: StackFit.expand,
                 children: <Widget>[
                   MediaArtworkSurfaceWidget(
-                    imageUrl: item.imageUrl,
+                    imageUrl: item.effectiveBackdropImageUrl,
                     fallbackAccentColor: item.fallbackAccentColor,
                     fallbackIcon: item.fallbackIcon,
                     borderRadius: OpenfinRadius.large,

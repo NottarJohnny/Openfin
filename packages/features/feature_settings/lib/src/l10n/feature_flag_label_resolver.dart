@@ -17,6 +17,20 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagSectionCatalogueFiltersTitle,
       'flagSectionCatalogueTrendingTitle' =>
         localizations.flagSectionCatalogueTrendingTitle,
+      'flagSectionCatalogueRecommendationsTitle' =>
+        localizations.flagSectionCatalogueRecommendationsTitle,
+      'flagSectionCatalogueWatchlistTitle' =>
+        localizations.flagSectionCatalogueWatchlistTitle,
+      'flagSectionCatalogueRecentRequestsTitle' =>
+        localizations.flagSectionCatalogueRecentRequestsTitle,
+      'flagSectionCataloguePopularMoviesTitle' =>
+        localizations.flagSectionCataloguePopularMoviesTitle,
+      'flagSectionCataloguePopularSeriesTitle' =>
+        localizations.flagSectionCataloguePopularSeriesTitle,
+      'flagSectionCatalogueUpcomingMoviesTitle' =>
+        localizations.flagSectionCatalogueUpcomingMoviesTitle,
+      'flagSectionCatalogueUpcomingSeriesTitle' =>
+        localizations.flagSectionCatalogueUpcomingSeriesTitle,
       'flagSectionDetailJellyfinCrossLinkTitle' =>
         localizations.flagSectionDetailJellyfinCrossLinkTitle,
       'flagModuleLibraryTitle' => localizations.flagModuleLibraryTitle,
@@ -57,6 +71,20 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagSectionCatalogueFiltersDescription,
       'flagSectionCatalogueTrendingDescription' =>
         localizations.flagSectionCatalogueTrendingDescription,
+      'flagSectionCatalogueRecommendationsDescription' =>
+        localizations.flagSectionCatalogueRecommendationsDescription,
+      'flagSectionCatalogueWatchlistDescription' =>
+        localizations.flagSectionCatalogueWatchlistDescription,
+      'flagSectionCatalogueRecentRequestsDescription' =>
+        localizations.flagSectionCatalogueRecentRequestsDescription,
+      'flagSectionCataloguePopularMoviesDescription' =>
+        localizations.flagSectionCataloguePopularMoviesDescription,
+      'flagSectionCataloguePopularSeriesDescription' =>
+        localizations.flagSectionCataloguePopularSeriesDescription,
+      'flagSectionCatalogueUpcomingMoviesDescription' =>
+        localizations.flagSectionCatalogueUpcomingMoviesDescription,
+      'flagSectionCatalogueUpcomingSeriesDescription' =>
+        localizations.flagSectionCatalogueUpcomingSeriesDescription,
       'flagSectionDetailJellyfinCrossLinkDescription' =>
         localizations.flagSectionDetailJellyfinCrossLinkDescription,
       'flagModuleLibraryDescription' =>

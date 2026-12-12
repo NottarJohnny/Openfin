@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
+import '../../domain/catalogue_feature_flags_state.dart';
 import '../../domain/catalogue_tab.dart';
 import '../../l10n/generated/feature_catalogue_localizations.dart';
 import '../providers/catalogue_feature_flags_provider.dart';
@@ -50,6 +51,7 @@ final class _CatalogueModulePageState
     extends ConsumerState<CatalogueModulePage> {
   late final TextEditingController _searchController;
   late final ScrollController _gridScrollController;
+  late final ScrollController _forYouScrollController;
   bool _isFilterDialogOpen = false;
 
   @override
@@ -57,12 +59,14 @@ final class _CatalogueModulePageState
     super.initState();
     _searchController = TextEditingController();
     _gridScrollController = ScrollController();
+    _forYouScrollController = ScrollController();
   }
 
   @override
   void dispose() {
     _searchController.dispose();
     _gridScrollController.dispose();
+    _forYouScrollController.dispose();
     super.dispose();
   }
 
@@ -97,24 +101,16 @@ final class _CatalogueModulePageState
 
   @override
   Widget build(BuildContext context) {
-    final ({
-      bool isModuleEnabled,
-      bool isFiltersEnabled,
-      bool isTrendingEnabled,
-      bool isJellyfinCrossLinkEnabled,
-    })
-    flags = ref.watch(catalogueFeatureFlagsProvider);
+    final CatalogueFeatureFlagsState flags = ref.watch(
+      catalogueFeatureFlagsProvider,
+    );
 
     // Dismiss any open Filter Popup immediately if `section.catalogue.filters`
     // is disabled live while the dialog is visible.
-    ref.listen<
-      ({
-        bool isModuleEnabled,
-        bool isFiltersEnabled,
-        bool isTrendingEnabled,
-        bool isJellyfinCrossLinkEnabled,
-      })
-    >(catalogueFeatureFlagsProvider, (previous, next) {
+    ref.listen<CatalogueFeatureFlagsState>(catalogueFeatureFlagsProvider, (
+      previous,
+      next,
+    ) {
       if (_isFilterDialogOpen && !next.isFiltersEnabled && mounted) {
         Navigator.of(context).maybePop();
       }
@@ -147,17 +143,12 @@ final class _CatalogueModulePageState
     } else if (viewState.activeTab == CatalogueTab.forYou &&
         !viewState.isSearchActive) {
       bodyContent = CatalogueForYouHubWidget(
-        isTrendingEnabled: flags.isTrendingEnabled,
-        feed: feed,
-        selectedItemKey: selectedItem?.compositeKey,
+        flags: flags,
         onItemSelected: notifier.selectItem,
-        onLoadNextPage: notifier.loadNextPage,
-        onRetryNextPage: notifier.retryNextPage,
-        onRefresh: notifier.refresh,
-        onRetryInitial: notifier.retryInitialLoad,
+        onSwitchTab: notifier.selectTab,
         onOpenIntegrations: widget.onOpenIntegrations,
         onOpenModulesSettings: widget.onOpenModulesSettings,
-        scrollController: _gridScrollController,
+        scrollController: _forYouScrollController,
       );
     } else if (feed.isLoadingInitial && feed.items.isEmpty) {
       bodyContent = const CatalogueSkeletonGridWidget();

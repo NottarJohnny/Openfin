@@ -94,6 +94,7 @@ abstract final class SeerrMediaDetailMapper {
       availabilityStatus: SeerrCatalogueItemMapper.mapAvailabilityStatus(
         dto.mediaInfoStatus,
       ),
+      isOnUserWatchlist: dto.onUserWatchlist,
       requests: requests,
       seasons: seasons,
     );

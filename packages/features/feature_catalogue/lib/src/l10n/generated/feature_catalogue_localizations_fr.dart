@@ -199,10 +199,13 @@ class FeatureCatalogueLocalizationsFr extends FeatureCatalogueLocalizations {
   String get catalogueStatusAvailable => 'Disponible';
 
   @override
-  String get catalogueStatusPartiallyAvailable => 'Partiel';
+  String get catalogueStatusPartiallyAvailable => 'Partiellement disponible';
 
   @override
   String get catalogueStatusRequested => 'Demandé';
+
+  @override
+  String get catalogueStatusProcessing => 'En cours';
 
   @override
   String get catalogueStatusPending => 'En attente';
@@ -231,7 +234,53 @@ class FeatureCatalogueLocalizationsFr extends FeatureCatalogueLocalizations {
       'Aperçu temporaire — les détails complets et les actions de demande Seerr s\'intégreront dans cet emplacement prochainement.';
 
   @override
-  String get catalogueForYouTrendingTitle => 'Tendances sur Seerr';
+  String get catalogueForYouTrendingTitle => 'Tendances';
+
+  @override
+  String catalogueForYouRecommendedWatchedTitle(String title) {
+    return 'Parce que vous avez regardé $title';
+  }
+
+  @override
+  String catalogueForYouRecommendedRequestedTitle(String title) {
+    return 'Parce que vous avez demandé $title';
+  }
+
+  @override
+  String get catalogueForYouWatchlistTitle => 'Ma liste d\'envies';
+
+  @override
+  String get catalogueForYouRecentRequestsTitle => 'Mes demandes récentes';
+
+  @override
+  String get catalogueForYouPopularMoviesTitle => 'Films populaires';
+
+  @override
+  String get catalogueForYouPopularSeriesTitle => 'Séries populaires';
+
+  @override
+  String get catalogueForYouUpcomingMoviesTitle => 'Films à venir';
+
+  @override
+  String get catalogueForYouUpcomingSeriesTitle => 'Séries à venir';
+
+  @override
+  String get catalogueForYouSeeAllAction => 'Voir tout';
+
+  @override
+  String get catalogueForYouRailErrorMessage =>
+      'Impossible de charger cette section pour le moment.';
+
+  @override
+  String get catalogueForYouRailAuthExpiredMessage =>
+      'Votre session Seerr a expiré. Reconnectez-vous dans Paramètres → Intégrations.';
+
+  @override
+  String get catalogueForYouOpenSettingsAction => 'Ouvrir les paramètres';
+
+  @override
+  String get catalogueForYouResetCarouselVariantAction =>
+      'Réinitialiser le style de carrousel';
 
   @override
   String get catalogueForYouEmptyTitle =>
@@ -239,7 +288,7 @@ class FeatureCatalogueLocalizationsFr extends FeatureCatalogueLocalizations {
 
   @override
   String get catalogueForYouEmptyMessage =>
-      'Activez la section Tendances Seerr dans Modules et fonctionnalités, ou utilisez la recherche et les onglets Films/Séries.';
+      'Activez une ou plusieurs sections Pour vous dans Paramètres → Modules et drapeaux, ou parcourez Films et Séries.';
 
   @override
   String get catalogueOpenModulesSettingsAction => 'Ouvrir les modules';
@@ -547,4 +596,24 @@ class FeatureCatalogueLocalizationsFr extends FeatureCatalogueLocalizations {
   @override
   String get catalogueDetailActionError =>
       'Impossible de terminer l’action Seerr. Veuillez réessayer.';
+
+  @override
+  String get catalogueDetailTooltipAddToWishlist =>
+      'Ajouter à ma liste d\'envies';
+
+  @override
+  String get catalogueDetailTooltipRemoveFromWishlist =>
+      'Retirer de ma liste d\'envies';
+
+  @override
+  String get catalogueDetailWishlistAddedSuccess =>
+      'Ajouté à votre liste d\'envies Seerr.';
+
+  @override
+  String get catalogueDetailWishlistRemovedSuccess =>
+      'Retiré de votre liste d\'envies Seerr.';
+
+  @override
+  String get catalogueDetailWishlistError =>
+      'Impossible de mettre à jour votre liste d\'envies Seerr. Veuillez réessayer.';
 }

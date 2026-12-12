@@ -18,6 +18,8 @@ final class CatalogueMediaDetailViewState {
     this.isLoadingEpisodes = false,
     this.episodesError,
     this.isSubmittingAction = false,
+    this.isOnWatchlist = false,
+    this.isTogglingWatchlist = false,
     this.actionError,
     this.actionSuccessKey,
   }) : episodesBySeasonNumber = Map<int, List<SeerrEpisodeItem>>.unmodifiable(
@@ -65,6 +67,13 @@ final class CatalogueMediaDetailViewState {
   /// flight.
   final bool isSubmittingAction;
 
+  /// `true` when this title is currently on the signed-in user's native Seerr
+  /// Watchlist.
+  final bool isOnWatchlist;
+
+  /// `true` while a Watchlist add/remove mutation is in flight.
+  final bool isTogglingWatchlist;
+
   /// Optional non-blocking structured error from a failed Seerr mutation.
   final OpenfinError? actionError;
 
@@ -98,6 +107,8 @@ final class CatalogueMediaDetailViewState {
     OpenfinError? episodesError,
     bool clearEpisodesError = false,
     bool? isSubmittingAction,
+    bool? isOnWatchlist,
+    bool? isTogglingWatchlist,
     OpenfinError? actionError,
     bool clearActionError = false,
     String? actionSuccessKey,
@@ -121,6 +132,8 @@ final class CatalogueMediaDetailViewState {
           ? null
           : (episodesError ?? this.episodesError),
       isSubmittingAction: isSubmittingAction ?? this.isSubmittingAction,
+      isOnWatchlist: isOnWatchlist ?? this.isOnWatchlist,
+      isTogglingWatchlist: isTogglingWatchlist ?? this.isTogglingWatchlist,
       actionError: clearActionError ? null : (actionError ?? this.actionError),
       actionSuccessKey: clearActionSuccessKey
           ? null

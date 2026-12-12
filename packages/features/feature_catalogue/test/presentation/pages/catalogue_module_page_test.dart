@@ -46,18 +46,7 @@ void main() {
       required StubSeerrCatalogueService stubService,
       StubSeerrMediaDetailService? detailService,
       CatalogueSeerrSessionState session = configuredSession,
-      ({
-        bool isModuleEnabled,
-        bool isFiltersEnabled,
-        bool isTrendingEnabled,
-        bool isJellyfinCrossLinkEnabled,
-      })
-      flags = (
-        isModuleEnabled: true,
-        isFiltersEnabled: true,
-        isTrendingEnabled: true,
-        isJellyfinCrossLinkEnabled: true,
-      ),
+      CatalogueFeatureFlagsState flags = CatalogueFeatureFlagsState.allEnabled,
       List<GlassSlotEntry> detailSlotEntries = const <GlassSlotEntry>[],
       VoidCallback? onOpenIntegrations,
       VoidCallback? onOpenModulesSettings,
@@ -209,12 +198,9 @@ void main() {
         overrides: [
           seerrCatalogueServiceProvider.overrideWithValue(stubService),
           catalogueSeerrSessionProvider.overrideWithValue(configuredSession),
-          catalogueFeatureFlagsProvider.overrideWithValue((
-            isModuleEnabled: true,
-            isFiltersEnabled: true,
-            isTrendingEnabled: true,
-            isJellyfinCrossLinkEnabled: true,
-          )),
+          catalogueFeatureFlagsProvider.overrideWithValue(
+            CatalogueFeatureFlagsState.allEnabled,
+          ),
         ],
       );
       addTearDown(container.dispose);
@@ -232,12 +218,9 @@ void main() {
       container.updateOverrides([
         seerrCatalogueServiceProvider.overrideWithValue(stubService),
         catalogueSeerrSessionProvider.overrideWithValue(configuredSession),
-        catalogueFeatureFlagsProvider.overrideWithValue((
-          isModuleEnabled: true,
-          isFiltersEnabled: false,
-          isTrendingEnabled: true,
-          isJellyfinCrossLinkEnabled: true,
-        )),
+        catalogueFeatureFlagsProvider.overrideWithValue(
+          const CatalogueFeatureFlagsState(isFiltersEnabled: false),
+        ),
       ]);
       container.invalidate(catalogueFeatureFlagsProvider);
       await tester.pumpAndSettle();
@@ -264,11 +247,15 @@ void main() {
         await tester.pumpWidget(
           buildTestHarness(
             stubService: stubService,
-            flags: (
-              isModuleEnabled: true,
-              isFiltersEnabled: true,
+            flags: const CatalogueFeatureFlagsState(
               isTrendingEnabled: false,
-              isJellyfinCrossLinkEnabled: true,
+              isRecommendationsEnabled: false,
+              isWatchlistEnabled: false,
+              isRecentRequestsEnabled: false,
+              isPopularMoviesEnabled: false,
+              isPopularSeriesEnabled: false,
+              isUpcomingMoviesEnabled: false,
+              isUpcomingSeriesEnabled: false,
             ),
             onOpenModulesSettings: () {
               modulesSettingsOpened += 1;

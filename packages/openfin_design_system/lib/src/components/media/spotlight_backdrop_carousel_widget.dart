@@ -60,6 +60,22 @@ final class _SpotlightBackdropCarouselWidgetState
   int _activePageIndex = 0;
   int _lastEndReachedItemCount = -1;
 
+  @override
+  void didUpdateWidget(covariant SpotlightBackdropCarouselWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final int currentCount = widget.contract.items.length;
+    final int previousCount = oldWidget.contract.items.length;
+    if (currentCount < previousCount ||
+        (oldWidget.contract.isLoading && !widget.contract.isLoading)) {
+      _lastEndReachedItemCount = -1;
+    }
+    if (currentCount == 0) {
+      _activePageIndex = 0;
+    } else if (_activePageIndex >= currentCount) {
+      _activePageIndex = currentCount - 1;
+    }
+  }
+
   double _resolveViewportFraction(OpenfinBreakpoint breakpoint) {
     return switch (breakpoint) {
       OpenfinBreakpoint.compact => _compactViewportFraction,
@@ -179,6 +195,11 @@ final class _SpotlightBackdropCarouselWidgetState
               return SizedBox(
                 height: cardHeight,
                 child: PageView.builder(
+                  key: contract.scrollStorageId != null
+                      ? PageStorageKey<String>(
+                          'spotlight_rail_${contract.scrollStorageId}',
+                        )
+                      : null,
                   controller: pageController,
                   padEnds: false,
                   physics: const BouncingScrollPhysics(),

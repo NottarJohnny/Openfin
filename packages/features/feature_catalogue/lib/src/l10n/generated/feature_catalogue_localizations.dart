@@ -461,7 +461,7 @@ abstract class FeatureCatalogueLocalizations {
   /// No description provided for @catalogueStatusPartiallyAvailable.
   ///
   /// In en, this message translates to:
-  /// **'Partial'**
+  /// **'Partially Available'**
   String get catalogueStatusPartiallyAvailable;
 
   /// No description provided for @catalogueStatusRequested.
@@ -469,6 +469,12 @@ abstract class FeatureCatalogueLocalizations {
   /// In en, this message translates to:
   /// **'Requested'**
   String get catalogueStatusRequested;
+
+  /// No description provided for @catalogueStatusProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Processing'**
+  String get catalogueStatusProcessing;
 
   /// No description provided for @catalogueStatusPending.
   ///
@@ -521,8 +527,86 @@ abstract class FeatureCatalogueLocalizations {
   /// No description provided for @catalogueForYouTrendingTitle.
   ///
   /// In en, this message translates to:
-  /// **'Trending on Seerr'**
+  /// **'Trending Now'**
   String get catalogueForYouTrendingTitle;
+
+  /// No description provided for @catalogueForYouRecommendedWatchedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Because you watched {title}'**
+  String catalogueForYouRecommendedWatchedTitle(String title);
+
+  /// No description provided for @catalogueForYouRecommendedRequestedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Because you requested {title}'**
+  String catalogueForYouRecommendedRequestedTitle(String title);
+
+  /// No description provided for @catalogueForYouWatchlistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Wishlist'**
+  String get catalogueForYouWatchlistTitle;
+
+  /// No description provided for @catalogueForYouRecentRequestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Recent Requests'**
+  String get catalogueForYouRecentRequestsTitle;
+
+  /// No description provided for @catalogueForYouPopularMoviesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular Movies'**
+  String get catalogueForYouPopularMoviesTitle;
+
+  /// No description provided for @catalogueForYouPopularSeriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Popular Series'**
+  String get catalogueForYouPopularSeriesTitle;
+
+  /// No description provided for @catalogueForYouUpcomingMoviesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming Movies'**
+  String get catalogueForYouUpcomingMoviesTitle;
+
+  /// No description provided for @catalogueForYouUpcomingSeriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming Series'**
+  String get catalogueForYouUpcomingSeriesTitle;
+
+  /// No description provided for @catalogueForYouSeeAllAction.
+  ///
+  /// In en, this message translates to:
+  /// **'See All'**
+  String get catalogueForYouSeeAllAction;
+
+  /// No description provided for @catalogueForYouRailErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this section right now.'**
+  String get catalogueForYouRailErrorMessage;
+
+  /// No description provided for @catalogueForYouRailAuthExpiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Seerr session expired. Reconnect in Settings → Integrations.'**
+  String get catalogueForYouRailAuthExpiredMessage;
+
+  /// No description provided for @catalogueForYouOpenSettingsAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get catalogueForYouOpenSettingsAction;
+
+  /// No description provided for @catalogueForYouResetCarouselVariantAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Carousel Style'**
+  String get catalogueForYouResetCarouselVariantAction;
 
   /// No description provided for @catalogueForYouEmptyTitle.
   ///
@@ -533,7 +617,7 @@ abstract class FeatureCatalogueLocalizations {
   /// No description provided for @catalogueForYouEmptyMessage.
   ///
   /// In en, this message translates to:
-  /// **'Enable the Seerr Trending section in Modules & Feature Flags, or use search and Movies/Series tabs.'**
+  /// **'Enable one or more For You sections in Settings → Modules & Feature Flags, or browse Movies and Series.'**
   String get catalogueForYouEmptyMessage;
 
   /// No description provided for @catalogueOpenModulesSettingsAction.
@@ -1033,6 +1117,36 @@ abstract class FeatureCatalogueLocalizations {
   /// In en, this message translates to:
   /// **'Unable to complete Seerr action. Please try again.'**
   String get catalogueDetailActionError;
+
+  /// No description provided for @catalogueDetailTooltipAddToWishlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Wishlist'**
+  String get catalogueDetailTooltipAddToWishlist;
+
+  /// No description provided for @catalogueDetailTooltipRemoveFromWishlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Wishlist'**
+  String get catalogueDetailTooltipRemoveFromWishlist;
+
+  /// No description provided for @catalogueDetailWishlistAddedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to your Seerr wishlist.'**
+  String get catalogueDetailWishlistAddedSuccess;
+
+  /// No description provided for @catalogueDetailWishlistRemovedSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from your Seerr wishlist.'**
+  String get catalogueDetailWishlistRemovedSuccess;
+
+  /// No description provided for @catalogueDetailWishlistError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update your Seerr wishlist. Please try again.'**
+  String get catalogueDetailWishlistError;
 }
 
 class _FeatureCatalogueLocalizationsDelegate

@@ -5,6 +5,7 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../../domain/catalogue_default_season_resolver.dart';
 import '../../../domain/catalogue_detail_target.dart';
+import '../../../domain/catalogue_feature_flags_state.dart';
 import '../../../domain/seerr_request_dialog_selection.dart';
 import '../../../l10n/generated/feature_catalogue_localizations.dart';
 import '../../../module/catalogue_module_manifest.dart';
@@ -191,13 +192,9 @@ final class _CatalogueMediaDetailContainerWidgetState
     final CatalogueSeerrSessionState session = ref.watch(
       catalogueSeerrSessionProvider,
     );
-    final ({
-      bool isModuleEnabled,
-      bool isFiltersEnabled,
-      bool isTrendingEnabled,
-      bool isJellyfinCrossLinkEnabled,
-    })
-    flags = ref.watch(catalogueFeatureFlagsProvider);
+    final CatalogueFeatureFlagsState flags = ref.watch(
+      catalogueFeatureFlagsProvider,
+    );
     final MediaDetailDisplayPreferences preferences = ref.watch(
       catalogueMediaDetailPreferencesProvider,
     );
@@ -287,10 +284,13 @@ final class _CatalogueMediaDetailContainerWidgetState
     Widget? feedbackBannerWidget;
     final OpenfinError? actionError = viewState.actionError;
     if (actionError != null) {
-      final String message =
-          actionError.code == OpenfinErrorCodes.seerrInsufficientPermissions
-          ? localizations.catalogueDetailPermissionDenied
-          : localizations.catalogueDetailActionError;
+      final String message = switch (actionError.code) {
+        OpenfinErrorCodes.seerrInsufficientPermissions =>
+          localizations.catalogueDetailPermissionDenied,
+        OpenfinErrorCodes.seerrSessionExpired =>
+          localizations.catalogueErrorUnauthorized,
+        _ => localizations.catalogueDetailActionError,
+      };
       feedbackBannerWidget = GlassNoticeBannerWidget(
         title: localizations.catalogueErrorTitle,
         message: message,
@@ -304,6 +304,9 @@ final class _CatalogueMediaDetailContainerWidgetState
         'cancel' => localizations.catalogueDetailCancelRequestSuccess,
         'admin_remove' => localizations.catalogueDetailAdminRemoveSuccess,
         'user_removal' => localizations.catalogueDetailUserRemovalSuccess,
+        'watchlist_added' => localizations.catalogueDetailWishlistAddedSuccess,
+        'watchlist_removed' =>
+          localizations.catalogueDetailWishlistRemovedSuccess,
         _ => localizations.catalogueDetailRequestSuccess,
       };
       feedbackBannerWidget = GlassNoticeBannerWidget(
@@ -328,6 +331,7 @@ final class _CatalogueMediaDetailContainerWidgetState
           onRemoveMedia: _handleRemoveMedia,
           onSelectSeason: notifier.selectSeason,
           onRetryEpisodes: notifier.retryLoadActiveSeasonEpisodes,
+          onToggleWatchlist: notifier.toggleWatchlist,
           onOpenOnJellyfin: flags.isJellyfinCrossLinkEnabled
               ? openOnJellyfinCallback
               : null,

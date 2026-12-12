@@ -1429,5 +1429,61 @@
   "componentsPlayerResetDialogMessage": "This resets subtitle appearance preferences and the Video Player HUD variant back to their defaults. Other tabs, Theme, Modules, and Integrations remain untouched.",
   "@componentsPlayerResetDialogMessage": {
     "description": "Confirmation dialog message explaining the scope of resetting Player settings."
+  },
+  "flagSectionCatalogueRecommendationsTitle": "Catalogue For You — Recommended For You",
+  "@flagSectionCatalogueRecommendationsTitle": {
+    "description": "Display title for the section.catalogue.recommendations feature flag."
+  },
+  "flagSectionCatalogueRecommendationsDescription": "Displays a contextualized recommendation rail seeded from recent Jellyfin watches/favorites or Seerr requests.",
+  "@flagSectionCatalogueRecommendationsDescription": {
+    "description": "Description for the section.catalogue.recommendations feature flag."
+  },
+  "flagSectionCatalogueWatchlistTitle": "Catalogue For You — My Wishlist",
+  "@flagSectionCatalogueWatchlistTitle": {
+    "description": "Display title for the section.catalogue.watchlist feature flag."
+  },
+  "flagSectionCatalogueWatchlistDescription": "Displays your native Seerr Watchlist carousel in the Catalogue For You hub.",
+  "@flagSectionCatalogueWatchlistDescription": {
+    "description": "Description for the section.catalogue.watchlist feature flag."
+  },
+  "flagSectionCatalogueRecentRequestsTitle": "Catalogue For You — My Recent Requests",
+  "@flagSectionCatalogueRecentRequestsTitle": {
+    "description": "Display title for the section.catalogue.recent_requests feature flag."
+  },
+  "flagSectionCatalogueRecentRequestsDescription": "Displays your personal Seerr media requests with live status badges in the Catalogue For You hub.",
+  "@flagSectionCatalogueRecentRequestsDescription": {
+    "description": "Description for the section.catalogue.recent_requests feature flag."
+  },
+  "flagSectionCataloguePopularMoviesTitle": "Catalogue For You — Popular Movies",
+  "@flagSectionCataloguePopularMoviesTitle": {
+    "description": "Display title for the section.catalogue.popular_movies feature flag."
+  },
+  "flagSectionCataloguePopularMoviesDescription": "Displays the Popular Movies carousel with a See All shortcut in the Catalogue For You hub.",
+  "@flagSectionCataloguePopularMoviesDescription": {
+    "description": "Description for the section.catalogue.popular_movies feature flag."
+  },
+  "flagSectionCataloguePopularSeriesTitle": "Catalogue For You — Popular Series",
+  "@flagSectionCataloguePopularSeriesTitle": {
+    "description": "Display title for the section.catalogue.popular_series feature flag."
+  },
+  "flagSectionCataloguePopularSeriesDescription": "Displays the Popular Series carousel with a See All shortcut in the Catalogue For You hub.",
+  "@flagSectionCataloguePopularSeriesDescription": {
+    "description": "Description for the section.catalogue.popular_series feature flag."
+  },
+  "flagSectionCatalogueUpcomingMoviesTitle": "Catalogue For You — Upcoming Movies",
+  "@flagSectionCatalogueUpcomingMoviesTitle": {
+    "description": "Display title for the section.catalogue.upcoming_movies feature flag."
+  },
+  "flagSectionCatalogueUpcomingMoviesDescription": "Displays the Upcoming Movies carousel in the Catalogue For You hub.",
+  "@flagSectionCatalogueUpcomingMoviesDescription": {
+    "description": "Description for the section.catalogue.upcoming_movies feature flag."
+  },
+  "flagSectionCatalogueUpcomingSeriesTitle": "Catalogue For You — Upcoming Series",
+  "@flagSectionCatalogueUpcomingSeriesTitle": {
+    "description": "Display title for the section.catalogue.upcoming_series feature flag."
+  },
+  "flagSectionCatalogueUpcomingSeriesDescription": "Displays the Upcoming Series carousel in the Catalogue For You hub.",
+  "@flagSectionCatalogueUpcomingSeriesDescription": {
+    "description": "Description for the section.catalogue.upcoming_series feature flag."
   }
 }

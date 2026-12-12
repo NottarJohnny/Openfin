@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openfin_core/openfin_core.dart';
 
+import '../../domain/catalogue_feature_flags_state.dart';
 import '../../domain/catalogue_tab.dart';
 import 'catalogue_feature_flags_provider.dart';
 import 'catalogue_feed_view_state.dart';
@@ -28,13 +29,9 @@ final class CatalogueNotifier extends Notifier<CatalogueViewState> {
     final CatalogueSeerrSessionState session = ref.watch(
       catalogueSeerrSessionProvider,
     );
-    final ({
-      bool isModuleEnabled,
-      bool isFiltersEnabled,
-      bool isTrendingEnabled,
-      bool isJellyfinCrossLinkEnabled,
-    })
-    flags = ref.watch(catalogueFeatureFlagsProvider);
+    final CatalogueFeatureFlagsState flags = ref.watch(
+      catalogueFeatureFlagsProvider,
+    );
 
     ref.onDispose(() {
       _searchDebounceTimer?.cancel();
@@ -110,13 +107,9 @@ final class CatalogueNotifier extends Notifier<CatalogueViewState> {
       genreLoadFailed: false,
     );
 
-    final ({
-      bool isModuleEnabled,
-      bool isFiltersEnabled,
-      bool isTrendingEnabled,
-      bool isJellyfinCrossLinkEnabled,
-    })
-    flags = ref.read(catalogueFeatureFlagsProvider);
+    final CatalogueFeatureFlagsState flags = ref.read(
+      catalogueFeatureFlagsProvider,
+    );
 
     await _loadFeed(page: 1, isRefresh: false);
     if (flags.isFiltersEnabled && tab.supportsDiscoveryFilters) {
@@ -224,24 +217,20 @@ final class CatalogueNotifier extends Notifier<CatalogueViewState> {
     final CatalogueSeerrSessionState session = ref.read(
       catalogueSeerrSessionProvider,
     );
-    final ({
-      bool isModuleEnabled,
-      bool isFiltersEnabled,
-      bool isTrendingEnabled,
-      bool isJellyfinCrossLinkEnabled,
-    })
-    flags = ref.read(catalogueFeatureFlagsProvider);
+    final CatalogueFeatureFlagsState flags = ref.read(
+      catalogueFeatureFlagsProvider,
+    );
 
     if (!flags.isModuleEnabled || !session.hasUsableCredentials) {
       return;
     }
 
-    // WHY: When on the For You tab without an active search query and
-    // `section.catalogue.trending` is disabled, strictly avoid calling
-    // `/api/v1/discover/trending` so zero unnecessary network calls occur.
-    if (state.activeTab == CatalogueTab.forYou &&
-        !state.isSearchActive &&
-        !flags.isTrendingEnabled) {
+    // WHY: When on the For You tab without an active search query, all 8
+    // discovery rails (including Trending) are fetched independently by
+    // `catalogueForYouRailProvider`. Returning early avoids duplicate
+    // `/api/v1/discover/trending` traffic while preserving cross-media search
+    // on the For You tab.
+    if (state.activeTab == CatalogueTab.forYou && !state.isSearchActive) {
       state = state.copyWith(feed: CatalogueFeedViewState(hasLoadedOnce: true));
       return;
     }
@@ -356,13 +345,9 @@ final class CatalogueNotifier extends Notifier<CatalogueViewState> {
     final CatalogueSeerrSessionState session = ref.read(
       catalogueSeerrSessionProvider,
     );
-    final ({
-      bool isModuleEnabled,
-      bool isFiltersEnabled,
-      bool isTrendingEnabled,
-      bool isJellyfinCrossLinkEnabled,
-    })
-    flags = ref.read(catalogueFeatureFlagsProvider);
+    final CatalogueFeatureFlagsState flags = ref.read(
+      catalogueFeatureFlagsProvider,
+    );
 
     if (activeMediaType == null ||
         !flags.isModuleEnabled ||

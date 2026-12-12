@@ -21,6 +21,43 @@ abstract final class FeatureFlagIds {
   /// Catalogue For You hub (`dependsOnFlags: [moduleCatalogue]`).
   static const String sectionCatalogueTrending = 'section.catalogue.trending';
 
+  /// Level-2 section flag controlling the contextualized Recommended For You
+  /// carousel inside the Catalogue For You hub
+  /// (`dependsOnFlags: [moduleCatalogue]`).
+  static const String sectionCatalogueRecommendations =
+      'section.catalogue.recommendations';
+
+  /// Level-2 section flag controlling the signed-in user's native Seerr My
+  /// Wishlist carousel inside the Catalogue For You hub
+  /// (`dependsOnFlags: [moduleCatalogue]`).
+  static const String sectionCatalogueWatchlist = 'section.catalogue.watchlist';
+
+  /// Level-2 section flag controlling the signed-in user's My Recent Requests
+  /// carousel inside the Catalogue For You hub
+  /// (`dependsOnFlags: [moduleCatalogue]`).
+  static const String sectionCatalogueRecentRequests =
+      'section.catalogue.recent_requests';
+
+  /// Level-2 section flag controlling the Popular Movies discovery carousel
+  /// inside the Catalogue For You hub (`dependsOnFlags: [moduleCatalogue]`).
+  static const String sectionCataloguePopularMovies =
+      'section.catalogue.popular_movies';
+
+  /// Level-2 section flag controlling the Popular Series discovery carousel
+  /// inside the Catalogue For You hub (`dependsOnFlags: [moduleCatalogue]`).
+  static const String sectionCataloguePopularSeries =
+      'section.catalogue.popular_series';
+
+  /// Level-2 section flag controlling the Upcoming Movies discovery carousel
+  /// inside the Catalogue For You hub (`dependsOnFlags: [moduleCatalogue]`).
+  static const String sectionCatalogueUpcomingMovies =
+      'section.catalogue.upcoming_movies';
+
+  /// Level-2 section flag controlling the Upcoming Series discovery carousel
+  /// inside the Catalogue For You hub (`dependsOnFlags: [moduleCatalogue]`).
+  static const String sectionCatalogueUpcomingSeries =
+      'section.catalogue.upcoming_series';
+
   /// Level-2 section flag controlling the Library Filter button and Glass
   /// Filter Popup (`dependsOnFlags: [moduleLibrary]`).
   static const String sectionLibraryFilters = 'section.library.filters';

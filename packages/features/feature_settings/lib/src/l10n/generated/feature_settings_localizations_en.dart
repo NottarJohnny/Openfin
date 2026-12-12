@@ -1199,4 +1199,60 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   @override
   String get componentsPlayerResetDialogMessage =>
       'This resets subtitle appearance preferences and the Video Player HUD variant back to their defaults. Other tabs, Theme, Modules, and Integrations remain untouched.';
+
+  @override
+  String get flagSectionCatalogueRecommendationsTitle =>
+      'Catalogue For You — Recommended For You';
+
+  @override
+  String get flagSectionCatalogueRecommendationsDescription =>
+      'Displays a contextualized recommendation rail seeded from recent Jellyfin watches/favorites or Seerr requests.';
+
+  @override
+  String get flagSectionCatalogueWatchlistTitle =>
+      'Catalogue For You — My Wishlist';
+
+  @override
+  String get flagSectionCatalogueWatchlistDescription =>
+      'Displays your native Seerr Watchlist carousel in the Catalogue For You hub.';
+
+  @override
+  String get flagSectionCatalogueRecentRequestsTitle =>
+      'Catalogue For You — My Recent Requests';
+
+  @override
+  String get flagSectionCatalogueRecentRequestsDescription =>
+      'Displays your personal Seerr media requests with live status badges in the Catalogue For You hub.';
+
+  @override
+  String get flagSectionCataloguePopularMoviesTitle =>
+      'Catalogue For You — Popular Movies';
+
+  @override
+  String get flagSectionCataloguePopularMoviesDescription =>
+      'Displays the Popular Movies carousel with a See All shortcut in the Catalogue For You hub.';
+
+  @override
+  String get flagSectionCataloguePopularSeriesTitle =>
+      'Catalogue For You — Popular Series';
+
+  @override
+  String get flagSectionCataloguePopularSeriesDescription =>
+      'Displays the Popular Series carousel with a See All shortcut in the Catalogue For You hub.';
+
+  @override
+  String get flagSectionCatalogueUpcomingMoviesTitle =>
+      'Catalogue For You — Upcoming Movies';
+
+  @override
+  String get flagSectionCatalogueUpcomingMoviesDescription =>
+      'Displays the Upcoming Movies carousel in the Catalogue For You hub.';
+
+  @override
+  String get flagSectionCatalogueUpcomingSeriesTitle =>
+      'Catalogue For You — Upcoming Series';
+
+  @override
+  String get flagSectionCatalogueUpcomingSeriesDescription =>
+      'Displays the Upcoming Series carousel in the Catalogue For You hub.';
 }

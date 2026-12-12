@@ -35,6 +35,13 @@ abstract final class SeerrApiPaths {
   /// Paginated mixed trending movies & TV series discovery endpoint.
   static const String discoverTrending = 'api/v1/discover/trending';
 
+  /// Paginated upcoming movies discovery endpoint.
+  static const String discoverMoviesUpcoming =
+      'api/v1/discover/movies/upcoming';
+
+  /// Paginated upcoming TV series discovery endpoint.
+  static const String discoverTvUpcoming = 'api/v1/discover/tv/upcoming';
+
   /// Paginated full-text Seerr search endpoint across movies and TV series.
   static const String search = 'api/v1/search';
 
@@ -47,8 +54,18 @@ abstract final class SeerrApiPaths {
   /// Relative path for fetching full movie details (`GET api/v1/movie/{id}`).
   static String movieDetail(int tmdbId) => 'api/v1/movie/$tmdbId';
 
+  /// Relative path for fetching TMDB-seeded movie recommendations
+  /// (`GET api/v1/movie/{id}/recommendations`).
+  static String movieRecommendations(int tmdbId) =>
+      'api/v1/movie/$tmdbId/recommendations';
+
   /// Relative path for fetching full TV series details (`GET api/v1/tv/{id}`).
   static String tvDetail(int tmdbId) => 'api/v1/tv/$tmdbId';
+
+  /// Relative path for fetching TMDB-seeded TV series recommendations
+  /// (`GET api/v1/tv/{id}/recommendations`).
+  static String tvRecommendations(int tmdbId) =>
+      'api/v1/tv/$tmdbId/recommendations';
 
   /// Relative path for fetching episodes of a specific TV season
   /// (`GET api/v1/tv/{id}/season/{seasonNumber}`).
@@ -88,4 +105,19 @@ abstract final class SeerrApiPaths {
 
   /// Seerr issue creation endpoint (`POST api/v1/issue`).
   static const String issue = 'api/v1/issue';
+
+  /// Native Seerr Watchlist creation endpoint (`POST api/v1/watchlist`).
+  static const String watchlist = 'api/v1/watchlist';
+
+  /// Relative path for removing a title from the signed-in user's native Seerr
+  /// Watchlist (`DELETE api/v1/watchlist/{tmdbId}`).
+  static String watchlistByTmdbId(int tmdbId) => 'api/v1/watchlist/$tmdbId';
+
+  /// Relative path for fetching a specific user's native Seerr Watchlist
+  /// (`GET api/v1/user/{userId}/watchlist`).
+  static String userWatchlist(int userId) => 'api/v1/user/$userId/watchlist';
+
+  /// Relative path for fetching requests strictly scoped to a specific Seerr
+  /// user (`GET api/v1/user/{userId}/requests`).
+  static String userRequests(int userId) => 'api/v1/user/$userId/requests';
 }

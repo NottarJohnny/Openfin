@@ -28,6 +28,7 @@ export 'src/components/controls/glass_switch_tile_widget.dart';
 export 'src/components/controls/glass_text_field_widget.dart';
 export 'src/components/feedback/glass_confirmation_dialog_widget.dart';
 export 'src/components/feedback/glass_empty_state_widget.dart';
+export 'src/components/feedback/glass_inline_error_card_widget.dart';
 export 'src/components/feedback/glass_integration_status_panel_widget.dart';
 export 'src/components/feedback/glass_modal_dialog_widget.dart';
 export 'src/components/feedback/glass_notice_banner_widget.dart';

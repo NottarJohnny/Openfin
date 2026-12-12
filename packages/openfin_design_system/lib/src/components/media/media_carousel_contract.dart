@@ -25,6 +25,7 @@ final class MediaCarouselContract {
     this.onEndReached,
     this.seeAllLabel,
     this.onSeeAllPressed,
+    this.scrollStorageId,
   });
 
   /// Localized heading displayed above the carousel.
@@ -64,4 +65,9 @@ final class MediaCarouselContract {
   /// Optional callback invoked when the user taps the trailing **See All**
   /// header action.
   final VoidCallback? onSeeAllPressed;
+
+  /// Optional stable identifier used to derive a `PageStorageKey` so the
+  /// carousel preserves its horizontal scroll offset across tab or
+  /// Master-Detail transitions.
+  final String? scrollStorageId;
 }

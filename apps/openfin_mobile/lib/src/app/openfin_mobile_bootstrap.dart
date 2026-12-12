@@ -45,6 +45,7 @@ abstract final class OpenfinMobileBootstrap {
     JellyfinSeriesService? jellyfinSeriesService,
     JellyfinMediaDetailService? jellyfinMediaDetailService,
     JellyfinPlaybackService? jellyfinPlaybackService,
+    JellyfinRecommendationSeedService? jellyfinRecommendationSeedService,
     OpenfinPlayerEngineFactory? playerEngineFactory,
     PlayerDeviceControlService? playerDeviceControlService,
     PlayerVideoSurfaceBuilder? playerVideoSurfaceBuilder,
@@ -79,6 +80,10 @@ abstract final class OpenfinMobileBootstrap {
         jellyfinMediaDetailService ?? DioJellyfinMediaDetailService();
     final JellyfinPlaybackService resolvedJellyfinPlaybackService =
         jellyfinPlaybackService ?? DioJellyfinPlaybackService();
+    final JellyfinRecommendationSeedService
+    resolvedJellyfinRecommendationSeedService =
+        jellyfinRecommendationSeedService ??
+        DioJellyfinRecommendationSeedService();
     final OpenfinPlayerEngineFactory resolvedPlayerEngineFactory =
         playerEngineFactory ?? const MediaKitPlayerEngineFactory();
     final PlayerDeviceControlService resolvedPlayerDeviceControlService =
@@ -315,6 +320,51 @@ abstract final class OpenfinMobileBootstrap {
                   .read(componentVariantPreferencesProvider.notifier)
                   .resetSlot(ComponentSlotIds.mediaDetail),
         ),
+        catalogueActiveCarouselVariantProvider.overrideWith(
+          (Ref ref) => ref.watch(
+            resolvedComponentVariantProvider(ComponentSlotIds.mediaCarousel),
+          ),
+        ),
+        catalogueResetCarouselVariantCallbackProvider.overrideWith(
+          (Ref ref) =>
+              () => ref
+                  .read(componentVariantPreferencesProvider.notifier)
+                  .resetSlot(ComponentSlotIds.mediaCarousel),
+        ),
+        catalogueJellyfinSeedResolverProvider.overrideWith((Ref ref) {
+          final Map<String, bool> effectiveFlags = ref
+              .watch(featureFlagsProvider)
+              .effectiveFlagsMap;
+          final bool isRecommendationsAllowed =
+              (effectiveFlags[FeatureFlagIds.moduleCatalogue] ?? true) &&
+              (effectiveFlags[FeatureFlagIds.sectionCatalogueRecommendations] ??
+                  true);
+          final JellyfinConnectionViewState jellyfinConnection = ref.watch(
+            jellyfinConnectionProvider,
+          );
+          final JellyfinSessionCredentials? credentials =
+              jellyfinConnection.credentials;
+          if (!isRecommendationsAllowed ||
+              credentials == null ||
+              jellyfinConnection.status ==
+                  JellyfinConnectionStatus.unconfigured) {
+            return null;
+          }
+          return ({
+            int limit = GetJellyfinRecommendationSeedsRequest.defaultSeedLimit,
+          }) {
+            return resolvedJellyfinRecommendationSeedService
+                .getRecommendationSeeds(
+                  GetJellyfinRecommendationSeedsRequest(
+                    serverUrl: credentials.serverUrl,
+                    userId: credentials.userId,
+                    deviceId: credentials.deviceId,
+                    accessToken: credentials.accessToken,
+                    limit: limit,
+                  ),
+                );
+          };
+        }),
         // Cross-module Jellyfin enrichment bridge: connects Seerr Catalogue
         // Detail to Jellyfin external-ID lookup strictly at the composition
         // root (zero horizontal feature_catalogue -> feature_library imports)
@@ -397,7 +447,9 @@ abstract final class OpenfinMobileBootstrap {
             languageCode: normalizedLanguageCode,
             serverUrl: credentials?.serverUrl,
             sessionCredential: credentials?.sessionCredential,
-            userId: int.tryParse(connectionState.userProfile?.userId ?? ''),
+            userId: int.tryParse(
+              connectionState.userProfile?.userId ?? credentials?.userId ?? '',
+            ),
             userPermissions: connectionState.userProfile?.permissions ?? 0,
             isRestoring: isRestoring,
           );
@@ -410,7 +462,7 @@ abstract final class OpenfinMobileBootstrap {
               effectiveFlags[FeatureFlagIds.moduleCatalogue] ?? true;
           final bool isLibraryEnabled =
               effectiveFlags[FeatureFlagIds.moduleLibrary] ?? true;
-          return (
+          return CatalogueFeatureFlagsState(
             isModuleEnabled: isModuleEnabled,
             isFiltersEnabled:
                 isModuleEnabled &&
@@ -419,6 +471,38 @@ abstract final class OpenfinMobileBootstrap {
             isTrendingEnabled:
                 isModuleEnabled &&
                 (effectiveFlags[FeatureFlagIds.sectionCatalogueTrending] ??
+                    true),
+            isRecommendationsEnabled:
+                isModuleEnabled &&
+                (effectiveFlags[FeatureFlagIds
+                        .sectionCatalogueRecommendations] ??
+                    true),
+            isWatchlistEnabled:
+                isModuleEnabled &&
+                (effectiveFlags[FeatureFlagIds.sectionCatalogueWatchlist] ??
+                    true),
+            isRecentRequestsEnabled:
+                isModuleEnabled &&
+                (effectiveFlags[FeatureFlagIds
+                        .sectionCatalogueRecentRequests] ??
+                    true),
+            isPopularMoviesEnabled:
+                isModuleEnabled &&
+                (effectiveFlags[FeatureFlagIds.sectionCataloguePopularMovies] ??
+                    true),
+            isPopularSeriesEnabled:
+                isModuleEnabled &&
+                (effectiveFlags[FeatureFlagIds.sectionCataloguePopularSeries] ??
+                    true),
+            isUpcomingMoviesEnabled:
+                isModuleEnabled &&
+                (effectiveFlags[FeatureFlagIds
+                        .sectionCatalogueUpcomingMovies] ??
+                    true),
+            isUpcomingSeriesEnabled:
+                isModuleEnabled &&
+                (effectiveFlags[FeatureFlagIds
+                        .sectionCatalogueUpcomingSeries] ??
                     true),
             isJellyfinCrossLinkEnabled:
                 isModuleEnabled &&

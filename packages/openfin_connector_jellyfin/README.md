@@ -1,6 +1,6 @@
 # `openfin_connector_jellyfin`
 
-Pure-Dart `dio` HTTP client connector implementing Openfin's `JellyfinConnectionService`, `JellyfinMoviesService`, `JellyfinSeriesService`, `JellyfinMediaDetailService`, and `JellyfinPlaybackService` contracts against Jellyfin REST APIs over mandatory HTTPS (`https://`).
+Pure-Dart `dio` HTTP client connector implementing Openfin's `JellyfinConnectionService`, `JellyfinMoviesService`, `JellyfinSeriesService`, `JellyfinMediaDetailService`, `JellyfinPlaybackService`, and `JellyfinRecommendationSeedService` contracts against Jellyfin REST APIs over mandatory HTTPS (`https://`).
 
 ## Responsibility
 - Normalizes and validates user-entered HTTPS server URLs (supporting custom ports and reverse-proxy subpaths) while rejecting cleartext `http://` before any network I/O.
@@ -11,6 +11,7 @@ Pure-Dart `dio` HTTP client connector implementing Openfin's `JellyfinConnection
 - Fetches TV series libraries (`GET Users/{userId}/Views` filtered to `CollectionType == 'tvshows'`), TV series genres (`GET Genres` with `IncludeItemTypes=Series`), and paginated TV series (`GET Users/{userId}/Items` with `IncludeItemTypes=Series`, premiere-year range via `MinPremiereDate`/`MaxPremiereDate`, minimum community rating via `MinCommunityRating`, status/end-year normalization, and unplayed episode counts).
 - Fetches full Movie/Series detail records (`GET Users/{userId}/Items/{itemId}` with technical `MediaStreams` and physical `MediaSources` parsing for multi-version selection), seasons (`GET Shows/{seriesId}/Seasons` with `Specials` sorted last), season episodes (`GET Shows/{seriesId}/Episodes` including `MediaSources`), NextUp episodes (`GET Shows/NextUp` including `MediaSources`), favorite/played mutations (`POST`/`DELETE Users/{userId}/FavoriteItems/{itemId}` and `PlayedItems/{itemId}`), and TMDB/IMDb external-ID cross-link lookups (`AnyProviderIdEquals`).
 - Negotiates Direct Play, Direct Stream, and dynamic HLS transcoding streams via `POST Items/{itemId}/PlaybackInfo` with a `libmpv` `DeviceProfile` supporting explicit bitrate (`MaxStreamingBitrate`) and vertical resolution (`CodecProfiles` `Height`) ceilings, reports playback start/progress/stopped lifecycle events (`POST Sessions/Playing*`), queries Intro/Outro/Recap `MediaSegments` (`GET MediaSegments/{itemId}` with silent `404`/`501` degradation), and resolves cross-season adjacent (previous and next) episodes while strictly isolating Specials (`S00`) and skipping unreleased items.
+- Extracts deduplicated TMDB recommendation seeds (`DioJellyfinRecommendationSeedService`) from recently played movies and series (`Filters=IsPlayed`, `SortBy=DatePlayed`) with automatic favorites fallback (`Filters=IsFavorite`).
 
 ## Public API Surface
 Exported exclusively through `package:openfin_connector_jellyfin/openfin_connector_jellyfin.dart`:
@@ -18,6 +19,7 @@ Exported exclusively through `package:openfin_connector_jellyfin/openfin_connect
 - `DioJellyfinMediaDetailService`
 - `DioJellyfinMoviesService`
 - `DioJellyfinPlaybackService`
+- `DioJellyfinRecommendationSeedService`
 - `DioJellyfinSeriesService`
 - `JellyfinHttpClientConfig`
 
