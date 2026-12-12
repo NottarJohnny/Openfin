@@ -29,6 +29,7 @@ final class CatalogueForYouCarouselSectionWidget extends ConsumerWidget {
     required this.railId,
     required this.onItemSelected,
     required this.onOpenIntegrations,
+    this.onItemSelectedWithOrigin,
     this.onSwitchTab,
     super.key,
   });
@@ -38,6 +39,11 @@ final class CatalogueForYouCarouselSectionWidget extends ConsumerWidget {
 
   /// Callback invoked when the user taps any media card in this rail.
   final ValueChanged<SeerrCatalogueItem> onItemSelected;
+
+  /// Optional callback invoked with both the tapped [SeerrCatalogueItem] and
+  /// the card's global screen-space [Rect] for card-to-popup transitions.
+  final void Function(SeerrCatalogueItem item, Rect? sourceGlobalRect)?
+  onItemSelectedWithOrigin;
 
   /// Callback deep-linking to **Settings → Integrations** on `401`/`403`.
   final VoidCallback onOpenIntegrations;
@@ -130,6 +136,15 @@ final class CatalogueForYouCarouselSectionWidget extends ConsumerWidget {
           onItemSelected(domainItem);
         }
       },
+      onItemSelectedWithOrigin: onItemSelectedWithOrigin != null
+          ? (MediaCarouselItemData selectedData, Rect? sourceGlobalRect) {
+              final SeerrCatalogueItem? domainItem =
+                  itemsByKey[selectedData.id];
+              if (domainItem != null) {
+                onItemSelectedWithOrigin!(domainItem, sourceGlobalRect);
+              }
+            }
+          : null,
       onEndReached: railState.hasMore ? railNotifier.loadNextPage : null,
     );
 

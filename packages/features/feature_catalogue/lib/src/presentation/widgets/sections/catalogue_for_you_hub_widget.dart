@@ -28,6 +28,7 @@ final class CatalogueForYouHubWidget extends ConsumerWidget {
     required this.onSwitchTab,
     required this.onOpenIntegrations,
     required this.onOpenModulesSettings,
+    this.onItemSelectedWithOrigin,
     this.scrollController,
     super.key,
   });
@@ -37,6 +38,11 @@ final class CatalogueForYouHubWidget extends ConsumerWidget {
 
   /// Callback invoked when the user selects any media card across any rail.
   final ValueChanged<SeerrCatalogueItem> onItemSelected;
+
+  /// Optional callback invoked with both the selected [SeerrCatalogueItem] and
+  /// the card's global screen-space [Rect] for card-to-popup transitions.
+  final void Function(SeerrCatalogueItem item, Rect? sourceGlobalRect)?
+  onItemSelectedWithOrigin;
 
   /// Callback switching to `Movies` or `Series` when tapping **See All**.
   final ValueChanged<CatalogueTab> onSwitchTab;
@@ -94,6 +100,7 @@ final class CatalogueForYouHubWidget extends ConsumerWidget {
             return CatalogueForYouCarouselSectionWidget(
               railId: railId,
               onItemSelected: onItemSelected,
+              onItemSelectedWithOrigin: onItemSelectedWithOrigin,
               onSwitchTab: onSwitchTab,
               onOpenIntegrations: onOpenIntegrations,
             );

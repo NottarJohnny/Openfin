@@ -9,6 +9,7 @@ void main() {
         id: 'item_1',
         title: 'Solaris Horizon',
         subtitle: '2024 • Sci-Fi',
+        ratingLabel: '8.4',
         badgeLabel: 'Available',
         badgeTone: GlassStatusTone.positive,
       ),
@@ -34,7 +35,7 @@ void main() {
     }
 
     // Context: ClassicPosterRailCarouselWidget renders populated sample items with selection and See All callbacks.
-    // Expected result: Renders MediaPosterCardWidget cards with zero BackdropFilter layers and triggers onItemSelected on tap.
+    // Expected result: Renders FullBleedMediaPosterCardWidget cards at exact 2:3 height with ratingLabel, zero BackdropFilter layers, and triggers onItemSelected on tap.
     testWidgets(
       'classicPosterRail_populatedItems_rendersPostersAndInvokesCallback',
       (WidgetTester tester) async {
@@ -67,10 +68,19 @@ void main() {
           ),
         );
 
-        expect(find.byType(MediaPosterCardWidget), findsNWidgets(2));
+        expect(find.byType(FullBleedMediaPosterCardWidget), findsNWidgets(2));
         expect(find.text('Solaris Horizon'), findsOneWidget);
+        expect(find.text('8.4'), findsOneWidget);
         expect(find.text('Available'), findsOneWidget);
         expect(find.byType(BackdropFilter), findsNothing);
+
+        final Size firstCardSize = tester.getSize(
+          find.byType(FullBleedMediaPosterCardWidget).first,
+        );
+        expect(
+          firstCardSize.width / firstCardSize.height,
+          closeTo(FullBleedMediaPosterCardWidget.posterAspectRatio, 0.01),
+        );
 
         await tester.tap(find.text('Solaris Horizon'));
         await tester.pump();
@@ -82,8 +92,51 @@ void main() {
       },
     );
 
+    // Context: ClassicPosterRailCarouselWidget has an onItemSelectedWithOrigin callback configured.
+    // Expected result: Tapping a poster card invokes onItemSelectedWithOrigin with the tapped item and a non-null positive-area global Rect.
+    testWidgets(
+      'classicPosterRail_tapCard_invokesOnItemSelectedWithOriginRect',
+      (WidgetTester tester) async {
+        MediaCarouselItemData? tappedItem;
+        Rect? capturedOriginRect;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: ClassicPosterRailCarouselWidget(
+                  contract: MediaCarouselContract(
+                    sectionTitle: 'Trending Now',
+                    items: sampleItems,
+                    emptyTitle: 'Empty',
+                    emptyMessage: 'No items',
+                    onItemSelectedWithOrigin:
+                        (MediaCarouselItemData item, Rect? sourceGlobalRect) {
+                          tappedItem = item;
+                          capturedOriginRect = sourceGlobalRect;
+                        },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('media_poster_card_item_1')),
+        );
+        await tester.pump();
+
+        expect(tappedItem, sampleItems.first);
+        expect(capturedOriginRect, isNotNull);
+        expect(capturedOriginRect!.width, greaterThan(0));
+        expect(capturedOriginRect!.height, greaterThan(0));
+      },
+    );
+
     // Context: ClassicPosterRailCarouselWidget switches from isLoading: true to an empty item list.
-    // Expected result: Renders MediaPosterSkeletonCardWidget placeholders while loading, and GlassEmptyStateWidget when empty.
+    // Expected result: Renders FullBleedMediaPosterSkeletonCardWidget placeholders while loading, and GlassEmptyStateWidget when empty.
     testWidgets(
       'classicPosterRail_loadingAndEmptyStates_rendersSkeletonsAndEmptyState',
       (WidgetTester tester) async {
@@ -106,7 +159,10 @@ void main() {
           ),
         );
 
-        expect(find.byType(MediaPosterSkeletonCardWidget), findsWidgets);
+        expect(
+          find.byType(FullBleedMediaPosterSkeletonCardWidget),
+          findsWidgets,
+        );
         expect(find.byType(GlassEmptyStateWidget), findsNothing);
         expect(find.byType(BackdropFilter), findsNothing);
 
@@ -128,7 +184,10 @@ void main() {
           ),
         );
 
-        expect(find.byType(MediaPosterSkeletonCardWidget), findsNothing);
+        expect(
+          find.byType(FullBleedMediaPosterSkeletonCardWidget),
+          findsNothing,
+        );
         expect(find.byType(GlassEmptyStateWidget), findsOneWidget);
         expect(find.text('Nothing to show'), findsOneWidget);
         expect(find.text('Connect a server to browse media.'), findsOneWidget);

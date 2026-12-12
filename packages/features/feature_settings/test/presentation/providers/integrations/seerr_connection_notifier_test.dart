@@ -123,6 +123,78 @@ void main() {
       expect(state.lastError, isNull);
     });
 
+    // Context: Vault contains legacy Seerr credentials with a non-numeric/stale userId, and /api/v1/auth/me returns numeric userId "42".
+    // Expected result: Updates credentials.userId to "42" in state and persists the hydrated record back to ServerCredentialsVaultService.
+    test(
+      'restoreSession_legacyCredentialsMissingNumericUserId_hydratesAndPersistsUserIdFromAuthMe',
+      () async {
+        const SeerrSessionCredentials legacyCredentials =
+            SeerrSessionCredentials(
+              serverUrl: 'https://seerr.example.com',
+              authMode: SeerrAuthMode.jellyfin,
+              userId: 'legacy-non-numeric-id',
+              username: 'alice',
+              sessionCredential: 'connect.sid=s%3Astored-cookie',
+            );
+
+        final InMemorySecureKeyValueStore secureStore =
+            InMemorySecureKeyValueStore();
+        final EncryptedServerCredentialsVaultService vaultService =
+            EncryptedServerCredentialsVaultService(
+              secureKeyValueStore: secureStore,
+            );
+        await vaultService.saveSeerrCredentials(
+          const SaveSeerrCredentialsRequest(credentials: legacyCredentials),
+        );
+
+        final FakeSeerrConnectionService connectionService =
+            FakeSeerrConnectionService(
+              validateSessionHandler: (_) async {
+                return const ObjectResult<SeerrSessionValidationResult>.success(
+                  actionType: ResultActionType.fetch,
+                  data: SeerrSessionValidationResult(
+                    serverStatus: SeerrServerStatus(version: '2.5.1'),
+                    userProfile: SeerrUserProfile(
+                      userId: '42',
+                      username: 'Alice',
+                      permissions: 32,
+                    ),
+                  ),
+                );
+              },
+            );
+
+        final ProviderContainer container = createContainer(
+          vaultService: vaultService,
+          connectionService: connectionService,
+        );
+        addTearDown(container.dispose);
+
+        container.read(seerrConnectionProvider);
+        await Future<void>.delayed(Duration.zero);
+        await Future<void>.delayed(Duration.zero);
+
+        final SeerrConnectionViewState state = container.read(
+          seerrConnectionProvider,
+        );
+        expect(state.status, SeerrConnectionStatus.connected);
+        expect(state.credentials?.userId, '42');
+        expect(state.credentials?.serverUrl, legacyCredentials.serverUrl);
+        expect(state.credentials?.username, legacyCredentials.username);
+        expect(
+          state.credentials?.sessionCredential,
+          legacyCredentials.sessionCredential,
+        );
+
+        final ObjectResult<SeerrSessionCredentials?> persistedResult =
+            await vaultService.getSeerrCredentials(
+              const GetSeerrCredentialsRequest(),
+            );
+        expect(persistedResult.isSuccess, isTrue);
+        expect(persistedResult.data?.userId, '42');
+      },
+    );
+
     // Context: Stored Seerr session validation receives HTTP 401 (seerrSessionExpired).
     // Expected result: Transitions to sessionExpired while retaining credentials metadata for fast reconnection.
     test(

@@ -563,6 +563,22 @@ abstract final class OpenfinMobileBootstrap {
           final bool isRestoring =
               connectionState.status == SeerrConnectionStatus.connecting &&
               credentials == null;
+          // WHY: Prefer the freshly validated positive numeric `userProfile.userId`,
+          // falling back to `credentials.userId` when `userProfile` is not yet
+          // hydrated or carries a blank/invalid ID so user-scoped Seerr rails
+          // ("My Recent Requests", "My Watchlist") resolve reliably.
+          final int? parsedProfileUserId = int.tryParse(
+            connectionState.userProfile?.userId.trim() ?? '',
+          );
+          final int? parsedCredentialUserId = int.tryParse(
+            credentials?.userId.trim() ?? '',
+          );
+          final int? resolvedUserId =
+              (parsedProfileUserId != null && parsedProfileUserId > 0)
+              ? parsedProfileUserId
+              : (parsedCredentialUserId != null && parsedCredentialUserId > 0)
+              ? parsedCredentialUserId
+              : null;
           return CatalogueSeerrSessionState(
             isConfigured:
                 credentials != null &&
@@ -570,9 +586,7 @@ abstract final class OpenfinMobileBootstrap {
             languageCode: normalizedLanguageCode,
             serverUrl: credentials?.serverUrl,
             sessionCredential: credentials?.sessionCredential,
-            userId: int.tryParse(
-              connectionState.userProfile?.userId ?? credentials?.userId ?? '',
-            ),
+            userId: resolvedUserId,
             userPermissions: connectionState.userProfile?.permissions ?? 0,
             isRestoring: isRestoring,
           );

@@ -146,7 +146,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byType(MediaPosterCardWidget), findsWidgets);
+        expect(find.byType(FullBleedMediaPosterCardWidget), findsWidgets);
         await tester.ensureVisible(find.text('Solaris Horizon'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Solaris Horizon'));
@@ -161,11 +161,16 @@ void main() {
         await tester.ensureVisible(find.text('Loading'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Loading'));
-        await tester.pumpAndSettle();
-        expect(find.byType(MediaPosterSkeletonCardWidget), findsWidgets);
+        // FullBleedMediaPosterSkeletonCardWidget runs a repeating shimmer
+        // animation, so pump a bounded frame instead of pumpAndSettle.
+        await tester.pump(const Duration(milliseconds: 250));
+        expect(
+          find.byType(FullBleedMediaPosterSkeletonCardWidget),
+          findsWidgets,
+        );
 
         await tester.ensureVisible(find.text('Empty'));
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 100));
         await tester.tap(find.text('Empty'));
         await tester.pumpAndSettle();
         expect(find.byType(GlassEmptyStateWidget), findsOneWidget);

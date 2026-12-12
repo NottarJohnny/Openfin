@@ -22,6 +22,7 @@ final class MediaCarouselContract {
     this.isLoading = false,
     this.emptyIcon = Icons.movie_filter_outlined,
     this.onItemSelected,
+    this.onItemSelectedWithOrigin,
     this.onEndReached,
     this.seeAllLabel,
     this.onSeeAllPressed,
@@ -54,6 +55,16 @@ final class MediaCarouselContract {
 
   /// Callback invoked when the user activates any item card in the carousel.
   final ValueChanged<MediaCarouselItemData>? onItemSelected;
+
+  /// Optional callback invoked with both the tapped [MediaCarouselItemData] and
+  /// the card's global screen-space [Rect] (when available) so hosts can drive
+  /// card-to-popup morph transitions.
+  ///
+  /// When provided, carousel variants invoke [onItemSelectedWithOrigin] instead
+  /// of [onItemSelected]. Existing callers supplying only [onItemSelected]
+  /// remain 100% backward-compatible.
+  final void Function(MediaCarouselItemData item, Rect? sourceGlobalRect)?
+  onItemSelectedWithOrigin;
 
   /// Optional callback invoked when the user scrolls near the end of [items]
   /// (for incremental pagination in downstream media libraries).

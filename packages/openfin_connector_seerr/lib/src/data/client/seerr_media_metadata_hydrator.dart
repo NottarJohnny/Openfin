@@ -124,6 +124,12 @@ abstract final class SeerrMediaMetadataHydrator {
         dto: detailDto,
         mediaType: mediaType,
       );
+      // WHY: Drop hydrated entries that resolve without a usable display title
+      // so a partial or corrupted TMDB detail response never renders a blank
+      // card or breaks the rest of the rail.
+      if (detail.title.trim().isEmpty) {
+        return null;
+      }
       final SeerrMediaAvailabilityStatus resolvedStatus =
           detail.availabilityStatus != SeerrMediaAvailabilityStatus.unknown
           ? detail.availabilityStatus
@@ -150,6 +156,10 @@ abstract final class SeerrMediaMetadataHydrator {
       }
       return null;
     } on FormatException {
+      return null;
+    } on TypeError {
+      // WHY: Guard against unexpected JSON field types in an individual TMDB
+      // detail payload so one malformed item never fails the entire rail.
       return null;
     }
   }

@@ -265,6 +265,7 @@ final class CatalogueMediaDetailNotifier
       actionSuccessKey: 'request',
       clearActionError: true,
     );
+    _refreshRecentRequestsRail();
     await _loadDetail(preserveSeasonSelection: true);
     return true;
   }
@@ -318,6 +319,7 @@ final class CatalogueMediaDetailNotifier
       actionSuccessKey: 'cancel',
       clearActionError: true,
     );
+    _refreshRecentRequestsRail();
     await _loadDetail(preserveSeasonSelection: true);
     return true;
   }
@@ -376,6 +378,7 @@ final class CatalogueMediaDetailNotifier
       actionSuccessKey: 'admin_remove',
       clearActionError: true,
     );
+    _refreshRecentRequestsRail();
     await _loadDetail(preserveSeasonSelection: true);
     return true;
   }
@@ -545,6 +548,24 @@ final class CatalogueMediaDetailNotifier
   /// Dismisses any active non-blocking success or error notice banner.
   void dismissFeedbackNotice() {
     state = state.copyWith(clearActionError: true, clearActionSuccessKey: true);
+  }
+
+  /// Refreshes the user-scoped `My Recent Requests` discovery rail in the
+  /// background after a request creation, cancellation, or media deletion so
+  /// the `For You` hub immediately reflects the latest Seerr request state.
+  void _refreshRecentRequestsRail() {
+    if (_isDisposed || !ref.mounted) {
+      return;
+    }
+    unawaited(
+      ref
+          .read(
+            catalogueForYouRailProvider(
+              CatalogueForYouRailId.recentRequests,
+            ).notifier,
+          )
+          .refresh(),
+    );
   }
 
   Future<void> _loadDetail({required bool preserveSeasonSelection}) async {

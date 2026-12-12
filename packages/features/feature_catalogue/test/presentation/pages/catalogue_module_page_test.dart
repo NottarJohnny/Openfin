@@ -454,5 +454,204 @@ void main() {
         );
       },
     );
+
+    // Context: Landscape viewport (1200x760) on Catalogue -> For You covering both ClassicPosterRailCarouselWidget and SpotlightBackdropCarouselWidget, followed by switching to Movies grid.
+    // Expected result: Tapping a For You card opens expandable_compact_detail_popup (never split pane) while preserving vertical scroll offset; switching to Movies grid still opens the 38/62 split pane on landscape.
+    testWidgets(
+      'forYouTab_selectCardOnLandscape_opensCenteredPopupAndPreservesScroll',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1200, 760);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final StubSeerrCatalogueService stubService = StubSeerrCatalogueService(
+          onDiscoverMedia: (DiscoverSeerrCatalogueRequest request) async {
+            final bool isMovie = request.mediaType == SeerrMediaType.movie;
+            return CollectionResult<SeerrCatalogueItem>.success(
+              actionType: request.actionType,
+              items: <SeerrCatalogueItem>[
+                buildItem(
+                  id: isMovie ? 101 : 201,
+                  title: isMovie ? 'Popular Movie Alpha' : 'Popular Series One',
+                  mediaType: request.mediaType,
+                ),
+              ],
+              totalCount: 1,
+              page: 1,
+            );
+          },
+          onGetTrending: (GetSeerrTrendingRequest request) async {
+            return CollectionResult<SeerrCatalogueItem>.success(
+              actionType: request.actionType,
+              items: <SeerrCatalogueItem>[
+                buildItem(id: 301, title: 'Trending Hero Film'),
+              ],
+              totalCount: 1,
+              page: 1,
+            );
+          },
+          onGetUpcomingMedia: (GetSeerrUpcomingMediaRequest request) async {
+            final bool isMovie = request.mediaType == SeerrMediaType.movie;
+            return CollectionResult<SeerrCatalogueItem>.success(
+              actionType: request.actionType,
+              items: <SeerrCatalogueItem>[
+                buildItem(
+                  id: isMovie ? 401 : 501,
+                  title: isMovie
+                      ? 'Upcoming Movie Odyssey'
+                      : 'Upcoming Series Nova',
+                  mediaType: request.mediaType,
+                ),
+              ],
+              totalCount: 1,
+              page: 1,
+            );
+          },
+        );
+
+        final ComponentRegistry catalog =
+            DefaultComponentCatalog.buildRegistry();
+        final ComponentVariantDescriptor classicVariant = catalog
+            .defaultVariantForSlot(ComponentSlotIds.mediaCarousel);
+        final ComponentVariantDescriptor spotlightVariant = catalog
+            .variantsForSlot(ComponentSlotIds.mediaCarousel)
+            .firstWhere(
+              (ComponentVariantDescriptor variant) =>
+                  variant.variantId ==
+                  ComponentVariantIds.carouselSpotlightBackdrop,
+            );
+
+        final ProviderContainer container = ProviderContainer(
+          overrides: [
+            seerrCatalogueServiceProvider.overrideWithValue(stubService),
+            seerrMediaDetailServiceProvider.overrideWithValue(
+              StubSeerrMediaDetailService(),
+            ),
+            catalogueSeerrSessionProvider.overrideWithValue(configuredSession),
+            catalogueFeatureFlagsProvider.overrideWithValue(
+              CatalogueFeatureFlagsState.allEnabled,
+            ),
+            catalogueActiveCarouselVariantProvider.overrideWithValue(
+              classicVariant,
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          buildTestHarness(
+            stubService: stubService,
+            parentContainer: container,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Switch to For You tab.
+        await tester.tap(
+          find.byKey(const ValueKey<String>('catalogue_tab_for_you')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ClassicPosterRailCarouselWidget), findsWidgets);
+
+        // Scroll the For You hub vertically and record exact scroll offset.
+        final Finder hubScrollFinder = find.byKey(
+          const PageStorageKey<String>('catalogue_for_you_hub_scroll'),
+        );
+        await tester.drag(hubScrollFinder, const Offset(0, -240));
+        await tester.pumpAndSettle();
+
+        final ScrollableState hubScrollable = tester.state<ScrollableState>(
+          find
+              .descendant(
+                of: hubScrollFinder,
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        final double scrolledOffset = hubScrollable.position.pixels;
+        expect(scrolledOffset, greaterThan(0));
+
+        // 1. Tap a card in ClassicPosterRailCarouselWidget -> opens centered popup.
+        await tester.tap(find.text('Popular Movie Alpha').first);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('expandable_compact_detail_popup')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('expandable_split_detail_pane')),
+          findsNothing,
+        );
+        expect(hubScrollable.position.pixels, closeTo(scrolledOffset, 1.0));
+
+        // Close popup.
+        await tester.tap(find.byTooltip('Close detail'));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('expandable_compact_detail_popup')),
+          findsNothing,
+        );
+        expect(hubScrollable.position.pixels, closeTo(scrolledOffset, 1.0));
+
+        // 2. Switch carousel variant to SpotlightBackdropCarouselWidget -> tapping card also opens centered popup.
+        container.updateOverrides([
+          seerrCatalogueServiceProvider.overrideWithValue(stubService),
+          seerrMediaDetailServiceProvider.overrideWithValue(
+            StubSeerrMediaDetailService(),
+          ),
+          catalogueSeerrSessionProvider.overrideWithValue(configuredSession),
+          catalogueFeatureFlagsProvider.overrideWithValue(
+            CatalogueFeatureFlagsState.allEnabled,
+          ),
+          catalogueActiveCarouselVariantProvider.overrideWithValue(
+            spotlightVariant,
+          ),
+        ]);
+        container.invalidate(catalogueActiveCarouselVariantProvider);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SpotlightBackdropCarouselWidget), findsWidgets);
+
+        final double spotlightScrolledOffset = hubScrollable.position.pixels;
+        await tester.tap(find.text('Popular Movie Alpha').first);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('expandable_compact_detail_popup')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('expandable_split_detail_pane')),
+          findsNothing,
+        );
+        expect(
+          hubScrollable.position.pixels,
+          closeTo(spotlightScrolledOffset, 1.0),
+        );
+
+        await tester.tap(find.byTooltip('Close detail'));
+        await tester.pumpAndSettle();
+
+        // 3. Switch to Movies grid -> tapping a card opens the 38/62 split pane on landscape.
+        await tester.tap(
+          find.byKey(const ValueKey<String>('catalogue_tab_movies')),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Popular Movie Alpha').first);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('expandable_split_detail_pane')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('expandable_compact_detail_popup')),
+          findsNothing,
+        );
+      },
+    );
   });
 }

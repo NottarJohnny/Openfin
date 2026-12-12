@@ -53,6 +53,7 @@ final class _CatalogueModulePageState
   late final ScrollController _gridScrollController;
   late final ScrollController _forYouScrollController;
   bool _isFilterDialogOpen = false;
+  Rect? _selectedDetailOriginRect;
 
   @override
   void initState() {
@@ -99,6 +100,34 @@ final class _CatalogueModulePageState
     ref.read(catalogueProvider.notifier).clearSearch();
   }
 
+  void _handleSelectForYouItem(
+    SeerrCatalogueItem item,
+    Rect? sourceGlobalRect,
+  ) {
+    setState(() {
+      _selectedDetailOriginRect = sourceGlobalRect;
+    });
+    ref.read(catalogueProvider.notifier).selectItem(item);
+  }
+
+  void _handleCloseDetail() {
+    if (_selectedDetailOriginRect != null) {
+      setState(() {
+        _selectedDetailOriginRect = null;
+      });
+    }
+    ref.read(catalogueProvider.notifier).clearSelection();
+  }
+
+  void _handleTabSelected(CatalogueTab tab) {
+    if (_selectedDetailOriginRect != null) {
+      setState(() {
+        _selectedDetailOriginRect = null;
+      });
+    }
+    ref.read(catalogueProvider.notifier).selectTab(tab);
+  }
+
   @override
   Widget build(BuildContext context) {
     final CatalogueFeatureFlagsState flags = ref.watch(
@@ -136,16 +165,18 @@ final class _CatalogueModulePageState
     final CatalogueNotifier notifier = ref.read(catalogueProvider.notifier);
     final CatalogueFeedViewState feed = viewState.feed;
     final SeerrCatalogueItem? selectedItem = viewState.selectedItem;
+    final bool isForYouActive =
+        viewState.activeTab == CatalogueTab.forYou && !viewState.isSearchActive;
 
     final Widget bodyContent;
     if (session.isRestoring) {
       bodyContent = const CatalogueSkeletonGridWidget();
-    } else if (viewState.activeTab == CatalogueTab.forYou &&
-        !viewState.isSearchActive) {
+    } else if (isForYouActive) {
       bodyContent = CatalogueForYouHubWidget(
         flags: flags,
         onItemSelected: notifier.selectItem,
-        onSwitchTab: notifier.selectTab,
+        onItemSelectedWithOrigin: _handleSelectForYouItem,
+        onSwitchTab: _handleTabSelected,
         onOpenIntegrations: widget.onOpenIntegrations,
         onOpenModulesSettings: widget.onOpenModulesSettings,
         scrollController: _forYouScrollController,
@@ -192,7 +223,11 @@ final class _CatalogueModulePageState
     return AdaptiveExpandableDetailScaffold(
       closeDetailLabel: l10n.catalogueDetailCloseLabel,
       closeDetailTooltip: l10n.catalogueDetailCloseTooltip,
-      onCloseDetail: notifier.clearSelection,
+      detailPresentationMode: isForYouActive
+          ? AdaptiveDetailPresentationMode.popupAlways
+          : AdaptiveDetailPresentationMode.adaptive,
+      detailOriginGlobalRect: isForYouActive ? _selectedDetailOriginRect : null,
+      onCloseDetail: _handleCloseDetail,
       detail: selectedItem != null
           ? CatalogueDetailSlotContainerWidget(
               item: selectedItem,
@@ -209,7 +244,7 @@ final class _CatalogueModulePageState
             isFiltersFeatureEnabled: flags.isFiltersEnabled,
             canUseDiscoveryFilters: viewState.canUseDiscoveryFilters,
             activeFilterCount: viewState.filters.activeFilterCount,
-            onTabSelected: notifier.selectTab,
+            onTabSelected: _handleTabSelected,
             onSearchChanged: notifier.updateSearchQuery,
             onSearchClear: _handleClearSearch,
             onOpenFilters: _handleOpenFilters,

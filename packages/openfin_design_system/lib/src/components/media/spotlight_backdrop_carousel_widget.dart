@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/glass_button_variant.dart';
-import '../../tokens/openfin_breakpoint.dart';
 import '../../tokens/openfin_spacing.dart';
 import '../controls/glass_action_button_widget.dart';
 import '../feedback/glass_empty_state_widget.dart';
@@ -15,11 +13,11 @@ import 'media_spotlight_skeleton_card_widget.dart';
 /// Built-in Variant 2 of Openfin's injectable `MediaCarousel` component family:
 /// **Spotlight Backdrop Carousel (`16:9`)**.
 ///
-/// Renders wide `16:9` cinematic backdrop cards
-/// ([MediaSpotlightBackdropCardWidget]) inside a peeking [PageView] with a
-/// subtle active focus scale (respecting `context.isReducedMotionActive`),
-/// calibrated WCAG AA readability scrims, zero `BackdropFilter` layers inside
-/// cards, and geometry-matched `16:9` loading skeletons.
+/// Renders compact `16:9` cinematic backdrop cards
+/// ([MediaSpotlightBackdropCardWidget]) inside a snapping [PageView] whose
+/// `viewportFraction` is computed dynamically from available width so multiple
+/// compact cards fit cleanly across tablets and desktop viewports while
+/// preserving crisp `16:9` proportions and peeking on mobile.
 final class SpotlightBackdropCarouselWidget extends StatefulWidget {
   /// Creates a [SpotlightBackdropCarouselWidget] bound to [contract].
   const SpotlightBackdropCarouselWidget({required this.contract, super.key});
@@ -39,21 +37,23 @@ final class _SpotlightBackdropCarouselWidgetState
   /// `true`.
   static const int _skeletonItemCount = 3;
 
-  /// Responsive `PageController.viewportFraction` values so neighboring `16:9`
-  /// spotlight cards visibly peek at the edges across every breakpoint.
-  static const double _compactViewportFraction = 0.86;
-  static const double _mediumViewportFraction = 0.72;
-  static const double _expandedViewportFraction = 0.56;
+  /// Target fraction of available width used on narrow mobile viewports before
+  /// clamping into `[_minimumCardWidth, _maximumCardWidth]`.
+  static const double _compactTargetWidthFactor = 0.78;
 
-  /// Lower and upper width bounds for `16:9` card height calculation so cards
-  /// remain legible on narrow phones and never become overly tall on ultrawide
-  /// monitors.
+  /// Lower and upper width bounds for compact `16:9` spotlight cards so cards
+  /// remain legible on narrow phones and stay compact (`<= 260dp`) on tablets
+  /// and desktop screens (halving the previous `520dp` tablet width).
   static const double _minimumCardWidth = 220.0;
-  static const double _maximumCardWidth = 520.0;
+  static const double _maximumCardWidth = 260.0;
 
-  /// Minimum card height (`168dp`) ensuring overlaid badges, titles, and
-  /// subtitles never clip even on very compact viewports.
-  static const double _minimumCardHeight = 168.0;
+  /// Minimum card height (`132dp`) keeping `260dp` cards at crisp `16:9`
+  /// (`~146.25dp`) while preventing badge/title clipping on narrow phones.
+  static const double _minimumCardHeight = 132.0;
+
+  /// Minimum delta required before recreating [PageController] on viewport
+  /// resize so sub-pixel layout jitter never resets scroll momentum.
+  static const double _viewportFractionEpsilon = 0.001;
 
   PageController? _pageController;
   double? _activeViewportFraction;
@@ -76,20 +76,25 @@ final class _SpotlightBackdropCarouselWidgetState
     }
   }
 
-  double _resolveViewportFraction(OpenfinBreakpoint breakpoint) {
-    return switch (breakpoint) {
-      OpenfinBreakpoint.compact => _compactViewportFraction,
-      OpenfinBreakpoint.medium => _mediumViewportFraction,
-      OpenfinBreakpoint.expanded => _expandedViewportFraction,
-    };
+  Rect? _resolveCardGlobalRect(BuildContext cardContext) {
+    final RenderObject? renderObject = cardContext.findRenderObject();
+    if (renderObject is! RenderBox ||
+        !renderObject.attached ||
+        !renderObject.hasSize) {
+      return null;
+    }
+    final Offset globalTopLeft = renderObject.localToGlobal(Offset.zero);
+    return globalTopLeft & renderObject.size;
   }
 
-  /// Lazily initializes or recreates [_pageController] when the responsive
-  /// [viewportFraction] changes across breakpoints while preserving
-  /// [_activePageIndex].
+  /// Lazily initializes or recreates [_pageController] when the dynamic
+  /// [viewportFraction] changes beyond [_viewportFractionEpsilon] while
+  /// preserving [_activePageIndex].
   PageController _ensurePageController(double viewportFraction) {
     if (_pageController != null &&
-        _activeViewportFraction == viewportFraction) {
+        _activeViewportFraction != null &&
+        (_activeViewportFraction! - viewportFraction).abs() <
+            _viewportFractionEpsilon) {
       return _pageController!;
     }
     _pageController?.dispose();
@@ -128,9 +133,6 @@ final class _SpotlightBackdropCarouselWidgetState
   @override
   Widget build(BuildContext context) {
     final MediaCarouselContract contract = widget.contract;
-    final double viewportFraction = _resolveViewportFraction(
-      context.openfinBreakpoint,
-    );
 
     final Widget? headerTrailing =
         contract.seeAllLabel != null && contract.onSeeAllPressed != null
@@ -164,12 +166,29 @@ final class _SpotlightBackdropCarouselWidgetState
               final double availableWidth = constraints.maxWidth.isFinite
                   ? constraints.maxWidth
                   : MediaQuery.sizeOf(context).width;
-              final double cardWidth = (availableWidth * viewportFraction)
-                  .clamp(_minimumCardWidth, _maximumCardWidth);
+              final double targetCardWidth =
+                  (availableWidth * _compactTargetWidthFactor).clamp(
+                    _minimumCardWidth,
+                    _maximumCardWidth,
+                  );
+              final double cardWidth = targetCardWidth > availableWidth
+                  ? availableWidth
+                  : targetCardWidth;
               final double cardHeight =
                   (cardWidth /
                           MediaSpotlightBackdropCardWidget.backdropAspectRatio)
                       .clamp(_minimumCardHeight, double.infinity);
+
+              // WHY: Computing `viewportFraction` dynamically from the capped
+              // compact `cardWidth` keeps each snapped `PageView` card at
+              // `~220–260dp` across phones, tablets, and desktop screens
+              // instead of stretching cards to `520dp` on wider viewports.
+              final double dynamicViewportFraction = availableWidth > 0
+                  ? ((cardWidth + OpenfinSpacing.small) / availableWidth).clamp(
+                      0.1,
+                      1.0,
+                    )
+                  : 1.0;
 
               if (contract.isLoading) {
                 return SizedBox(
@@ -190,7 +209,7 @@ final class _SpotlightBackdropCarouselWidgetState
               }
 
               final PageController pageController = _ensurePageController(
-                viewportFraction,
+                dynamicViewportFraction,
               );
               return SizedBox(
                 height: cardHeight,
@@ -208,18 +227,41 @@ final class _SpotlightBackdropCarouselWidgetState
                   itemBuilder: (BuildContext _, int itemIndex) {
                     final MediaCarouselItemData item =
                         contract.items[itemIndex];
+                    final void Function(
+                      MediaCarouselItemData item,
+                      Rect? sourceGlobalRect,
+                    )?
+                    onItemSelectedWithOrigin =
+                        contract.onItemSelectedWithOrigin;
                     final ValueChanged<MediaCarouselItemData>? onItemSelected =
                         contract.onItemSelected;
+                    final bool hasSelectionHandler =
+                        onItemSelectedWithOrigin != null ||
+                        onItemSelected != null;
+
                     return Padding(
                       padding: const EdgeInsets.only(
                         right: OpenfinSpacing.small,
                       ),
-                      child: MediaSpotlightBackdropCardWidget(
-                        item: item,
-                        isFocused: itemIndex == _activePageIndex,
-                        onPressed: onItemSelected != null
-                            ? () => onItemSelected(item)
-                            : null,
+                      child: Builder(
+                        builder: (BuildContext cardContext) {
+                          return MediaSpotlightBackdropCardWidget(
+                            item: item,
+                            isFocused: itemIndex == _activePageIndex,
+                            onPressed: hasSelectionHandler
+                                ? () {
+                                    if (onItemSelectedWithOrigin != null) {
+                                      onItemSelectedWithOrigin(
+                                        item,
+                                        _resolveCardGlobalRect(cardContext),
+                                      );
+                                    } else {
+                                      onItemSelected?.call(item);
+                                    }
+                                  }
+                                : null,
+                          );
+                        },
                       ),
                     );
                   },

@@ -39,11 +39,16 @@ abstract final class CatalogueMediaCarouselItemMapper {
       status: item.availabilityStatus,
       localizations: localizations,
     );
+    final String? ratingLabel =
+        item.voteAverage != null && item.voteAverage! > 0
+        ? item.voteAverage!.toStringAsFixed(1)
+        : null;
 
     return MediaCarouselItemData(
       id: item.compositeKey,
       title: item.title,
       subtitle: subtitle,
+      ratingLabel: ratingLabel,
       badgeLabel: badge.label,
       badgeTone: badge.tone,
       imageUrl: item.posterUrl,

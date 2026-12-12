@@ -983,6 +983,248 @@ void main() {
       },
     );
 
+    // Context: getUserRequests fetches page 1 and page 2 with pageSize 10 for userId 4.
+    // Expected result: Sends strictly `take` and `skip` query parameters (`skip: 0` then `skip: 10`) and never includes an unsupported `sort` parameter.
+    test('getUserRequests_omitsSortParam_sendsOnlyTakeAndSkip', () async {
+      final StubSeerrHttpClientAdapter adapter = StubSeerrHttpClientAdapter((
+        RequestOptions options,
+        Map<String, Object?>? jsonBody,
+      ) async {
+        if (options.uri.path == '/api/v1/user/4/requests') {
+          final int skip = (options.queryParameters['skip'] as int?) ?? 0;
+          final int currentPage = skip == 0 ? 1 : 2;
+          return StubSeerrHttpClientAdapter.jsonResponse(
+            statusCode: 200,
+            body: <String, Object?>{
+              'pageInfo': <String, Object?>{
+                'page': currentPage,
+                'pages': 2,
+                'results': 15,
+              },
+              'results': <Object?>[],
+            },
+          );
+        }
+        fail('Unexpected path: ${options.uri.path}');
+      });
+
+      final DioSeerrCatalogueService service = DioSeerrCatalogueService(
+        httpClientAdapter: adapter,
+      );
+
+      final CollectionResult<SeerrCatalogueItem> page1Result = await service
+          .getUserRequests(
+            const GetSeerrUserRequestsRequest(
+              serverUrl: serverUrl,
+              sessionCredential: sessionCookie,
+              userId: 4,
+              pageSize: 10,
+              languageCode: 'en',
+            ),
+          );
+      final CollectionResult<SeerrCatalogueItem> page2Result = await service
+          .getUserRequests(
+            const GetSeerrUserRequestsRequest(
+              serverUrl: serverUrl,
+              sessionCredential: sessionCookie,
+              userId: 4,
+              page: 2,
+              pageSize: 10,
+              languageCode: 'en',
+            ),
+          );
+
+      expect(page1Result.isSuccess, isTrue);
+      expect(page1Result.hasMore, isTrue);
+      expect(page2Result.isSuccess, isTrue);
+      expect(page2Result.hasMore, isFalse);
+      expect(adapter.recordedRequests, hasLength(2));
+
+      final RequestOptions page1Request = adapter.recordedRequests[0];
+      expect(page1Request.uri.path, '/api/v1/user/4/requests');
+      expect(page1Request.queryParameters.keys.toSet(), <String>{
+        'take',
+        'skip',
+      });
+      expect(page1Request.queryParameters.containsKey('sort'), isFalse);
+      expect(page1Request.queryParameters['take'], 10);
+      expect(page1Request.queryParameters['skip'], 0);
+
+      final RequestOptions page2Request = adapter.recordedRequests[1];
+      expect(page2Request.uri.path, '/api/v1/user/4/requests');
+      expect(page2Request.queryParameters.keys.toSet(), <String>{
+        'take',
+        'skip',
+      });
+      expect(page2Request.queryParameters.containsKey('sort'), isFalse);
+      expect(page2Request.queryParameters['take'], 10);
+      expect(page2Request.queryParameters['skip'], 10);
+    });
+
+    // Context: getUserRequests returns 2 requests; TMDB detail hydration returns HTTP 404 or malformed JSON for the first item and HTTP 200 for the second.
+    // Expected result: Returns CollectionResult.success containing the surviving hydrated item without failing the entire rail.
+    test(
+      'getUserRequests_singleItemHydrationFails_preservesRemainingItems',
+      () async {
+        // Case 1: First item hydration returns HTTP 404.
+        final StubSeerrHttpClientAdapter notFoundAdapter =
+            StubSeerrHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? jsonBody,
+            ) async {
+              if (options.uri.path == '/api/v1/user/4/requests') {
+                return StubSeerrHttpClientAdapter.jsonResponse(
+                  statusCode: 200,
+                  body: <String, Object?>{
+                    'pageInfo': <String, Object?>{
+                      'page': 1,
+                      'pages': 1,
+                      'results': 2,
+                    },
+                    'results': <Object?>[
+                      <String, Object?>{
+                        'id': 701,
+                        'status': 2,
+                        'type': 'movie',
+                        'media': <String, Object?>{
+                          'tmdbId': 999999,
+                          'mediaType': 'movie',
+                          'status': 3,
+                        },
+                      },
+                      <String, Object?>{
+                        'id': 702,
+                        'status': 2,
+                        'type': 'movie',
+                        'media': <String, Object?>{
+                          'tmdbId': 603,
+                          'mediaType': 'movie',
+                          'status': 5,
+                        },
+                      },
+                    ],
+                  },
+                );
+              }
+              if (options.uri.path == '/api/v1/movie/999999') {
+                return StubSeerrHttpClientAdapter.jsonResponse(
+                  statusCode: 404,
+                  body: <String, Object?>{'message': 'Not Found'},
+                );
+              }
+              if (options.uri.path == '/api/v1/movie/603') {
+                return StubSeerrHttpClientAdapter.jsonResponse(
+                  statusCode: 200,
+                  body: <String, Object?>{
+                    'id': 603,
+                    'title': 'The Matrix',
+                    'posterPath': '/matrix.jpg',
+                    'mediaInfo': <String, Object?>{'status': 5},
+                  },
+                );
+              }
+              fail('Unexpected path: ${options.uri.path}');
+            });
+
+        final DioSeerrCatalogueService notFoundService =
+            DioSeerrCatalogueService(httpClientAdapter: notFoundAdapter);
+        final CollectionResult<SeerrCatalogueItem> notFoundResult =
+            await notFoundService.getUserRequests(
+              const GetSeerrUserRequestsRequest(
+                serverUrl: serverUrl,
+                sessionCredential: sessionCookie,
+                userId: 4,
+                languageCode: 'en',
+              ),
+            );
+
+        expect(notFoundResult.isSuccess, isTrue);
+        expect(notFoundResult.items, hasLength(1));
+        expect(notFoundResult.items.single.tmdbId, 603);
+        expect(notFoundResult.items.single.title, 'The Matrix');
+
+        // Case 2: First item hydration returns malformed/unexpected-type JSON.
+        final StubSeerrHttpClientAdapter malformedAdapter =
+            StubSeerrHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? jsonBody,
+            ) async {
+              if (options.uri.path == '/api/v1/user/4/requests') {
+                return StubSeerrHttpClientAdapter.jsonResponse(
+                  statusCode: 200,
+                  body: <String, Object?>{
+                    'pageInfo': <String, Object?>{
+                      'page': 1,
+                      'pages': 1,
+                      'results': 2,
+                    },
+                    'results': <Object?>[
+                      <String, Object?>{
+                        'id': 703,
+                        'status': 2,
+                        'type': 'movie',
+                        'media': <String, Object?>{
+                          'tmdbId': 888888,
+                          'mediaType': 'movie',
+                          'status': 3,
+                        },
+                      },
+                      <String, Object?>{
+                        'id': 704,
+                        'status': 2,
+                        'type': 'movie',
+                        'media': <String, Object?>{
+                          'tmdbId': 603,
+                          'mediaType': 'movie',
+                          'status': 5,
+                        },
+                      },
+                    ],
+                  },
+                );
+              }
+              if (options.uri.path == '/api/v1/movie/888888') {
+                return StubSeerrHttpClientAdapter.jsonResponse(
+                  statusCode: 200,
+                  body: <String, Object?>{
+                    'id': 'invalid-non-numeric-id',
+                    'title': <String>['not-a-string'],
+                  },
+                );
+              }
+              if (options.uri.path == '/api/v1/movie/603') {
+                return StubSeerrHttpClientAdapter.jsonResponse(
+                  statusCode: 200,
+                  body: <String, Object?>{
+                    'id': 603,
+                    'title': 'The Matrix',
+                    'posterPath': '/matrix.jpg',
+                    'mediaInfo': <String, Object?>{'status': 5},
+                  },
+                );
+              }
+              fail('Unexpected path: ${options.uri.path}');
+            });
+
+        final DioSeerrCatalogueService malformedService =
+            DioSeerrCatalogueService(httpClientAdapter: malformedAdapter);
+        final CollectionResult<SeerrCatalogueItem> malformedResult =
+            await malformedService.getUserRequests(
+              const GetSeerrUserRequestsRequest(
+                serverUrl: serverUrl,
+                sessionCredential: sessionCookie,
+                userId: 4,
+                languageCode: 'en',
+              ),
+            );
+
+        expect(malformedResult.isSuccess, isTrue);
+        expect(malformedResult.items, hasLength(1));
+        expect(malformedResult.items.single.tmdbId, 603);
+        expect(malformedResult.items.single.title, 'The Matrix');
+      },
+    );
+
     // Context: addToWatchlist sends a valid movie payload to POST /api/v1/watchlist.
     // Expected result: Sends JSON {tmdbId, mediaType, title} with Cookie header and returns ActionResult.success.
     test('addToWatchlist_validRequest_postsPayloadAndSucceeds', () async {
