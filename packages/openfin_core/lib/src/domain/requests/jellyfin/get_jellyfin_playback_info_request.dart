@@ -27,6 +27,7 @@ final class GetJellyfinPlaybackInfoRequest extends BaseRequest {
     this.subtitleStreamIndex,
     this.mediaSourceId,
     this.maxStreamingBitrate,
+    this.maxVideoHeight,
     this.forceTranscoding = false,
     super.correlationId,
     super.serverId,
@@ -61,8 +62,13 @@ final class GetJellyfinPlaybackInfoRequest extends BaseRequest {
   /// Optional explicit Jellyfin media source identifier (prepared for `#35`).
   final String? mediaSourceId;
 
-  /// Optional maximum streaming bitrate in bits per second (prepared for `#35`).
+  /// Optional maximum streaming bitrate in bits per second (`#35`).
   final int? maxStreamingBitrate;
+
+  /// Optional maximum target video height in pixels (for example `1080`, `720`)
+  /// used to constrain server-side HLS transcoding resolution alongside
+  /// [maxStreamingBitrate].
+  final int? maxVideoHeight;
 
   /// When `true`, instructs Jellyfin to disable Direct Play / Direct Stream
   /// and return an HLS transcoding URL (automatic fallback when Direct Play
@@ -85,6 +91,7 @@ final class GetJellyfinPlaybackInfoRequest extends BaseRequest {
         other.subtitleStreamIndex == subtitleStreamIndex &&
         other.mediaSourceId == mediaSourceId &&
         other.maxStreamingBitrate == maxStreamingBitrate &&
+        other.maxVideoHeight == maxVideoHeight &&
         other.forceTranscoding == forceTranscoding &&
         other.correlationId == correlationId &&
         other.serverId == serverId;
@@ -102,6 +109,7 @@ final class GetJellyfinPlaybackInfoRequest extends BaseRequest {
     subtitleStreamIndex,
     mediaSourceId,
     maxStreamingBitrate,
+    maxVideoHeight,
     forceTranscoding,
     correlationId,
     serverId,
@@ -120,6 +128,7 @@ final class GetJellyfinPlaybackInfoRequest extends BaseRequest {
         'subtitleStreamIndex: $subtitleStreamIndex, '
         'mediaSourceId: $mediaSourceId, '
         'maxStreamingBitrate: $maxStreamingBitrate, '
+        'maxVideoHeight: $maxVideoHeight, '
         'forceTranscoding: $forceTranscoding'
         ')';
   }

@@ -18,6 +18,7 @@ final class MediaPlaybackIntent {
     this.episodeNumber,
     this.resumePositionTicks = 0,
     this.restartFromBeginning = false,
+    this.mediaSourceId,
   });
 
   /// Primary Jellyfin item identifier (movie ID or series ID).
@@ -46,6 +47,10 @@ final class MediaPlaybackIntent {
   /// Whether playback should start from `0` even if a resume position exists.
   final bool restartFromBeginning;
 
+  /// Optional physical Jellyfin `MediaSource` identifier pre-selected by the
+  /// user on the Media Detail screen before launching playback.
+  final String? mediaSourceId;
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) {
@@ -59,7 +64,8 @@ final class MediaPlaybackIntent {
         other.seasonNumber == seasonNumber &&
         other.episodeNumber == episodeNumber &&
         other.resumePositionTicks == resumePositionTicks &&
-        other.restartFromBeginning == restartFromBeginning;
+        other.restartFromBeginning == restartFromBeginning &&
+        other.mediaSourceId == mediaSourceId;
   }
 
   @override
@@ -72,6 +78,7 @@ final class MediaPlaybackIntent {
     episodeNumber,
     resumePositionTicks,
     restartFromBeginning,
+    mediaSourceId,
   );
 
   @override
@@ -84,7 +91,8 @@ final class MediaPlaybackIntent {
         'seasonNumber: $seasonNumber, '
         'episodeNumber: $episodeNumber, '
         'resumePositionTicks: $resumePositionTicks, '
-        'restartFromBeginning: $restartFromBeginning'
+        'restartFromBeginning: $restartFromBeginning, '
+        'mediaSourceId: $mediaSourceId'
         ')';
   }
 }
