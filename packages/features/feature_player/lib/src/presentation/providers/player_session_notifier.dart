@@ -8,8 +8,12 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 import '../../domain/player_active_segment_resolver.dart';
 import '../../domain/player_feature_flags_state.dart';
 import '../../domain/player_jellyfin_session_state.dart';
+import '../../domain/player_quality_preset.dart';
+import '../../domain/player_quality_preset_catalog.dart';
 import '../../domain/player_session_error_kind.dart';
+import '../../domain/player_session_switch_snapshot.dart';
 import '../../domain/player_track_continuity_resolver.dart';
+import '../../domain/player_transient_notice_kind.dart';
 import '../state/player_session_view_state.dart';
 import 'jellyfin_playback_service_provider.dart';
 import 'player_device_control_service_provider.dart';
@@ -83,6 +87,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   /// so Android 12+ Auto-PiP's async `onPipModeChanged(true)` arrives first.
   static const Duration autoPipPauseGraceDuration = Duration(milliseconds: 250);
 
+  /// Auto-dismiss duration for non-fatal stream switch notices (`5 seconds`).
+  static const Duration transientNoticeDuration = Duration(seconds: 5);
+
   late final OpenfinPlayerEngine _engine;
   late final PlayerDeviceControlService _deviceControls;
   late final JellyfinPlaybackService _playbackService;
@@ -101,6 +108,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   Timer? _zoomFeedbackTimer;
   Timer? _upNextCountdownTimer;
   Timer? _backgroundPauseGraceTimer;
+  Timer? _transientNoticeTimer;
 
   bool _isDisposed = false;
   bool _hasReportedStart = false;
@@ -114,6 +122,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   int _loadGeneration = 0;
   int _verticalSwipeSessionId = 0;
   bool _hasSwipeDeltaInCurrentGesture = false;
+  PlayerSessionSwitchSnapshot? _pendingSwitchRollbackSnapshot;
 
   // In-session carried-over track language preferences for Auto-Play Next.
   String? _preferredAudioLanguageCode;
@@ -171,6 +180,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
           : state.activeIntent.resumePositionTicks,
       restartFromBeginning:
           resumeTicks <= 0 && state.activeIntent.restartFromBeginning,
+      mediaSourceId:
+          state.activeSource?.mediaSourceId ?? state.activeIntent.mediaSourceId,
     );
     await _loadIntent(retryIntent);
   }
@@ -340,6 +351,46 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
     state = state.copyWith(clearActivePopover: true);
     _resetHudAutoHideTimer();
+  }
+
+  /// Dismisses any active non-fatal transient HUD notice banner.
+  void dismissTransientNotice() {
+    _transientNoticeTimer?.cancel();
+    if (state.transientNoticeKind != null) {
+      state = state.copyWith(clearTransientNoticeKind: true);
+    }
+  }
+
+  /// Switches the active stream quality to [preset], or restores
+  /// `Auto (Original)` when [preset] is `null`.
+  Future<void> selectQualityPreset(PlayerQualityPreset? preset) async {
+    state = state.copyWith(clearActivePopover: true);
+    _resetHudAutoHideTimer();
+    if (state.selectedQualityPreset?.id == preset?.id) {
+      return;
+    }
+    await _switchStream(
+      targetMediaSourceId: state.activeSource?.mediaSourceId,
+      targetQualityPreset: preset,
+      isVersionSwitch: false,
+    );
+  }
+
+  /// Switches playback to another physical Jellyfin `MediaSource` identified by
+  /// [mediaSourceId] while preserving timestamp, play/pause state, and
+  /// language preferences.
+  Future<void> selectMediaSource(String mediaSourceId) async {
+    state = state.copyWith(clearActivePopover: true);
+    _resetHudAutoHideTimer();
+    final String trimmedId = mediaSourceId.trim();
+    if (trimmedId.isEmpty || state.activeSource?.mediaSourceId == trimmedId) {
+      return;
+    }
+    await _switchStream(
+      targetMediaSourceId: trimmedId,
+      targetQualityPreset: state.selectedQualityPreset,
+      isVersionSwitch: true,
+    );
   }
 
   /// Switches the active audio track, seamlessly renegotiating HLS
@@ -906,6 +957,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final int startTimeTicks = intent.restartFromBeginning
         ? 0
         : intent.resumePositionTicks;
+    final PlayerQualityPreset? activeQualityPreset =
+        state.selectedQualityPreset;
 
     final ObjectResult<JellyfinPlaybackInfo> infoResult = await _playbackService
         .getPlaybackInfo(
@@ -916,7 +969,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
             accessToken: session.accessToken!,
             itemId: targetItemId,
             startTimeTicks: startTimeTicks,
-            forceTranscoding: forceTranscoding,
+            mediaSourceId: intent.mediaSourceId,
+            maxStreamingBitrate: activeQualityPreset?.bitrateBps,
+            maxVideoHeight: activeQualityPreset?.maxHeight,
+            forceTranscoding: forceTranscoding || activeQualityPreset != null,
           ),
         );
 
@@ -933,8 +989,56 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
 
-    final JellyfinPlaybackInfo playbackInfo = infoResult.data!;
-    final JellyfinPlaybackSource primarySource = playbackInfo.primarySource!;
+    JellyfinPlaybackInfo playbackInfo = infoResult.data!;
+    JellyfinPlaybackSource primarySource = _resolveSourceByIdOrPrimary(
+      playbackInfo: playbackInfo,
+      mediaSourceId: intent.mediaSourceId,
+    );
+    PlayerQualityPreset? resolvedQualityPreset = activeQualityPreset;
+
+    // WHY: When carrying a session quality cap across an Up Next episode
+    // transition, the next episode may have a lower native resolution/bitrate
+    // than the previous episode. If the carried preset is no longer eligible,
+    // reset to Auto (Original) and re-negotiate Direct Play cleanly.
+    if (resolvedQualityPreset != null &&
+        !PlayerQualityPresetCatalog.isPresetValidForSource(
+          resolvedQualityPreset,
+          primarySource,
+        )) {
+      unawaited(
+        _stopPlaySessionBestEffort(
+          session: session,
+          itemId: targetItemId,
+          mediaSourceId: primarySource.mediaSourceId,
+          playSessionId: playbackInfo.playSessionId,
+          positionTicks: startTimeTicks,
+        ),
+      );
+      resolvedQualityPreset = null;
+      final ObjectResult<JellyfinPlaybackInfo> autoResult =
+          await _playbackService.getPlaybackInfo(
+            GetJellyfinPlaybackInfoRequest(
+              serverUrl: session.serverUrl!,
+              userId: session.userId!,
+              deviceId: session.deviceId!,
+              accessToken: session.accessToken!,
+              itemId: targetItemId,
+              startTimeTicks: startTimeTicks,
+              mediaSourceId: intent.mediaSourceId,
+              forceTranscoding: forceTranscoding,
+            ),
+          );
+      if (_isDisposed || loadGeneration != _loadGeneration) {
+        return;
+      }
+      if (autoResult.isSuccess && autoResult.data?.primarySource != null) {
+        playbackInfo = autoResult.data!;
+        primarySource = _resolveSourceByIdOrPrimary(
+          playbackInfo: playbackInfo,
+          mediaSourceId: intent.mediaSourceId,
+        );
+      }
+    }
 
     final int? resolvedAudioIndex =
         PlayerTrackContinuityResolver.resolveAudioStreamIndex(
@@ -951,6 +1055,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     state = state.copyWith(
       playbackInfo: playbackInfo,
       activeSource: primarySource,
+      selectedQualityPreset: resolvedQualityPreset,
+      clearSelectedQualityPreset: resolvedQualityPreset == null,
       activeAudioStreamIndex: resolvedAudioIndex,
       activeSubtitleStreamIndex: resolvedSubtitleIndex,
       clearActiveSubtitleStreamIndex: resolvedSubtitleIndex == null,
@@ -1051,6 +1157,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final String activeItemId = _resolveActiveItemId(state.activeIntent);
 
     try {
+      final PlayerQualityPreset? activeQualityPreset =
+          state.selectedQualityPreset;
       final ObjectResult<JellyfinPlaybackInfo> result = await _playbackService
           .getPlaybackInfo(
             GetJellyfinPlaybackInfoRequest(
@@ -1063,6 +1171,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
               audioStreamIndex: audioStreamIndex,
               subtitleStreamIndex: subtitleStreamIndex,
               mediaSourceId: previousMediaSourceId,
+              maxStreamingBitrate: activeQualityPreset?.bitrateBps,
+              maxVideoHeight: activeQualityPreset?.maxHeight,
               forceTranscoding: true,
             ),
           );
@@ -1140,6 +1250,471 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     } finally {
       _isRenegotiatingStream = false;
     }
+  }
+
+  /// Unified, generation-guarded stream switcher handling both dynamic
+  /// transcoding quality selection and physical `MediaSource` version swaps.
+  ///
+  /// ### WHY Every Step Matters
+  /// 1. **Monotonic generation counter**: Rapidly tapping multiple quality
+  ///    presets or versions increments `_loadGeneration` so superseded async
+  ///    `PlaybackInfo` / `openMedia` responses are discarded cleanly (and any
+  ///    superseded server `PlaySessionId` is stopped best-effort).
+  /// 2. **Sticky working rollback snapshot**: `_pendingSwitchRollbackSnapshot`
+  ///    captures the last known *working* stream before the first switch in a
+  ///    rapid sequence so rollback always restores a verified stream, timestamp,
+  ///    and play/pause state.
+  /// 3. **Explicit previous-session stop**: Reporting `Sessions/Playing/Stopped`
+  ///    before negotiating the replacement stream prevents Jellyfin from
+  ///    orphaning active FFmpeg transcode jobs when `PlaySessionId` rotates.
+  /// 4. **Duration clamping & preset validation**: Switching to a shorter cut
+  ///    clamps `targetPosition` to the new source's `runTimeTicks`; switching to
+  ///    a lower-tier version resets an ineligible quality preset to
+  ///    `Auto (Original)` and notifies the user.
+  /// 5. **Resilient rollback**: HTTP `403`, `5xx`, offline timeouts, or engine
+  ///    open failures stop any newly issued session, roll back to the snapshot,
+  ///    and show a localized transient notice (whereas HTTP `401` escalates to
+  ///    `PlayerSessionErrorKind.sessionExpired`).
+  Future<void> _switchStream({
+    required String? targetMediaSourceId,
+    required PlayerQualityPreset? targetQualityPreset,
+    required bool isVersionSwitch,
+  }) async {
+    final PlayerJellyfinSessionState session = _cachedSession;
+    final JellyfinPlaybackInfo? currentPlaybackInfo = state.playbackInfo;
+    final JellyfinPlaybackSource? currentSource = state.activeSource;
+    if (!session.hasCompleteCredentials ||
+        currentPlaybackInfo == null ||
+        currentSource == null) {
+      return;
+    }
+
+    final int switchGeneration = ++_loadGeneration;
+    final PlayerSessionSwitchSnapshot snapshot =
+        _pendingSwitchRollbackSnapshot ??
+        PlayerSessionSwitchSnapshot(
+          position: state.effectivePosition,
+          wasPlaying: state.isPlaying,
+          playbackInfo: currentPlaybackInfo,
+          activeSource: currentSource,
+          selectedQualityPreset: state.selectedQualityPreset,
+          activeAudioStreamIndex: state.activeAudioStreamIndex,
+          activeSubtitleStreamIndex: state.activeSubtitleStreamIndex,
+          preferredAudioLanguageCode: _preferredAudioLanguageCode,
+          preferredSubtitleLanguageCode: _preferredSubtitleLanguageCode,
+          explicitlyDisabledSubtitles: _explicitlyDisabledSubtitles,
+        );
+    _pendingSwitchRollbackSnapshot = snapshot;
+
+    state = state.copyWith(
+      isSwitchingStream: true,
+      clearTransientNoticeKind: true,
+      clearError: true,
+    );
+
+    final String activeItemId = _resolveActiveItemId(state.activeIntent);
+    final Duration targetPosition = _clampPositionForTargetSource(
+      position: snapshot.position,
+      playbackInfo: currentPlaybackInfo,
+      targetMediaSourceId: targetMediaSourceId,
+    );
+    final int targetTicks = _toJellyfinTicks(targetPosition);
+
+    // Stop the previous server session best-effort before negotiating the
+    // replacement stream so Jellyfin cleans up active FFmpeg transcodes.
+    await _stopPlaySessionBestEffort(
+      session: session,
+      itemId: activeItemId,
+      mediaSourceId: currentSource.mediaSourceId,
+      playSessionId: currentPlaybackInfo.playSessionId,
+      positionTicks: _toJellyfinTicks(snapshot.position),
+    );
+    if (_isDisposed || switchGeneration != _loadGeneration) {
+      return;
+    }
+
+    final ObjectResult<JellyfinPlaybackInfo> infoResult = await _playbackService
+        .getPlaybackInfo(
+          GetJellyfinPlaybackInfoRequest(
+            serverUrl: session.serverUrl!,
+            userId: session.userId!,
+            deviceId: session.deviceId!,
+            accessToken: session.accessToken!,
+            itemId: activeItemId,
+            startTimeTicks: targetTicks,
+            audioStreamIndex: isVersionSwitch
+                ? null
+                : snapshot.activeAudioStreamIndex,
+            subtitleStreamIndex: isVersionSwitch
+                ? null
+                : (snapshot.activeSubtitleStreamIndex ?? -1),
+            mediaSourceId: targetMediaSourceId,
+            maxStreamingBitrate: targetQualityPreset?.bitrateBps,
+            maxVideoHeight: targetQualityPreset?.maxHeight,
+            forceTranscoding: targetQualityPreset != null,
+          ),
+        );
+
+    if (_isDisposed) {
+      return;
+    }
+    if (switchGeneration != _loadGeneration) {
+      final JellyfinPlaybackInfo? supersededInfo = infoResult.data;
+      final JellyfinPlaybackSource? supersededSource =
+          supersededInfo?.primarySource;
+      if (supersededInfo != null && supersededSource != null) {
+        unawaited(
+          _stopPlaySessionBestEffort(
+            session: session,
+            itemId: activeItemId,
+            mediaSourceId: supersededSource.mediaSourceId,
+            playSessionId: supersededInfo.playSessionId,
+            positionTicks: targetTicks,
+          ),
+        );
+      }
+      return;
+    }
+
+    if (infoResult.isFailure || infoResult.data?.primarySource == null) {
+      final bool isForbidden =
+          infoResult.error?.code ==
+          OpenfinErrorCodes.jellyfinInsufficientPermissions;
+      if (!isForbidden && infoResult.status == ResultStatus.unauthorized) {
+        _pendingSwitchRollbackSnapshot = null;
+        state = state.copyWith(
+          isSwitchingStream: false,
+          errorKind: PlayerSessionErrorKind.sessionExpired,
+          errorTechnicalMessage: infoResult.error?.technicalMessage,
+        );
+        return;
+      }
+      final PlayerTransientNoticeKind noticeKind = isForbidden
+          ? PlayerTransientNoticeKind.transcodingNotPermittedRolledBack
+          : (isVersionSwitch
+                ? PlayerTransientNoticeKind.versionSwitchFailedRolledBack
+                : PlayerTransientNoticeKind.qualitySwitchFailedRolledBack);
+      await _rollbackToSnapshot(
+        snapshot: snapshot,
+        noticeKind: noticeKind,
+        switchGeneration: switchGeneration,
+      );
+      return;
+    }
+
+    JellyfinPlaybackInfo updatedInfo = infoResult.data!;
+    JellyfinPlaybackSource updatedSource = _resolveSourceByIdOrPrimary(
+      playbackInfo: updatedInfo,
+      mediaSourceId: targetMediaSourceId,
+    );
+    PlayerQualityPreset? effectivePreset = targetQualityPreset;
+    bool didResetQualityToAuto = false;
+
+    if (isVersionSwitch &&
+        effectivePreset != null &&
+        !PlayerQualityPresetCatalog.isPresetValidForSource(
+          effectivePreset,
+          updatedSource,
+        )) {
+      await _stopPlaySessionBestEffort(
+        session: session,
+        itemId: activeItemId,
+        mediaSourceId: updatedSource.mediaSourceId,
+        playSessionId: updatedInfo.playSessionId,
+        positionTicks: targetTicks,
+      );
+      if (_isDisposed || switchGeneration != _loadGeneration) {
+        return;
+      }
+      final ObjectResult<JellyfinPlaybackInfo> autoInfoResult =
+          await _playbackService.getPlaybackInfo(
+            GetJellyfinPlaybackInfoRequest(
+              serverUrl: session.serverUrl!,
+              userId: session.userId!,
+              deviceId: session.deviceId!,
+              accessToken: session.accessToken!,
+              itemId: activeItemId,
+              startTimeTicks: targetTicks,
+              mediaSourceId: targetMediaSourceId,
+            ),
+          );
+      if (_isDisposed || switchGeneration != _loadGeneration) {
+        return;
+      }
+      if (autoInfoResult.isSuccess &&
+          autoInfoResult.data?.primarySource != null) {
+        updatedInfo = autoInfoResult.data!;
+        updatedSource = _resolveSourceByIdOrPrimary(
+          playbackInfo: updatedInfo,
+          mediaSourceId: targetMediaSourceId,
+        );
+      }
+      effectivePreset = null;
+      didResetQualityToAuto = true;
+    }
+
+    final Duration clampedOpenPosition = _clampPositionToDurationTicks(
+      position: targetPosition,
+      runTimeTicks: updatedSource.runTimeTicks,
+    );
+
+    final int? resolvedAudioIndex =
+        PlayerTrackContinuityResolver.resolveAudioStreamIndex(
+          source: updatedSource,
+          preferredAudioLanguageCode: snapshot.preferredAudioLanguageCode,
+        );
+    final int? resolvedSubtitleIndex =
+        PlayerTrackContinuityResolver.resolveSubtitleStreamIndex(
+          source: updatedSource,
+          preferredSubtitleLanguageCode: snapshot.preferredSubtitleLanguageCode,
+          explicitlyDisabledSubtitles: snapshot.explicitlyDisabledSubtitles,
+        );
+
+    final ActionResult openResult = await _openSourceInEngine(
+      source: updatedSource,
+      startPosition: clampedOpenPosition,
+      autoPlay: snapshot.wasPlaying,
+    );
+
+    if (_isDisposed) {
+      return;
+    }
+    if (switchGeneration != _loadGeneration) {
+      unawaited(
+        _stopPlaySessionBestEffort(
+          session: session,
+          itemId: activeItemId,
+          mediaSourceId: updatedSource.mediaSourceId,
+          playSessionId: updatedInfo.playSessionId,
+          positionTicks: _toJellyfinTicks(clampedOpenPosition),
+        ),
+      );
+      return;
+    }
+
+    if (openResult.isFailure) {
+      await _stopPlaySessionBestEffort(
+        session: session,
+        itemId: activeItemId,
+        mediaSourceId: updatedSource.mediaSourceId,
+        playSessionId: updatedInfo.playSessionId,
+        positionTicks: _toJellyfinTicks(clampedOpenPosition),
+      );
+      await _rollbackToSnapshot(
+        snapshot: snapshot,
+        noticeKind: isVersionSwitch
+            ? PlayerTransientNoticeKind.versionSwitchFailedRolledBack
+            : PlayerTransientNoticeKind.qualitySwitchFailedRolledBack,
+        switchGeneration: switchGeneration,
+      );
+      return;
+    }
+
+    _pendingSwitchRollbackSnapshot = null;
+    _hasAppliedInitialTracks = false;
+    _hasReportedStart = false;
+    _hasReportedStop = false;
+    _hasAttemptedHlsFallback = effectivePreset != null;
+
+    state = state.copyWith(
+      playbackInfo: updatedInfo,
+      activeSource: updatedSource,
+      selectedQualityPreset: effectivePreset,
+      clearSelectedQualityPreset: effectivePreset == null,
+      activeAudioStreamIndex: resolvedAudioIndex,
+      activeSubtitleStreamIndex: resolvedSubtitleIndex,
+      clearActiveSubtitleStreamIndex: resolvedSubtitleIndex == null,
+      isSwitchingStream: false,
+      clearError: true,
+    );
+
+    await _applyInitialTracksToEngineIfReady();
+    if (_isDisposed || switchGeneration != _loadGeneration) {
+      return;
+    }
+
+    if (didResetQualityToAuto) {
+      _showTransientNotice(
+        PlayerTransientNoticeKind.qualityResetToAutoForVersion,
+      );
+    }
+
+    if (!snapshot.wasPlaying) {
+      _hasReportedStart = true;
+      unawaited(_reportPlaybackStart());
+    }
+  }
+
+  Future<void> _rollbackToSnapshot({
+    required PlayerSessionSwitchSnapshot snapshot,
+    required PlayerTransientNoticeKind noticeKind,
+    required int switchGeneration,
+  }) async {
+    final ActionResult rollbackOpen = await _openSourceInEngine(
+      source: snapshot.activeSource,
+      startPosition: snapshot.position,
+      autoPlay: snapshot.wasPlaying,
+    );
+    if (_isDisposed || switchGeneration != _loadGeneration) {
+      return;
+    }
+
+    _pendingSwitchRollbackSnapshot = null;
+    _preferredAudioLanguageCode = snapshot.preferredAudioLanguageCode;
+    _preferredSubtitleLanguageCode = snapshot.preferredSubtitleLanguageCode;
+    _explicitlyDisabledSubtitles = snapshot.explicitlyDisabledSubtitles;
+
+    if (rollbackOpen.isFailure) {
+      state = state.copyWith(
+        isSwitchingStream: false,
+        errorKind: PlayerSessionErrorKind.playbackFailed,
+        errorTechnicalMessage: rollbackOpen.error?.technicalMessage,
+      );
+      return;
+    }
+
+    _hasAppliedInitialTracks = false;
+    state = state.copyWith(
+      playbackInfo: snapshot.playbackInfo,
+      activeSource: snapshot.activeSource,
+      selectedQualityPreset: snapshot.selectedQualityPreset,
+      clearSelectedQualityPreset: snapshot.selectedQualityPreset == null,
+      activeAudioStreamIndex: snapshot.activeAudioStreamIndex,
+      activeSubtitleStreamIndex: snapshot.activeSubtitleStreamIndex,
+      clearActiveSubtitleStreamIndex:
+          snapshot.activeSubtitleStreamIndex == null,
+      isSwitchingStream: false,
+      clearError: true,
+    );
+    await _applyInitialTracksToEngineIfReady();
+    if (!_isDisposed && switchGeneration == _loadGeneration) {
+      _showTransientNotice(noticeKind);
+    }
+  }
+
+  Future<ActionResult> _openSourceInEngine({
+    required JellyfinPlaybackSource source,
+    required Duration startPosition,
+    required bool autoPlay,
+  }) {
+    final SubtitleAppearancePreferences subtitlePreferences = ref.read(
+      playerSubtitlePreferencesProvider,
+    );
+    final List<PlayerExternalSubtitleSource> externalSubtitles =
+        <PlayerExternalSubtitleSource>[
+          for (final JellyfinMediaStreamTrack track in source.subtitleTracks)
+            if (track.isExternal && track.externalDeliveryUrl != null)
+              PlayerExternalSubtitleSource(
+                id: '${track.index}',
+                url: track.externalDeliveryUrl!,
+                title: track.displayTitle,
+                languageCode: track.languageCode,
+                isTextSubtitle: track.isTextSubtitle,
+              ),
+        ];
+    return _engine.openMedia(
+      OpenPlayerMediaRequest(
+        streamUrl: source.resolvedStreamUrl,
+        startPosition: startPosition,
+        externalSubtitles: externalSubtitles,
+        initialPlaybackSpeed: state.playbackSpeed,
+        initialVideoFit: state.videoFitMode,
+        initialSubtitleStyle: subtitlePreferences.toRenderStyle(),
+        autoPlay: autoPlay,
+      ),
+    );
+  }
+
+  Future<void> _stopPlaySessionBestEffort({
+    required PlayerJellyfinSessionState session,
+    required String itemId,
+    required String mediaSourceId,
+    required String playSessionId,
+    required int positionTicks,
+  }) async {
+    if (!session.hasCompleteCredentials || playSessionId.trim().isEmpty) {
+      return;
+    }
+    try {
+      await _playbackService.reportPlaybackStopped(
+        ReportJellyfinPlaybackStoppedRequest(
+          serverUrl: session.serverUrl!,
+          userId: session.userId!,
+          deviceId: session.deviceId!,
+          accessToken: session.accessToken!,
+          itemId: itemId,
+          mediaSourceId: mediaSourceId,
+          playSessionId: playSessionId,
+          positionTicks: positionTicks,
+        ),
+      );
+    } on Object {
+      // Non-fatal: failing to stop a previous session must never block a
+      // quality or version switch.
+    }
+  }
+
+  void _showTransientNotice(PlayerTransientNoticeKind noticeKind) {
+    _transientNoticeTimer?.cancel();
+    state = state.copyWith(transientNoticeKind: noticeKind);
+    _transientNoticeTimer = Timer(transientNoticeDuration, () {
+      if (!_isDisposed) {
+        state = state.copyWith(clearTransientNoticeKind: true);
+      }
+    });
+  }
+
+  JellyfinPlaybackSource _resolveSourceByIdOrPrimary({
+    required JellyfinPlaybackInfo playbackInfo,
+    required String? mediaSourceId,
+  }) {
+    final String? trimmedId = mediaSourceId?.trim();
+    if (trimmedId != null && trimmedId.isNotEmpty) {
+      for (final JellyfinPlaybackSource candidate in playbackInfo.sources) {
+        if (candidate.mediaSourceId == trimmedId) {
+          return candidate;
+        }
+      }
+    }
+    return playbackInfo.primarySource!;
+  }
+
+  Duration _clampPositionForTargetSource({
+    required Duration position,
+    required JellyfinPlaybackInfo playbackInfo,
+    required String? targetMediaSourceId,
+  }) {
+    if (targetMediaSourceId == null) {
+      return position;
+    }
+    for (final JellyfinPlaybackSource candidate in playbackInfo.sources) {
+      if (candidate.mediaSourceId == targetMediaSourceId) {
+        return _clampPositionToDurationTicks(
+          position: position,
+          runTimeTicks: candidate.runTimeTicks,
+        );
+      }
+    }
+    return position;
+  }
+
+  Duration _clampPositionToDurationTicks({
+    required Duration position,
+    required int? runTimeTicks,
+  }) {
+    if (position.isNegative) {
+      return Duration.zero;
+    }
+    if (runTimeTicks == null || runTimeTicks <= 0) {
+      return position;
+    }
+    final Duration maxDuration = Duration(
+      microseconds: runTimeTicks ~/ JellyfinMediaSegment.ticksPerMicrosecond,
+    );
+    if (position > maxDuration) {
+      return maxDuration;
+    }
+    return position;
   }
 
   Future<void> _attemptAutomaticHlsFallbackOrFail({
@@ -1510,6 +2085,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     _zoomFeedbackTimer?.cancel();
     _upNextCountdownTimer?.cancel();
     _backgroundPauseGraceTimer?.cancel();
+    _transientNoticeTimer?.cancel();
   }
 
   void _cleanupResources() {

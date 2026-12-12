@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
+import '../../domain/player_quality_preset.dart';
 import '../../domain/player_video_surface_builder.dart';
 import '../../l10n/generated/feature_player_localizations.dart';
 import '../../l10n/player_title_formatter.dart';
@@ -188,6 +189,11 @@ final class _PlayerPageState extends ConsumerState<PlayerPage>
           unawaited(notifier.playPreviousEpisodeNow()),
       onPlayNextEpisodeNow: () => unawaited(notifier.playNextEpisodeNow()),
       onCancelUpNext: notifier.cancelUpNext,
+      onSelectQualityPreset: (PlayerQualityPreset? preset) =>
+          unawaited(notifier.selectQualityPreset(preset)),
+      onSelectMediaSource: (String mediaSourceId) =>
+          unawaited(notifier.selectMediaSource(mediaSourceId)),
+      onDismissTransientNotice: notifier.dismissTransientNotice,
     );
 
     final String formattedTitle = PlayerTitleFormatter.formatTitle(

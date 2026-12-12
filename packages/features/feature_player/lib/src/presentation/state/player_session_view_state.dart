@@ -2,7 +2,9 @@ import 'package:meta/meta.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
+import '../../domain/player_quality_preset.dart';
 import '../../domain/player_session_error_kind.dart';
+import '../../domain/player_transient_notice_kind.dart';
 
 /// Immutable UI and playback state managed by `PlayerSessionNotifier` for an
 /// active fullscreen video playback session.
@@ -15,6 +17,9 @@ final class PlayerSessionViewState {
     this.engineState,
     this.playbackInfo,
     this.activeSource,
+    this.selectedQualityPreset,
+    this.isSwitchingStream = false,
+    this.transientNoticeKind,
     this.activeAudioStreamIndex,
     this.activeSubtitleStreamIndex,
     this.videoFitMode = PlayerVideoFitMode.contain,
@@ -56,6 +61,18 @@ final class PlayerSessionViewState {
 
   /// Currently active [JellyfinPlaybackSource] being streamed.
   final JellyfinPlaybackSource? activeSource;
+
+  /// Currently selected manual transcoding quality preset, or `null` when
+  /// streaming in `Auto (Original)` mode.
+  final PlayerQualityPreset? selectedQualityPreset;
+
+  /// Whether a dynamic quality or physical version switch is currently in
+  /// flight.
+  final bool isSwitchingStream;
+
+  /// Optional non-fatal transient HUD notice kind (for example quality/version
+  /// rollback or automatic reset to Auto).
+  final PlayerTransientNoticeKind? transientNoticeKind;
 
   /// Currently selected Jellyfin audio stream index, if any.
   final int? activeAudioStreamIndex;
@@ -160,8 +177,12 @@ final class PlayerSessionViewState {
   /// Returns `true` when video playback is actively playing.
   bool get isPlaying => engineState?.isPlaying ?? false;
 
-  /// Returns `true` when the player is initializing or buffering.
-  bool get isBuffering => isInitializing || (engineState?.isBuffering ?? false);
+  /// Returns `true` when the player is initializing, switching streams, or
+  /// buffering.
+  bool get isBuffering =>
+      isInitializing ||
+      isSwitchingStream ||
+      (engineState?.isBuffering ?? false);
 
   /// Returns a copy of this state with selectively overridden fields.
   PlayerSessionViewState copyWith({
@@ -172,6 +193,11 @@ final class PlayerSessionViewState {
     bool clearPlaybackInfo = false,
     JellyfinPlaybackSource? activeSource,
     bool clearActiveSource = false,
+    PlayerQualityPreset? selectedQualityPreset,
+    bool clearSelectedQualityPreset = false,
+    bool? isSwitchingStream,
+    PlayerTransientNoticeKind? transientNoticeKind,
+    bool clearTransientNoticeKind = false,
     int? activeAudioStreamIndex,
     bool clearActiveAudioStreamIndex = false,
     int? activeSubtitleStreamIndex,
@@ -217,6 +243,13 @@ final class PlayerSessionViewState {
       activeSource: clearActiveSource
           ? null
           : (activeSource ?? this.activeSource),
+      selectedQualityPreset: clearSelectedQualityPreset
+          ? null
+          : (selectedQualityPreset ?? this.selectedQualityPreset),
+      isSwitchingStream: isSwitchingStream ?? this.isSwitchingStream,
+      transientNoticeKind: clearTransientNoticeKind
+          ? null
+          : (transientNoticeKind ?? this.transientNoticeKind),
       activeAudioStreamIndex: clearActiveAudioStreamIndex
           ? null
           : (activeAudioStreamIndex ?? this.activeAudioStreamIndex),

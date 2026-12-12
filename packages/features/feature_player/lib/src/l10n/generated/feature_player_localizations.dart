@@ -194,6 +194,78 @@ abstract class FeaturePlayerLocalizations {
   /// **'Quality'**
   String get playerPopoverQualityTitle;
 
+  /// No description provided for @playerQualitySectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get playerQualitySectionTitle;
+
+  /// No description provided for @playerVersionSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get playerVersionSectionTitle;
+
+  /// No description provided for @playerQualityAutoOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (Original)'**
+  String get playerQualityAutoOriginal;
+
+  /// No description provided for @playerQualityModeDirectPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct Play'**
+  String get playerQualityModeDirectPlay;
+
+  /// No description provided for @playerQualityModeDirectStream.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct Stream'**
+  String get playerQualityModeDirectStream;
+
+  /// No description provided for @playerQualityModeHlsTranscode.
+  ///
+  /// In en, this message translates to:
+  /// **'HLS Transcode'**
+  String get playerQualityModeHlsTranscode;
+
+  /// No description provided for @playerVersionFallbackLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {index}'**
+  String playerVersionFallbackLabel(int index);
+
+  /// No description provided for @playerNoticeQualitySwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t switch quality. Restored previous stream.'**
+  String get playerNoticeQualitySwitchFailed;
+
+  /// No description provided for @playerNoticeVersionSwitchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t switch version. Restored previous stream.'**
+  String get playerNoticeVersionSwitchFailed;
+
+  /// No description provided for @playerNoticeTranscodingNotPermitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcoding is not allowed for this account. Restored previous stream.'**
+  String get playerNoticeTranscodingNotPermitted;
+
+  /// No description provided for @playerNoticeQualityResetToAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality reset to Auto (Original) for this version.'**
+  String get playerNoticeQualityResetToAuto;
+
+  /// No description provided for @playerNoticeDismissTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss notice'**
+  String get playerNoticeDismissTooltip;
+
   /// No description provided for @playerQualityAutoDirectPlay.
   ///
   /// In en, this message translates to:

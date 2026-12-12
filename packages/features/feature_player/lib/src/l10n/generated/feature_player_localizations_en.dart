@@ -57,6 +57,48 @@ class FeaturePlayerLocalizationsEn extends FeaturePlayerLocalizations {
   String get playerPopoverQualityTitle => 'Quality';
 
   @override
+  String get playerQualitySectionTitle => 'Quality';
+
+  @override
+  String get playerVersionSectionTitle => 'Version';
+
+  @override
+  String get playerQualityAutoOriginal => 'Auto (Original)';
+
+  @override
+  String get playerQualityModeDirectPlay => 'Direct Play';
+
+  @override
+  String get playerQualityModeDirectStream => 'Direct Stream';
+
+  @override
+  String get playerQualityModeHlsTranscode => 'HLS Transcode';
+
+  @override
+  String playerVersionFallbackLabel(int index) {
+    return 'Version $index';
+  }
+
+  @override
+  String get playerNoticeQualitySwitchFailed =>
+      'Couldn\'t switch quality. Restored previous stream.';
+
+  @override
+  String get playerNoticeVersionSwitchFailed =>
+      'Couldn\'t switch version. Restored previous stream.';
+
+  @override
+  String get playerNoticeTranscodingNotPermitted =>
+      'Transcoding is not allowed for this account. Restored previous stream.';
+
+  @override
+  String get playerNoticeQualityResetToAuto =>
+      'Quality reset to Auto (Original) for this version.';
+
+  @override
+  String get playerNoticeDismissTooltip => 'Dismiss notice';
+
+  @override
   String get playerQualityAutoDirectPlay => 'Auto (Direct Play)';
 
   @override
