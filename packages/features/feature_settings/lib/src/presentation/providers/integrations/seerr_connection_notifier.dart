@@ -109,6 +109,7 @@ final class SeerrConnectionNotifier extends Notifier<SeerrConnectionViewState> {
     _applyValidationResult(
       storedCredentials: storedCredentials,
       validationResult: validationResult,
+      activeEpoch: activeEpoch,
     );
   }
 
@@ -231,6 +232,7 @@ final class SeerrConnectionNotifier extends Notifier<SeerrConnectionViewState> {
     _applyValidationResult(
       storedCredentials: currentCredentials,
       validationResult: validationResult,
+      activeEpoch: activeEpoch,
     );
   }
 
@@ -300,16 +302,48 @@ final class SeerrConnectionNotifier extends Notifier<SeerrConnectionViewState> {
   void _applyValidationResult({
     required SeerrSessionCredentials storedCredentials,
     required ObjectResult<SeerrSessionValidationResult> validationResult,
+    required int activeEpoch,
   }) {
     final SeerrSessionValidationResult? payload = validationResult.data;
     if (validationResult.isSuccess && payload != null) {
+      final String hydratedUserId = payload.userProfile.userId.trim();
+      final int? parsedHydratedUserId = int.tryParse(hydratedUserId);
+      final int? parsedStoredUserId = int.tryParse(
+        storedCredentials.userId.trim(),
+      );
+      final bool shouldPersistHydratedUserId =
+          parsedHydratedUserId != null &&
+          parsedHydratedUserId > 0 &&
+          (parsedStoredUserId == null ||
+              parsedStoredUserId <= 0 ||
+              storedCredentials.userId != hydratedUserId);
+
+      // WHY: Legacy or partially migrated vault entries may store an empty,
+      // non-numeric, or stale `userId`. Re-hydrating `userId` from
+      // `GET /api/v1/auth/me` immediately unlocks user-scoped endpoints such as
+      // "My Recent Requests" and "My Watchlist", and persists the repaired
+      // value back to the encrypted vault in the background.
+      final SeerrSessionCredentials effectiveCredentials =
+          shouldPersistHydratedUserId
+          ? storedCredentials.copyWith(userId: hydratedUserId)
+          : storedCredentials;
+
       state = SeerrConnectionViewState(
         status: SeerrConnectionStatus.connected,
-        credentials: storedCredentials,
+        credentials: effectiveCredentials,
         serverStatus: payload.serverStatus,
         userProfile: payload.userProfile,
         hasHydrated: true,
       );
+
+      if (shouldPersistHydratedUserId) {
+        unawaited(
+          _persistHydratedCredentials(
+            updatedCredentials: effectiveCredentials,
+            activeEpoch: activeEpoch,
+          ),
+        );
+      }
       return;
     }
 
@@ -355,5 +389,30 @@ final class SeerrConnectionNotifier extends Notifier<SeerrConnectionViewState> {
       isActionInFlight: false,
       hasHydrated: true,
     );
+  }
+
+  Future<void> _persistHydratedCredentials({
+    required SeerrSessionCredentials updatedCredentials,
+    required int activeEpoch,
+  }) async {
+    if (!ref.mounted || activeEpoch != _sessionEpoch) {
+      return;
+    }
+    final ServerCredentialsVaultService vaultService = ref.read(
+      serverCredentialsVaultServiceProvider,
+    );
+    final ObjectResult<SeerrSessionCredentials> saveResult = await vaultService
+        .saveSeerrCredentials(
+          SaveSeerrCredentialsRequest(credentials: updatedCredentials),
+        );
+    if (!ref.mounted || activeEpoch != _sessionEpoch) {
+      return;
+    }
+    // WHY: Vault persistence of a hydrated `userId` is a best-effort repair.
+    // The active in-memory session is already valid, so a transient keyring
+    // write failure must not demote `connected` state into `vaultError`.
+    if (saveResult.isSuccess && saveResult.data != null) {
+      state = state.copyWith(credentials: saveResult.data);
+    }
   }
 }
