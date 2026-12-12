@@ -573,7 +573,13 @@ final class DioJellyfinPlaybackService implements JellyfinPlaybackService {
     }
 
     final String trimmedIdentifier = requiredIdentifier.trim();
-    if (trimmedIdentifier.isEmpty) {
+    final bool hasUnsafePathSegment =
+        trimmedIdentifier.isEmpty ||
+        trimmedIdentifier == '.' ||
+        trimmedIdentifier == '..' ||
+        trimmedIdentifier.contains('/') ||
+        trimmedIdentifier.contains('\\');
+    if (hasUnsafePathSegment) {
       return (
         canonicalServerUrl: null,
         userId: null,
@@ -585,7 +591,7 @@ final class DioJellyfinPlaybackService implements JellyfinPlaybackService {
           localizationKey:
               OpenfinErrorLocalizationKeys.jellyfinUnexpectedResponse,
           technicalMessage:
-              'Jellyfin playback request requires a non-empty $identifierName.',
+              'Jellyfin playback request requires a valid $identifierName.',
         ),
       );
     }

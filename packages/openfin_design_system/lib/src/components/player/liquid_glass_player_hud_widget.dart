@@ -46,8 +46,14 @@ final class _LiquidGlassPlayerHudWidgetState
   /// Subtle top readability gradient stop height (`120dp`).
   static const double _topScrimHeight = 120.0;
 
+  /// Top gradient scrim peak opacity for HUD title legibility.
+  static const double _topScrimPeakAlpha = 0.72;
+
   /// Subtle bottom readability gradient stop height (`156dp`).
   static const double _bottomScrimHeight = 156.0;
+
+  /// Bottom gradient scrim peak opacity for timeline and button legibility.
+  static const double _bottomScrimPeakAlpha = 0.78;
 
   /// Bottom offset lifting the Skip Segment pill and Up Next card cleanly
   /// above the bottom HUD bar when controls are visible.
@@ -104,7 +110,7 @@ final class _LiquidGlassPlayerHudWidgetState
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: <Color>[
-                      Colors.black.withValues(alpha: 0.72),
+                      Colors.black.withValues(alpha: _topScrimPeakAlpha),
                       Colors.black.withValues(alpha: 0.0),
                     ],
                   ),
@@ -124,7 +130,7 @@ final class _LiquidGlassPlayerHudWidgetState
                     begin: Alignment.bottomCenter,
                     end: Alignment.topCenter,
                     colors: <Color>[
-                      Colors.black.withValues(alpha: 0.78),
+                      Colors.black.withValues(alpha: _bottomScrimPeakAlpha),
                       Colors.black.withValues(alpha: 0.0),
                     ],
                   ),

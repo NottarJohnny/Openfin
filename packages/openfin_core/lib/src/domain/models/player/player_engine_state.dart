@@ -22,6 +22,7 @@ final class PlayerEngineState {
     Iterable<PlayerEngineTrack> subtitleTracks = const <PlayerEngineTrack>[],
     this.activeAudioTrackId,
     this.activeSubtitleTrackId,
+    this.isActiveSubtitleText = true,
     this.error,
   }) : audioTracks = List<PlayerEngineTrack>.unmodifiable(audioTracks),
        subtitleTracks = List<PlayerEngineTrack>.unmodifiable(subtitleTracks);
@@ -66,6 +67,11 @@ final class PlayerEngineState {
   /// subtitles are disabled.
   final String? activeSubtitleTrackId;
 
+  /// Whether the active subtitle track is plain text (`SRT`/`VTT`) eligible
+  /// for Flutter `SubtitleView` rendering (`false` for `ASS`/`SSA`/`PGS`
+  /// rendered natively by `libmpv` so duplicate overlays are never shown).
+  final bool isActiveSubtitleText;
+
   /// Structured error emitted when [status] is [PlayerEngineStatus.error].
   final OpenfinError? error;
 
@@ -87,12 +93,14 @@ final class PlayerEngineState {
     PlayerVideoFitMode? videoFitMode,
     int? videoWidth,
     int? videoHeight,
+    bool clearVideoDimensions = false,
     Iterable<PlayerEngineTrack>? audioTracks,
     Iterable<PlayerEngineTrack>? subtitleTracks,
     String? activeAudioTrackId,
     bool clearActiveAudioTrackId = false,
     String? activeSubtitleTrackId,
     bool clearActiveSubtitleTrackId = false,
+    bool? isActiveSubtitleText,
     OpenfinError? error,
     bool clearError = false,
   }) {
@@ -103,8 +111,10 @@ final class PlayerEngineState {
       bufferedPosition: bufferedPosition ?? this.bufferedPosition,
       playbackSpeed: playbackSpeed ?? this.playbackSpeed,
       videoFitMode: videoFitMode ?? this.videoFitMode,
-      videoWidth: videoWidth ?? this.videoWidth,
-      videoHeight: videoHeight ?? this.videoHeight,
+      videoWidth: clearVideoDimensions ? null : (videoWidth ?? this.videoWidth),
+      videoHeight: clearVideoDimensions
+          ? null
+          : (videoHeight ?? this.videoHeight),
       audioTracks: audioTracks ?? this.audioTracks,
       subtitleTracks: subtitleTracks ?? this.subtitleTracks,
       activeAudioTrackId: clearActiveAudioTrackId
@@ -113,6 +123,7 @@ final class PlayerEngineState {
       activeSubtitleTrackId: clearActiveSubtitleTrackId
           ? null
           : (activeSubtitleTrackId ?? this.activeSubtitleTrackId),
+      isActiveSubtitleText: isActiveSubtitleText ?? this.isActiveSubtitleText,
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -133,6 +144,7 @@ final class PlayerEngineState {
         other.videoHeight != videoHeight ||
         other.activeAudioTrackId != activeAudioTrackId ||
         other.activeSubtitleTrackId != activeSubtitleTrackId ||
+        other.isActiveSubtitleText != isActiveSubtitleText ||
         other.error != error ||
         other.audioTracks.length != audioTracks.length ||
         other.subtitleTracks.length != subtitleTracks.length) {
@@ -165,6 +177,7 @@ final class PlayerEngineState {
     Object.hashAll(subtitleTracks),
     activeAudioTrackId,
     activeSubtitleTrackId,
+    isActiveSubtitleText,
     error,
   );
 

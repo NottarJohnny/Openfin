@@ -669,10 +669,12 @@ void main() {
         await notifier.handleAppLifecycleChanged(AppLifecycleState.paused);
         expect(engine.pauseCount, 0);
 
-        // Exit PiP -> backgrounding MUST pause.
+        // Exit PiP -> backgrounding MUST pause after the Auto-PiP grace window.
         deviceControls.emitPipMode(false);
         await tester.pump();
         await notifier.handleAppLifecycleChanged(AppLifecycleState.paused);
+        await tester.pump(PlayerSessionNotifier.autoPipPauseGraceDuration);
+        await tester.pump();
         expect(engine.pauseCount, 1);
       },
     );
@@ -987,6 +989,161 @@ void main() {
 
         expect(engine.audioTrackRequests, hasLength(1));
         expect(engine.audioTrackRequests.single.trackId, '1');
+      },
+    );
+
+    // Context: Direct Play openMedia fails while the engine also emits
+    // PlayerEngineStatus.error asynchronously on the same failure.
+    // Expected result: _isFallbackInProgress prevents a duplicate fallback call
+    // from aborting the in-flight HLS fallback, so playback recovers on HLS.
+    testWidgets(
+      'openMedia_failureAndErrorStatusSimultaneously_fallsBackToHlsCleanly',
+      (WidgetTester tester) async {
+        int openAttempts = 0;
+        late final FakeOpenfinPlayerEngine engine;
+        engine = FakeOpenfinPlayerEngine(
+          openMediaHandler: (OpenPlayerMediaRequest request) async {
+            openAttempts++;
+            if (openAttempts == 1) {
+              engine.emitState(
+                engine.currentState.copyWith(
+                  status: PlayerEngineStatus.error,
+                  error: const OpenfinError(
+                    code: OpenfinErrorCodes.playerPlaybackFailed,
+                    localizationKey:
+                        OpenfinErrorLocalizationKeys.playerPlaybackFailed,
+                    technicalMessage: 'Direct play failed',
+                  ),
+                ),
+              );
+              return ActionResult.failure(
+                actionType: request.actionType,
+                error: const OpenfinError(
+                  code: OpenfinErrorCodes.playerPlaybackFailed,
+                  localizationKey:
+                      OpenfinErrorLocalizationKeys.playerPlaybackFailed,
+                  technicalMessage: 'Direct play failed',
+                ),
+              );
+            }
+            engine.emitState(
+              engine.currentState.copyWith(
+                status: PlayerEngineStatus.playing,
+                clearError: true,
+              ),
+            );
+            return ActionResult.success(actionType: request.actionType);
+          },
+        );
+
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService();
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent movieIntent = MediaPlaybackIntent(
+          itemId: 'movie-double-fail',
+          title: 'Double Fail Movie',
+          isSeries: false,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(movieIntent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionViewState viewState = container.read(
+          playerSessionProvider(movieIntent),
+        );
+        expect(openAttempts, 2);
+        expect(viewState.errorKind, isNull);
+        expect(
+          viewState.activeSource?.resolvedPlayMethod,
+          JellyfinPlaybackMethod.transcode,
+        );
+      },
+    );
+
+    // Context: Episode completes while Up Next is visible, and the user taps
+    // Cancel on the Up Next card.
+    // Expected result: Dismisses Up Next, reports Stopped to Jellyfin, and
+    // releases screen wakelock immediately.
+    testWidgets(
+      'cancelUpNext_afterPlaybackCompleted_reportsStoppedAndReleasesWakelock',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService(
+              nextEpisode: const JellyfinNextEpisodeTarget(
+                episodeId: 'ep-next',
+                seriesId: 'series-cancel',
+                title: 'Next Ep',
+                seasonNumber: 1,
+                episodeNumber: 2,
+              ),
+            );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent epIntent = MediaPlaybackIntent(
+          itemId: 'series-cancel',
+          episodeId: 'ep-current',
+          title: 'Current Ep',
+          isSeries: true,
+          seasonNumber: 1,
+          episodeNumber: 1,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(epIntent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        engine.emitState(
+          engine.currentState.copyWith(
+            status: PlayerEngineStatus.playing,
+            duration: const Duration(minutes: 40),
+            position: const Duration(minutes: 39, seconds: 50),
+          ),
+        );
+        await tester.pump();
+
+        engine.emitState(
+          engine.currentState.copyWith(
+            status: PlayerEngineStatus.completed,
+            position: const Duration(minutes: 40),
+          ),
+        );
+        await tester.pump();
+
+        expect(playbackService.stoppedRequests, isEmpty);
+
+        container.read(playerSessionProvider(epIntent).notifier).cancelUpNext();
+        await tester.pump();
+
+        expect(playbackService.stoppedRequests, hasLength(1));
+        expect(deviceControls.wakelockStates.last, isFalse);
       },
     );
   });

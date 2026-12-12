@@ -43,35 +43,46 @@ class MainActivity : FlutterActivity() {
                         result.success(isSupported)
                     }
                     "enterPip" -> {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                        if (isFinishing || isDestroyed ||
+                            Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
                             !packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
                         ) {
                             result.success(false)
                             return@setMethodCallHandler
                         }
-                        val numerator = (call.argument<Int>("numerator") ?: 16).coerceAtLeast(1)
-                        val denominator = (call.argument<Int>("denominator") ?: 9).coerceAtLeast(1)
+                        val numerator = (call.argument<Number>("numerator")?.toInt() ?: 16).coerceAtLeast(1)
+                        val denominator = (call.argument<Number>("denominator")?.toInt() ?: 9).coerceAtLeast(1)
                         val params = buildPipParams(
                             numerator = numerator,
                             denominator = denominator,
                             autoEnterEnabled = null,
                         )
-                        val entered = enterPictureInPictureMode(params)
-                        result.success(entered)
+                        try {
+                            val entered = enterPictureInPictureMode(params)
+                            result.success(entered)
+                        } catch (_: Exception) {
+                            result.success(false)
+                        }
                     }
                     "configureAutoPip" -> {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        if (!isFinishing && !isDestroyed &&
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
                         ) {
                             val isEnabled = call.argument<Boolean>("isEnabled") ?: false
-                            val numerator = (call.argument<Int>("numerator") ?: 16).coerceAtLeast(1)
-                            val denominator = (call.argument<Int>("denominator") ?: 9).coerceAtLeast(1)
+                            val numerator = (call.argument<Number>("numerator")?.toInt() ?: 16).coerceAtLeast(1)
+                            val denominator = (call.argument<Number>("denominator")?.toInt() ?: 9).coerceAtLeast(1)
                             val params = buildPipParams(
                                 numerator = numerator,
                                 denominator = denominator,
                                 autoEnterEnabled = isEnabled,
                             )
-                            setPictureInPictureParams(params)
+                            try {
+                                setPictureInPictureParams(params)
+                            } catch (_: Exception) {
+                                result.success(false)
+                                return@setMethodCallHandler
+                            }
                         }
                         result.success(true)
                     }
@@ -98,13 +109,23 @@ class MainActivity : FlutterActivity() {
                     result.success((currentVolume.toDouble() / maxVolume.toDouble()).coerceIn(0.0, 1.0))
                 }
                 "setVolume" -> {
-                    val requestedVolume = (call.argument<Double>("volume") ?: 0.5).coerceIn(0.0, 1.0)
+                    val rawVolume = call.argument<Number>("volume")?.toDouble()
+                    if (rawVolume == null || !rawVolume.isFinite()) {
+                        result.error("INVALID_VOLUME", "Volume must be a finite number.", null)
+                        return@setMethodCallHandler
+                    }
+                    val requestedVolume = rawVolume.coerceIn(0.0, 1.0)
                     val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
                     if (maxVolume > 0) {
                         val targetIndex = (requestedVolume * maxVolume).roundToInt().coerceIn(0, maxVolume)
-                        // Use flags = 0 to suppress Android's duplicate system volume HUD while
-                        // Openfin renders its own Liquid Glass vertical volume indicator.
-                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetIndex, 0)
+                        try {
+                            // Use flags = 0 to suppress Android's duplicate system volume HUD while
+                            // Openfin renders its own Liquid Glass vertical volume indicator.
+                            audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, targetIndex, 0)
+                        } catch (securityError: SecurityException) {
+                            result.error("VOLUME_SECURITY_ERROR", securityError.message, null)
+                            return@setMethodCallHandler
+                        }
                     }
                     result.success(true)
                 }

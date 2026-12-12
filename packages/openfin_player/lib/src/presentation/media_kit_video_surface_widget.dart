@@ -46,6 +46,7 @@ final class MediaKitVideoSurfaceWidget extends StatelessWidget {
       subtitleViewConfiguration:
           MediaKitSubtitleConfigurationMapper.toSubtitleViewConfiguration(
             subtitlePreferences,
+            visible: engine.currentState.isActiveSubtitleText,
           ),
     );
   }

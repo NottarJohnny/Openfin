@@ -79,6 +79,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   /// Default Up Next countdown duration (`10 seconds`).
   static const int defaultUpNextCountdownSeconds = 10;
 
+  /// Brief grace period before pausing on background when OS PiP is supported
+  /// so Android 12+ Auto-PiP's async `onPipModeChanged(true)` arrives first.
+  static const Duration autoPipPauseGraceDuration = Duration(milliseconds: 250);
+
   late final OpenfinPlayerEngine _engine;
   late final PlayerDeviceControlService _deviceControls;
   late final JellyfinPlaybackService _playbackService;
@@ -96,14 +100,20 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   Timer? _gestureFeedbackTimer;
   Timer? _zoomFeedbackTimer;
   Timer? _upNextCountdownTimer;
+  Timer? _backgroundPauseGraceTimer;
 
   bool _isDisposed = false;
   bool _hasReportedStart = false;
   bool _hasReportedStop = false;
   bool _hasAttemptedHlsFallback = false;
+  bool _isFallbackInProgress = false;
   bool _hasAppliedInitialTracks = false;
   bool _isRenegotiatingStream = false;
   bool _isTransitioningEpisode = false;
+  bool _isEnteringPip = false;
+  int _loadGeneration = 0;
+  int _verticalSwipeSessionId = 0;
+  bool _hasSwipeDeltaInCurrentGesture = false;
 
   // In-session carried-over track language preferences for Auto-Play Next.
   String? _preferredAudioLanguageCode;
@@ -192,6 +202,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     _resetHudAutoHideTimer();
     if (state.isPlaying) {
       await _engine.pause(const PlayerPlaybackCommandRequest());
+      if (_isDisposed) {
+        return;
+      }
       unawaited(
         _reportProgress(
           eventName: JellyfinPlaybackProgressEvent.pause,
@@ -200,6 +213,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       );
     } else {
       await _engine.play(const PlayerPlaybackCommandRequest());
+      if (_isDisposed) {
+        return;
+      }
       unawaited(
         _reportProgress(
           eventName: JellyfinPlaybackProgressEvent.unpause,
@@ -249,6 +265,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
 
     await _engine.seek(SeekPlayerRequest(targetPosition: target));
+    if (_isDisposed) {
+      return;
+    }
     unawaited(
       _reportProgress(
         eventName: JellyfinPlaybackProgressEvent.seek,
@@ -289,6 +308,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     state = state.copyWith(isScrubbing: false, clearScrubPreviewPosition: true);
     _resetHudAutoHideTimer();
     await _engine.seek(SeekPlayerRequest(targetPosition: targetPosition));
+    if (_isDisposed) {
+      return;
+    }
     unawaited(
       _reportProgress(
         eventName: JellyfinPlaybackProgressEvent.seek,
@@ -473,6 +495,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     await _engine.setVideoFit(SetPlayerVideoFitRequest(fitMode: fitMode));
+    if (_isDisposed) {
+      return;
+    }
     if (isPinchGesture) {
       state = state.copyWith(
         videoFitMode: fitMode,
@@ -503,6 +528,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final ActionResult result = await _engine.setPlaybackSpeed(
       SetPlayerPlaybackSpeedRequest(speed: speed),
     );
+    if (_isDisposed) {
+      return;
+    }
     if (result.isSuccess) {
       state = state.copyWith(playbackSpeed: speed, clearActivePopover: true);
       _resetHudAutoHideTimer();
@@ -550,17 +578,24 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (state.isControlsLocked) {
       return;
     }
-    final PlayerDeviceControlService deviceControls = ref.read(
-      playerDeviceControlServiceProvider,
-    );
+    final int swipeSessionId = ++_verticalSwipeSessionId;
+    _hasSwipeDeltaInCurrentGesture = false;
     if (isBrightness) {
-      final ObjectResult<double> result = await deviceControls
+      final ObjectResult<double> result = await _deviceControls
           .getCurrentBrightness();
-      _gestureStartBrightness = (result.data ?? 0.5).clamp(0.0, 1.0);
+      if (!_isDisposed &&
+          swipeSessionId == _verticalSwipeSessionId &&
+          !_hasSwipeDeltaInCurrentGesture) {
+        _gestureStartBrightness = (result.data ?? 0.5).clamp(0.0, 1.0);
+      }
     } else {
-      final ObjectResult<double> result = await deviceControls
+      final ObjectResult<double> result = await _deviceControls
           .getCurrentVolume();
-      _gestureStartVolume = (result.data ?? 0.5).clamp(0.0, 1.0);
+      if (!_isDisposed &&
+          swipeSessionId == _verticalSwipeSessionId &&
+          !_hasSwipeDeltaInCurrentGesture) {
+        _gestureStartVolume = (result.data ?? 0.5).clamp(0.0, 1.0);
+      }
     }
   }
 
@@ -574,10 +609,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (state.isControlsLocked) {
       return;
     }
+    _hasSwipeDeltaInCurrentGesture = true;
     _gestureFeedbackTimer?.cancel();
-    final PlayerDeviceControlService deviceControls = ref.read(
-      playerDeviceControlServiceProvider,
-    );
 
     if (isBrightness) {
       final double nextLevel = (_gestureStartBrightness + normalizedDelta)
@@ -590,7 +623,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
           semanticsLabel: semanticsLabel,
         ),
       );
-      await deviceControls.setSessionBrightness(
+      await _deviceControls.setSessionBrightness(
         SetPlayerBrightnessRequest(brightness: nextLevel),
       );
     } else {
@@ -606,7 +639,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
           semanticsLabel: semanticsLabel,
         ),
       );
-      await deviceControls.setDeviceVolume(
+      await _deviceControls.setDeviceVolume(
         SetPlayerVolumeRequest(volume: nextLevel),
       );
     }
@@ -633,6 +666,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final Duration targetPosition = segment.endDuration;
     state = state.copyWith(clearActiveSkipSegment: true);
     await _engine.seek(SeekPlayerRequest(targetPosition: targetPosition));
+    if (_isDisposed) {
+      return;
+    }
     unawaited(
       _reportProgress(
         eventName: JellyfinPlaybackProgressEvent.seek,
@@ -646,6 +682,11 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   void cancelUpNext() {
     _upNextCountdownTimer?.cancel();
     state = state.copyWith(isUpNextVisible: false, isUpNextCancelled: true);
+    if (state.engineState?.status == PlayerEngineStatus.completed) {
+      unawaited(_setWakelock(false));
+      unawaited(_configureAutoPip(false));
+      unawaited(_reportStoppedOnce());
+    }
   }
 
   /// Transitions seamlessly in-place to the prefetched next TV episode without
@@ -681,17 +722,22 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
     final int width = state.engineState?.videoWidth ?? 16;
     final int height = state.engineState?.videoHeight ?? 9;
-    final PlayerDeviceControlService deviceControls = ref.read(
-      playerDeviceControlServiceProvider,
-    );
-    final ActionResult result = await deviceControls.enterPictureInPicture(
+    _isEnteringPip = true;
+    final ActionResult result = await _deviceControls.enterPictureInPicture(
       EnterPlayerPipRequest(
         aspectRatioNumerator: width,
         aspectRatioDenominator: height,
       ),
     );
-    if (result.isSuccess && !_isDisposed) {
+    if (_isDisposed) {
+      _isEnteringPip = false;
+      return;
+    }
+    if (result.isSuccess) {
+      _backgroundPauseGraceTimer?.cancel();
       state = state.copyWith(isHudVisible: false, clearActivePopover: true);
+    } else {
+      _isEnteringPip = false;
     }
   }
 
@@ -701,19 +747,47 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (_isDisposed) {
       return;
     }
+    if (lifecycle == AppLifecycleState.resumed) {
+      _backgroundPauseGraceTimer?.cancel();
+      _isEnteringPip = false;
+      return;
+    }
     if (lifecycle == AppLifecycleState.paused ||
         lifecycle == AppLifecycleState.hidden) {
-      if (!state.isInPipMode && state.isPlaying) {
-        await _engine.pause(const PlayerPlaybackCommandRequest());
-        await _setWakelock(false);
-        unawaited(
-          _reportProgress(
-            eventName: JellyfinPlaybackProgressEvent.pause,
-            isPaused: true,
-          ),
-        );
+      if (state.isInPipMode || _isEnteringPip || !state.isPlaying) {
+        return;
       }
+      if (state.isPipSupported) {
+        // Defer background pause briefly when OS PiP is supported so Android
+        // 12+ Auto-PiP's async `onPipModeChanged(true)` arrives first and
+        // cancels the pause cleanly.
+        _backgroundPauseGraceTimer?.cancel();
+        _backgroundPauseGraceTimer = Timer(autoPipPauseGraceDuration, () {
+          if (!_isDisposed &&
+              !state.isInPipMode &&
+              !_isEnteringPip &&
+              state.isPlaying) {
+            unawaited(_pauseForBackground());
+          }
+        });
+        return;
+      }
+      await _pauseForBackground();
     }
+  }
+
+  Future<void> _pauseForBackground() async {
+    await _engine.pause(const PlayerPlaybackCommandRequest());
+    if (_isDisposed) {
+      return;
+    }
+    await _setWakelock(false);
+    unawaited(
+      _reportProgress(
+        eventName: JellyfinPlaybackProgressEvent.pause,
+        isPaused: true,
+      ),
+    );
   }
 
   /// Reports final playback stop to Jellyfin and releases wakelock/brightness
@@ -724,22 +798,17 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     await _engine.stop(const PlayerPlaybackCommandRequest());
     await _setWakelock(false);
     await _configureAutoPip(false);
-    final PlayerDeviceControlService deviceControls = ref.read(
-      playerDeviceControlServiceProvider,
-    );
-    await deviceControls.restoreSystemBrightness(
+    await _deviceControls.restoreSystemBrightness(
       const RestorePlayerBrightnessRequest(),
     );
   }
 
   Future<void> _initializeSession(MediaPlaybackIntent intent) async {
-    final PlayerDeviceControlService deviceControls = ref.read(
-      playerDeviceControlServiceProvider,
-    );
-    final ObjectResult<bool> pipResult = await deviceControls.isPipSupported();
-    if (!_isDisposed) {
-      state = state.copyWith(isPipSupported: pipResult.data ?? false);
+    final ObjectResult<bool> pipResult = await _deviceControls.isPipSupported();
+    if (_isDisposed) {
+      return;
     }
+    state = state.copyWith(isPipSupported: pipResult.data ?? false);
     await _loadIntent(intent);
   }
 
@@ -750,10 +819,12 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (_isDisposed) {
       return;
     }
+    final int loadGeneration = ++_loadGeneration;
     _cancelAllTimers();
     _hasReportedStart = false;
     _hasReportedStop = false;
     _hasAttemptedHlsFallback = forceTranscoding;
+    _isFallbackInProgress = false;
     _hasAppliedInitialTracks = false;
 
     state = state.copyWith(
@@ -789,10 +860,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         ? 0
         : intent.resumePositionTicks;
 
-    final JellyfinPlaybackService playbackService = ref.read(
-      jellyfinPlaybackServiceProvider,
-    );
-    final ObjectResult<JellyfinPlaybackInfo> infoResult = await playbackService
+    final ObjectResult<JellyfinPlaybackInfo> infoResult = await _playbackService
         .getPlaybackInfo(
           GetJellyfinPlaybackInfoRequest(
             serverUrl: session.serverUrl!,
@@ -805,7 +873,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
           ),
         );
 
-    if (_isDisposed) {
+    if (_isDisposed || loadGeneration != _loadGeneration) {
       return;
     }
 
@@ -872,7 +940,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       ),
     );
 
-    if (_isDisposed) {
+    if (_isDisposed || loadGeneration != _loadGeneration) {
       return;
     }
 
@@ -887,14 +955,30 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     _resetHudAutoHideTimer();
     await _applyInitialTracksToEngineIfReady();
 
+    if (_isDisposed || loadGeneration != _loadGeneration) {
+      return;
+    }
+
     // Fetch MediaSegments and Next Episode in the background respecting live
     // feature flags so disabled capabilities trigger zero unnecessary requests.
     final PlayerFeatureFlagsState flags = ref.read(playerFeatureFlagsProvider);
     if (flags.isSkipSegmentsEnabled) {
-      unawaited(_fetchMediaSegments(session: session, itemId: targetItemId));
+      unawaited(
+        _fetchMediaSegments(
+          session: session,
+          itemId: targetItemId,
+          loadGeneration: loadGeneration,
+        ),
+      );
     }
     if (intent.isSeries && flags.isAutoplayNextEnabled) {
-      unawaited(_fetchNextEpisode(session: session, intent: intent));
+      unawaited(
+        _fetchNextEpisode(
+          session: session,
+          intent: intent,
+          loadGeneration: loadGeneration,
+        ),
+      );
     }
   }
 
@@ -903,44 +987,67 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     required int? subtitleStreamIndex,
     required JellyfinPlaybackProgressEvent eventName,
   }) async {
-    final PlayerJellyfinSessionState session = ref.read(
-      playerJellyfinSessionProvider,
-    );
+    final PlayerJellyfinSessionState session = _cachedSession;
     if (!session.hasCompleteCredentials || _isRenegotiatingStream) {
       return;
     }
     _isRenegotiatingStream = true;
+    final int loadGeneration = ++_loadGeneration;
     final Duration currentPosition = state.effectivePosition;
     final int currentTicks =
         currentPosition.inMicroseconds *
         JellyfinMediaSegment.ticksPerMicrosecond;
+    final String? previousPlaySessionId = state.playbackInfo?.playSessionId;
+    final String? previousMediaSourceId = state.activeSource?.mediaSourceId;
+    final String activeItemId = _resolveActiveItemId(state.activeIntent);
 
     try {
-      final JellyfinPlaybackService playbackService = ref.read(
-        jellyfinPlaybackServiceProvider,
-      );
-      final ObjectResult<JellyfinPlaybackInfo> result = await playbackService
+      final ObjectResult<JellyfinPlaybackInfo> result = await _playbackService
           .getPlaybackInfo(
             GetJellyfinPlaybackInfoRequest(
               serverUrl: session.serverUrl!,
               userId: session.userId!,
               deviceId: session.deviceId!,
               accessToken: session.accessToken!,
-              itemId: _resolveActiveItemId(state.activeIntent),
+              itemId: activeItemId,
               startTimeTicks: currentTicks,
               audioStreamIndex: audioStreamIndex,
               subtitleStreamIndex: subtitleStreamIndex,
-              mediaSourceId: state.activeSource?.mediaSourceId,
+              mediaSourceId: previousMediaSourceId,
               forceTranscoding: true,
             ),
           );
       if (_isDisposed ||
+          loadGeneration != _loadGeneration ||
           result.isFailure ||
           result.data?.primarySource == null) {
         return;
       }
       final JellyfinPlaybackInfo updatedInfo = result.data!;
       final JellyfinPlaybackSource updatedSource = updatedInfo.primarySource!;
+
+      // Best-effort stop the previous transcoding session if Jellyfin issued a
+      // new PlaySessionId so orphaned server transcodes are cleaned up.
+      if (previousPlaySessionId != null &&
+          previousPlaySessionId.isNotEmpty &&
+          previousPlaySessionId != updatedInfo.playSessionId &&
+          previousMediaSourceId != null) {
+        unawaited(
+          _playbackService.reportPlaybackStopped(
+            ReportJellyfinPlaybackStoppedRequest(
+              serverUrl: session.serverUrl!,
+              userId: session.userId!,
+              deviceId: session.deviceId!,
+              accessToken: session.accessToken!,
+              itemId: activeItemId,
+              mediaSourceId: previousMediaSourceId,
+              playSessionId: previousPlaySessionId,
+              positionTicks: currentTicks,
+            ),
+          ),
+        );
+      }
+
       state = state.copyWith(
         playbackInfo: updatedInfo,
         activeSource: updatedSource,
@@ -949,15 +1056,32 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       final SubtitleAppearancePreferences subtitlePreferences = ref.read(
         playerSubtitlePreferencesProvider,
       );
+      final List<PlayerExternalSubtitleSource> externalSubtitles =
+          <PlayerExternalSubtitleSource>[
+            for (final JellyfinMediaStreamTrack track
+                in updatedSource.subtitleTracks)
+              if (track.isExternal && track.externalDeliveryUrl != null)
+                PlayerExternalSubtitleSource(
+                  id: '${track.index}',
+                  url: track.externalDeliveryUrl!,
+                  title: track.displayTitle,
+                  languageCode: track.languageCode,
+                  isTextSubtitle: track.isTextSubtitle,
+                ),
+          ];
       await _engine.openMedia(
         OpenPlayerMediaRequest(
           streamUrl: updatedSource.resolvedStreamUrl,
           startPosition: currentPosition,
+          externalSubtitles: externalSubtitles,
           initialPlaybackSpeed: state.playbackSpeed,
           initialVideoFit: state.videoFitMode,
           initialSubtitleStyle: subtitlePreferences.toRenderStyle(),
         ),
       );
+      if (_isDisposed || loadGeneration != _loadGeneration) {
+        return;
+      }
       unawaited(
         _reportProgress(
           eventName: eventName,
@@ -972,6 +1096,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   Future<void> _attemptAutomaticHlsFallbackOrFail({
     String? failureMessage,
   }) async {
+    if (_isDisposed || _isFallbackInProgress) {
+      return;
+    }
     final JellyfinPlaybackSource? activeSource = state.activeSource;
     final bool canFallbackToHls =
         !_hasAttemptedHlsFallback &&
@@ -979,8 +1106,13 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         activeSource.resolvedPlayMethod != JellyfinPlaybackMethod.transcode;
 
     if (canFallbackToHls) {
+      _isFallbackInProgress = true;
       _hasAttemptedHlsFallback = true;
-      await _loadIntent(state.activeIntent, forceTranscoding: true);
+      try {
+        await _loadIntent(state.activeIntent, forceTranscoding: true);
+      } finally {
+        _isFallbackInProgress = false;
+      }
       return;
     }
 
@@ -1078,6 +1210,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (_isDisposed) {
       return;
     }
+    _isEnteringPip = false;
+    if (isInPip) {
+      _backgroundPauseGraceTimer?.cancel();
+    }
     state = state.copyWith(
       isInPipMode: isInPip,
       isHudVisible: isInPip ? false : state.isHudVisible,
@@ -1088,11 +1224,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   Future<void> _fetchMediaSegments({
     required PlayerJellyfinSessionState session,
     required String itemId,
+    required int loadGeneration,
   }) async {
-    final JellyfinPlaybackService playbackService = ref.read(
-      jellyfinPlaybackServiceProvider,
-    );
-    final CollectionResult<JellyfinMediaSegment> result = await playbackService
+    final CollectionResult<JellyfinMediaSegment> result = await _playbackService
         .getMediaSegments(
           GetJellyfinMediaSegmentsRequest(
             serverUrl: session.serverUrl!,
@@ -1102,7 +1236,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
             itemId: itemId,
           ),
         );
-    if (!_isDisposed && result.isSuccess) {
+    if (!_isDisposed && loadGeneration == _loadGeneration && result.isSuccess) {
       state = state.copyWith(mediaSegments: result.items);
     }
   }
@@ -1110,12 +1244,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   Future<void> _fetchNextEpisode({
     required PlayerJellyfinSessionState session,
     required MediaPlaybackIntent intent,
+    required int loadGeneration,
   }) async {
-    final JellyfinPlaybackService playbackService = ref.read(
-      jellyfinPlaybackServiceProvider,
-    );
     final ObjectResult<JellyfinNextEpisodeTarget?> result =
-        await playbackService.getNextEpisode(
+        await _playbackService.getNextEpisode(
           GetJellyfinNextEpisodeRequest(
             serverUrl: session.serverUrl!,
             userId: session.userId!,
@@ -1127,15 +1259,19 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
             currentEpisodeNumber: intent.episodeNumber,
           ),
         );
-    if (!_isDisposed && result.isSuccess && result.data != null) {
+    if (!_isDisposed &&
+        loadGeneration == _loadGeneration &&
+        result.isSuccess &&
+        result.data != null) {
       state = state.copyWith(nextEpisode: result.data);
     }
   }
 
   Future<void> _reportPlaybackStart() async {
-    final PlayerJellyfinSessionState session = ref.read(
-      playerJellyfinSessionProvider,
-    );
+    if (_isDisposed) {
+      return;
+    }
+    final PlayerJellyfinSessionState session = _cachedSession;
     final JellyfinPlaybackInfo? playbackInfo = state.playbackInfo;
     final JellyfinPlaybackSource? activeSource = state.activeSource;
     if (!session.hasCompleteCredentials ||
@@ -1143,10 +1279,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         activeSource == null) {
       return;
     }
-    final JellyfinPlaybackService playbackService = ref.read(
-      jellyfinPlaybackServiceProvider,
-    );
-    await playbackService.reportPlaybackStart(
+    await _playbackService.reportPlaybackStart(
       ReportJellyfinPlaybackStartRequest(
         serverUrl: session.serverUrl!,
         userId: session.userId!,
@@ -1169,9 +1302,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     bool? isPaused,
     Duration? overridePosition,
   }) async {
-    final PlayerJellyfinSessionState session = ref.read(
-      playerJellyfinSessionProvider,
-    );
+    if (_isDisposed) {
+      return;
+    }
+    final PlayerJellyfinSessionState session = _cachedSession;
     final JellyfinPlaybackInfo? playbackInfo = state.playbackInfo;
     final JellyfinPlaybackSource? activeSource = state.activeSource;
     if (!session.hasCompleteCredentials ||
@@ -1179,10 +1313,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         activeSource == null) {
       return;
     }
-    final JellyfinPlaybackService playbackService = ref.read(
-      jellyfinPlaybackServiceProvider,
-    );
-    await playbackService.reportPlaybackProgress(
+    await _playbackService.reportPlaybackProgress(
       ReportJellyfinPlaybackProgressRequest(
         serverUrl: session.serverUrl!,
         userId: session.userId!,
@@ -1323,6 +1454,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     _gestureFeedbackTimer?.cancel();
     _zoomFeedbackTimer?.cancel();
     _upNextCountdownTimer?.cancel();
+    _backgroundPauseGraceTimer?.cancel();
   }
 
   void _cleanupResources() {
@@ -1389,7 +1521,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (engineTracks.isEmpty) {
       return null;
     }
-    final int positionInJellyfinList = source.audioTracks.indexWhere(
+    final List<JellyfinMediaStreamTrack> embeddedAudio = source.audioTracks
+        .where((track) => !track.isExternal)
+        .toList();
+    final int positionInJellyfinList = embeddedAudio.indexWhere(
       (track) => track.index == jellyfinStreamIndex,
     );
     if (positionInJellyfinList >= 0 &&

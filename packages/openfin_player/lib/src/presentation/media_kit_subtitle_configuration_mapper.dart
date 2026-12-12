@@ -35,9 +35,14 @@ abstract final class MediaKitSubtitleConfigurationMapper {
   );
 
   /// Converts [preferences] into a [SubtitleViewConfiguration].
+  ///
+  /// When [visible] is `false` (for example, while `libmpv` renders styled
+  /// `ASS`/`SSA` or bitmap `PGS`/`VOBSUB` tracks natively on the video frame),
+  /// Flutter's `SubtitleView` is hidden so duplicate subtitles never appear.
   static SubtitleViewConfiguration toSubtitleViewConfiguration(
-    SubtitleAppearancePreferences preferences,
-  ) {
+    SubtitleAppearancePreferences preferences, {
+    bool visible = true,
+  }) {
     final double clampedOpacity = preferences.backgroundOpacity.clamp(
       SubtitleAppearancePreferences.minBackgroundOpacity,
       SubtitleAppearancePreferences.maxBackgroundOpacity,
@@ -48,6 +53,7 @@ abstract final class MediaKitSubtitleConfigurationMapper {
     );
 
     return SubtitleViewConfiguration(
+      visible: visible,
       padding: _subtitlePadding,
       style: TextStyle(
         height: 1.4,

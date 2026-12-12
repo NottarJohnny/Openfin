@@ -14,6 +14,15 @@ final class PlayerPopoverOptionTileWidget extends StatelessWidget {
   /// Selected row subtle accent highlight alpha.
   static const double _selectedFillAlpha = 0.16;
 
+  /// Compact popover row height (`44dp`) balancing density and touch comfort.
+  static const double _rowMinHeight = 44.0;
+
+  /// Optical vertical gap (`2dp`) between option title and metadata subtitle.
+  static const double _subtitleTopGap = 2.0;
+
+  /// Optical check-icon size (`18dp`) aligned with single-line option labels.
+  static const double _selectedCheckIconSize = 18.0;
+
   /// Immutable option descriptor rendered by this tile.
   final PlayerHudPopoverOptionData option;
 
@@ -52,9 +61,7 @@ final class PlayerPopoverOptionTileWidget extends StatelessWidget {
             onTap: option.onSelected,
             borderRadius: OpenfinRadius.small,
             child: Container(
-              constraints: const BoxConstraints(
-                minHeight: OpenfinSpacing.minimumTouchTarget - 4.0,
-              ),
+              constraints: const BoxConstraints(minHeight: _rowMinHeight),
               padding: const EdgeInsets.symmetric(
                 horizontal: OpenfinSpacing.small,
                 vertical: OpenfinSpacing.extraSmall,
@@ -87,7 +94,9 @@ final class PlayerPopoverOptionTileWidget extends StatelessWidget {
                         ),
                         if (subtitle != null && subtitle.isNotEmpty)
                           Padding(
-                            padding: const EdgeInsets.only(top: 2.0),
+                            padding: const EdgeInsets.only(
+                              top: _subtitleTopGap,
+                            ),
                             child: Text(
                               subtitle,
                               maxLines: 1,
@@ -107,7 +116,7 @@ final class PlayerPopoverOptionTileWidget extends StatelessWidget {
                       ),
                       child: Icon(
                         Icons.check_rounded,
-                        size: OpenfinSpacing.compactIconSize + 2.0,
+                        size: _selectedCheckIconSize,
                         color: colorScheme.primary,
                       ),
                     ),

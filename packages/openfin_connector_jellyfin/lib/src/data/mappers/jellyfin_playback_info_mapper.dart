@@ -176,12 +176,16 @@ abstract final class JellyfinPlaybackInfoMapper {
     final String? rawDeliveryUrl = _parseOptionalString(
       rawStream['DeliveryUrl'],
     );
-    final String? externalDeliveryUrl = rawDeliveryUrl != null
+    final String? resolvedExternalUrl = rawDeliveryUrl != null
+        ? resolveSubpathSafeUrl(
+            canonicalServerUrl: canonicalServerUrl,
+            relativeOrAbsoluteUrl: rawDeliveryUrl,
+          )
+        : null;
+    final String? externalDeliveryUrl = resolvedExternalUrl != null
         ? _appendApiKeyIfMissing(
-            url: resolveSubpathSafeUrl(
-              canonicalServerUrl: canonicalServerUrl,
-              relativeOrAbsoluteUrl: rawDeliveryUrl,
-            ),
+            url: resolvedExternalUrl,
+            canonicalServerUrl: canonicalServerUrl,
             accessToken: accessToken,
           )
         : null;
@@ -247,47 +251,73 @@ abstract final class JellyfinPlaybackInfoMapper {
 
   /// Resolves a Jellyfin-returned relative or absolute URL against
   /// [canonicalServerUrl] while strictly preserving reverse-proxy subpaths
-  /// (such as `https://media.example.com:8920/jellyfin`).
+  /// (such as `https://media.example.com:8920/jellyfin`) and enforcing ADR-0005
+  /// mandatory HTTPS (`https://` only).
   ///
-  /// WHY: Jellyfin frequently returns `TranscodingUrl` and subtitle
-  /// `DeliveryUrl` strings with a leading `/` (for example
-  /// `/videos/123/master.m3u8?...`). Standard RFC 3986 `Uri.resolve` drops the
-  /// base path `/jellyfin/` when given a leading `/`. Stripping the leading `/`
-  /// (unless the subpath is already present) guarantees reverse-proxy installs
-  /// never receive 404 stream URLs.
-  static String resolveSubpathSafeUrl({
+  /// Returns `null` for cleartext `http://`, arbitrary schemes (`file://`,
+  /// `ftp://`, etc.), or protocol-relative (`//host/...`, `///host/...`)
+  /// payloads so `libmpv`'s native sockets can never bypass OS HTTPS policies.
+  static String? resolveSubpathSafeUrl({
     required String canonicalServerUrl,
     required String relativeOrAbsoluteUrl,
   }) {
     final String trimmed = relativeOrAbsoluteUrl.trim();
-    if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
-      return trimmed;
+    if (trimmed.isEmpty || trimmed.startsWith('//')) {
+      return null;
+    }
+
+    if (trimmed.contains('://')) {
+      final Uri? absoluteUri = Uri.tryParse(trimmed);
+      if (absoluteUri == null ||
+          absoluteUri.scheme.toLowerCase() != 'https' ||
+          absoluteUri.host.isEmpty) {
+        return null;
+      }
+      return absoluteUri.toString();
     }
 
     final String baseUrlWithSlash = canonicalServerUrl.endsWith('/')
         ? canonicalServerUrl
         : '$canonicalServerUrl/';
-    final Uri baseUri = Uri.parse(baseUrlWithSlash);
+    final Uri? baseUri = Uri.tryParse(baseUrlWithSlash);
+    if (baseUri == null ||
+        baseUri.scheme.toLowerCase() != 'https' ||
+        baseUri.host.isEmpty) {
+      return null;
+    }
     final String basePath = baseUri.path;
 
     // If Jellyfin already prefixed the returned URL with the reverse-proxy
     // subpath (e.g. `/jellyfin/videos/...`), resolve from the origin directly
     // so the subpath is not duplicated.
+    final Uri resolvedUri;
     if (basePath.length > 1 && trimmed.startsWith(basePath)) {
-      return baseUri.resolve(trimmed).toString();
+      resolvedUri = baseUri.resolve(trimmed);
+    } else {
+      final String relativeWithoutLeadingSlash = trimmed.startsWith('/')
+          ? trimmed.substring(1)
+          : trimmed;
+      // Reject multi-slash inputs such as `///evil.example/sub.srt` whose
+      // stripped form still starts with `/` or `//`.
+      if (relativeWithoutLeadingSlash.startsWith('/')) {
+        return null;
+      }
+      resolvedUri = baseUri.resolve(relativeWithoutLeadingSlash);
     }
 
-    final String relativeWithoutLeadingSlash = trimmed.startsWith('/')
-        ? trimmed.substring(1)
-        : trimmed;
-    return baseUri.resolve(relativeWithoutLeadingSlash).toString();
+    if (resolvedUri.scheme.toLowerCase() != 'https' ||
+        resolvedUri.host.isEmpty) {
+      return null;
+    }
+    return resolvedUri.toString();
   }
 
-  /// Appends `api_key` to a Jellyfin subtitle delivery URL when not already
-  /// present so `libmpv` `sub-add` requests authenticate without relying on
-  /// custom HTTP headers.
+  /// Appends `api_key` to a Jellyfin subtitle delivery URL **only** when the
+  /// resolved URL is strictly same-origin with [canonicalServerUrl] (`https`,
+  /// matching host and port) and does not already carry an `api_key` parameter.
   static String _appendApiKeyIfMissing({
     required String url,
+    required String canonicalServerUrl,
     required String accessToken,
   }) {
     final String trimmedToken = accessToken.trim();
@@ -295,7 +325,16 @@ abstract final class JellyfinPlaybackInfoMapper {
       return url;
     }
     final Uri? parsed = Uri.tryParse(url);
-    if (parsed == null) {
+    final Uri? serverUri = Uri.tryParse(canonicalServerUrl);
+    if (parsed == null || serverUri == null) {
+      return url;
+    }
+    final bool isSameOriginHttps =
+        parsed.scheme.toLowerCase() == 'https' &&
+        serverUri.scheme.toLowerCase() == 'https' &&
+        parsed.host.toLowerCase() == serverUri.host.toLowerCase() &&
+        parsed.port == serverUri.port;
+    if (!isSameOriginHttps) {
       return url;
     }
     final bool hasApiKey = parsed.queryParameters.keys.any(

@@ -119,6 +119,19 @@ final class _PlayerPageState extends ConsumerState<PlayerPage>
     }
   }
 
+  Future<void> _handleOpenSettings() async {
+    if (_isClosing || widget.onOpenSettingsIntegrations == null) {
+      return;
+    }
+    _isClosing = true;
+    await ref
+        .read(playerSessionProvider(widget.intent).notifier)
+        .closeSession();
+    if (mounted) {
+      widget.onOpenSettingsIntegrations!();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final PlayerSessionViewState sessionState = ref.watch(
@@ -276,10 +289,7 @@ final class _PlayerPageState extends ConsumerState<PlayerPage>
                 onClose: () => unawaited(_handleClose()),
                 onRetry: () => unawaited(notifier.retryPlayback()),
                 onOpenSettings: widget.onOpenSettingsIntegrations != null
-                    ? () {
-                        unawaited(_handleClose());
-                        widget.onOpenSettingsIntegrations!();
-                      }
+                    ? () => unawaited(_handleOpenSettings())
                     : null,
               ),
           ],

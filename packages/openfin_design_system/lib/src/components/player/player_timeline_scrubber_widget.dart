@@ -26,6 +26,9 @@ final class PlayerTimelineScrubberWidget extends StatelessWidget {
   /// Opacity applied to the inactive track rail behind the buffered range.
   static const double _inactiveTrackAlpha = 0.24;
 
+  /// Primary accent halo opacity around the scrubber thumb during drag.
+  static const double _thumbOverlayAlpha = 0.20;
+
   /// Opacity applied to the buffered track segment ahead of the playhead.
   static const double _bufferedTrackAlpha = 0.45;
 
@@ -80,7 +83,9 @@ final class PlayerTimelineScrubberWidget extends StatelessWidget {
                 alpha: _inactiveTrackAlpha,
               ),
               thumbColor: colorScheme.primary,
-              overlayColor: colorScheme.primary.withValues(alpha: 0.20),
+              overlayColor: colorScheme.primary.withValues(
+                alpha: _thumbOverlayAlpha,
+              ),
               thumbShape: const RoundSliderThumbShape(
                 enabledThumbRadius: _thumbRadius,
               ),

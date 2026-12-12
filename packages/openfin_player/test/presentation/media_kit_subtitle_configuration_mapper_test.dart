@@ -50,6 +50,26 @@ void main() {
           SubtitleAppearancePreferences.maxFontSize,
         );
         expect(config.style.backgroundColor, const Color(0x00000000));
+        expect(config.visible, isTrue);
+      },
+    );
+
+    // Context: Active subtitle is a native libmpv-rendered ASS/SSA or PGS
+    // track so Flutter's SubtitleView must be hidden to avoid duplicate text.
+    // Expected result: Returns SubtitleViewConfiguration with visible == false.
+    test(
+      'toSubtitleViewConfiguration_visibleFalse_hidesFlutterSubtitleOverlay',
+      () {
+        const SubtitleAppearancePreferences preferences =
+            SubtitleAppearancePreferences();
+
+        final SubtitleViewConfiguration config =
+            MediaKitSubtitleConfigurationMapper.toSubtitleViewConfiguration(
+              preferences,
+              visible: false,
+            );
+
+        expect(config.visible, isFalse);
       },
     );
   });

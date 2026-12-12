@@ -34,8 +34,38 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
 
   PlayerEngineState _currentState = PlayerEngineState.initial;
   bool _isDisposed = false;
+  int _openGeneration = 0;
   Duration? _pendingInitialSeekPosition;
   bool _isApplyingInitialSeek = false;
+
+  /// Pattern matching sensitive query parameters (`api_key`, `token`, etc.)
+  /// that may appear in raw `libmpv` URL error strings.
+  static final RegExp _sensitiveQueryParamPattern = RegExp(
+    r'([?&](?:api_key|token|access_token|password|secret)=)[^&\s"'
+    "']+",
+    caseSensitive: false,
+  );
+
+  /// Pattern matching sensitive HTTP header values (`Authorization`,
+  /// `X-Emby-Token`, `X-MediaBrowser-Token`) in diagnostic messages.
+  static final RegExp _sensitiveHeaderPattern = RegExp(
+    r'((?:authorization|x-emby-token|x-mediabrowser-token)\s*[:=]\s*)[^\r\n,;]+',
+    caseSensitive: false,
+  );
+
+  /// Redacts embedded credentials (`api_key`, `token`, `Authorization`, etc.)
+  /// from raw `libmpv` or Dart diagnostic messages before storing them in
+  /// [OpenfinError.technicalMessage].
+  static String sanitizeDiagnosticMessage(String rawMessage) {
+    final String redactedQuery = rawMessage.replaceAllMapped(
+      _sensitiveQueryParamPattern,
+      (Match match) => '${match.group(1)}[REDACTED]',
+    );
+    return redactedQuery.replaceAllMapped(
+      _sensitiveHeaderPattern,
+      (Match match) => '${match.group(1)}[REDACTED]',
+    );
+  }
 
   /// Underlying `media_kit_video` [VideoController] consumed by
   /// `MediaKitVideoSurfaceWidget`.
@@ -54,17 +84,29 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
     }
 
     try {
+      _openGeneration++;
       _pendingInitialSeekPosition = request.startPosition > Duration.zero
           ? request.startPosition
           : null;
       _isApplyingInitialSeek = false;
 
+      // Clear stale duration, track lists, active tracks, and dimensions from
+      // any previously opened stream so episode transitions and HLS retries
+      // never match against outgoing metadata.
       _emitState(
         _currentState.copyWith(
           status: PlayerEngineStatus.loading,
           position: request.startPosition,
+          duration: Duration.zero,
+          bufferedPosition: Duration.zero,
           playbackSpeed: request.initialPlaybackSpeed,
           videoFitMode: request.initialVideoFit,
+          clearVideoDimensions: true,
+          audioTracks: const <PlayerEngineTrack>[],
+          subtitleTracks: const <PlayerEngineTrack>[],
+          clearActiveAudioTrackId: true,
+          clearActiveSubtitleTrackId: true,
+          isActiveSubtitleText: true,
           clearError: true,
         ),
       );
@@ -91,11 +133,20 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
 
       return ActionResult.success(actionType: request.actionType);
     } on Object catch (caughtError, stackTrace) {
-      return _playbackFailure(
+      // Do NOT also emit `PlayerEngineStatus.error` onto `_stateController`
+      // here; callers inspect the returned `ActionResult.failure` directly,
+      // preventing duplicate HLS fallback triggers.
+      return ActionResult.failure(
         actionType: request.actionType,
-        technicalMessage: 'media_kit failed to open stream: $caughtError',
-        cause: caughtError,
-        stackTrace: stackTrace,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.playerPlaybackFailed,
+          localizationKey: OpenfinErrorLocalizationKeys.playerPlaybackFailed,
+          technicalMessage: sanitizeDiagnosticMessage(
+            'media_kit failed to open stream: $caughtError',
+          ),
+          cause: caughtError,
+          stackTrace: stackTrace,
+        ),
       );
     }
   }
@@ -155,6 +206,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
     }
 
     try {
+      _openGeneration++;
       _pendingInitialSeekPosition = null;
       await _player.seek(request.targetPosition);
       _emitState(_currentState.copyWith(position: request.targetPosition));
@@ -228,6 +280,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
         _emitState(
           _currentState.copyWith(
             activeSubtitleTrackId: request.trackId ?? externalUrl,
+            isActiveSubtitleText: request.isTextSubtitle,
           ),
         );
         return ActionResult.success(actionType: request.actionType);
@@ -237,7 +290,12 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
       if (trackId == null || trackId.isEmpty) {
         await _setNativeSubtitleVisibility(false);
         await _player.setSubtitleTrack(SubtitleTrack.no());
-        _emitState(_currentState.copyWith(clearActiveSubtitleTrackId: true));
+        _emitState(
+          _currentState.copyWith(
+            clearActiveSubtitleTrackId: true,
+            isActiveSubtitleText: true,
+          ),
+        );
         return ActionResult.success(actionType: request.actionType);
       }
 
@@ -259,7 +317,10 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
       await _setNativeSubtitleVisibility(!request.isTextSubtitle);
       await _player.setSubtitleTrack(matchedTrack);
       _emitState(
-        _currentState.copyWith(activeSubtitleTrackId: matchedTrack.id),
+        _currentState.copyWith(
+          activeSubtitleTrackId: matchedTrack.id,
+          isActiveSubtitleText: request.isTextSubtitle,
+        ),
       );
       return ActionResult.success(actionType: request.actionType);
     } on Object catch (caughtError, stackTrace) {
@@ -334,6 +395,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
       return ActionResult.success(actionType: request.actionType);
     }
     try {
+      _openGeneration++;
       _pendingInitialSeekPosition = null;
       await _player.stop();
       _emitState(
@@ -423,7 +485,8 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
       _player.stream.position.listen((Duration position) {
         final Duration? pendingTarget = _pendingInitialSeekPosition;
         if (pendingTarget != null) {
-          if ((position - pendingTarget).abs() <= const Duration(seconds: 5)) {
+          if (position > Duration.zero &&
+              (position - pendingTarget).abs() <= const Duration(seconds: 2)) {
             _pendingInitialSeekPosition = null;
           } else if (position < const Duration(seconds: 2)) {
             // Suppress transient `00:00` emissions while the initial resume
@@ -483,8 +546,10 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
         );
       }),
       _player.stream.error.listen((String rawErrorMessage) {
-        final String trimmed = rawErrorMessage.trim();
-        if (trimmed.isEmpty) {
+        final String sanitized = sanitizeDiagnosticMessage(
+          rawErrorMessage.trim(),
+        );
+        if (sanitized.isEmpty) {
           return;
         }
         _emitState(
@@ -494,7 +559,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
               code: OpenfinErrorCodes.playerPlaybackFailed,
               localizationKey:
                   OpenfinErrorLocalizationKeys.playerPlaybackFailed,
-              technicalMessage: trimmed,
+              technicalMessage: sanitized,
             ),
           ),
         );
@@ -511,11 +576,13 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
       return;
     }
 
+    final int generation = _openGeneration;
     final Duration clampedTarget = target > _currentState.duration
         ? _currentState.duration
         : target;
-    if ((_player.state.position - clampedTarget).abs() <=
-        const Duration(seconds: 4)) {
+    if (_player.state.position > Duration.zero &&
+        (_player.state.position - clampedTarget).abs() <=
+            const Duration(seconds: 2)) {
       _pendingInitialSeekPosition = null;
       return;
     }
@@ -523,14 +590,16 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
     _isApplyingInitialSeek = true;
     try {
       await _player.seek(clampedTarget);
-      if (!_isDisposed) {
+      if (!_isDisposed && generation == _openGeneration) {
         _emitState(_currentState.copyWith(position: clampedTarget));
       }
     } on Object {
       // Best-effort resume seek; playback continues cleanly if stream is
       // non-seekable.
     } finally {
-      _pendingInitialSeekPosition = null;
+      if (generation == _openGeneration) {
+        _pendingInitialSeekPosition = null;
+      }
       _isApplyingInitialSeek = false;
     }
   }

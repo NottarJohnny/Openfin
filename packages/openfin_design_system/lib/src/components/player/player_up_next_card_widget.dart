@@ -26,6 +26,9 @@ final class PlayerUpNextCardWidget extends StatelessWidget {
   /// guarantee WCAG AA text legibility regardless of bright artwork.
   static const double _thumbnailContrastScrimAlpha = 0.68;
 
+  /// Countdown subtitle opacity over the darkened episode thumbnail.
+  static const double _countdownTextAlpha = 0.85;
+
   /// Immutable Up Next card payload.
   final PlayerHudUpNextData data;
 
@@ -90,7 +93,9 @@ final class PlayerUpNextCardWidget extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.bodySmall?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.85),
+                      color: Colors.white.withValues(
+                        alpha: _countdownTextAlpha,
+                      ),
                     ),
                   ),
                   const SizedBox(height: OpenfinSpacing.small),

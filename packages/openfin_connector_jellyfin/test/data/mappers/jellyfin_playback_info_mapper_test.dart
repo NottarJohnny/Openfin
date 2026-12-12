@@ -180,5 +180,86 @@ void main() {
       expect(assTrack.isForced, isTrue);
       expect(assTrack.displayTitle, 'JPN · ASS');
     });
+
+    // Context: Server returns cleartext http://, uppercase HTTP://, file://,
+    // or protocol-relative ///host URLs for TranscodingUrl / DeliveryUrl.
+    // Expected result: resolveSubpathSafeUrl rejects all non-HTTPS or
+    // protocol-relative payloads by returning null.
+    test(
+      'resolveSubpathSafeUrl_cleartextFileOrProtocolRelative_returnsNull',
+      () {
+        expect(
+          JellyfinPlaybackInfoMapper.resolveSubpathSafeUrl(
+            canonicalServerUrl: serverUrlWithSubpath,
+            relativeOrAbsoluteUrl:
+                'http://media.example.com/videos/item-42/master.m3u8',
+          ),
+          isNull,
+        );
+        expect(
+          JellyfinPlaybackInfoMapper.resolveSubpathSafeUrl(
+            canonicalServerUrl: serverUrlWithSubpath,
+            relativeOrAbsoluteUrl:
+                'HTTP://media.example.com/videos/item-42/master.m3u8',
+          ),
+          isNull,
+        );
+        expect(
+          JellyfinPlaybackInfoMapper.resolveSubpathSafeUrl(
+            canonicalServerUrl: serverUrlWithSubpath,
+            relativeOrAbsoluteUrl: 'file:///etc/passwd',
+          ),
+          isNull,
+        );
+        expect(
+          JellyfinPlaybackInfoMapper.resolveSubpathSafeUrl(
+            canonicalServerUrl: serverUrlWithSubpath,
+            relativeOrAbsoluteUrl: '///evil.example/sub.srt',
+          ),
+          isNull,
+        );
+        expect(
+          JellyfinPlaybackInfoMapper.resolveSubpathSafeUrl(
+            canonicalServerUrl: serverUrlWithSubpath,
+            relativeOrAbsoluteUrl: '//evil.example/sub.srt',
+          ),
+          isNull,
+        );
+      },
+    );
+
+    // Context: External subtitle DeliveryUrl points to a cross-origin HTTPS
+    // CDN rather than the configured Jellyfin origin.
+    // Expected result: Preserves the HTTPS URL without leaking api_key to the
+    // third-party origin.
+    test('toDomain_crossOriginExternalSubtitle_doesNotAppendApiKey', () {
+      final JellyfinPlaybackInfo info = JellyfinPlaybackInfoMapper.toDomain(
+        dto: buildDto(
+          mediaStreams: const <Map<Object?, Object?>>[
+            <String, Object?>{
+              'Type': 'Subtitle',
+              'Index': 4,
+              'Language': 'eng',
+              'Codec': 'srt',
+              'IsExternal': true,
+              'DeliveryMethod': 'External',
+              'DeliveryUrl': 'https://cdn.other.example/subtitles/en.srt',
+            },
+          ],
+        ),
+        canonicalServerUrl: serverUrlWithSubpath,
+        itemId: itemId,
+        accessToken: accessToken,
+        forceTranscoding: false,
+      );
+
+      final JellyfinMediaStreamTrack track =
+          info.sources.first.subtitleTracks.single;
+      expect(
+        track.externalDeliveryUrl,
+        'https://cdn.other.example/subtitles/en.srt',
+      );
+      expect(track.externalDeliveryUrl, isNot(contains('api_key')));
+    });
   });
 }
