@@ -2,15 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 /// Concrete mobile implementation of [PlayerDeviceControlService] wiring
 /// `wakelock_plus`, `screen_brightness` (session-local brightness with clean
-/// system restoration on exit), `flutter_volume_controller`, and Openfin's
-/// Android Picture-in-Picture `MethodChannel`.
+/// system restoration on exit), and Openfin's native Android
+/// `AudioManager.STREAM_MUSIC` and Picture-in-Picture `MethodChannel` bridges.
 final class MobilePlayerDeviceControlService
     implements PlayerDeviceControlService {
   /// Creates a [MobilePlayerDeviceControlService] and attaches the PiP
@@ -22,6 +21,11 @@ final class MobilePlayerDeviceControlService
   /// Method channel matching `MainActivity.kt`'s Android PiP bridge.
   static const MethodChannel _pipChannel = MethodChannel(
     'com.openfin.openfin_mobile/pip',
+  );
+
+  /// Method channel matching `MainActivity.kt`'s Android media-volume bridge.
+  static const MethodChannel _volumeChannel = MethodChannel(
+    'com.openfin.openfin_mobile/volume',
   );
 
   final StreamController<bool> _pipModeController =
@@ -148,8 +152,16 @@ final class MobilePlayerDeviceControlService
 
   @override
   Future<ObjectResult<double>> getCurrentVolume() async {
+    if (!_isAndroid) {
+      return const ObjectResult<double>.success(
+        actionType: ResultActionType.fetch,
+        data: 0.5,
+      );
+    }
     try {
-      final double? volume = await FlutterVolumeController.getVolume();
+      final double? volume = await _volumeChannel.invokeMethod<double>(
+        'getVolume',
+      );
       return ObjectResult<double>.success(
         actionType: ResultActionType.fetch,
         data: (volume ?? 0.5).clamp(0.0, 1.0),
@@ -171,8 +183,13 @@ final class MobilePlayerDeviceControlService
 
   @override
   Future<ActionResult> setDeviceVolume(SetPlayerVolumeRequest request) async {
+    if (!_isAndroid) {
+      return ActionResult.success(actionType: request.actionType);
+    }
     try {
-      await FlutterVolumeController.setVolume(request.volume.clamp(0.0, 1.0));
+      await _volumeChannel.invokeMethod<bool>('setVolume', <String, Object>{
+        'volume': request.volume.clamp(0.0, 1.0),
+      });
       return ActionResult.success(actionType: request.actionType);
     } on Object catch (caughtError, stackTrace) {
       return ActionResult.failure(

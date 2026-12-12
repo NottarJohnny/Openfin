@@ -39,7 +39,7 @@ Openfin's monorepo architecture enforces strict dependency invariants:
 
 ### 4. Platform-Adapter Isolation (`PlayerDeviceControlService`)
 - `openfin_core` defines pure-Dart `PlayerDeviceControlService` for screen wakelock, session-local brightness (restored to system brightness on exit), device media volume, and OS Picture-in-Picture.
-- `apps/openfin_mobile` implements `MobilePlayerDeviceControlService` using `wakelock_plus`, `screen_brightness`, `flutter_volume_controller`, and a dedicated Android `MethodChannel('com.openfin.openfin_mobile/pip')` supporting API 26+ manual PiP and API 31+ automatic PiP (`setAutoEnterEnabled`).
+- `apps/openfin_mobile` implements `MobilePlayerDeviceControlService` using `wakelock_plus`, `screen_brightness`, and dedicated native Android `MethodChannel` bridges (`com.openfin.openfin_mobile/volume` for `AudioManager.STREAM_MUSIC` and `com.openfin.openfin_mobile/pip` supporting API 26+ manual PiP and API 31+ automatic PiP via `setAutoEnterEnabled`).
 
 ---
 
