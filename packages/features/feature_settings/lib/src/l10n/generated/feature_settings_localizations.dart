@@ -2185,6 +2185,90 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'This resets subtitle appearance preferences and the Video Player HUD variant back to their defaults. Other tabs, Theme, Modules, and Integrations remain untouched.'**
   String get componentsPlayerResetDialogMessage;
+
+  /// Display title for the section.catalogue.recommendations feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue For You — Recommended For You'**
+  String get flagSectionCatalogueRecommendationsTitle;
+
+  /// Description for the section.catalogue.recommendations feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Displays a contextualized recommendation rail seeded from recent Jellyfin watches/favorites or Seerr requests.'**
+  String get flagSectionCatalogueRecommendationsDescription;
+
+  /// Display title for the section.catalogue.watchlist feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue For You — My Wishlist'**
+  String get flagSectionCatalogueWatchlistTitle;
+
+  /// Description for the section.catalogue.watchlist feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Displays your native Seerr Watchlist carousel in the Catalogue For You hub.'**
+  String get flagSectionCatalogueWatchlistDescription;
+
+  /// Display title for the section.catalogue.recent_requests feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue For You — My Recent Requests'**
+  String get flagSectionCatalogueRecentRequestsTitle;
+
+  /// Description for the section.catalogue.recent_requests feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Displays your personal Seerr media requests with live status badges in the Catalogue For You hub.'**
+  String get flagSectionCatalogueRecentRequestsDescription;
+
+  /// Display title for the section.catalogue.popular_movies feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue For You — Popular Movies'**
+  String get flagSectionCataloguePopularMoviesTitle;
+
+  /// Description for the section.catalogue.popular_movies feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Displays the Popular Movies carousel with a See All shortcut in the Catalogue For You hub.'**
+  String get flagSectionCataloguePopularMoviesDescription;
+
+  /// Display title for the section.catalogue.popular_series feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue For You — Popular Series'**
+  String get flagSectionCataloguePopularSeriesTitle;
+
+  /// Description for the section.catalogue.popular_series feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Displays the Popular Series carousel with a See All shortcut in the Catalogue For You hub.'**
+  String get flagSectionCataloguePopularSeriesDescription;
+
+  /// Display title for the section.catalogue.upcoming_movies feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue For You — Upcoming Movies'**
+  String get flagSectionCatalogueUpcomingMoviesTitle;
+
+  /// Description for the section.catalogue.upcoming_movies feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Displays the Upcoming Movies carousel in the Catalogue For You hub.'**
+  String get flagSectionCatalogueUpcomingMoviesDescription;
+
+  /// Display title for the section.catalogue.upcoming_series feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue For You — Upcoming Series'**
+  String get flagSectionCatalogueUpcomingSeriesTitle;
+
+  /// Description for the section.catalogue.upcoming_series feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Displays the Upcoming Series carousel in the Catalogue For You hub.'**
+  String get flagSectionCatalogueUpcomingSeriesDescription;
 }
 
 class _FeatureSettingsLocalizationsDelegate

@@ -1212,4 +1212,60 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
   @override
   String get componentsPlayerResetDialogMessage =>
       'Cela rétablit l\'apparence des sous-titres et la variante d\'interface du lecteur vidéo par défaut. Les autres onglets, le Thème, les Modules et les Intégrations restent intacts.';
+
+  @override
+  String get flagSectionCatalogueRecommendationsTitle =>
+      'Catalogue Pour vous — Recommandations';
+
+  @override
+  String get flagSectionCatalogueRecommendationsDescription =>
+      'Affiche un carrousel de recommandations contextualisé à partir de votre historique Jellyfin ou de vos demandes Seerr.';
+
+  @override
+  String get flagSectionCatalogueWatchlistTitle =>
+      'Catalogue Pour vous — Ma liste d\'envies';
+
+  @override
+  String get flagSectionCatalogueWatchlistDescription =>
+      'Affiche votre liste d\'envies Seerr dans l\'espace Pour vous du Catalogue.';
+
+  @override
+  String get flagSectionCatalogueRecentRequestsTitle =>
+      'Catalogue Pour vous — Mes demandes récentes';
+
+  @override
+  String get flagSectionCatalogueRecentRequestsDescription =>
+      'Affiche vos demandes Seerr personnelles avec leur statut en direct dans l\'espace Pour vous.';
+
+  @override
+  String get flagSectionCataloguePopularMoviesTitle =>
+      'Catalogue Pour vous — Films populaires';
+
+  @override
+  String get flagSectionCataloguePopularMoviesDescription =>
+      'Affiche le carrousel des films populaires avec un raccourci Voir tout dans l\'espace Pour vous.';
+
+  @override
+  String get flagSectionCataloguePopularSeriesTitle =>
+      'Catalogue Pour vous — Séries populaires';
+
+  @override
+  String get flagSectionCataloguePopularSeriesDescription =>
+      'Affiche le carrousel des séries populaires avec un raccourci Voir tout dans l\'espace Pour vous.';
+
+  @override
+  String get flagSectionCatalogueUpcomingMoviesTitle =>
+      'Catalogue Pour vous — Films à venir';
+
+  @override
+  String get flagSectionCatalogueUpcomingMoviesDescription =>
+      'Affiche le carrousel des films à venir dans l\'espace Pour vous du Catalogue.';
+
+  @override
+  String get flagSectionCatalogueUpcomingSeriesTitle =>
+      'Catalogue Pour vous — Séries à venir';
+
+  @override
+  String get flagSectionCatalogueUpcomingSeriesDescription =>
+      'Affiche le carrousel des séries à venir dans l\'espace Pour vous du Catalogue.';
 }
