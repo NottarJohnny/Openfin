@@ -1,11 +1,13 @@
 import 'package:meta/meta.dart';
 
+import 'jellyfin_media_source_dto.dart';
+
 /// Raw JSON DTO representing a single Jellyfin `Episode` item returned by
 /// `GET Shows/{seriesId}/Episodes` or `GET Shows/NextUp`.
 @immutable
 final class JellyfinEpisodeItemDto {
   /// Creates a [JellyfinEpisodeItemDto].
-  const JellyfinEpisodeItemDto({
+  JellyfinEpisodeItemDto({
     required this.id,
     required this.name,
     this.seriesId,
@@ -19,7 +21,9 @@ final class JellyfinEpisodeItemDto {
     this.isPlayed = false,
     this.playedPercentage,
     this.playbackPositionTicks,
-  });
+    List<JellyfinMediaSourceDto> mediaSources =
+        const <JellyfinMediaSourceDto>[],
+  }) : mediaSources = List<JellyfinMediaSourceDto>.unmodifiable(mediaSources);
 
   /// Parses a single Jellyfin episode JSON object, returning `null` when
   /// malformed or missing a non-empty `Id` or `Name`.
@@ -71,6 +75,7 @@ final class JellyfinEpisodeItemDto {
       isPlayed: isPlayed,
       playedPercentage: playedPercentage,
       playbackPositionTicks: playbackPositionTicks,
+      mediaSources: _readMediaSources(rawJson['MediaSources']),
     );
   }
 
@@ -112,6 +117,27 @@ final class JellyfinEpisodeItemDto {
 
   /// Optional resume offset in ticks (`UserData.PlaybackPositionTicks`).
   final int? playbackPositionTicks;
+
+  /// Unmodifiable list of physical `MediaSources` entries attached to this
+  /// episode.
+  final List<JellyfinMediaSourceDto> mediaSources;
+
+  static List<JellyfinMediaSourceDto> _readMediaSources(
+    Object? rawMediaSources,
+  ) {
+    if (rawMediaSources is! List<Object?>) {
+      return const <JellyfinMediaSourceDto>[];
+    }
+    final List<JellyfinMediaSourceDto> parsed = <JellyfinMediaSourceDto>[];
+    for (final Object? entry in rawMediaSources) {
+      final JellyfinMediaSourceDto? sourceDto =
+          JellyfinMediaSourceDto.tryFromJson(entry);
+      if (sourceDto != null) {
+        parsed.add(sourceDto);
+      }
+    }
+    return parsed;
+  }
 
   static String? _readOptionalString(Object? rawValue) {
     if (rawValue is String && rawValue.trim().isNotEmpty) {

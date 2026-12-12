@@ -2,6 +2,7 @@ import 'package:openfin_core/openfin_core.dart';
 
 import '../dtos/jellyfin_media_detail_dto.dart';
 import 'jellyfin_image_url_builder.dart';
+import 'jellyfin_media_source_option_mapper.dart';
 import 'jellyfin_media_stream_parser.dart';
 
 /// Maps a raw [JellyfinMediaDetailDto] payload into an immutable
@@ -85,6 +86,9 @@ abstract final class JellyfinMediaDetailMapper {
       officialRating: dto.officialRating,
       seriesStatus: seriesStatus,
       genres: dto.genres,
+      mediaSources: JellyfinMediaSourceOptionMapper.toDomainList(
+        dto.mediaSources,
+      ),
       mediaStreams: mediaStreams,
       externalIds: externalIds,
       isFavorite: dto.isFavorite,

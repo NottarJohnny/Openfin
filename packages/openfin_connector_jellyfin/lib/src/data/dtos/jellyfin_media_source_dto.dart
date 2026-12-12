@@ -11,6 +11,7 @@ final class JellyfinMediaSourceDto {
     required this.mediaStreams,
     this.container,
     this.bitrate,
+    this.sizeBytes,
     this.runTimeTicks,
     this.transcodingUrl,
     this.defaultAudioStreamIndex,
@@ -55,6 +56,7 @@ final class JellyfinMediaSourceDto {
       name: parsedName,
       container: _parseOptionalString(rawJson['Container']),
       bitrate: _parseOptionalInt(rawJson['Bitrate']),
+      sizeBytes: _parseOptionalInt(rawJson['Size']),
       runTimeTicks: _parseOptionalInt(rawJson['RunTimeTicks']),
       supportsDirectPlay: rawJson['SupportsDirectPlay'] == true,
       supportsDirectStream: rawJson['SupportsDirectStream'] == true,
@@ -70,6 +72,22 @@ final class JellyfinMediaSourceDto {
     );
   }
 
+  /// Leniently parses a [JellyfinMediaSourceDto] from [rawJson], returning
+  /// `null` when malformed or missing a non-empty `Id`.
+  ///
+  /// Used by detail and episode list DTOs where a single malformed
+  /// `MediaSources` entry must not fail the entire item response.
+  static JellyfinMediaSourceDto? tryFromJson(Object? rawJson) {
+    if (rawJson is! Map<Object?, Object?>) {
+      return null;
+    }
+    final Object? rawId = rawJson['Id'];
+    if (rawId is! String || rawId.trim().isEmpty) {
+      return null;
+    }
+    return JellyfinMediaSourceDto.fromJson(rawJson);
+  }
+
   /// Jellyfin `MediaSourceInfo.Id`.
   final String id;
 
@@ -81,6 +99,9 @@ final class JellyfinMediaSourceDto {
 
   /// Optional bitrate in bits per second.
   final int? bitrate;
+
+  /// Optional physical file size in bytes (`Size`).
+  final int? sizeBytes;
 
   /// Optional runtime in Jellyfin ticks.
   final int? runTimeTicks;

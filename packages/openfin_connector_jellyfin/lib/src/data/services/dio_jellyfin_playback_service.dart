@@ -71,12 +71,22 @@ final class DioJellyfinPlaybackService implements JellyfinPlaybackService {
     final String itemId = validated.requiredIdentifier!;
     final Dio dioClient = _clientFactory.createClient(canonicalServerUrl);
     try {
+      // WHY: Explicit manual quality presets supply `maxStreamingBitrate`
+      // (and optionally `maxVideoHeight`). Disabling Direct Play and Direct
+      // Stream whenever a bitrate cap or `forceTranscoding` is active ensures
+      // Jellyfin consistently negotiates a server-side HLS transcode capped to
+      // the user's selected quality ladder rather than returning an unscaled
+      // direct stream, while Auto mode (`maxStreamingBitrate == null &&
+      // !forceTranscoding`) restores zero-transcode Direct Play.
+      final bool shouldDisableDirectPlay =
+          request.forceTranscoding || request.maxStreamingBitrate != null;
+
       final Map<String, Object?> requestBody = <String, Object?>{
         'UserId': validated.userId!,
         'StartTimeTicks': request.startTimeTicks,
         'AutoOpenLiveStream': true,
-        'EnableDirectPlay': !request.forceTranscoding,
-        'EnableDirectStream': !request.forceTranscoding,
+        'EnableDirectPlay': !shouldDisableDirectPlay,
+        'EnableDirectStream': !shouldDisableDirectPlay,
         'EnableTranscoding': true,
         if (request.audioStreamIndex != null)
           'AudioStreamIndex': request.audioStreamIndex,
@@ -89,6 +99,7 @@ final class DioJellyfinPlaybackService implements JellyfinPlaybackService {
           'MaxStreamingBitrate': request.maxStreamingBitrate,
         'DeviceProfile': JellyfinLibmpvDeviceProfileBuilder.build(
           maxStreamingBitrate: request.maxStreamingBitrate,
+          maxVideoHeight: request.maxVideoHeight,
           forceTranscoding: request.forceTranscoding,
         ),
       };
@@ -112,7 +123,7 @@ final class DioJellyfinPlaybackService implements JellyfinPlaybackService {
             canonicalServerUrl: canonicalServerUrl,
             itemId: itemId,
             accessToken: validated.accessToken!,
-            forceTranscoding: request.forceTranscoding,
+            forceTranscoding: shouldDisableDirectPlay,
           );
 
       if (playbackInfo.sources.isEmpty) {
