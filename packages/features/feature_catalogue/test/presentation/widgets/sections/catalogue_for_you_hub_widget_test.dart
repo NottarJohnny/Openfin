@@ -131,36 +131,37 @@ void main() {
       (WidgetTester tester) async {
         CatalogueTab? switchedTab;
         final StubSeerrCatalogueService service = StubSeerrCatalogueService(
-          onGetTrending: (GetSeerrTrendingRequest req) async =>
+          onGetTrending: (GetSeerrTrendingRequest request) async =>
               CollectionResult<SeerrCatalogueItem>.success(
-                actionType: req.actionType,
+                actionType: request.actionType,
                 items: <SeerrCatalogueItem>[duneMovie],
                 totalCount: 1,
                 page: 1,
                 pageSize: 20,
               ),
-          onGetRecommendations: (GetSeerrRecommendationsRequest req) async =>
+          onGetRecommendations:
+              (GetSeerrRecommendationsRequest request) async =>
+                  CollectionResult<SeerrCatalogueItem>.success(
+                    actionType: request.actionType,
+                    items: <SeerrCatalogueItem>[severanceSeries],
+                    totalCount: 1,
+                    page: 1,
+                    pageSize: 20,
+                  ),
+          onDiscoverMedia: (DiscoverSeerrCatalogueRequest request) async =>
               CollectionResult<SeerrCatalogueItem>.success(
-                actionType: req.actionType,
-                items: <SeerrCatalogueItem>[severanceSeries],
-                totalCount: 1,
-                page: 1,
-                pageSize: 20,
-              ),
-          onDiscoverMedia: (DiscoverSeerrCatalogueRequest req) async =>
-              CollectionResult<SeerrCatalogueItem>.success(
-                actionType: req.actionType,
-                items: req.mediaType == SeerrMediaType.movie
+                actionType: request.actionType,
+                items: request.mediaType == SeerrMediaType.movie
                     ? <SeerrCatalogueItem>[duneMovie]
                     : <SeerrCatalogueItem>[severanceSeries],
                 totalCount: 1,
                 page: 1,
                 pageSize: 20,
               ),
-          onGetUpcomingMedia: (GetSeerrUpcomingMediaRequest req) async =>
+          onGetUpcomingMedia: (GetSeerrUpcomingMediaRequest request) async =>
               CollectionResult<SeerrCatalogueItem>.success(
-                actionType: req.actionType,
-                items: req.mediaType == SeerrMediaType.movie
+                actionType: request.actionType,
+                items: request.mediaType == SeerrMediaType.movie
                     ? <SeerrCatalogueItem>[upcomingMovie]
                     : <SeerrCatalogueItem>[upcomingSeries],
                 totalCount: 1,
@@ -212,9 +213,9 @@ void main() {
       'carouselVariant_hotSwapClassicToSpotlight_updatesInPlaceWithZeroNetworkReload',
       (WidgetTester tester) async {
         final StubSeerrCatalogueService service = StubSeerrCatalogueService(
-          onGetTrending: (GetSeerrTrendingRequest req) async =>
+          onGetTrending: (GetSeerrTrendingRequest request) async =>
               CollectionResult<SeerrCatalogueItem>.success(
-                actionType: req.actionType,
+                actionType: request.actionType,
                 items: <SeerrCatalogueItem>[duneMovie],
                 totalCount: 1,
                 page: 1,
@@ -250,9 +251,9 @@ void main() {
       (WidgetTester tester) async {
         int openModulesCalls = 0;
         final StubSeerrCatalogueService service = StubSeerrCatalogueService(
-          onGetTrending: (GetSeerrTrendingRequest req) async =>
+          onGetTrending: (GetSeerrTrendingRequest request) async =>
               CollectionResult<SeerrCatalogueItem>.success(
-                actionType: req.actionType,
+                actionType: request.actionType,
                 items: <SeerrCatalogueItem>[duneMovie],
                 totalCount: 1,
                 page: 1,
@@ -308,9 +309,9 @@ void main() {
       (WidgetTester tester) async {
         int openIntegrationsCalls = 0;
         final StubSeerrCatalogueService service = StubSeerrCatalogueService(
-          onGetTrending: (GetSeerrTrendingRequest req) async =>
+          onGetTrending: (GetSeerrTrendingRequest request) async =>
               CollectionResult<SeerrCatalogueItem>.failure(
-                actionType: req.actionType,
+                actionType: request.actionType,
                 status: ResultStatus.unauthorized,
                 error: const OpenfinError(
                   code: OpenfinErrorCodes.seerrSessionExpired,
@@ -319,13 +320,13 @@ void main() {
                   technicalMessage: '401 Unauthorized',
                 ),
               ),
-          onDiscoverMedia: (DiscoverSeerrCatalogueRequest req) async =>
+          onDiscoverMedia: (DiscoverSeerrCatalogueRequest request) async =>
               CollectionResult<SeerrCatalogueItem>.success(
-                actionType: req.actionType,
-                items: req.mediaType == SeerrMediaType.movie
+                actionType: request.actionType,
+                items: request.mediaType == SeerrMediaType.movie
                     ? <SeerrCatalogueItem>[duneMovie]
                     : const <SeerrCatalogueItem>[],
-                totalCount: req.mediaType == SeerrMediaType.movie ? 1 : 0,
+                totalCount: request.mediaType == SeerrMediaType.movie ? 1 : 0,
                 page: 1,
                 pageSize: 20,
               ),

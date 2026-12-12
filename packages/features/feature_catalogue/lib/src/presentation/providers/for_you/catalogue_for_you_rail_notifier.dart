@@ -303,7 +303,7 @@ final class CatalogueForYouRailNotifier
           if (!probedSeedKeys.add(seedKey)) {
             continue;
           }
-          final CollectionResult<SeerrCatalogueItem> recResult =
+          final CollectionResult<SeerrCatalogueItem> recommendationsResult =
               await seerrService.getRecommendations(
                 GetSeerrRecommendationsRequest(
                   serverUrl: _session.serverUrl!,
@@ -316,16 +316,17 @@ final class CatalogueForYouRailNotifier
           if (_isDisposed || generation != _requestGeneration) {
             return;
           }
-          if (recResult.status == ResultStatus.unauthorized) {
+          if (recommendationsResult.status == ResultStatus.unauthorized) {
             encounteredAuthExpiry = true;
-            authExpiredError = recResult.error;
+            authExpiredError = recommendationsResult.error;
             break;
           }
-          if (recResult.isSuccess && recResult.items.isNotEmpty) {
+          if (recommendationsResult.isSuccess &&
+              recommendationsResult.items.isNotEmpty) {
             state = state.copyWith(
-              items: recResult.items,
-              currentPage: recResult.page ?? 1,
-              hasMore: recResult.hasMore,
+              items: recommendationsResult.items,
+              currentPage: recommendationsResult.page ?? 1,
+              hasMore: recommendationsResult.hasMore,
               isLoadingInitial: false,
               isRefreshing: false,
               isLoadingMore: false,
@@ -407,7 +408,7 @@ final class CatalogueForYouRailNotifier
           if (!probedSeedKeys.add(seedKey)) {
             continue;
           }
-          final CollectionResult<SeerrCatalogueItem> recResult =
+          final CollectionResult<SeerrCatalogueItem> recommendationsResult =
               await seerrService.getRecommendations(
                 GetSeerrRecommendationsRequest(
                   serverUrl: _session.serverUrl!,
@@ -420,7 +421,7 @@ final class CatalogueForYouRailNotifier
           if (_isDisposed || generation != _requestGeneration) {
             return;
           }
-          if (recResult.status == ResultStatus.unauthorized) {
+          if (recommendationsResult.status == ResultStatus.unauthorized) {
             state = state.copyWith(
               items: isRefresh ? state.items : const <SeerrCatalogueItem>[],
               isLoadingInitial: false,
@@ -428,7 +429,7 @@ final class CatalogueForYouRailNotifier
               isLoadingMore: false,
               hasLoadedOnce: true,
               error:
-                  recResult.error ??
+                  recommendationsResult.error ??
                   const OpenfinError(
                     code: OpenfinErrorCodes.seerrSessionExpired,
                     localizationKey:
@@ -439,11 +440,12 @@ final class CatalogueForYouRailNotifier
             );
             return;
           }
-          if (recResult.isSuccess && recResult.items.isNotEmpty) {
+          if (recommendationsResult.isSuccess &&
+              recommendationsResult.items.isNotEmpty) {
             state = state.copyWith(
-              items: recResult.items,
-              currentPage: recResult.page ?? 1,
-              hasMore: recResult.hasMore,
+              items: recommendationsResult.items,
+              currentPage: recommendationsResult.page ?? 1,
+              hasMore: recommendationsResult.hasMore,
               isLoadingInitial: false,
               isRefreshing: false,
               isLoadingMore: false,
