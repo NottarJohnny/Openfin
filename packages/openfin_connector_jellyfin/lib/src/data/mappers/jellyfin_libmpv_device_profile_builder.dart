@@ -15,22 +15,37 @@ abstract final class JellyfinLibmpvDeviceProfileBuilder {
   static const int defaultMaxStreamingBitrate = 120000000;
 
   /// Builds the `DeviceProfile` map passed inside `POST Items/{itemId}/PlaybackInfo`.
+  ///
+  /// When [maxStreamingBitrate] is provided or [forceTranscoding] is `true`,
+  /// `DirectPlayProfiles` is cleared so Jellyfin honors the requested bitrate
+  /// and optional [maxVideoHeight] cap via server-side HLS transcoding. When
+  /// both are unset (`Auto` mode), full `DirectPlayProfiles` are restored so
+  /// `libmpv` Direct Play resumes with zero server transcoding overhead.
   static Map<String, Object?> build({
     int? maxStreamingBitrate,
+    int? maxVideoHeight,
     bool forceTranscoding = false,
   }) {
     final int effectiveMaxBitrate =
         maxStreamingBitrate ?? defaultMaxStreamingBitrate;
+    // WHY: `libmpv` advertises broad Direct Play support so Auto mode avoids
+    // unnecessary transcoding. However, when the user explicitly selects a
+    // manual quality preset (`maxStreamingBitrate != null`) or when HLS
+    // transcoding fallback is forced (`forceTranscoding == true`), leaving
+    // `DirectPlayProfiles` populated allows Jellyfin to still return Direct
+    // Play on sources whose container bitrate is close to or below the cap,
+    // bypassing the requested resolution/bitrate ceiling. Clearing
+    // `DirectPlayProfiles` guarantees Jellyfin emits an HLS `TranscodingUrl`
+    // constrained by `MaxStreamingBitrate` and `CodecProfiles` (`Height`).
+    final bool shouldDisableDirectPlay =
+        forceTranscoding || maxStreamingBitrate != null;
 
     return <String, Object?>{
       'Name': 'Openfin libmpv',
       'MaxStreamingBitrate': effectiveMaxBitrate,
       'MaxStaticBitrate': effectiveMaxBitrate,
       'MusicStreamingTranscodingBitrate': 384000,
-      // When `forceTranscoding` is requested (for example after a Direct Play
-      // initialization failure), omit DirectPlayProfiles so Jellyfin returns
-      // a guaranteed HLS transcoding URL immediately.
-      'DirectPlayProfiles': forceTranscoding
+      'DirectPlayProfiles': shouldDisableDirectPlay
           ? const <Map<String, Object?>>[]
           : const <Map<String, Object?>>[
               <String, Object?>{
@@ -44,6 +59,20 @@ abstract final class JellyfinLibmpvDeviceProfileBuilder {
                     'pcm_s16le,pcm_s24le,alac,mp2',
               },
             ],
+      if (maxVideoHeight != null && maxVideoHeight > 0)
+        'CodecProfiles': <Map<String, Object?>>[
+          <String, Object?>{
+            'Type': 'Video',
+            'Conditions': <Map<String, Object?>>[
+              <String, Object?>{
+                'Condition': 'LessThanEqual',
+                'Property': 'Height',
+                'Value': '$maxVideoHeight',
+                'IsRequired': false,
+              },
+            ],
+          },
+        ],
       'TranscodingProfiles': const <Map<String, Object?>>[
         <String, Object?>{
           'Container': 'ts',

@@ -469,4 +469,18 @@ class FeatureLibraryLocalizationsFr extends FeatureLibraryLocalizations {
   @override
   String get libraryDetailResetVariantAction =>
       'Rétablir la mise en page par défaut';
+
+  @override
+  String get libraryDetailVersionLabel => 'Version';
+
+  @override
+  String get libraryDetailVersionPickerTitle => 'Choisir la version';
+
+  @override
+  String libraryDetailVersionFallback(int index) {
+    return 'Version $index';
+  }
+
+  @override
+  String get libraryDetailVersionTooltip => 'Choisir la version du média';
 }

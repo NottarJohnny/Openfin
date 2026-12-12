@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
+import '../../domain/player_quality_preset.dart';
+import '../../domain/player_quality_preset_catalog.dart';
+import '../../domain/player_transient_notice_kind.dart';
 import '../../l10n/generated/feature_player_localizations.dart';
 import '../../l10n/player_time_formatter.dart';
 import '../../l10n/player_title_formatter.dart';
@@ -44,6 +47,9 @@ abstract final class PlayerHudContractMapper {
     required VoidCallback onPlayNextEpisodeNow,
     required VoidCallback onCancelUpNext,
     VoidCallback? onPlayPreviousEpisodeNow,
+    ValueChanged<PlayerQualityPreset?>? onSelectQualityPreset,
+    ValueChanged<String>? onSelectMediaSource,
+    VoidCallback? onDismissTransientNotice,
     VoidCallback? onEnterPip,
   }) {
     final Duration position = state.effectivePosition;
@@ -78,6 +84,8 @@ abstract final class PlayerHudContractMapper {
             onSelectSubtitleTrack: onSelectSubtitleTrack,
             onSelectVideoFitMode: onSelectVideoFitMode,
             onSelectPlaybackSpeed: onSelectPlaybackSpeed,
+            onSelectQualityPreset: onSelectQualityPreset,
+            onSelectMediaSource: onSelectMediaSource,
           )
         : const <PlayerHudPopoverOptionData>[];
 
@@ -111,6 +119,12 @@ abstract final class PlayerHudContractMapper {
             onPlayNow: onPlayNextEpisodeNow,
             onCancel: onCancelUpNext,
           )
+        : null;
+
+    final PlayerTransientNoticeKind? noticeKind = state.transientNoticeKind;
+    final String? transientNoticeMessage =
+        (!state.isInPipMode && noticeKind != null)
+        ? _resolveTransientNoticeMessage(noticeKind, l10n)
         : null;
 
     return PlayerHudContract(
@@ -171,6 +185,11 @@ abstract final class PlayerHudContractMapper {
       onNextEpisode: state.activeIntent.isSeries && state.nextEpisode != null
           ? onPlayNextEpisodeNow
           : null,
+      transientNoticeMessage: transientNoticeMessage,
+      transientNoticeDismissTooltip: l10n.playerNoticeDismissTooltip,
+      onDismissTransientNotice: transientNoticeMessage != null
+          ? onDismissTransientNotice
+          : null,
     );
   }
 
@@ -194,6 +213,8 @@ abstract final class PlayerHudContractMapper {
     required ValueChanged<int?> onSelectSubtitleTrack,
     required ValueChanged<PlayerVideoFitMode> onSelectVideoFitMode,
     required ValueChanged<double> onSelectPlaybackSpeed,
+    required ValueChanged<PlayerQualityPreset?>? onSelectQualityPreset,
+    required ValueChanged<String>? onSelectMediaSource,
   }) {
     final JellyfinPlaybackSource? source = state.activeSource;
 
@@ -201,20 +222,78 @@ abstract final class PlayerHudContractMapper {
       case PlayerHudPopoverType.quality:
         final JellyfinPlaybackMethod method =
             source?.resolvedPlayMethod ?? JellyfinPlaybackMethod.directPlay;
-        final String modeLabel = switch (method) {
-          JellyfinPlaybackMethod.directPlay => l10n.playerQualityAutoDirectPlay,
+        final String deliveryModeLabel = switch (method) {
+          JellyfinPlaybackMethod.directPlay => l10n.playerQualityModeDirectPlay,
           JellyfinPlaybackMethod.directStream =>
-            l10n.playerQualityAutoDirectStream,
-          JellyfinPlaybackMethod.transcode => l10n.playerQualityAutoHls,
+            l10n.playerQualityModeDirectStream,
+          JellyfinPlaybackMethod.transcode =>
+            l10n.playerQualityModeHlsTranscode,
         };
-        return <PlayerHudPopoverOptionData>[
-          PlayerHudPopoverOptionData(
-            id: 'quality_${method.name}',
-            label: modeLabel,
-            subtitle: source?.container?.toUpperCase(),
-            isSelected: true,
-          ),
-        ];
+        final List<PlayerQualityPreset> filteredPresets =
+            PlayerQualityPresetCatalog.filterForSource(source);
+        final List<JellyfinPlaybackSource> availableSources =
+            state.playbackInfo?.sources ?? const <JellyfinPlaybackSource>[];
+        final PlayerQualityPreset? activePreset = state.selectedQualityPreset;
+
+        final List<PlayerHudPopoverOptionData> options =
+            <PlayerHudPopoverOptionData>[
+              PlayerHudPopoverOptionData(
+                id: 'quality_auto',
+                sectionHeader: l10n.playerQualitySectionTitle,
+                label: l10n.playerQualityAutoOriginal,
+                subtitle: activePreset == null ? deliveryModeLabel : null,
+                isSelected: activePreset == null,
+                onSelected: onSelectQualityPreset != null
+                    ? () => onSelectQualityPreset(null)
+                    : null,
+              ),
+              for (final PlayerQualityPreset preset in filteredPresets)
+                PlayerHudPopoverOptionData(
+                  id: 'quality_${preset.id}',
+                  label: preset.displayLabel,
+                  subtitle: activePreset?.id == preset.id
+                      ? deliveryModeLabel
+                      : null,
+                  isSelected: activePreset?.id == preset.id,
+                  onSelected: onSelectQualityPreset != null
+                      ? () => onSelectQualityPreset(preset)
+                      : null,
+                ),
+            ];
+
+        if (availableSources.length > 1) {
+          for (
+            int sourceIndex = 0;
+            sourceIndex < availableSources.length;
+            sourceIndex += 1
+          ) {
+            final JellyfinPlaybackSource candidate =
+                availableSources[sourceIndex];
+            final JellyfinMediaSourceFormattedLabel formatted =
+                JellyfinMediaSourceLabelFormatter.formatPlaybackSource(
+                  candidate,
+                  fallbackTitle: l10n.playerVersionFallbackLabel(
+                    sourceIndex + 1,
+                  ),
+                );
+            options.add(
+              PlayerHudPopoverOptionData(
+                id: 'version_${candidate.mediaSourceId}',
+                sectionHeader: sourceIndex == 0
+                    ? l10n.playerVersionSectionTitle
+                    : null,
+                label: formatted.title,
+                subtitle: formatted.subtitle,
+                isSelected: source?.mediaSourceId == candidate.mediaSourceId,
+                onSelected: onSelectMediaSource != null
+                    ? () => onSelectMediaSource(candidate.mediaSourceId)
+                    : null,
+              ),
+            );
+          }
+        }
+
+        return options;
 
       case PlayerHudPopoverType.audio:
         final List<JellyfinMediaStreamTrack> audioTracks =
@@ -354,6 +433,22 @@ abstract final class PlayerHudContractMapper {
       JellyfinMediaSegmentType.commercial ||
       JellyfinMediaSegmentType.preview ||
       JellyfinMediaSegmentType.unknown => null,
+    };
+  }
+
+  static String _resolveTransientNoticeMessage(
+    PlayerTransientNoticeKind noticeKind,
+    FeaturePlayerLocalizations l10n,
+  ) {
+    return switch (noticeKind) {
+      PlayerTransientNoticeKind.qualitySwitchFailedRolledBack =>
+        l10n.playerNoticeQualitySwitchFailed,
+      PlayerTransientNoticeKind.versionSwitchFailedRolledBack =>
+        l10n.playerNoticeVersionSwitchFailed,
+      PlayerTransientNoticeKind.transcodingNotPermittedRolledBack =>
+        l10n.playerNoticeTranscodingNotPermitted,
+      PlayerTransientNoticeKind.qualityResetToAutoForVersion =>
+        l10n.playerNoticeQualityResetToAuto,
     };
   }
 

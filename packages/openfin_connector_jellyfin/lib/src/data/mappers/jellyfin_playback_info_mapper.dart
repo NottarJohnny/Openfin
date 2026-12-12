@@ -3,6 +3,8 @@ import 'package:openfin_core/openfin_core.dart';
 import '../client/jellyfin_api_paths.dart';
 import '../dtos/jellyfin_media_source_dto.dart';
 import '../dtos/jellyfin_playback_info_dto.dart';
+import 'jellyfin_media_source_option_mapper.dart';
+import 'jellyfin_source_video_metadata.dart';
 
 /// Maps raw [JellyfinPlaybackInfoDto] payloads into immutable domain
 /// [JellyfinPlaybackInfo] objects with reverse-proxy-subpath-safe HTTPS
@@ -116,6 +118,11 @@ abstract final class JellyfinPlaybackInfoMapper {
       }
     }
 
+    final JellyfinSourceVideoMetadata videoMetadata =
+        JellyfinMediaSourceOptionMapper.extractVideoMetadata(
+          sourceDto.mediaStreams,
+        );
+
     return JellyfinPlaybackSource(
       mediaSourceId: sourceDto.id,
       name: sourceDto.name,
@@ -125,7 +132,13 @@ abstract final class JellyfinPlaybackInfoMapper {
       transcodingUrl: transcodingUrl,
       container: sourceDto.container,
       bitrate: sourceDto.bitrate,
+      sizeBytes: sourceDto.sizeBytes,
       runTimeTicks: sourceDto.runTimeTicks,
+      videoWidth: videoMetadata.videoWidth,
+      videoHeight: videoMetadata.videoHeight,
+      resolutionLabel: videoMetadata.resolutionLabel,
+      dynamicRangeLabel: videoMetadata.dynamicRangeLabel,
+      videoCodecLabel: videoMetadata.videoCodecLabel,
       supportsDirectPlay: sourceDto.supportsDirectPlay,
       supportsDirectStream: sourceDto.supportsDirectStream,
       supportsTranscoding: sourceDto.supportsTranscoding,

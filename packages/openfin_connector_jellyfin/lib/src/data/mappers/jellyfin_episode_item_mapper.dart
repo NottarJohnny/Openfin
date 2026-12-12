@@ -2,6 +2,7 @@ import 'package:openfin_core/openfin_core.dart';
 
 import '../dtos/jellyfin_episode_item_dto.dart';
 import 'jellyfin_image_url_builder.dart';
+import 'jellyfin_media_source_option_mapper.dart';
 
 /// Maps raw [JellyfinEpisodeItemDto] payloads into immutable
 /// [JellyfinEpisodeItem] domain entities with optimized `16:9` still URLs,
@@ -83,6 +84,9 @@ abstract final class JellyfinEpisodeItemMapper {
       isPlayed: dto.isPlayed,
       playbackProgressFraction: playbackProgressFraction,
       playbackPositionTicks: dto.playbackPositionTicks ?? 0,
+      mediaSources: JellyfinMediaSourceOptionMapper.toDomainList(
+        dto.mediaSources,
+      ),
     );
   }
 

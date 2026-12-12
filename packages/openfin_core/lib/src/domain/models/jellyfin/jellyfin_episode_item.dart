@@ -1,11 +1,13 @@
 import 'package:meta/meta.dart';
 
+import 'jellyfin_media_source_option.dart';
+
 /// Immutable domain entity representing a single Jellyfin TV episode returned
 /// by `GET Shows/{seriesId}/Episodes` or `GET Shows/NextUp`.
 @immutable
 final class JellyfinEpisodeItem {
   /// Creates an immutable [JellyfinEpisodeItem].
-  const JellyfinEpisodeItem({
+  JellyfinEpisodeItem({
     required this.id,
     required this.seriesId,
     required this.seasonNumber,
@@ -19,7 +21,11 @@ final class JellyfinEpisodeItem {
     this.isPlayed = false,
     this.playbackProgressFraction,
     this.playbackPositionTicks = 0,
-  });
+    Iterable<JellyfinMediaSourceOption> mediaSources =
+        const <JellyfinMediaSourceOption>[],
+  }) : mediaSources = List<JellyfinMediaSourceOption>.unmodifiable(
+         mediaSources,
+       );
 
   /// Unique Jellyfin episode item identifier.
   final String id;
@@ -60,6 +66,10 @@ final class JellyfinEpisodeItem {
 
   /// Current resume position in Jellyfin ticks (`10,000,000` ticks = 1 second).
   final int playbackPositionTicks;
+
+  /// Unmodifiable list of physical Jellyfin media sources available for this
+  /// episode (used to show a pre-launch version selector when `length > 1`).
+  final List<JellyfinMediaSourceOption> mediaSources;
 
   /// Returns `true` when this episode is partially watched.
   bool get hasResumeProgress =>
@@ -103,6 +113,7 @@ final class JellyfinEpisodeItem {
           : (playbackProgressFraction ?? this.playbackProgressFraction),
       playbackPositionTicks:
           playbackPositionTicks ?? this.playbackPositionTicks,
+      mediaSources: mediaSources,
     );
   }
 
@@ -124,7 +135,8 @@ final class JellyfinEpisodeItem {
         other.thumbnailUrl == thumbnailUrl &&
         other.isPlayed == isPlayed &&
         other.playbackProgressFraction == playbackProgressFraction &&
-        other.playbackPositionTicks == playbackPositionTicks;
+        other.playbackPositionTicks == playbackPositionTicks &&
+        _areMediaSourceListsEqual(other.mediaSources, mediaSources);
   }
 
   @override
@@ -142,6 +154,7 @@ final class JellyfinEpisodeItem {
     isPlayed,
     playbackProgressFraction,
     playbackPositionTicks,
+    Object.hashAll(mediaSources),
   );
 
   @override
@@ -153,5 +166,20 @@ final class JellyfinEpisodeItem {
         'title: $title, '
         'isPlayed: $isPlayed'
         ')';
+  }
+
+  static bool _areMediaSourceListsEqual(
+    List<JellyfinMediaSourceOption> first,
+    List<JellyfinMediaSourceOption> second,
+  ) {
+    if (first.length != second.length) {
+      return false;
+    }
+    for (int sourceIndex = 0; sourceIndex < first.length; sourceIndex += 1) {
+      if (first[sourceIndex] != second[sourceIndex]) {
+        return false;
+      }
+    }
+    return true;
   }
 }

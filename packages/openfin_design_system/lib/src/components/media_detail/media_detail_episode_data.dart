@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../controls/glass_popover_menu_item_data.dart';
+import 'media_detail_version_selector_data.dart';
 
 /// Pure-UI descriptor for a single Episode card rendered inside
 /// `MediaDetailEpisodeCardWidget`.
@@ -26,6 +27,7 @@ final class MediaDetailEpisodeData {
     this.moreActionsTooltip,
     this.menuActions = const <GlassPopoverMenuItemData>[],
     this.isActionLoading = false,
+    this.versionSelector,
   });
 
   /// Stable unique key for list diffing and collapsible synopsis state.
@@ -93,4 +95,8 @@ final class MediaDetailEpisodeData {
   /// prevents duplicate menu activations while an episode mutation is in
   /// flight.
   final bool isActionLoading;
+
+  /// Optional compact pre-launch version selector displayed when an episode
+  /// exposes multiple Jellyfin `MediaSources` and playback is enabled.
+  final MediaDetailVersionSelectorData? versionSelector;
 }

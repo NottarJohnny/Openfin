@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import 'jellyfin_media_source_dto.dart';
 import 'jellyfin_media_stream_dto.dart';
 
 /// Raw JSON DTO representing a full Jellyfin Movie or Series detail payload
@@ -26,6 +27,8 @@ final class JellyfinMediaDetailDto {
     Map<String, String> providerIds = const <String, String>{},
     List<JellyfinMediaStreamDto> mediaStreams =
         const <JellyfinMediaStreamDto>[],
+    List<JellyfinMediaSourceDto> mediaSources =
+        const <JellyfinMediaSourceDto>[],
     this.isFavorite = false,
     this.isPlayed = false,
     this.unplayedItemCount,
@@ -35,7 +38,8 @@ final class JellyfinMediaDetailDto {
        backdropImageTags = List<String>.unmodifiable(backdropImageTags),
        genres = List<String>.unmodifiable(genres),
        providerIds = Map<String, String>.unmodifiable(providerIds),
-       mediaStreams = List<JellyfinMediaStreamDto>.unmodifiable(mediaStreams);
+       mediaStreams = List<JellyfinMediaStreamDto>.unmodifiable(mediaStreams),
+       mediaSources = List<JellyfinMediaSourceDto>.unmodifiable(mediaSources);
 
   /// Parses a Jellyfin item detail JSON object.
   ///
@@ -71,6 +75,9 @@ final class JellyfinMediaDetailDto {
     );
     final List<JellyfinMediaStreamDto> parsedMediaStreams = _readMediaStreams(
       rawJson,
+    );
+    final List<JellyfinMediaSourceDto> parsedMediaSources = _readMediaSources(
+      rawJson['MediaSources'],
     );
 
     String? primaryImageTag;
@@ -117,6 +124,7 @@ final class JellyfinMediaDetailDto {
       genres: parsedGenres,
       providerIds: parsedProviderIds,
       mediaStreams: parsedMediaStreams,
+      mediaSources: parsedMediaSources,
       isFavorite: isFavorite,
       isPlayed: isPlayed,
       unplayedItemCount: unplayedItemCount,
@@ -178,6 +186,10 @@ final class JellyfinMediaDetailDto {
   /// top-level `MediaStreams`.
   final List<JellyfinMediaStreamDto> mediaStreams;
 
+  /// Unmodifiable list of physical `MediaSources` entries attached to this
+  /// item.
+  final List<JellyfinMediaSourceDto> mediaSources;
+
   /// Whether the user has favorited this item (`UserData.IsFavorite`).
   final bool isFavorite;
 
@@ -213,6 +225,23 @@ final class JellyfinMediaDetailDto {
     }
 
     return _parseStreamList(rawJson['MediaStreams']);
+  }
+
+  static List<JellyfinMediaSourceDto> _readMediaSources(
+    Object? rawMediaSources,
+  ) {
+    if (rawMediaSources is! List<Object?>) {
+      return const <JellyfinMediaSourceDto>[];
+    }
+    final List<JellyfinMediaSourceDto> parsed = <JellyfinMediaSourceDto>[];
+    for (final Object? entry in rawMediaSources) {
+      final JellyfinMediaSourceDto? sourceDto =
+          JellyfinMediaSourceDto.tryFromJson(entry);
+      if (sourceDto != null) {
+        parsed.add(sourceDto);
+      }
+    }
+    return parsed;
   }
 
   static List<JellyfinMediaStreamDto> _parseStreamList(Object? rawStreams) {

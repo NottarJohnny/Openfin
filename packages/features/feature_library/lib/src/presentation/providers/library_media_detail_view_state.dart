@@ -23,6 +23,8 @@ final class LibraryMediaDetailViewState {
     Iterable<String> togglingEpisodeIds = const <String>[],
     Iterable<String> togglingSeasonIds = const <String>[],
     this.mutationError,
+    Map<String, String> selectedMediaSourceIdByItemId =
+        const <String, String>{},
   }) : seasons = List<JellyfinSeasonItem>.unmodifiable(seasons),
        episodesBySeasonNumber =
            Map<int, List<JellyfinEpisodeItem>>.unmodifiable(
@@ -33,7 +35,10 @@ final class LibraryMediaDetailViewState {
              },
            ),
        togglingEpisodeIds = Set<String>.unmodifiable(togglingEpisodeIds),
-       togglingSeasonIds = Set<String>.unmodifiable(togglingSeasonIds);
+       togglingSeasonIds = Set<String>.unmodifiable(togglingSeasonIds),
+       selectedMediaSourceIdByItemId = Map<String, String>.unmodifiable(
+         selectedMediaSourceIdByItemId,
+       );
 
   /// Initial loading state prior to the first Jellyfin detail response.
   static final LibraryMediaDetailViewState initial =
@@ -88,6 +93,33 @@ final class LibraryMediaDetailViewState {
   /// mutation (surfaced via an inline `GlassNoticeBannerWidget`).
   final OpenfinError? mutationError;
 
+  /// Pre-launch selected Jellyfin `MediaSource.Id` keyed by movie or episode
+  /// item ID.
+  final Map<String, String> selectedMediaSourceIdByItemId;
+
+  /// Resolves the active `MediaSource.Id` for [itemId] against
+  /// [availableSources], falling back to the first source when no explicit
+  /// selection exists or when the previously selected ID is no longer present.
+  ///
+  /// Returns `null` when [availableSources] is empty.
+  String? selectedMediaSourceIdFor(
+    String itemId,
+    List<JellyfinMediaSourceOption> availableSources,
+  ) {
+    if (availableSources.isEmpty) {
+      return null;
+    }
+    final String? chosenId = selectedMediaSourceIdByItemId[itemId];
+    if (chosenId != null) {
+      for (final JellyfinMediaSourceOption option in availableSources) {
+        if (option.id == chosenId) {
+          return chosenId;
+        }
+      }
+    }
+    return availableSources.first.id;
+  }
+
   /// Cached episodes for [selectedSeasonNumber], or empty when not yet loaded.
   List<JellyfinEpisodeItem> get activeSeasonEpisodes {
     final int? activeSeason = selectedSeasonNumber;
@@ -121,6 +153,7 @@ final class LibraryMediaDetailViewState {
     Iterable<String>? togglingSeasonIds,
     OpenfinError? mutationError,
     bool clearMutationError = false,
+    Map<String, String>? selectedMediaSourceIdByItemId,
   }) {
     return LibraryMediaDetailViewState(
       detail: clearDetail ? null : (detail ?? this.detail),
@@ -147,6 +180,8 @@ final class LibraryMediaDetailViewState {
       mutationError: clearMutationError
           ? null
           : (mutationError ?? this.mutationError),
+      selectedMediaSourceIdByItemId:
+          selectedMediaSourceIdByItemId ?? this.selectedMediaSourceIdByItemId,
     );
   }
 }

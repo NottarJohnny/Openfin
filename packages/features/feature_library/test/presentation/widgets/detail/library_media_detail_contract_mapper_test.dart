@@ -10,6 +10,8 @@ void main() {
   group('LibraryMediaDetailContractMapperTest', () {
     final FeatureLibraryLocalizations en = FeatureLibraryLocalizationsEn();
     final FeatureLibraryLocalizations fr = FeatureLibraryLocalizationsFr();
+    const MediaDetailDisplayPreferences defaultPrefs =
+        MediaDetailDisplayPreferences();
 
     final JellyfinMediaDetail seriesDetail = JellyfinMediaDetail(
       id: 'series-1',
@@ -49,6 +51,27 @@ void main() {
       premiereDate: DateTime.utc(2099, 12, 31),
     );
 
+    const JellyfinMediaSourceOption source4k = JellyfinMediaSourceOption(
+      id: 'src-4k',
+      name: '4K Remux',
+      resolutionLabel: '4K',
+      dynamicRangeLabel: 'HDR10',
+      videoCodecLabel: 'HEVC',
+      container: 'mkv',
+      bitrate: 58000000,
+      sizeBytes: 52000000000,
+    );
+
+    const JellyfinMediaSourceOption source1080p = JellyfinMediaSourceOption(
+      id: 'src-1080p',
+      name: '1080p Web-DL',
+      resolutionLabel: '1080p',
+      videoCodecLabel: 'H.264',
+      container: 'mp4',
+      bitrate: 9000000,
+      sizeBytes: 7500000000,
+    );
+
     // Context: A Jellyfin series has an in-progress released episode and an unreleased upcoming episode with player capability enabled.
     // Expected result: Released in-progress episode exposes thumbnail Resume play overlay, Mark as watched, and Restart from beginning (emitting restartFromBeginning=true); unreleased episode omits Play overlay and Restart.
     test(
@@ -69,7 +92,7 @@ void main() {
         final MediaDetailContract contract =
             LibraryMediaDetailContractMapper.mapToContract(
               state: state,
-              preferences: const MediaDetailDisplayPreferences(),
+              preferences: defaultPrefs,
               localizations: en,
               onTriggerPlayback: (MediaPlaybackIntent intent) {
                 triggeredIntent = intent;
@@ -136,7 +159,7 @@ void main() {
         final MediaDetailContract contract =
             LibraryMediaDetailContractMapper.mapToContract(
               state: state,
-              preferences: const MediaDetailDisplayPreferences(),
+              preferences: defaultPrefs,
               localizations: en,
               onTriggerPlayback: (_) {},
               onToggleFavorite: () {},
@@ -183,7 +206,7 @@ void main() {
         final MediaDetailContract frContract =
             LibraryMediaDetailContractMapper.mapToContract(
               state: allWatchedState,
-              preferences: const MediaDetailDisplayPreferences(),
+              preferences: defaultPrefs,
               localizations: fr,
               onTriggerPlayback: (_) {},
               onToggleFavorite: () {},
@@ -216,7 +239,7 @@ void main() {
         final MediaDetailContract hiddenActionContract =
             LibraryMediaDetailContractMapper.mapToContract(
               state: unreleasedOnlyState,
-              preferences: const MediaDetailDisplayPreferences(),
+              preferences: defaultPrefs,
               localizations: fr,
               onTriggerPlayback: (_) {},
               onToggleFavorite: () {},
@@ -231,6 +254,264 @@ void main() {
           hiddenActionContract.episodesSection!.selectedSeasonQuickAction,
           isNull,
         );
+      },
+    );
+
+    // Context: A Jellyfin movie has only a single physical MediaSource.
+    // Expected result: mapToContract omits mediaVersionSelector (null) while still exposing the primary watch action.
+    test('mapToContract_singleVersionMovie_hidesVersionSelector', () {
+      final JellyfinMediaDetail movie = JellyfinMediaDetail(
+        id: 'movie-single',
+        title: 'Arrival',
+        isSeries: false,
+        mediaSources: <JellyfinMediaSourceOption>[source1080p],
+      );
+
+      final MediaDetailContract contract =
+          LibraryMediaDetailContractMapper.mapToContract(
+            state: LibraryMediaDetailViewState(detail: movie),
+            preferences: defaultPrefs,
+            localizations: en,
+            onTriggerPlayback: (_) {},
+            onToggleFavorite: () {},
+            onTogglePlayed: () {},
+            onSelectSeason: (_) {},
+            onRetryEpisodes: () {},
+            onToggleEpisodePlayed: (_) {},
+          );
+
+      expect(contract.mediaVersionSelector, isNull);
+      expect(contract.primaryAction, isNotNull);
+    });
+
+    // Context: A Jellyfin movie has two MediaSources and the user preselects the second version (src-1080p).
+    // Expected result: mapToContract exposes mediaVersionSelector with both formatted options, forwards selection callbacks, and passes selected mediaSourceId into both Watch/Resume and Restart intents.
+    test(
+      'mapToContract_multiVersionMovie_exposesVersionSelectorAndPassesSelectedMediaSourceId',
+      () {
+        final JellyfinMediaDetail movie = JellyfinMediaDetail(
+          id: 'movie-multi',
+          title: 'Dune: Part Two',
+          isSeries: false,
+          runtimeTicks: 90000000000,
+          playbackPositionTicks: 18000000000,
+          playbackProgressFraction: 0.2,
+          mediaSources: <JellyfinMediaSourceOption>[source4k, source1080p],
+        );
+
+        final List<MediaPlaybackIntent> triggeredIntents =
+            <MediaPlaybackIntent>[];
+        String? selectedItemId;
+        String? selectedSourceId;
+
+        final MediaDetailContract contract =
+            LibraryMediaDetailContractMapper.mapToContract(
+              state: LibraryMediaDetailViewState(
+                detail: movie,
+                selectedMediaSourceIdByItemId: const <String, String>{
+                  'movie-multi': 'src-1080p',
+                },
+              ),
+              preferences: defaultPrefs,
+              localizations: en,
+              onTriggerPlayback: triggeredIntents.add,
+              onToggleFavorite: () {},
+              onTogglePlayed: () {},
+              onSelectSeason: (_) {},
+              onRetryEpisodes: () {},
+              onToggleEpisodePlayed: (_) {},
+              onSelectMediaSource: (String itemId, String sourceId) {
+                selectedItemId = itemId;
+                selectedSourceId = sourceId;
+              },
+            );
+
+        final MediaDetailVersionSelectorData? selector =
+            contract.mediaVersionSelector;
+        expect(selector, isNotNull);
+        expect(selector!.selectedOptionId, 'src-1080p');
+        expect(selector.options, hasLength(2));
+        expect(selector.options[0].id, 'src-4k');
+        expect(selector.options[0].label, '4K Remux');
+        expect(selector.options[1].id, 'src-1080p');
+
+        selector.onSelected('src-4k');
+        expect(selectedItemId, 'movie-multi');
+        expect(selectedSourceId, 'src-4k');
+
+        // Primary Resume action passes selected mediaSourceId.
+        contract.primaryAction!.onPressed!();
+        expect(triggeredIntents, hasLength(1));
+        expect(triggeredIntents.first.mediaSourceId, 'src-1080p');
+        expect(triggeredIntents.first.restartFromBeginning, isFalse);
+
+        // Restart secondary action also passes selected mediaSourceId.
+        final MediaDetailSecondaryActionData restartAction =
+            contract.secondaryActions.last;
+        restartAction.onPressed!();
+        expect(triggeredIntents, hasLength(2));
+        expect(triggeredIntents.last.mediaSourceId, 'src-1080p');
+        expect(triggeredIntents.last.restartFromBeginning, isTrue);
+      },
+    );
+
+    // Context: The player capability flag is disabled (isPlayerEnabled: false) for both a multi-version movie and a series with a multi-version episode.
+    // Expected result: mapToContract hides both movie mediaVersionSelector and episode versionSelector, and hides primaryAction.
+    test(
+      'mapToContract_playerCapabilityDisabled_hidesMovieAndEpisodeVersionSelectors',
+      () {
+        final JellyfinMediaDetail multiMovie = JellyfinMediaDetail(
+          id: 'movie-disabled',
+          title: 'Disabled Player Movie',
+          isSeries: false,
+          mediaSources: <JellyfinMediaSourceOption>[source4k, source1080p],
+        );
+
+        final MediaDetailContract movieContract =
+            LibraryMediaDetailContractMapper.mapToContract(
+              state: LibraryMediaDetailViewState(detail: multiMovie),
+              preferences: defaultPrefs,
+              localizations: en,
+              onTriggerPlayback: (_) {},
+              onToggleFavorite: () {},
+              onTogglePlayed: () {},
+              onSelectSeason: (_) {},
+              onRetryEpisodes: () {},
+              onToggleEpisodePlayed: (_) {},
+              isPlayerEnabled: false,
+            );
+
+        expect(movieContract.primaryAction, isNull);
+        expect(movieContract.mediaVersionSelector, isNull);
+
+        final JellyfinMediaDetail series = JellyfinMediaDetail(
+          id: 'series-disabled',
+          title: 'Disabled Player Series',
+          isSeries: true,
+        );
+        final JellyfinEpisodeItem multiEpisode = JellyfinEpisodeItem(
+          id: 'ep-1',
+          seriesId: 'series-disabled',
+          seasonId: 'season-1',
+          seasonNumber: 1,
+          episodeNumber: 1,
+          title: 'Pilot',
+          mediaSources: <JellyfinMediaSourceOption>[source4k, source1080p],
+        );
+
+        final MediaDetailContract seriesContract =
+            LibraryMediaDetailContractMapper.mapToContract(
+              state: LibraryMediaDetailViewState(
+                detail: series,
+                selectedSeasonNumber: 1,
+                episodesBySeasonNumber: <int, List<JellyfinEpisodeItem>>{
+                  1: <JellyfinEpisodeItem>[multiEpisode],
+                },
+              ),
+              preferences: defaultPrefs,
+              localizations: en,
+              onTriggerPlayback: (_) {},
+              onToggleFavorite: () {},
+              onTogglePlayed: () {},
+              onSelectSeason: (_) {},
+              onRetryEpisodes: () {},
+              onToggleEpisodePlayed: (_) {},
+              isPlayerEnabled: false,
+            );
+
+        expect(seriesContract.primaryAction, isNull);
+        expect(
+          seriesContract.episodesSection!.episodes.single.versionSelector,
+          isNull,
+        );
+        expect(
+          seriesContract.episodesSection!.episodes.single.onWatchPressed,
+          isNull,
+        );
+      },
+    );
+
+    // Context: A series episode has two MediaSources and the user selects the second version (src-1080p).
+    // Expected result: mapToContract exposes episode.versionSelector, wires selection callback with episodeId, and passes selected mediaSourceId when watching the episode or clicking series primary CTA.
+    test(
+      'mapToContract_multiVersionEpisode_exposesEpisodeVersionSelectorAndPassesMediaSourceId',
+      () {
+        final JellyfinMediaDetail series = JellyfinMediaDetail(
+          id: 'series-1',
+          title: 'Severance',
+          isSeries: true,
+        );
+        final JellyfinEpisodeItem episode = JellyfinEpisodeItem(
+          id: 'ep-101',
+          seriesId: 'series-1',
+          seasonId: 'season-1',
+          seasonNumber: 1,
+          episodeNumber: 1,
+          title: 'Good News About Hell',
+          mediaSources: <JellyfinMediaSourceOption>[source4k, source1080p],
+        );
+
+        final List<MediaPlaybackIntent> triggeredIntents =
+            <MediaPlaybackIntent>[];
+        String? selectedItemId;
+        String? selectedSourceId;
+
+        final MediaDetailContract contract =
+            LibraryMediaDetailContractMapper.mapToContract(
+              state: LibraryMediaDetailViewState(
+                detail: series,
+                seasons: const <JellyfinSeasonItem>[
+                  JellyfinSeasonItem(
+                    id: 'season-1',
+                    name: 'Season 1',
+                    seasonNumber: 1,
+                  ),
+                ],
+                selectedSeasonNumber: 1,
+                episodesBySeasonNumber: <int, List<JellyfinEpisodeItem>>{
+                  1: <JellyfinEpisodeItem>[episode],
+                },
+                selectedMediaSourceIdByItemId: const <String, String>{
+                  'ep-101': 'src-1080p',
+                },
+              ),
+              preferences: defaultPrefs,
+              localizations: en,
+              onTriggerPlayback: triggeredIntents.add,
+              onToggleFavorite: () {},
+              onTogglePlayed: () {},
+              onSelectSeason: (_) {},
+              onRetryEpisodes: () {},
+              onToggleEpisodePlayed: (_) {},
+              onSelectMediaSource: (String itemId, String sourceId) {
+                selectedItemId = itemId;
+                selectedSourceId = sourceId;
+              },
+            );
+
+        expect(contract.mediaVersionSelector, isNull);
+        final MediaDetailEpisodeData episodeData =
+            contract.episodesSection!.episodes.single;
+        final MediaDetailVersionSelectorData? episodeSelector =
+            episodeData.versionSelector;
+        expect(episodeSelector, isNotNull);
+        expect(episodeSelector!.selectedOptionId, 'src-1080p');
+        expect(episodeSelector.options, hasLength(2));
+
+        episodeSelector.onSelected('src-4k');
+        expect(selectedItemId, 'ep-101');
+        expect(selectedSourceId, 'src-4k');
+
+        episodeData.onWatchPressed!();
+        expect(triggeredIntents, hasLength(1));
+        expect(triggeredIntents.first.episodeId, 'ep-101');
+        expect(triggeredIntents.first.mediaSourceId, 'src-1080p');
+
+        // Series primary CTA targeting the same episode also forwards mediaSourceId.
+        contract.primaryAction!.onPressed!();
+        expect(triggeredIntents, hasLength(2));
+        expect(triggeredIntents.last.episodeId, 'ep-101');
+        expect(triggeredIntents.last.mediaSourceId, 'src-1080p');
       },
     );
   });

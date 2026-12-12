@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import 'jellyfin_external_ids.dart';
+import 'jellyfin_media_source_option.dart';
 import 'jellyfin_media_stream_summary.dart';
 import 'jellyfin_series_status.dart';
 
@@ -26,6 +27,8 @@ final class JellyfinMediaDetail {
     this.officialRating,
     this.seriesStatus = JellyfinSeriesStatus.unknown,
     Iterable<String> genres = const <String>[],
+    Iterable<JellyfinMediaSourceOption> mediaSources =
+        const <JellyfinMediaSourceOption>[],
     JellyfinMediaStreamSummary? mediaStreams,
     this.externalIds = JellyfinExternalIds.empty,
     this.isFavorite = false,
@@ -35,6 +38,9 @@ final class JellyfinMediaDetail {
     this.playbackPositionTicks = 0,
     this.runtimeTicks = 0,
   }) : genres = List<String>.unmodifiable(genres),
+       mediaSources = List<JellyfinMediaSourceOption>.unmodifiable(
+         mediaSources,
+       ),
        mediaStreams = mediaStreams ?? JellyfinMediaStreamSummary.empty;
 
   /// Unique Jellyfin item identifier.
@@ -85,6 +91,10 @@ final class JellyfinMediaDetail {
 
   /// Unmodifiable list of genre names attached to this item.
   final List<String> genres;
+
+  /// Unmodifiable list of physical Jellyfin media sources available for this
+  /// item (populated for movies with one or more files/cuts).
+  final List<JellyfinMediaSourceOption> mediaSources;
 
   /// Aggregated video/audio quality and language stream summary.
   final JellyfinMediaStreamSummary mediaStreams;
@@ -161,6 +171,7 @@ final class JellyfinMediaDetail {
       officialRating: officialRating,
       seriesStatus: seriesStatus,
       genres: genres,
+      mediaSources: mediaSources,
       mediaStreams: mediaStreams,
       externalIds: externalIds,
       isFavorite: isFavorite ?? this.isFavorite,
@@ -197,6 +208,7 @@ final class JellyfinMediaDetail {
         other.officialRating == officialRating &&
         other.seriesStatus == seriesStatus &&
         _areStringListsEqual(other.genres, genres) &&
+        _areMediaSourceListsEqual(other.mediaSources, mediaSources) &&
         other.mediaStreams == mediaStreams &&
         other.externalIds == externalIds &&
         other.isFavorite == isFavorite &&
@@ -225,6 +237,7 @@ final class JellyfinMediaDetail {
     officialRating,
     seriesStatus,
     Object.hashAll(genres),
+    Object.hashAll(mediaSources),
     mediaStreams,
     externalIds,
     isFavorite,
@@ -252,6 +265,21 @@ final class JellyfinMediaDetail {
     }
     for (int genreIndex = 0; genreIndex < first.length; genreIndex += 1) {
       if (first[genreIndex] != second[genreIndex]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  static bool _areMediaSourceListsEqual(
+    List<JellyfinMediaSourceOption> first,
+    List<JellyfinMediaSourceOption> second,
+  ) {
+    if (first.length != second.length) {
+      return false;
+    }
+    for (int sourceIndex = 0; sourceIndex < first.length; sourceIndex += 1) {
+      if (first[sourceIndex] != second[sourceIndex]) {
         return false;
       }
     }

@@ -23,6 +23,7 @@ abstract final class LibraryMediaDetailContractMapper {
     required VoidCallback onRetryEpisodes,
     required ValueChanged<JellyfinEpisodeItem> onToggleEpisodePlayed,
     ValueChanged<JellyfinSeasonItem>? onToggleSeasonPlayed,
+    void Function(String itemId, String mediaSourceId)? onSelectMediaSource,
     bool isPlayerEnabled = true,
     Widget? feedbackBannerWidget,
   }) {
@@ -85,6 +86,20 @@ abstract final class LibraryMediaDetailContractMapper {
           )
         : null;
 
+    final MediaDetailVersionSelectorData? mediaVersionSelector =
+        (isPlayerEnabled && !detail.isSeries && detail.mediaSources.length > 1)
+        ? _buildVersionSelector(
+            itemId: detail.id,
+            sources: detail.mediaSources,
+            selectedSourceId: state.selectedMediaSourceIdFor(
+              detail.id,
+              detail.mediaSources,
+            ),
+            localizations: localizations,
+            onSelectMediaSource: onSelectMediaSource,
+          )
+        : null;
+
     final List<MediaDetailSecondaryActionData> secondaryActions =
         <MediaDetailSecondaryActionData>[
           MediaDetailSecondaryActionData(
@@ -128,6 +143,10 @@ abstract final class LibraryMediaDetailContractMapper {
                   title: detail.title,
                   isSeries: false,
                   restartFromBeginning: true,
+                  mediaSourceId: state.selectedMediaSourceIdFor(
+                    detail.id,
+                    detail.mediaSources,
+                  ),
                 ),
               ),
             ),
@@ -143,6 +162,7 @@ abstract final class LibraryMediaDetailContractMapper {
             onTriggerPlayback: onTriggerPlayback,
             onToggleEpisodePlayed: onToggleEpisodePlayed,
             onToggleSeasonPlayed: onToggleSeasonPlayed,
+            onSelectMediaSource: onSelectMediaSource,
             isPlayerEnabled: isPlayerEnabled,
           )
         : null;
@@ -177,6 +197,7 @@ abstract final class LibraryMediaDetailContractMapper {
       subtitleLanguagesSemanticsLabel:
           localizations.libraryDetailSubtitleLanguagesLabel,
       primaryAction: primaryAction,
+      mediaVersionSelector: mediaVersionSelector,
       secondaryActions: secondaryActions,
       feedbackBannerWidget: feedbackBannerWidget,
       episodesSection: episodesSection,
@@ -407,6 +428,10 @@ abstract final class LibraryMediaDetailContractMapper {
             title: detail.title,
             isSeries: false,
             resumePositionTicks: isResume ? detail.playbackPositionTicks : 0,
+            mediaSourceId: state.selectedMediaSourceIdFor(
+              detail.id,
+              detail.mediaSources,
+            ),
           ),
         ),
       );
@@ -439,6 +464,10 @@ abstract final class LibraryMediaDetailContractMapper {
             resumePositionTicks: isResume
                 ? targetEpisode.playbackPositionTicks
                 : 0,
+            mediaSourceId: state.selectedMediaSourceIdFor(
+              targetEpisode.id,
+              targetEpisode.mediaSources,
+            ),
           ),
         ),
       );
@@ -486,6 +515,8 @@ abstract final class LibraryMediaDetailContractMapper {
     required ValueChanged<MediaPlaybackIntent> onTriggerPlayback,
     required ValueChanged<JellyfinEpisodeItem> onToggleEpisodePlayed,
     required ValueChanged<JellyfinSeasonItem>? onToggleSeasonPlayed,
+    required void Function(String itemId, String mediaSourceId)?
+    onSelectMediaSource,
     required bool isPlayerEnabled,
   }) {
     final List<MediaDetailSeasonData> seasonPills = <MediaDetailSeasonData>[
@@ -538,12 +569,14 @@ abstract final class LibraryMediaDetailContractMapper {
     final List<MediaDetailEpisodeData> episodeCards = <MediaDetailEpisodeData>[
       for (final JellyfinEpisodeItem episode in state.activeSeasonEpisodes)
         _mapEpisodeCard(
+          state: state,
           detail: detail,
           episode: episode,
           isTogglingWatched: state.togglingEpisodeIds.contains(episode.id),
           localizations: localizations,
           onTriggerPlayback: onTriggerPlayback,
           onToggleEpisodePlayed: onToggleEpisodePlayed,
+          onSelectMediaSource: onSelectMediaSource,
           isPlayerEnabled: isPlayerEnabled,
         ),
     ];
@@ -564,12 +597,15 @@ abstract final class LibraryMediaDetailContractMapper {
   }
 
   static MediaDetailEpisodeData _mapEpisodeCard({
+    required LibraryMediaDetailViewState state,
     required JellyfinMediaDetail detail,
     required JellyfinEpisodeItem episode,
     required bool isTogglingWatched,
     required FeatureLibraryLocalizations localizations,
     required ValueChanged<MediaPlaybackIntent> onTriggerPlayback,
     required ValueChanged<JellyfinEpisodeItem> onToggleEpisodePlayed,
+    required void Function(String itemId, String mediaSourceId)?
+    onSelectMediaSource,
     required bool isPlayerEnabled,
   }) {
     final bool isUnreleased = episode.isUnreleased();
@@ -577,6 +613,20 @@ abstract final class LibraryMediaDetailContractMapper {
     final bool hasResumeProgress = episode.hasResumeProgress;
     final String episodeCode =
         'E${episode.episodeNumber.toString().padLeft(2, '0')}';
+    final String? selectedSourceId = state.selectedMediaSourceIdFor(
+      episode.id,
+      episode.mediaSources,
+    );
+    final MediaDetailVersionSelectorData? episodeVersionSelector =
+        (isPlayerEnabled && episode.mediaSources.length > 1)
+        ? _buildVersionSelector(
+            itemId: episode.id,
+            sources: episode.mediaSources,
+            selectedSourceId: selectedSourceId,
+            localizations: localizations,
+            onSelectMediaSource: onSelectMediaSource,
+          )
+        : null;
 
     final List<GlassPopoverMenuItemData> menuActions =
         <GlassPopoverMenuItemData>[
@@ -606,6 +656,7 @@ abstract final class LibraryMediaDetailContractMapper {
                   seasonNumber: episode.seasonNumber,
                   episodeNumber: episode.episodeNumber,
                   restartFromBeginning: true,
+                  mediaSourceId: selectedSourceId,
                 ),
               ),
             ),
@@ -650,11 +701,63 @@ abstract final class LibraryMediaDetailContractMapper {
                 resumePositionTicks: hasResumeProgress
                     ? episode.playbackPositionTicks
                     : 0,
+                mediaSourceId: selectedSourceId,
               ),
             ),
       moreActionsTooltip: localizations.libraryDetailTooltipEpisodeMoreOptions,
       menuActions: menuActions,
       isActionLoading: isTogglingWatched,
+      versionSelector: episodeVersionSelector,
+    );
+  }
+
+  static MediaDetailVersionSelectorData _buildVersionSelector({
+    required String itemId,
+    required List<JellyfinMediaSourceOption> sources,
+    required String? selectedSourceId,
+    required FeatureLibraryLocalizations localizations,
+    required void Function(String itemId, String mediaSourceId)?
+    onSelectMediaSource,
+  }) {
+    final List<MediaDetailVersionOptionData> options =
+        <MediaDetailVersionOptionData>[
+          for (int index = 0; index < sources.length; index += 1)
+            _mapVersionOption(
+              source: sources[index],
+              fallbackIndex: index + 1,
+              localizations: localizations,
+            ),
+        ];
+
+    return MediaDetailVersionSelectorData(
+      label: localizations.libraryDetailVersionLabel,
+      pickerTitle: localizations.libraryDetailVersionPickerTitle,
+      closeTooltip: localizations.libraryDetailCloseLabel,
+      tooltip: localizations.libraryDetailVersionTooltip,
+      selectedOptionId: selectedSourceId ?? sources.first.id,
+      options: options,
+      onSelected: (String mediaSourceId) {
+        onSelectMediaSource?.call(itemId, mediaSourceId);
+      },
+    );
+  }
+
+  static MediaDetailVersionOptionData _mapVersionOption({
+    required JellyfinMediaSourceOption source,
+    required int fallbackIndex,
+    required FeatureLibraryLocalizations localizations,
+  }) {
+    final JellyfinMediaSourceFormattedLabel formatted =
+        JellyfinMediaSourceLabelFormatter.formatOption(
+          source,
+          fallbackTitle: localizations.libraryDetailVersionFallback(
+            fallbackIndex,
+          ),
+        );
+    return MediaDetailVersionOptionData(
+      id: source.id,
+      label: formatted.title,
+      subtitle: formatted.subtitle,
     );
   }
 

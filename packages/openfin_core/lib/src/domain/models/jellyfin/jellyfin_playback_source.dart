@@ -21,7 +21,13 @@ final class JellyfinPlaybackSource {
     this.transcodingUrl,
     this.container,
     this.bitrate,
+    this.sizeBytes,
     this.runTimeTicks,
+    this.videoWidth,
+    this.videoHeight,
+    this.resolutionLabel,
+    this.dynamicRangeLabel,
+    this.videoCodecLabel,
     this.supportsDirectPlay = false,
     this.supportsDirectStream = false,
     this.supportsTranscoding = false,
@@ -60,8 +66,28 @@ final class JellyfinPlaybackSource {
   /// Optional source bitrate in bits per second.
   final int? bitrate;
 
+  /// Optional physical file size in bytes (`MediaSourceInfo.Size`).
+  final int? sizeBytes;
+
   /// Optional total media runtime in Jellyfin ticks (`10,000,000` ticks = 1s).
   final int? runTimeTicks;
+
+  /// Optional primary video stream width in pixels.
+  final int? videoWidth;
+
+  /// Optional primary video stream height in pixels.
+  final int? videoHeight;
+
+  /// Optional normalized resolution badge label (for example `4K`, `1080p`).
+  final String? resolutionLabel;
+
+  /// Optional normalized dynamic range badge label (for example `HDR10`,
+  /// `Dolby Vision`, `HLG`).
+  final String? dynamicRangeLabel;
+
+  /// Optional normalized primary video codec label (for example `HEVC`,
+  /// `H.264`, `AV1`).
+  final String? videoCodecLabel;
 
   /// Whether the server marked this source as eligible for Direct Play.
   final bool supportsDirectPlay;
@@ -98,7 +124,13 @@ final class JellyfinPlaybackSource {
         other.transcodingUrl != transcodingUrl ||
         other.container != container ||
         other.bitrate != bitrate ||
+        other.sizeBytes != sizeBytes ||
         other.runTimeTicks != runTimeTicks ||
+        other.videoWidth != videoWidth ||
+        other.videoHeight != videoHeight ||
+        other.resolutionLabel != resolutionLabel ||
+        other.dynamicRangeLabel != dynamicRangeLabel ||
+        other.videoCodecLabel != videoCodecLabel ||
         other.supportsDirectPlay != supportsDirectPlay ||
         other.supportsDirectStream != supportsDirectStream ||
         other.supportsTranscoding != supportsTranscoding ||
@@ -122,7 +154,7 @@ final class JellyfinPlaybackSource {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll(<Object?>[
     mediaSourceId,
     name,
     resolvedPlayMethod,
@@ -131,7 +163,13 @@ final class JellyfinPlaybackSource {
     transcodingUrl,
     container,
     bitrate,
+    sizeBytes,
     runTimeTicks,
+    videoWidth,
+    videoHeight,
+    resolutionLabel,
+    dynamicRangeLabel,
+    videoCodecLabel,
     supportsDirectPlay,
     supportsDirectStream,
     supportsTranscoding,
@@ -139,7 +177,7 @@ final class JellyfinPlaybackSource {
     defaultSubtitleStreamIndex,
     Object.hashAll(audioTracks),
     Object.hashAll(subtitleTracks),
-  );
+  ]);
 
   @override
   String toString() {

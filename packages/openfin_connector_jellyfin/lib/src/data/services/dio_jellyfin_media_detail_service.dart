@@ -218,7 +218,7 @@ final class DioJellyfinMediaDetailService
         queryParameters: <String, Object?>{
           'userId': validated.userId!,
           'seasonId': trimmedSeasonId,
-          'fields': 'Overview,PrimaryImageAspectRatio',
+          'fields': 'Overview,PrimaryImageAspectRatio,MediaSources',
         },
         options: _buildAuthOptions(
           deviceId: validated.deviceId!,
@@ -286,7 +286,7 @@ final class DioJellyfinMediaDetailService
           'userId': validated.userId!,
           'seriesId': validated.requiredIdentifier!,
           'limit': 1,
-          'fields': 'Overview',
+          'fields': 'Overview,MediaSources',
         },
         options: _buildAuthOptions(
           deviceId: validated.deviceId!,

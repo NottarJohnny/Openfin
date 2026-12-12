@@ -126,5 +126,9 @@
   "libraryDetailEpisodesErrorTitle": "Impossible de charger les épisodes",
   "libraryDetailSessionExpiredTitle": "Session Jellyfin expirée",
   "libraryDetailSessionExpiredAction": "Ouvrir Paramètres → Intégrations",
-  "libraryDetailResetVariantAction": "Rétablir la mise en page par défaut"
+  "libraryDetailResetVariantAction": "Rétablir la mise en page par défaut",
+  "libraryDetailVersionLabel": "Version",
+  "libraryDetailVersionPickerTitle": "Choisir la version",
+  "libraryDetailVersionFallback": "Version {index}",
+  "libraryDetailVersionTooltip": "Choisir la version du média"
 }

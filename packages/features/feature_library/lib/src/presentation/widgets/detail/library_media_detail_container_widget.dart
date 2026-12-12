@@ -183,6 +183,8 @@ final class _LibraryMediaDetailContainerWidgetState
           onRetryEpisodes: notifier.retryLoadActiveSeasonEpisodes,
           onToggleEpisodePlayed: notifier.toggleEpisodePlayed,
           onToggleSeasonPlayed: notifier.toggleSeasonPlayed,
+          onSelectMediaSource: (String itemId, String mediaSourceId) => notifier
+              .selectMediaSource(itemId: itemId, mediaSourceId: mediaSourceId),
           isPlayerEnabled: isPlayerEnabled,
           feedbackBannerWidget: feedbackBannerWidget,
         );

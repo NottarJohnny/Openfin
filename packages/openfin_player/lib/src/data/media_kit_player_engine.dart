@@ -129,7 +129,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
 
       await _player.setPlaylistMode(PlaylistMode.none);
       await _player.setRate(request.initialPlaybackSpeed);
-      await _player.open(playableMedia);
+      await _player.open(playableMedia, play: request.autoPlay);
 
       return ActionResult.success(actionType: request.actionType);
     } on Object catch (caughtError, stackTrace) {

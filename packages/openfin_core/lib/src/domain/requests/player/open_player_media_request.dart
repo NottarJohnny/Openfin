@@ -20,6 +20,7 @@ final class OpenPlayerMediaRequest extends BaseRequest {
     this.initialPlaybackSpeed = 1.0,
     this.initialVideoFit = PlayerVideoFitMode.contain,
     this.initialSubtitleStyle = PlayerSubtitleRenderStyle.defaults,
+    this.autoPlay = true,
     super.correlationId,
     super.serverId,
   }) : httpHeaders = Map<String, String>.unmodifiable(httpHeaders),
@@ -50,6 +51,12 @@ final class OpenPlayerMediaRequest extends BaseRequest {
   /// Initial text subtitle rendering style.
   final PlayerSubtitleRenderStyle initialSubtitleStyle;
 
+  /// Whether playback should start immediately upon opening the media stream.
+  ///
+  /// Set to `false` when re-opening a stream after a quality or version switch
+  /// while the user had playback paused so the paused state is preserved.
+  final bool autoPlay;
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) {
@@ -61,6 +68,7 @@ final class OpenPlayerMediaRequest extends BaseRequest {
         other.initialPlaybackSpeed != initialPlaybackSpeed ||
         other.initialVideoFit != initialVideoFit ||
         other.initialSubtitleStyle != initialSubtitleStyle ||
+        other.autoPlay != autoPlay ||
         other.correlationId != correlationId ||
         other.serverId != serverId ||
         other.httpHeaders.length != httpHeaders.length ||
@@ -91,6 +99,7 @@ final class OpenPlayerMediaRequest extends BaseRequest {
     initialPlaybackSpeed,
     initialVideoFit,
     initialSubtitleStyle,
+    autoPlay,
     correlationId,
     serverId,
   );
@@ -101,7 +110,8 @@ final class OpenPlayerMediaRequest extends BaseRequest {
         'startPosition: $startPosition, '
         'externalSubtitlesCount: ${externalSubtitles.length}, '
         'initialPlaybackSpeed: $initialPlaybackSpeed, '
-        'initialVideoFit: $initialVideoFit'
+        'initialVideoFit: $initialVideoFit, '
+        'autoPlay: $autoPlay'
         ')';
   }
 }

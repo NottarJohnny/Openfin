@@ -240,5 +240,16 @@
   "libraryDetailEpisodesErrorTitle": "Unable to load episodes",
   "libraryDetailSessionExpiredTitle": "Jellyfin session expired",
   "libraryDetailSessionExpiredAction": "Open Settings → Integrations",
-  "libraryDetailResetVariantAction": "Reset to Default Layout"
+  "libraryDetailResetVariantAction": "Reset to Default Layout",
+  "libraryDetailVersionLabel": "Version",
+  "libraryDetailVersionPickerTitle": "Select Version",
+  "libraryDetailVersionFallback": "Version {index}",
+  "@libraryDetailVersionFallback": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailVersionTooltip": "Select media version"
 }

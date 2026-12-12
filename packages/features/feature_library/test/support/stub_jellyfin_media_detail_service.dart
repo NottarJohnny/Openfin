@@ -160,7 +160,7 @@ final class StubJellyfinMediaDetailService
     }
     return CollectionResult<JellyfinEpisodeItem>.success(
       actionType: request.actionType,
-      items: const <JellyfinEpisodeItem>[
+      items: <JellyfinEpisodeItem>[
         JellyfinEpisodeItem(
           id: 'ep-1',
           seriesId: 'series-1',

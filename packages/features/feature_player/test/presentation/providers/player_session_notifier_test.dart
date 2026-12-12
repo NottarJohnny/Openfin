@@ -1,3 +1,5 @@
+﻿import 'dart:async';
+
 import 'package:feature_player/feature_player.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1391,6 +1393,1054 @@ void main() {
         );
         expect(playbackService.stoppedRequests, hasLength(1));
         expect(state.errorKind, PlayerSessionErrorKind.sessionExpired);
+      },
+    );
+
+    // Context: MediaPlaybackIntent specifies a preselected mediaSourceId matching the second source in PlaybackInfo.
+    // Expected result: getPlaybackInfo forwards mediaSourceId and PlayerSessionNotifier selects and opens the matching source.
+    testWidgets('loadIntent_withPreselectedMediaSourceId_selectsMatchingSource', (
+      WidgetTester tester,
+    ) async {
+      final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+      final FakeJellyfinPlaybackService
+      playbackService = FakeJellyfinPlaybackService(
+        playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async =>
+            ObjectResult<JellyfinPlaybackInfo>.success(
+              actionType: request.actionType,
+              data: JellyfinPlaybackInfo(
+                playSessionId: 'session-preselect',
+                sources: <JellyfinPlaybackSource>[
+                  JellyfinPlaybackSource(
+                    mediaSourceId: 'src-4k',
+                    name: '4K Remux',
+                    resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+                    resolvedStreamUrl:
+                        'https://media.example.com/Videos/movie-1/stream-4k',
+                    directPlayUrl:
+                        'https://media.example.com/Videos/movie-1/stream-4k',
+                    supportsDirectPlay: true,
+                  ),
+                  JellyfinPlaybackSource(
+                    mediaSourceId: 'src-1080p',
+                    name: '1080p Web-DL',
+                    resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+                    resolvedStreamUrl:
+                        'https://media.example.com/Videos/movie-1/stream-1080p',
+                    directPlayUrl:
+                        'https://media.example.com/Videos/movie-1/stream-1080p',
+                    supportsDirectPlay: true,
+                  ),
+                ],
+              ),
+            ),
+      );
+      final FakePlayerDeviceControlService deviceControls =
+          FakePlayerDeviceControlService();
+      final ProviderContainer container = createContainer(
+        engine: engine,
+        playbackService: playbackService,
+        deviceControls: deviceControls,
+      );
+      addTearDown(() async {
+        container.dispose();
+        await deviceControls.dispose();
+      });
+
+      const MediaPlaybackIntent intent = MediaPlaybackIntent(
+        itemId: 'movie-1',
+        title: 'Dune',
+        isSeries: false,
+        mediaSourceId: 'src-1080p',
+      );
+      final ProviderSubscription<PlayerSessionViewState> sub = container.listen(
+        playerSessionProvider(intent),
+        (_, _) {},
+      );
+      addTearDown(sub.close);
+
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        playbackService.playbackInfoRequests.first.mediaSourceId,
+        'src-1080p',
+      );
+      expect(
+        container
+            .read(playerSessionProvider(intent))
+            .activeSource
+            ?.mediaSourceId,
+        'src-1080p',
+      );
+      expect(
+        engine.openMediaRequests.first.streamUrl,
+        'https://media.example.com/Videos/movie-1/stream-1080p',
+      );
+    });
+
+    // Context: Playback is active at 05:00 in Direct Play and user selects the 720p · 4 Mbps quality preset.
+    // Expected result: Stops previous PlaySessionId, renegotiates PlaybackInfo with maxStreamingBitrate=4000000 and maxVideoHeight=720, and opens the HLS stream at 05:00.
+    testWidgets(
+      'selectQualityPreset_validPreset_renegotiatesHlsStopsPreviousSessionAndPreservesPosition',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        int requestCount = 0;
+        final FakeJellyfinPlaybackService
+        playbackService = FakeJellyfinPlaybackService(
+          playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async {
+            requestCount += 1;
+            final bool isTranscode = request.maxStreamingBitrate != null;
+            return ObjectResult<JellyfinPlaybackInfo>.success(
+              actionType: request.actionType,
+              data: JellyfinPlaybackInfo(
+                playSessionId: 'session-$requestCount',
+                sources: <JellyfinPlaybackSource>[
+                  JellyfinPlaybackSource(
+                    mediaSourceId: 'src-4k',
+                    name: '4K Remux',
+                    resolvedPlayMethod: isTranscode
+                        ? JellyfinPlaybackMethod.transcode
+                        : JellyfinPlaybackMethod.directPlay,
+                    resolvedStreamUrl: isTranscode
+                        ? 'https://media.example.com/videos/movie-q/master.m3u8'
+                        : 'https://media.example.com/Videos/movie-q/stream',
+                    directPlayUrl:
+                        'https://media.example.com/Videos/movie-q/stream',
+                    transcodingUrl:
+                        'https://media.example.com/videos/movie-q/master.m3u8',
+                    supportsDirectPlay: !isTranscode,
+                    supportsTranscoding: true,
+                    videoWidth: 3840,
+                    videoHeight: 2160,
+                    bitrate: 50000000,
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent intent = MediaPlaybackIntent(
+          itemId: 'movie-q',
+          title: 'Quality Switch Movie',
+          isSeries: false,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        engine.emitState(
+          engine.currentState.copyWith(
+            status: PlayerEngineStatus.playing,
+            position: const Duration(minutes: 5),
+            duration: const Duration(minutes: 60),
+          ),
+        );
+        await tester.pump();
+
+        final PlayerQualityPreset preset720p4m = PlayerQualityPresetCatalog
+            .allPresets
+            .firstWhere((PlayerQualityPreset p) => p.id == '720p_4m');
+
+        await container
+            .read(playerSessionProvider(intent).notifier)
+            .selectQualityPreset(preset720p4m);
+        await tester.pump();
+
+        expect(playbackService.stoppedRequests, hasLength(1));
+        expect(
+          playbackService.stoppedRequests.first.playSessionId,
+          'session-1',
+        );
+
+        expect(playbackService.playbackInfoRequests, hasLength(2));
+        final GetJellyfinPlaybackInfoRequest switchReq =
+            playbackService.playbackInfoRequests.last;
+        expect(switchReq.maxStreamingBitrate, 4000000);
+        expect(switchReq.maxVideoHeight, 720);
+        expect(switchReq.forceTranscoding, isTrue);
+        expect(
+          switchReq.startTimeTicks,
+          const Duration(minutes: 5).inMicroseconds * 10,
+        );
+
+        expect(engine.openMediaRequests, hasLength(2));
+        expect(
+          engine.openMediaRequests.last.streamUrl,
+          'https://media.example.com/videos/movie-q/master.m3u8',
+        );
+        expect(
+          engine.openMediaRequests.last.startPosition,
+          const Duration(minutes: 5),
+        );
+        expect(engine.openMediaRequests.last.autoPlay, isTrue);
+
+        final PlayerSessionViewState viewState = container.read(
+          playerSessionProvider(intent),
+        );
+        expect(viewState.selectedQualityPreset, preset720p4m);
+        expect(
+          viewState.activeSource?.resolvedPlayMethod,
+          JellyfinPlaybackMethod.transcode,
+        );
+        expect(viewState.isSwitchingStream, isFalse);
+      },
+    );
+
+    // Context: Playback is paused at 03:00 and user selects a manual quality preset.
+    // Expected result: Opens the replacement HLS stream with autoPlay=false and keeps playback paused.
+    testWidgets(
+      'selectQualityPreset_whilePaused_opensNewStreamWithAutoPlayFalse',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService();
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent intent = MediaPlaybackIntent(
+          itemId: 'movie-paused',
+          title: 'Paused Movie',
+          isSeries: false,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        engine.emitState(
+          engine.currentState.copyWith(
+            status: PlayerEngineStatus.paused,
+            position: const Duration(minutes: 3),
+            duration: const Duration(minutes: 60),
+          ),
+        );
+        await tester.pump();
+
+        final PlayerQualityPreset preset720p4m = PlayerQualityPresetCatalog
+            .allPresets
+            .firstWhere((PlayerQualityPreset p) => p.id == '720p_4m');
+
+        await container
+            .read(playerSessionProvider(intent).notifier)
+            .selectQualityPreset(preset720p4m);
+        await tester.pump();
+
+        expect(engine.openMediaRequests.last.autoPlay, isFalse);
+        expect(
+          engine.openMediaRequests.last.startPosition,
+          const Duration(minutes: 3),
+        );
+        expect(
+          container.read(playerSessionProvider(intent)).isPlaying,
+          isFalse,
+        );
+      },
+    );
+
+    // Context: Playback is currently transcoded under a manual quality cap and user selects Auto (null).
+    // Expected result: Renegotiates PlaybackInfo with null bitrate/height and forceTranscoding=false, restoring Direct Play.
+    testWidgets('selectQualityPreset_backToAuto_restoresDirectPlay', (
+      WidgetTester tester,
+    ) async {
+      final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+      final FakeJellyfinPlaybackService playbackService =
+          FakeJellyfinPlaybackService();
+      final FakePlayerDeviceControlService deviceControls =
+          FakePlayerDeviceControlService();
+      final ProviderContainer container = createContainer(
+        engine: engine,
+        playbackService: playbackService,
+        deviceControls: deviceControls,
+      );
+      addTearDown(() async {
+        container.dispose();
+        await deviceControls.dispose();
+      });
+
+      const MediaPlaybackIntent intent = MediaPlaybackIntent(
+        itemId: 'movie-auto',
+        title: 'Auto Restore Movie',
+        isSeries: false,
+      );
+      final ProviderSubscription<PlayerSessionViewState> sub = container.listen(
+        playerSessionProvider(intent),
+        (_, _) {},
+      );
+      addTearDown(sub.close);
+
+      await tester.pump();
+      await tester.pump();
+
+      final PlayerSessionNotifier notifier = container.read(
+        playerSessionProvider(intent).notifier,
+      );
+      final PlayerQualityPreset preset720p4m = PlayerQualityPresetCatalog
+          .allPresets
+          .firstWhere((PlayerQualityPreset p) => p.id == '720p_4m');
+
+      await notifier.selectQualityPreset(preset720p4m);
+      await tester.pump();
+      expect(
+        container
+            .read(playerSessionProvider(intent))
+            .activeSource
+            ?.resolvedPlayMethod,
+        JellyfinPlaybackMethod.transcode,
+      );
+
+      await notifier.selectQualityPreset(null);
+      await tester.pump();
+
+      final GetJellyfinPlaybackInfoRequest autoReq =
+          playbackService.playbackInfoRequests.last;
+      expect(autoReq.maxStreamingBitrate, isNull);
+      expect(autoReq.maxVideoHeight, isNull);
+      expect(autoReq.forceTranscoding, isFalse);
+
+      final PlayerSessionViewState viewState = container.read(
+        playerSessionProvider(intent),
+      );
+      expect(viewState.selectedQualityPreset, isNull);
+      expect(
+        viewState.activeSource?.resolvedPlayMethod,
+        JellyfinPlaybackMethod.directPlay,
+      );
+    });
+
+    // Context: User triggers two quality switches in rapid succession where the first PlaybackInfo response arrives after the second.
+    // Expected result: The superseded first response is ignored (and its PlaySessionId stopped best-effort), while only the latest preset is applied.
+    testWidgets(
+      'selectQualityPreset_rapidConsecutiveSwitches_ignoresSupersededGeneration',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final Completer<ObjectResult<JellyfinPlaybackInfo>>
+        firstSwitchCompleter = Completer<ObjectResult<JellyfinPlaybackInfo>>();
+        final Completer<ObjectResult<JellyfinPlaybackInfo>>
+        secondSwitchCompleter = Completer<ObjectResult<JellyfinPlaybackInfo>>();
+        int callIndex = 0;
+
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService(
+              playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) {
+                callIndex += 1;
+                if (callIndex == 1) {
+                  return Future<ObjectResult<JellyfinPlaybackInfo>>.value(
+                    ObjectResult<JellyfinPlaybackInfo>.success(
+                      actionType: request.actionType,
+                      data: JellyfinPlaybackInfo(
+                        playSessionId: 'session-initial',
+                        sources: <JellyfinPlaybackSource>[
+                          JellyfinPlaybackSource(
+                            mediaSourceId: 'src-4k',
+                            name: '4K',
+                            resolvedPlayMethod:
+                                JellyfinPlaybackMethod.directPlay,
+                            resolvedStreamUrl:
+                                'https://media.example.com/Videos/rapid/stream',
+                            supportsDirectPlay: true,
+                            videoWidth: 3840,
+                            videoHeight: 2160,
+                            bitrate: 50000000,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+                if (callIndex == 2) {
+                  return firstSwitchCompleter.future;
+                }
+                return secondSwitchCompleter.future;
+              },
+            );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent intent = MediaPlaybackIntent(
+          itemId: 'movie-rapid',
+          title: 'Rapid Switch Movie',
+          isSeries: false,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(intent).notifier,
+        );
+        final PlayerQualityPreset preset1080p = PlayerQualityPresetCatalog
+            .allPresets
+            .firstWhere((PlayerQualityPreset p) => p.id == '1080p_10m');
+        final PlayerQualityPreset preset480p = PlayerQualityPresetCatalog
+            .allPresets
+            .firstWhere((PlayerQualityPreset p) => p.id == '480p_3m');
+
+        final Future<void> firstFuture = notifier.selectQualityPreset(
+          preset1080p,
+        );
+        await tester.pump();
+        final Future<void> secondFuture = notifier.selectQualityPreset(
+          preset480p,
+        );
+        await tester.pump();
+
+        // Complete the second (newer) switch first.
+        secondSwitchCompleter.complete(
+          ObjectResult<JellyfinPlaybackInfo>.success(
+            actionType: ResultActionType.fetch,
+            data: JellyfinPlaybackInfo(
+              playSessionId: 'session-480p',
+              sources: <JellyfinPlaybackSource>[
+                JellyfinPlaybackSource(
+                  mediaSourceId: 'src-4k',
+                  name: '4K',
+                  resolvedPlayMethod: JellyfinPlaybackMethod.transcode,
+                  resolvedStreamUrl:
+                      'https://media.example.com/videos/rapid/480p.m3u8',
+                  transcodingUrl:
+                      'https://media.example.com/videos/rapid/480p.m3u8',
+                  supportsTranscoding: true,
+                ),
+              ],
+            ),
+          ),
+        );
+        await secondFuture;
+        await tester.pump();
+
+        // Now complete the superseded first switch.
+        firstSwitchCompleter.complete(
+          ObjectResult<JellyfinPlaybackInfo>.success(
+            actionType: ResultActionType.fetch,
+            data: JellyfinPlaybackInfo(
+              playSessionId: 'session-1080p-stale',
+              sources: <JellyfinPlaybackSource>[
+                JellyfinPlaybackSource(
+                  mediaSourceId: 'src-4k',
+                  name: '4K',
+                  resolvedPlayMethod: JellyfinPlaybackMethod.transcode,
+                  resolvedStreamUrl:
+                      'https://media.example.com/videos/rapid/1080p.m3u8',
+                  transcodingUrl:
+                      'https://media.example.com/videos/rapid/1080p.m3u8',
+                  supportsTranscoding: true,
+                ),
+              ],
+            ),
+          ),
+        );
+        await firstFuture;
+        await tester.pump();
+
+        expect(
+          container
+              .read(playerSessionProvider(intent))
+              .selectedQualityPreset
+              ?.id,
+          '480p_3m',
+        );
+        expect(
+          engine.openMediaRequests.last.streamUrl,
+          'https://media.example.com/videos/rapid/480p.m3u8',
+        );
+        expect(
+          playbackService.stoppedRequests.map((r) => r.playSessionId),
+          contains('session-1080p-stale'),
+        );
+      },
+    );
+
+    // Context: Renegotiating a quality preset fails with a server error (HTTP 500 / failure).
+    // Expected result: Rolls back to the previous working Direct Play stream and sets transientNoticeKind to qualitySwitchFailedRolledBack.
+    testWidgets(
+      'selectQualityPreset_serverError_rollsBackToPreviousStreamAndShowsNotice',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        int requestCount = 0;
+        final FakeJellyfinPlaybackService
+        playbackService = FakeJellyfinPlaybackService(
+          playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async {
+            requestCount += 1;
+            if (requestCount == 1) {
+              return ObjectResult<JellyfinPlaybackInfo>.success(
+                actionType: request.actionType,
+                data: JellyfinPlaybackInfo(
+                  playSessionId: 'session-ok',
+                  sources: <JellyfinPlaybackSource>[
+                    JellyfinPlaybackSource(
+                      mediaSourceId: 'src-ok',
+                      name: 'Original',
+                      resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+                      resolvedStreamUrl:
+                          'https://media.example.com/Videos/err/stream',
+                      supportsDirectPlay: true,
+                    ),
+                  ],
+                ),
+              );
+            }
+            return ObjectResult<JellyfinPlaybackInfo>.failure(
+              actionType: request.actionType,
+              error: const OpenfinError(
+                code: OpenfinErrorCodes.jellyfinUnexpectedResponse,
+                localizationKey:
+                    OpenfinErrorLocalizationKeys.jellyfinUnexpectedResponse,
+                technicalMessage: 'HTTP 500 Internal Server Error',
+              ),
+            );
+          },
+        );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent intent = MediaPlaybackIntent(
+          itemId: 'movie-err',
+          title: 'Server Error Movie',
+          isSeries: false,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerQualityPreset preset720p4m = PlayerQualityPresetCatalog
+            .allPresets
+            .firstWhere((PlayerQualityPreset p) => p.id == '720p_4m');
+
+        await container
+            .read(playerSessionProvider(intent).notifier)
+            .selectQualityPreset(preset720p4m);
+        await tester.pump();
+
+        final PlayerSessionViewState viewState = container.read(
+          playerSessionProvider(intent),
+        );
+        expect(viewState.selectedQualityPreset, isNull);
+        expect(viewState.activeSource?.mediaSourceId, 'src-ok');
+        expect(viewState.errorKind, isNull);
+        expect(
+          viewState.transientNoticeKind,
+          PlayerTransientNoticeKind.qualitySwitchFailedRolledBack,
+        );
+        expect(
+          engine.openMediaRequests.last.streamUrl,
+          'https://media.example.com/Videos/err/stream',
+        );
+      },
+    );
+
+    // Context: Renegotiating a quality preset fails with HTTP 403 Forbidden (jellyfinInsufficientPermissions).
+    // Expected result: Rolls back to the previous stream and displays transcodingNotPermittedRolledBack without escalating to sessionExpired.
+    testWidgets(
+      'selectQualityPreset_forbidden403_rollsBackWithTranscodingNotPermittedNotice',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        int requestCount = 0;
+        final FakeJellyfinPlaybackService
+        playbackService = FakeJellyfinPlaybackService(
+          playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async {
+            requestCount += 1;
+            if (requestCount == 1) {
+              return ObjectResult<JellyfinPlaybackInfo>.success(
+                actionType: request.actionType,
+                data: JellyfinPlaybackInfo(
+                  playSessionId: 'session-ok',
+                  sources: <JellyfinPlaybackSource>[
+                    JellyfinPlaybackSource(
+                      mediaSourceId: 'src-ok',
+                      name: 'Original',
+                      resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+                      resolvedStreamUrl:
+                          'https://media.example.com/Videos/403/stream',
+                      supportsDirectPlay: true,
+                    ),
+                  ],
+                ),
+              );
+            }
+            return ObjectResult<JellyfinPlaybackInfo>.failure(
+              actionType: request.actionType,
+              status: ResultStatus.unauthorized,
+              error: const OpenfinError(
+                code: OpenfinErrorCodes.jellyfinInsufficientPermissions,
+                localizationKey: OpenfinErrorLocalizationKeys
+                    .jellyfinInsufficientPermissions,
+                technicalMessage: 'User is not allowed to transcode (HTTP 403)',
+              ),
+            );
+          },
+        );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent intent = MediaPlaybackIntent(
+          itemId: 'movie-403',
+          title: 'Forbidden Transcode Movie',
+          isSeries: false,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerQualityPreset preset720p4m = PlayerQualityPresetCatalog
+            .allPresets
+            .firstWhere((PlayerQualityPreset p) => p.id == '720p_4m');
+
+        await container
+            .read(playerSessionProvider(intent).notifier)
+            .selectQualityPreset(preset720p4m);
+        await tester.pump();
+
+        final PlayerSessionViewState viewState = container.read(
+          playerSessionProvider(intent),
+        );
+        expect(viewState.errorKind, isNull);
+        expect(viewState.selectedQualityPreset, isNull);
+        expect(
+          viewState.transientNoticeKind,
+          PlayerTransientNoticeKind.transcodingNotPermittedRolledBack,
+        );
+      },
+    );
+
+    // Context: Playback is at 02:10:00 on a 4K version with a 4K 40 Mbps preset and French audio selected; user switches to a shorter 720p cut (01:40:00).
+    // Expected result: Clamps startPosition to the shorter cut's runtime, preserves French audio language by languageCode, resets the invalid 4K preset to Auto, and shows qualityResetToAutoForVersion notice.
+    testWidgets(
+      'selectMediaSource_shorterCut_clampsPositionPreservesLanguageAndResetsInvalidQualityCap',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        const int ticksPerSecond = 10000000;
+        const int longCutTicks = 7800 * ticksPerSecond; // 02:10:00
+        const int shortCutTicks = 6000 * ticksPerSecond; // 01:40:00
+
+        final JellyfinPlaybackSource long4kSource = JellyfinPlaybackSource(
+          mediaSourceId: 'src-4k-extended',
+          name: '4K Extended Cut',
+          resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+          resolvedStreamUrl: 'https://media.example.com/Videos/cut/4k',
+          directPlayUrl: 'https://media.example.com/Videos/cut/4k',
+          transcodingUrl: 'https://media.example.com/videos/cut/4k.m3u8',
+          supportsDirectPlay: true,
+          supportsTranscoding: true,
+          videoWidth: 3840,
+          videoHeight: 2160,
+          bitrate: 60000000,
+          runTimeTicks: longCutTicks,
+          defaultAudioStreamIndex: 1,
+          audioTracks: const <JellyfinMediaStreamTrack>[
+            JellyfinMediaStreamTrack(
+              index: 1,
+              isAudio: true,
+              isSubtitle: false,
+              displayTitle: 'English',
+              languageCode: 'eng',
+              isDefault: true,
+            ),
+            JellyfinMediaStreamTrack(
+              index: 2,
+              isAudio: true,
+              isSubtitle: false,
+              displayTitle: 'French',
+              languageCode: 'fre',
+            ),
+          ],
+        );
+
+        final JellyfinPlaybackSource short720pSource = JellyfinPlaybackSource(
+          mediaSourceId: 'src-720p-theatrical',
+          name: '720p Theatrical Cut',
+          resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+          resolvedStreamUrl: 'https://media.example.com/Videos/cut/720p',
+          directPlayUrl: 'https://media.example.com/Videos/cut/720p',
+          transcodingUrl: 'https://media.example.com/videos/cut/720p.m3u8',
+          supportsDirectPlay: true,
+          supportsTranscoding: true,
+          videoWidth: 1280,
+          videoHeight: 720,
+          bitrate: 4000000,
+          runTimeTicks: shortCutTicks,
+          defaultAudioStreamIndex: 1,
+          audioTracks: const <JellyfinMediaStreamTrack>[
+            JellyfinMediaStreamTrack(
+              index: 1,
+              isAudio: true,
+              isSubtitle: false,
+              displayTitle: 'English',
+              languageCode: 'eng',
+              isDefault: true,
+            ),
+            JellyfinMediaStreamTrack(
+              index: 6,
+              isAudio: true,
+              isSubtitle: false,
+              displayTitle: 'French',
+              languageCode: 'fre',
+            ),
+          ],
+        );
+
+        int sessionCounter = 0;
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService(
+              playbackInfoHandler:
+                  (GetJellyfinPlaybackInfoRequest request) async {
+                    sessionCounter += 1;
+                    return ObjectResult<JellyfinPlaybackInfo>.success(
+                      actionType: request.actionType,
+                      data: JellyfinPlaybackInfo(
+                        playSessionId: 'session-cut-$sessionCounter',
+                        sources: <JellyfinPlaybackSource>[
+                          long4kSource,
+                          short720pSource,
+                        ],
+                      ),
+                    );
+                  },
+            );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent intent = MediaPlaybackIntent(
+          itemId: 'movie-cut',
+          title: 'Director Cut Movie',
+          isSeries: false,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(intent).notifier,
+        );
+        await notifier.selectAudioTrack(2); // French
+        final PlayerQualityPreset preset4k40m = PlayerQualityPresetCatalog
+            .allPresets
+            .firstWhere((PlayerQualityPreset p) => p.id == '2160p_40m');
+        await notifier.selectQualityPreset(preset4k40m);
+        await tester.pump();
+
+        // Advance past the shorter cut's 01:40:00 duration.
+        engine.emitState(
+          engine.currentState.copyWith(
+            status: PlayerEngineStatus.playing,
+            position: const Duration(hours: 2, minutes: 5),
+            duration: const Duration(hours: 2, minutes: 10),
+          ),
+        );
+        await tester.pump();
+
+        await notifier.selectMediaSource('src-720p-theatrical');
+        await tester.pump();
+
+        final PlayerSessionViewState viewState = container.read(
+          playerSessionProvider(intent),
+        );
+        expect(viewState.activeSource?.mediaSourceId, 'src-720p-theatrical');
+        expect(viewState.selectedQualityPreset, isNull);
+        expect(viewState.activeAudioStreamIndex, 6);
+        expect(
+          viewState.transientNoticeKind,
+          PlayerTransientNoticeKind.qualityResetToAutoForVersion,
+        );
+        expect(
+          engine.openMediaRequests.last.startPosition,
+          lessThanOrEqualTo(const Duration(seconds: 6000)),
+        );
+      },
+    );
+
+    // Context: User has an active 720p · 4 Mbps quality cap and preselected mediaSourceId on S01E01, then triggers playNextEpisodeNow to S01E02.
+    // Expected result: S01E02 preserves the active 720p · 4 Mbps quality cap while clearing the previous episode's mediaSourceId.
+    testWidgets(
+      'playNextEpisodeNow_activeQualityCap_preservesCapAndClearsMediaSourceId',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService
+        playbackService = FakeJellyfinPlaybackService(
+          playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async {
+            return ObjectResult<JellyfinPlaybackInfo>.success(
+              actionType: request.actionType,
+              data: JellyfinPlaybackInfo(
+                playSessionId: 'session-${request.itemId}',
+                sources: <JellyfinPlaybackSource>[
+                  JellyfinPlaybackSource(
+                    mediaSourceId: 'src-${request.itemId}',
+                    name: '1080p',
+                    resolvedPlayMethod: request.maxStreamingBitrate != null
+                        ? JellyfinPlaybackMethod.transcode
+                        : JellyfinPlaybackMethod.directPlay,
+                    resolvedStreamUrl:
+                        'https://media.example.com/videos/${request.itemId}/master.m3u8',
+                    supportsDirectPlay: true,
+                    supportsTranscoding: true,
+                    videoWidth: 1920,
+                    videoHeight: 1080,
+                    bitrate: 10000000,
+                  ),
+                ],
+              ),
+            );
+          },
+          nextEpisode: const JellyfinNextEpisodeTarget(
+            episodeId: 'ep-next-2',
+            seriesId: 'series-cap',
+            title: 'Episode Two',
+            seasonNumber: 1,
+            episodeNumber: 2,
+          ),
+        );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent ep1Intent = MediaPlaybackIntent(
+          itemId: 'series-cap',
+          episodeId: 'ep-prev-1',
+          title: 'Episode One',
+          isSeries: true,
+          seasonNumber: 1,
+          episodeNumber: 1,
+          mediaSourceId: 'src-ep-prev-1',
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(ep1Intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(ep1Intent).notifier,
+        );
+        final PlayerQualityPreset preset720p4m = PlayerQualityPresetCatalog
+            .allPresets
+            .firstWhere((PlayerQualityPreset p) => p.id == '720p_4m');
+        await notifier.selectQualityPreset(preset720p4m);
+        await tester.pump();
+
+        await notifier.playNextEpisodeNow();
+        await tester.pump();
+        await tester.pump();
+
+        final GetJellyfinPlaybackInfoRequest ep2Request =
+            playbackService.playbackInfoRequests.last;
+        expect(ep2Request.itemId, 'ep-next-2');
+        expect(ep2Request.mediaSourceId, isNull);
+        expect(ep2Request.maxStreamingBitrate, 4000000);
+        expect(ep2Request.maxVideoHeight, 720);
+        expect(
+          container
+              .read(playerSessionProvider(ep1Intent))
+              .selectedQualityPreset,
+          preset720p4m,
+        );
+      },
+    );
+
+    // Context: User is playing a 4K version with an active 4K 40 Mbps preset and switches to a lower-tier 720p version, triggering an automatic Auto renegotiation whose getPlaybackInfo call fails.
+    // Expected result: Rolls back to the previous working 4K source and 4K 40 Mbps preset, reopens the previous stream, and displays PlayerTransientNoticeKind.versionSwitchFailedRolledBack.
+    testWidgets(
+      'selectMediaSource_autoRenegotiationFailsAfterPresetReset_rollsBackToPreviousStreamAndShowsNotice',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final JellyfinPlaybackSource source4k = JellyfinPlaybackSource(
+          mediaSourceId: 'src-4k',
+          name: '4K Remux',
+          resolvedPlayMethod: JellyfinPlaybackMethod.transcode,
+          resolvedStreamUrl: 'https://media.example.com/videos/rb/4k.m3u8',
+          directPlayUrl: 'https://media.example.com/Videos/rb/4k',
+          transcodingUrl: 'https://media.example.com/videos/rb/4k.m3u8',
+          supportsDirectPlay: true,
+          supportsTranscoding: true,
+          videoWidth: 3840,
+          videoHeight: 2160,
+          bitrate: 60000000,
+        );
+        final JellyfinPlaybackSource source720p = JellyfinPlaybackSource(
+          mediaSourceId: 'src-720p',
+          name: '720p Web-DL',
+          resolvedPlayMethod: JellyfinPlaybackMethod.transcode,
+          resolvedStreamUrl: 'https://media.example.com/videos/rb/720p.m3u8',
+          directPlayUrl: 'https://media.example.com/Videos/rb/720p',
+          transcodingUrl: 'https://media.example.com/videos/rb/720p.m3u8',
+          supportsDirectPlay: true,
+          supportsTranscoding: true,
+          videoWidth: 1280,
+          videoHeight: 720,
+          bitrate: 4000000,
+        );
+
+        int requestNumber = 0;
+        final FakeJellyfinPlaybackService
+        playbackService = FakeJellyfinPlaybackService(
+          playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async {
+            requestNumber += 1;
+            // 1: initial load, 2: select 4K 40 Mbps preset,
+            // 3: version switch to 720p (still with 4K preset -> triggers Auto reset),
+            // 4: follow-up Auto renegotiation for 720p -> fails.
+            if (requestNumber == 4) {
+              return ObjectResult<JellyfinPlaybackInfo>.failure(
+                actionType: request.actionType,
+                status: ResultStatus.offline,
+                error: const OpenfinError(
+                  code: OpenfinErrorCodes.jellyfinUnexpectedResponse,
+                  localizationKey:
+                      OpenfinErrorLocalizationKeys.jellyfinUnexpectedResponse,
+                  technicalMessage: 'Auto renegotiation failed',
+                ),
+              );
+            }
+            return ObjectResult<JellyfinPlaybackInfo>.success(
+              actionType: request.actionType,
+              data: JellyfinPlaybackInfo(
+                playSessionId: 'session-rb-$requestNumber',
+                sources: <JellyfinPlaybackSource>[source4k, source720p],
+              ),
+            );
+          },
+        );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent intent = MediaPlaybackIntent(
+          itemId: 'movie-auto-fail',
+          title: 'Auto Rollback Movie',
+          isSeries: false,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(intent).notifier,
+        );
+        final PlayerQualityPreset preset4k40m = PlayerQualityPresetCatalog
+            .allPresets
+            .firstWhere((PlayerQualityPreset p) => p.id == '2160p_40m');
+        await notifier.selectQualityPreset(preset4k40m);
+        await tester.pump();
+
+        await notifier.selectMediaSource('src-720p');
+        await tester.pump();
+
+        expect(playbackService.playbackInfoRequests, hasLength(4));
+        expect(
+          playbackService.playbackInfoRequests.last.maxStreamingBitrate,
+          isNull,
+        );
+        expect(
+          playbackService.stoppedRequests.map((r) => r.playSessionId),
+          contains('session-rb-3'),
+        );
+
+        final PlayerSessionViewState viewState = container.read(
+          playerSessionProvider(intent),
+        );
+        expect(viewState.activeSource?.mediaSourceId, 'src-4k');
+        expect(viewState.selectedQualityPreset, preset4k40m);
+        expect(viewState.isSwitchingStream, isFalse);
+        expect(viewState.errorKind, isNull);
+        expect(
+          viewState.transientNoticeKind,
+          PlayerTransientNoticeKind.versionSwitchFailedRolledBack,
+        );
+        expect(
+          engine.openMediaRequests.last.streamUrl,
+          'https://media.example.com/videos/rb/4k.m3u8',
+        );
       },
     );
   });

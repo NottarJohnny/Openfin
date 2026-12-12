@@ -70,8 +70,227 @@ void main() {
         expect(result.data?.primarySource?.mediaSourceId, 'src-4k');
         expect(
           result.data?.primarySource?.resolvedPlayMethod,
+          JellyfinPlaybackMethod.transcode,
+        );
+      },
+    );
+
+    // Context: getPlaybackInfo is called with an explicit maxStreamingBitrate and maxVideoHeight cap.
+    // Expected result: Disables DirectPlay/DirectStream, clears DirectPlayProfiles, includes a LessThanEqual Height CodecProfile, and resolves HLS transcoding.
+    test(
+      'getPlaybackInfo_explicitMaxStreamingBitrate_disablesDirectPlayAndSetsCodecHeight',
+      () async {
+        Map<String, Object?>? capturedBody;
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? body,
+            ) async {
+              capturedBody = body;
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: const <String, Object?>{
+                  'PlaySessionId': 'session-hls-1',
+                  'MediaSources': <Object?>[
+                    <String, Object?>{
+                      'Id': 'src-4k',
+                      'Name': 'Movie 4K',
+                      'SupportsDirectPlay': true,
+                      'SupportsDirectStream': true,
+                      'SupportsTranscoding': true,
+                      'TranscodingUrl': '/videos/movie-1/master.m3u8',
+                      'MediaStreams': <Object?>[],
+                    },
+                  ],
+                },
+              );
+            });
+
+        final DioJellyfinPlaybackService service = DioJellyfinPlaybackService(
+          httpClientAdapter: adapter,
+        );
+
+        final ObjectResult<JellyfinPlaybackInfo> result = await service
+            .getPlaybackInfo(
+              const GetJellyfinPlaybackInfoRequest(
+                serverUrl: serverUrl,
+                userId: userId,
+                deviceId: deviceId,
+                accessToken: accessToken,
+                itemId: 'movie-1',
+                maxStreamingBitrate: 4000000,
+                maxVideoHeight: 720,
+              ),
+            );
+
+        expect(result.isSuccess, isTrue);
+        expect(capturedBody?['EnableDirectPlay'], isFalse);
+        expect(capturedBody?['EnableDirectStream'], isFalse);
+        expect(capturedBody?['MaxStreamingBitrate'], 4000000);
+
+        final Map<Object?, Object?> deviceProfile =
+            capturedBody!['DeviceProfile']! as Map<Object?, Object?>;
+        expect(deviceProfile['DirectPlayProfiles'], isEmpty);
+        expect(deviceProfile['MaxStreamingBitrate'], 4000000);
+
+        final List<Object?> codecProfiles =
+            deviceProfile['CodecProfiles']! as List<Object?>;
+        final Map<Object?, Object?> videoCodecProfile =
+            codecProfiles.first! as Map<Object?, Object?>;
+        final List<Object?> conditions =
+            videoCodecProfile['Conditions']! as List<Object?>;
+        final Map<Object?, Object?> heightCondition =
+            conditions.first! as Map<Object?, Object?>;
+        expect(heightCondition['Condition'], 'LessThanEqual');
+        expect(heightCondition['Property'], 'Height');
+        expect(heightCondition['Value'], '720');
+
+        expect(
+          result.data?.primarySource?.resolvedPlayMethod,
+          JellyfinPlaybackMethod.transcode,
+        );
+      },
+    );
+
+    // Context: getPlaybackInfo is called in Auto quality mode (maxStreamingBitrate is null and forceTranscoding is false).
+    // Expected result: Restores EnableDirectPlay/EnableDirectStream and populates DirectPlayProfiles without CodecProfiles height caps.
+    test(
+      'getPlaybackInfo_autoQualityNullBitrate_restoresDirectPlayProfile',
+      () async {
+        Map<String, Object?>? capturedBody;
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? body,
+            ) async {
+              capturedBody = body;
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: const <String, Object?>{
+                  'PlaySessionId': 'session-auto-1',
+                  'MediaSources': <Object?>[
+                    <String, Object?>{
+                      'Id': 'src-4k',
+                      'Name': 'Movie 4K',
+                      'SupportsDirectPlay': true,
+                      'SupportsDirectStream': true,
+                      'SupportsTranscoding': true,
+                      'MediaStreams': <Object?>[],
+                    },
+                  ],
+                },
+              );
+            });
+
+        final DioJellyfinPlaybackService service = DioJellyfinPlaybackService(
+          httpClientAdapter: adapter,
+        );
+
+        final ObjectResult<JellyfinPlaybackInfo> result = await service
+            .getPlaybackInfo(
+              const GetJellyfinPlaybackInfoRequest(
+                serverUrl: serverUrl,
+                userId: userId,
+                deviceId: deviceId,
+                accessToken: accessToken,
+                itemId: 'movie-1',
+              ),
+            );
+
+        expect(result.isSuccess, isTrue);
+        expect(capturedBody?['EnableDirectPlay'], isTrue);
+        expect(capturedBody?['EnableDirectStream'], isTrue);
+        expect(capturedBody?.containsKey('MaxStreamingBitrate'), isFalse);
+
+        final Map<Object?, Object?> deviceProfile =
+            capturedBody!['DeviceProfile']! as Map<Object?, Object?>;
+        expect(
+          deviceProfile['DirectPlayProfiles'] as List<Object?>,
+          isNotEmpty,
+        );
+        expect(deviceProfile.containsKey('CodecProfiles'), isFalse);
+        expect(
+          result.data?.primarySource?.resolvedPlayMethod,
           JellyfinPlaybackMethod.directPlay,
         );
+      },
+    );
+
+    // Context: getPlaybackInfo is called with an explicit mediaSourceId and Jellyfin returns full video/container/size metadata.
+    // Expected result: Forwards MediaSourceId in the request body and maps container, sizeBytes, bitrate, dimensions, and badges onto JellyfinPlaybackSource.
+    test(
+      'getPlaybackInfo_explicitMediaSourceId_forwardsMediaSourceIdAndMapsSourceMetadata',
+      () async {
+        Map<String, Object?>? capturedBody;
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? body,
+            ) async {
+              capturedBody = body;
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: const <String, Object?>{
+                  'PlaySessionId': 'session-src-2',
+                  'MediaSources': <Object?>[
+                    <String, Object?>{
+                      'Id': 'src-directors-cut',
+                      'Name': 'Directors Cut 4K',
+                      'Container': 'mkv',
+                      'Bitrate': 48000000,
+                      'Size': 38654705664,
+                      'RunTimeTicks': 82000000000,
+                      'SupportsDirectPlay': true,
+                      'SupportsDirectStream': true,
+                      'SupportsTranscoding': true,
+                      'MediaStreams': <Object?>[
+                        <String, Object?>{
+                          'Type': 'Video',
+                          'Codec': 'hevc',
+                          'Width': 3840,
+                          'Height': 2160,
+                          'VideoRange': 'HDR',
+                          'VideoRangeType': 'DOVI',
+                          'IsDefault': true,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              );
+            });
+
+        final DioJellyfinPlaybackService service = DioJellyfinPlaybackService(
+          httpClientAdapter: adapter,
+        );
+
+        final ObjectResult<JellyfinPlaybackInfo> result = await service
+            .getPlaybackInfo(
+              const GetJellyfinPlaybackInfoRequest(
+                serverUrl: serverUrl,
+                userId: userId,
+                deviceId: deviceId,
+                accessToken: accessToken,
+                itemId: 'movie-1',
+                mediaSourceId: '  src-directors-cut  ',
+              ),
+            );
+
+        expect(result.isSuccess, isTrue);
+        expect(capturedBody?['MediaSourceId'], 'src-directors-cut');
+
+        final JellyfinPlaybackSource? source = result.data?.primarySource;
+        expect(source, isNotNull);
+        expect(source?.mediaSourceId, 'src-directors-cut');
+        expect(source?.name, 'Directors Cut 4K');
+        expect(source?.container, 'mkv');
+        expect(source?.bitrate, 48000000);
+        expect(source?.sizeBytes, 38654705664);
+        expect(source?.videoWidth, 3840);
+        expect(source?.videoHeight, 2160);
+        expect(source?.resolutionLabel, '4K');
+        expect(source?.dynamicRangeLabel, 'DV');
+        expect(source?.videoCodecLabel, 'HEVC');
       },
     );
 

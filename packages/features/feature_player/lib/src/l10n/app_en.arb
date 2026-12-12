@@ -16,6 +16,25 @@
   "playerTooltipNextEpisode": "Next episode",
   "playerBufferingLabel": "Loading video…",
   "playerPopoverQualityTitle": "Quality",
+  "playerQualitySectionTitle": "Quality",
+  "playerVersionSectionTitle": "Version",
+  "playerQualityAutoOriginal": "Auto (Original)",
+  "playerQualityModeDirectPlay": "Direct Play",
+  "playerQualityModeDirectStream": "Direct Stream",
+  "playerQualityModeHlsTranscode": "HLS Transcode",
+  "playerVersionFallbackLabel": "Version {index}",
+  "@playerVersionFallbackLabel": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "playerNoticeQualitySwitchFailed": "Couldn't switch quality. Restored previous stream.",
+  "playerNoticeVersionSwitchFailed": "Couldn't switch version. Restored previous stream.",
+  "playerNoticeTranscodingNotPermitted": "Transcoding is not allowed for this account. Restored previous stream.",
+  "playerNoticeQualityResetToAuto": "Quality reset to Auto (Original) for this version.",
+  "playerNoticeDismissTooltip": "Dismiss notice",
   "playerQualityAutoDirectPlay": "Auto (Direct Play)",
   "playerQualityAutoDirectStream": "Auto (Direct Stream)",
   "playerQualityAutoHls": "Auto (HLS)",
