@@ -31,7 +31,12 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
   /// allocation.
   YoutubeIframePlayerEngine({WebViewController? webViewController})
     : _stateController = StreamController<PlayerEngineState>.broadcast() {
-    _controller = webViewController ?? _createConfiguredController();
+    if (webViewController != null) {
+      _controller = webViewController;
+    } else {
+      _controller = _createRawController();
+      _controllerInitFuture = _configureController(_controller);
+    }
   }
 
   /// Standard Desktop Chrome User-Agent preventing YouTube's mobile touch
@@ -42,14 +47,24 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
       'AppleWebKit/537.36 (KHTML, like Gecko) '
       'Chrome/131.0.0.0 Safari/537.36';
 
-  /// Minimum playback timestamp (`600 ms`) required before lifting the loading
-  /// curtain so YouTube's initial fade settles while hidden.
-  static const double _ambientRevealMinSeconds = 0.6;
+  /// Minimum playback timestamp (`3.2 s`) required in ambient loop mode before
+  /// crossfading over the static `16:9` backdrop so YouTube's ~3 s initial
+  /// overlay fade completes completely invisibly.
+  static const double _ambientRevealMinSeconds = 3.2;
 
-  /// Fallback reveal delay after `PLAYING` if progress polling lags slightly
-  /// behind initial frame decode.
+  /// Fallback reveal delay after `PLAYING` in ambient loop mode if progress
+  /// polling lags slightly behind initial frame decode.
   static const Duration _ambientRevealFallbackDelay = Duration(
-    milliseconds: 800,
+    milliseconds: 3500,
+  );
+
+  /// Minimum playback timestamp (`800 ms`) required in fullscreen mode before
+  /// lifting the loading curtain so startup thumbnail/spinner stay hidden.
+  static const double _fullscreenRevealMinSeconds = 0.8;
+
+  /// Fallback reveal delay after `PLAYING` in fullscreen mode.
+  static const Duration _fullscreenRevealFallbackDelay = Duration(
+    milliseconds: 1100,
   );
 
   /// Timeout guarding initial IFrame API load / player startup when offline.
@@ -63,10 +78,12 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
   static const Duration _teardownCommandTimeout = Duration(milliseconds: 200);
 
   late final WebViewController _controller;
+  Future<void>? _controllerInitFuture;
   final StreamController<PlayerEngineState> _stateController;
 
   PlayerEngineState _currentState = PlayerEngineState.initial;
   bool _isDisposed = false;
+  bool _isLooping = false;
   bool _hasRevealedVideo = false;
   int _openGeneration = 0;
   Timer? _videoRevealTimer;
@@ -108,6 +125,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
       _openGeneration += 1;
       final int currentGeneration = _openGeneration;
       _cancelTimers();
+      _isLooping = request.loop;
       _hasRevealedVideo = false;
 
       _emitState(
@@ -149,6 +167,13 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
           ),
         );
       });
+
+      // Wait for Desktop Chrome User-Agent, JS channel, and Android autoplay
+      // flags to finish configuring before loading the HTML host page.
+      await _controllerInitFuture;
+      if (_isDisposed || currentGeneration != _openGeneration) {
+        return ActionResult.success(actionType: request.actionType);
+      }
 
       await _controller.loadHtmlString(
         html,
@@ -372,7 +397,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     return ActionResult.success(actionType: request.actionType);
   }
 
-  WebViewController _createConfiguredController() {
+  WebViewController _createRawController() {
     late final PlatformWebViewControllerCreationParams params;
     if (WebViewPlatform.instance is WebKitWebViewPlatform) {
       params = WebKitWebViewControllerCreationParams(
@@ -382,25 +407,24 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     } else {
       params = const PlatformWebViewControllerCreationParams();
     }
+    return WebViewController.fromPlatformCreationParams(params);
+  }
 
-    final WebViewController controller =
-        WebViewController.fromPlatformCreationParams(params)
-          ..setJavaScriptMode(JavaScriptMode.unrestricted)
-          ..setBackgroundColor(const Color(0xFF000000))
-          ..setUserAgent(_desktopBrowserUserAgent)
-          ..addJavaScriptChannel(
-            YoutubeIframeHtmlBuilder.bridgeChannelName,
-            onMessageReceived: (JavaScriptMessage message) {
-              handleBridgeMessage(message.message);
-            },
-          );
+  Future<void> _configureController(WebViewController controller) async {
+    await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+    await controller.setBackgroundColor(const Color(0xFF000000));
+    await controller.setUserAgent(_desktopBrowserUserAgent);
+    await controller.addJavaScriptChannel(
+      YoutubeIframeHtmlBuilder.bridgeChannelName,
+      onMessageReceived: (JavaScriptMessage message) {
+        handleBridgeMessage(message.message);
+      },
+    );
 
     final Object platformController = controller.platform;
     if (platformController is AndroidWebViewController) {
-      unawaited(platformController.setMediaPlaybackRequiresUserGesture(false));
+      await platformController.setMediaPlaybackRequiresUserGesture(false);
     }
-
-    return controller;
   }
 
   void _handleReadyEvent(Map<Object?, Object?> payload) {
@@ -422,8 +446,14 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
       // PLAYING
       _cancelStartupTimeout();
       if (!_hasRevealedVideo) {
+        final double requiredSeconds = _isLooping
+            ? _ambientRevealMinSeconds
+            : _fullscreenRevealMinSeconds;
+        final Duration fallbackDelay = _isLooping
+            ? _ambientRevealFallbackDelay
+            : _fullscreenRevealFallbackDelay;
         final double seconds = (payload['position'] as num?)?.toDouble() ?? 0.0;
-        if (seconds >= _ambientRevealMinSeconds) {
+        if (seconds >= requiredSeconds) {
           _hasRevealedVideo = true;
           _cancelAmbientRevealTimer();
           _emitState(
@@ -437,7 +467,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
           return;
         }
         final int generation = _openGeneration;
-        _videoRevealTimer ??= Timer(_ambientRevealFallbackDelay, () {
+        _videoRevealTimer ??= Timer(fallbackDelay, () {
           if (_isDisposed || generation != _openGeneration) {
             return;
           }
@@ -522,7 +552,10 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
           .round(),
     );
 
-    if (!_hasRevealedVideo && positionSeconds >= _ambientRevealMinSeconds) {
+    final double requiredRevealSeconds = _isLooping
+        ? _ambientRevealMinSeconds
+        : _fullscreenRevealMinSeconds;
+    if (!_hasRevealedVideo && positionSeconds >= requiredRevealSeconds) {
       _hasRevealedVideo = true;
       _cancelAmbientRevealTimer();
       _cancelStartupTimeout();

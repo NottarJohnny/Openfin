@@ -48,10 +48,10 @@ final class AmbientTrailerPlaybackController {
     }
   }
 
-  /// Default settle delay (`900 ms`, within the `800 ms – 1 s` spec window)
+  /// Default settle delay (`800 ms`, within the `800 ms – 1 s` spec window)
   /// preventing spurious network/decoder work during fast Master-Detail
   /// browsing.
-  static const Duration defaultSettleDelay = Duration(milliseconds: 900);
+  static const Duration defaultSettleDelay = Duration(milliseconds: 800);
 
   /// Target vertical resolution cap for ambient `16:9` detail headers.
   static const int ambientMaxVideoHeight = 720;

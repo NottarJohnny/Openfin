@@ -258,6 +258,33 @@ final class _TrailerPlayerPageState extends ConsumerState<TrailerPlayerPage>
                   ),
                 ),
               ),
+            if (sessionState.errorKind == null &&
+                !sessionState.isInitializing &&
+                widget.intent.trailer.origin == MediaTrailerOrigin.youtube)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity:
+                        sessionState.engineState.status ==
+                                PlayerEngineStatus.paused ||
+                            sessionState.engineState.status ==
+                                PlayerEngineStatus.completed
+                        ? 1.0
+                        : 0.0,
+                    duration: const Duration(milliseconds: 200),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        MediaArtworkSurfaceWidget(
+                          imageUrl: widget.intent.backdropUrl,
+                          fallbackIcon: Icons.local_movies_outlined,
+                        ),
+                        const ColoredBox(color: Color(0x88000000)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             if (sessionState.errorKind != null) ...<Widget>[
               Positioned.fill(
                 child: MediaArtworkSurfaceWidget(
