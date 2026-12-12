@@ -34,14 +34,22 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     _controller = webViewController ?? _createConfiguredController();
   }
 
-  /// Minimum playback timestamp (`250 ms`) required in ambient loop mode before
-  /// exposing the video surface so initial black/title frames remain hidden.
-  static const double _ambientRevealMinSeconds = 0.25;
+  /// Standard Desktop Chrome User-Agent preventing YouTube's mobile touch
+  /// overlay (center Play/Pause + Previous/Next buttons) from appearing inside
+  /// Android/iOS WebViews when `controls: 0` is configured.
+  static const String _desktopBrowserUserAgent =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
+      'AppleWebKit/537.36 (KHTML, like Gecko) '
+      'Chrome/131.0.0.0 Safari/537.36';
 
-  /// Fallback reveal delay after `PLAYING` in ambient loop mode if progress
-  /// polling lags slightly behind initial frame decode.
+  /// Minimum playback timestamp (`600 ms`) required before lifting the loading
+  /// curtain so YouTube's initial fade settles while hidden.
+  static const double _ambientRevealMinSeconds = 0.6;
+
+  /// Fallback reveal delay after `PLAYING` if progress polling lags slightly
+  /// behind initial frame decode.
   static const Duration _ambientRevealFallbackDelay = Duration(
-    milliseconds: 450,
+    milliseconds: 800,
   );
 
   /// Timeout guarding initial IFrame API load / player startup when offline.
@@ -379,6 +387,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
         WebViewController.fromPlatformCreationParams(params)
           ..setJavaScriptMode(JavaScriptMode.unrestricted)
           ..setBackgroundColor(const Color(0xFF000000))
+          ..setUserAgent(_desktopBrowserUserAgent)
           ..addJavaScriptChannel(
             YoutubeIframeHtmlBuilder.bridgeChannelName,
             onMessageReceived: (JavaScriptMessage message) {

@@ -50,7 +50,7 @@ void main() {
       expect(html, contains('loop: 1'));
       expect(html, contains("playlist: 'Way9Dexny3w'"));
       expect(html, contains('<div id="stage">'));
-      expect(html, contains('+ 260px'));
+      expect(html, contains('+ 320px'));
     });
 
     test('buildHtml_fullscreenContainMode_usesZeroCropStageOverscan', () {
@@ -69,8 +69,8 @@ void main() {
       expect(html, contains('<div id="stage">'));
       expect(html, contains('width: min(100vw, 177.78vh);'));
       expect(html, contains('height: min(100vh, 56.25vw);'));
-      expect(html, contains('top: -130px;'));
-      expect(html, contains('height: calc(100% + 260px);'));
+      expect(html, contains('top: -160px;'));
+      expect(html, contains('height: calc(100% + 320px);'));
       expect(html, contains('mute: 0'));
     });
   });

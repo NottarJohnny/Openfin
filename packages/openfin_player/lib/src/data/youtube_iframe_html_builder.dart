@@ -87,17 +87,17 @@ abstract final class YoutubeIframeHtmlBuilder {
       top: 50%;
       left: 50%;
       width: max(100vw, 177.78vh);
-      height: calc(max(100vh, 56.25vw) + 260px);
+      height: calc(max(100vh, 56.25vw) + 320px);
       transform: translate(-50%, -50%);
       border: 0;
       pointer-events: none;
 '''
         : '''
       position: absolute;
-      top: -130px;
+      top: -160px;
       left: 0;
       width: 100%;
-      height: calc(100% + 260px);
+      height: calc(100% + 320px);
       border: 0;
       pointer-events: none;
 ''';
