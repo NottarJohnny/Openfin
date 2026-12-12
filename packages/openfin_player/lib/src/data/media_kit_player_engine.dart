@@ -38,10 +38,10 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
   Duration? _pendingInitialSeekPosition;
   bool _isApplyingInitialSeek = false;
 
-  /// Pattern matching sensitive query parameters (`api_key`, `token`, etc.)
-  /// that may appear in raw `libmpv` URL error strings.
+  /// Pattern matching sensitive key/value pairs (`api_key=...`, `Token="..."`,
+  /// `access_token=...`, etc.) in URLs or comma-separated Jellyfin headers.
   static final RegExp _sensitiveQueryParamPattern = RegExp(
-    r'([?&](?:api_key|token|access_token|password|secret)=)[^&\s"'
+    r'(\b(?:api_key|token|access_token|password|secret)\s*=\s*"?)[^"\s&,;'
     "']+",
     caseSensitive: false,
   );

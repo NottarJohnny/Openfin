@@ -824,7 +824,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     _hasReportedStart = false;
     _hasReportedStop = false;
     _hasAttemptedHlsFallback = forceTranscoding;
-    _isFallbackInProgress = false;
+    if (!forceTranscoding) {
+      _isFallbackInProgress = false;
+    }
     _hasAppliedInitialTracks = false;
 
     state = state.copyWith(
