@@ -18,6 +18,7 @@ final class MediaCarouselItemData {
     this.badgeLabel,
     this.badgeTone = GlassStatusTone.neutral,
     this.imageUrl,
+    this.backdropImageUrl,
     this.fallbackAccentColor,
     this.fallbackIcon = Icons.movie_outlined,
     this.semanticLabel,
@@ -39,10 +40,24 @@ final class MediaCarouselItemData {
   /// Semantic tone styling [badgeLabel].
   final GlassStatusTone badgeTone;
 
-  /// Optional remote artwork URL. When `null`, blank, or unreachable offline,
-  /// `MediaArtworkSurfaceWidget` renders a calibrated themed Glass gradient
-  /// placeholder instead.
+  /// Optional remote artwork URL (typically a `2:3` poster). When `null`,
+  /// blank, or unreachable offline, `MediaArtworkSurfaceWidget` renders a
+  /// calibrated themed Glass gradient placeholder instead.
   final String? imageUrl;
+
+  /// Optional remote widescreen `16:9` backdrop artwork URL preferred by
+  /// `MediaSpotlightBackdropCardWidget`. Falls back to [imageUrl] via
+  /// [effectiveBackdropImageUrl] when omitted or blank.
+  final String? backdropImageUrl;
+
+  /// Resolves the best available widescreen image URL for `16:9` spotlight
+  /// cards, preferring [backdropImageUrl] and falling back to [imageUrl].
+  String? get effectiveBackdropImageUrl {
+    if (backdropImageUrl != null && backdropImageUrl!.trim().isNotEmpty) {
+      return backdropImageUrl;
+    }
+    return imageUrl;
+  }
 
   /// Optional accent color tinting the offline/placeholder artwork gradient.
   final Color? fallbackAccentColor;
@@ -80,6 +95,7 @@ final class MediaCarouselItemData {
         other.badgeLabel == badgeLabel &&
         other.badgeTone == badgeTone &&
         other.imageUrl == imageUrl &&
+        other.backdropImageUrl == backdropImageUrl &&
         other.fallbackAccentColor == fallbackAccentColor &&
         other.fallbackIcon == fallbackIcon &&
         other.semanticLabel == semanticLabel;
@@ -93,6 +109,7 @@ final class MediaCarouselItemData {
     badgeLabel,
     badgeTone,
     imageUrl,
+    backdropImageUrl,
     fallbackAccentColor,
     fallbackIcon,
     semanticLabel,

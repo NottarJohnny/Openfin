@@ -53,6 +53,17 @@ final class _ClassicPosterRailCarouselWidgetState
 
   int _lastEndReachedItemCount = -1;
 
+  @override
+  void didUpdateWidget(covariant ClassicPosterRailCarouselWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final int currentCount = widget.contract.items.length;
+    final int previousCount = oldWidget.contract.items.length;
+    if (currentCount < previousCount ||
+        (oldWidget.contract.isLoading && !widget.contract.isLoading)) {
+      _lastEndReachedItemCount = -1;
+    }
+  }
+
   double _resolveCardWidth(OpenfinBreakpoint breakpoint) {
     return switch (breakpoint) {
       OpenfinBreakpoint.compact => _compactCardWidth,
@@ -135,6 +146,11 @@ final class _ClassicPosterRailCarouselWidgetState
             child: NotificationListener<ScrollNotification>(
               onNotification: _handleScrollNotification,
               child: ListView.separated(
+                key: contract.scrollStorageId != null
+                    ? PageStorageKey<String>(
+                        'classic_rail_${contract.scrollStorageId}',
+                      )
+                    : null,
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
                 itemCount: contract.items.length,
