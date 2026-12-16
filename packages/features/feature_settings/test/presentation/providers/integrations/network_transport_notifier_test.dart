@@ -284,5 +284,78 @@ PersistentKeepalive = 25
         );
       },
     );
+
+    // Context: Connecting in VPN mode fails first with wireguardNativeEngineUnavailable and then with wireguardHandshakeTimeout.
+    // Expected result: Non-handshake engine errors classify telemetry status as disconnected while handshake timeouts classify status as handshakeFailed, keeping fail-closed gating active in both cases.
+    test(
+      'connectOrReconnect_engineUnavailableVsHandshakeTimeout_classifiesStatusAccurately',
+      () async {
+        final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
+        final InMemorySecureKeyValueStore secureStore =
+            InMemorySecureKeyValueStore();
+        final FakeWireguardTunnelService tunnelService =
+            FakeWireguardTunnelService(
+              nextConnectFailure: const OpenfinError(
+                code: OpenfinErrorCodes.wireguardNativeEngineUnavailable,
+                localizationKey: OpenfinErrorLocalizationKeys
+                    .wireguardNativeEngineUnavailable,
+                technicalMessage: 'Native library unavailable.',
+              ),
+            );
+        addTearDown(tunnelService.dispose);
+
+        final ProviderContainer container = createContainer(
+          localStore: localStore,
+          secureStore: secureStore,
+          tunnelService: tunnelService,
+        );
+        addTearDown(container.dispose);
+
+        final NetworkTransportNotifier notifier = container.read(
+          networkTransportProvider.notifier,
+        );
+        await pumpEventQueue();
+
+        await notifier.selectTransportMode(NetworkTransportMode.vpn);
+        final bool firstConnect = await notifier.saveManualOrEditedProfile(
+          profileName: 'Home VPN',
+          rawPrivateKey: validPrivateKey,
+          rawAddresses: const <String>['10.8.0.2/32'],
+          rawDnsServers: const <String>['10.8.0.1'],
+          mtu: 1420,
+          rawPeerPublicKey: validPeerPublicKey,
+          rawPresharedKey: null,
+          rawEndpoint: 'vpn.example.com:51820',
+          rawAllowedIps: const <String>['10.8.0.0/24'],
+          persistentKeepaliveSeconds: 25,
+        );
+        expect(firstConnect, isFalse);
+        expect(
+          container.read(networkTransportProvider).telemetry.status,
+          WireguardConnectionStatus.disconnected,
+        );
+        expect(
+          container.read(networkTransportProvider).isFailClosedGateBlocking,
+          isTrue,
+        );
+
+        tunnelService.nextConnectFailure = const OpenfinError(
+          code: OpenfinErrorCodes.wireguardHandshakeTimeout,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.wireguardHandshakeTimeout,
+          technicalMessage: 'Peer handshake timed out.',
+        );
+        final bool secondConnect = await notifier.connectOrReconnect();
+        expect(secondConnect, isFalse);
+        expect(
+          container.read(networkTransportProvider).telemetry.status,
+          WireguardConnectionStatus.handshakeFailed,
+        );
+        expect(
+          container.read(networkTransportProvider).isFailClosedGateBlocking,
+          isTrue,
+        );
+      },
+    );
   });
 }

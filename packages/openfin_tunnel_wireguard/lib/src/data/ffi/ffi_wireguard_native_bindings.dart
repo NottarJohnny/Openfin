@@ -8,7 +8,7 @@ typedef _NativeWgStartC =
       Pointer<Utf8> addressesCsv,
       Pointer<Utf8> dnsCsv,
       Int32 mtu,
-      Int32 handshakeTimeoutMs,
+      Int32 handshakeTimeoutMilliseconds,
     );
 typedef _NativeWgStartDart =
     Pointer<Utf8> Function(
@@ -16,7 +16,7 @@ typedef _NativeWgStartDart =
       Pointer<Utf8> addressesCsv,
       Pointer<Utf8> dnsCsv,
       int mtu,
-      int handshakeTimeoutMs,
+      int handshakeTimeoutMilliseconds,
     );
 
 typedef _NativeWgStopC = Void Function();
@@ -28,30 +28,35 @@ typedef _NativeWgGetStatsDart = Pointer<Utf8> Function();
 typedef _NativeWgHttpOpenC =
     Pointer<Utf8> Function(
       Pointer<Utf8> requestJson,
-      Pointer<Uint8> bodyPtr,
-      Int32 bodyLen,
+      Pointer<Uint8> requestBodyPointer,
+      Int32 requestBodyLength,
     );
 typedef _NativeWgHttpOpenDart =
     Pointer<Utf8> Function(
       Pointer<Utf8> requestJson,
-      Pointer<Uint8> bodyPtr,
-      int bodyLen,
+      Pointer<Uint8> requestBodyPointer,
+      int requestBodyLength,
     );
 
 typedef _NativeWgHttpReadChunkC =
     Int32 Function(
       Int64 handle,
-      Pointer<Uint8> bufferPtr,
+      Pointer<Uint8> chunkBufferPointer,
       Int32 bufferCapacity,
     );
 typedef _NativeWgHttpReadChunkDart =
-    int Function(int handle, Pointer<Uint8> bufferPtr, int bufferCapacity);
+    int Function(
+      int handle,
+      Pointer<Uint8> chunkBufferPointer,
+      int bufferCapacity,
+    );
 
 typedef _NativeWgHttpCloseC = Void Function(Int64 handle);
 typedef _NativeWgHttpCloseDart = void Function(int handle);
 
-typedef _NativeWgFreeStringC = Void Function(Pointer<Utf8> strPtr);
-typedef _NativeWgFreeStringDart = void Function(Pointer<Utf8> strPtr);
+typedef _NativeWgFreeStringC = Void Function(Pointer<Utf8> nativeStringPointer);
+typedef _NativeWgFreeStringDart =
+    void Function(Pointer<Utf8> nativeStringPointer);
 
 /// Typed `dart:ffi` symbol bindings for `openfin_wg_netstack`.
 final class FfiWireguardNativeBindings {
@@ -90,7 +95,7 @@ final class FfiWireguardNativeBindings {
     Pointer<Utf8> addressesCsv,
     Pointer<Utf8> dnsCsv,
     int mtu,
-    int handshakeTimeoutMs,
+    int handshakeTimeoutMilliseconds,
   )
   wgStart;
 
@@ -103,18 +108,22 @@ final class FfiWireguardNativeBindings {
   /// Opens an HTTP request inside `gVisor netstack` and returns a stream handle.
   final Pointer<Utf8> Function(
     Pointer<Utf8> requestJson,
-    Pointer<Uint8> bodyPtr,
-    int bodyLen,
+    Pointer<Uint8> requestBodyPointer,
+    int requestBodyLength,
   )
   wgHttpOpen;
 
   /// Reads up to `bufferCapacity` bytes from an open `netstack` response handle.
-  final int Function(int handle, Pointer<Uint8> bufferPtr, int bufferCapacity)
+  final int Function(
+    int handle,
+    Pointer<Uint8> chunkBufferPointer,
+    int bufferCapacity,
+  )
   wgHttpReadChunk;
 
   /// Closes an open `netstack` HTTP response stream handle.
   final void Function(int handle) wgHttpClose;
 
   /// Frees a `C.CString` allocated by the Go shared library.
-  final void Function(Pointer<Utf8> strPtr) wgFreeString;
+  final void Function(Pointer<Utf8> nativeStringPointer) wgFreeString;
 }

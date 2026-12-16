@@ -810,9 +810,13 @@ final class NetworkTransportNotifier
           technicalMessage:
               'WireGuard tunnel failed handshake verification within timeout.',
         );
+    final WireguardConnectionStatus failedStatus =
+        effectiveError.code == OpenfinErrorCodes.wireguardHandshakeTimeout
+        ? WireguardConnectionStatus.handshakeFailed
+        : WireguardConnectionStatus.disconnected;
     state = state.copyWith(
       telemetry: WireguardTunnelTelemetry(
-        status: WireguardConnectionStatus.handshakeFailed,
+        status: failedStatus,
         profileName: profile.profileName,
         peerEndpoint: profile.peerConfig.endpoint,
         clientTunnelAddresses: profile.interfaceConfig.addresses,

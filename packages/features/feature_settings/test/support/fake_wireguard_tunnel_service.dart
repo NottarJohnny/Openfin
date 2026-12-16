@@ -7,7 +7,10 @@ import 'package:openfin_core/openfin_core.dart';
 /// `openfin_tunnel_wireguard`.
 final class FakeWireguardTunnelService implements WireguardTunnelService {
   /// Creates a [FakeWireguardTunnelService].
-  FakeWireguardTunnelService({this.shouldFailHandshake = false});
+  FakeWireguardTunnelService({
+    this.shouldFailHandshake = false,
+    this.nextConnectFailure,
+  });
 
   /// Canonical 64-character hex capability token used in fake loopback URLs.
   static const String sampleCapabilityToken =
@@ -25,6 +28,10 @@ final class FakeWireguardTunnelService implements WireguardTunnelService {
 
   /// Simulates a `Noise_IKpsk2` handshake timeout when `true`.
   bool shouldFailHandshake;
+
+  /// Optional custom [OpenfinError] returned on [connectTunnel] /
+  /// [reconnectTunnel] (for example `wireguardNativeEngineUnavailable`).
+  OpenfinError? nextConnectFailure;
 
   /// Number of [connectTunnel] calls recorded.
   int connectCallCount = 0;
@@ -203,6 +210,29 @@ final class FakeWireguardTunnelService implements WireguardTunnelService {
     required Map<VpnOriginSlot, String> allowedOriginsBySlot,
     required ResultActionType actionType,
   }) {
+    final OpenfinError? injectedFailure = nextConnectFailure;
+    if (injectedFailure != null) {
+      final bool isHandshakeTimeout =
+          injectedFailure.code == OpenfinErrorCodes.wireguardHandshakeTimeout;
+      final WireguardTunnelTelemetry failedTelemetry = WireguardTunnelTelemetry(
+        status: isHandshakeTimeout
+            ? WireguardConnectionStatus.handshakeFailed
+            : WireguardConnectionStatus.disconnected,
+        profileName: profile.profileName,
+        peerEndpoint: profile.peerConfig.endpoint,
+        clientTunnelAddresses: profile.interfaceConfig.addresses,
+        lastError: injectedFailure,
+      );
+      emitTelemetry(failedTelemetry);
+      return ObjectResult<WireguardTunnelTelemetry>.failure(
+        actionType: actionType,
+        status: isHandshakeTimeout
+            ? ResultStatus.offline
+            : ResultStatus.failure,
+        error: injectedFailure,
+      );
+    }
+
     if (shouldFailHandshake) {
       const OpenfinError timeoutError = OpenfinError(
         code: OpenfinErrorCodes.wireguardHandshakeTimeout,

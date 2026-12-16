@@ -299,6 +299,13 @@ class OpenfinMobileLocalizationsFr extends OpenfinMobileLocalizations {
       'Autorisez l\'accès à la caméra dans les réglages système ou importez un fichier .conf.';
 
   @override
+  String get wireguardQrScannerUnavailableTitle => 'Caméra indisponible';
+
+  @override
+  String get wireguardQrScannerUnavailableMessage =>
+      'Aucune caméra compatible n\'a été détectée sur cet appareil. Importez ou collez une configuration .conf.';
+
+  @override
   String get wireguardQrScannerCancelAction => 'Annuler';
 
   @override

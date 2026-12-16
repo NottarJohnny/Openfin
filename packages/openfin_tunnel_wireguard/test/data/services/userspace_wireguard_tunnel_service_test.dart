@@ -209,6 +209,10 @@ void main() {
           connectResult.error?.code,
           OpenfinErrorCodes.wireguardNativeEngineUnavailable,
         );
+        expect(
+          tunnelService.currentTelemetry.status,
+          WireguardConnectionStatus.disconnected,
+        );
         expect(tunnelService.currentTelemetry.loopbackBridgeBaseUrl, isNull);
       },
     );

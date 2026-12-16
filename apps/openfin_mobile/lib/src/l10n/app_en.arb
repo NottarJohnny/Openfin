@@ -339,6 +339,14 @@
   "@wireguardQrScannerPermissionDeniedMessage": {
     "description": "Notice body when OS camera permission is denied inside the QR scanner."
   },
+  "wireguardQrScannerUnavailableTitle": "Camera unavailable",
+  "@wireguardQrScannerUnavailableTitle": {
+    "description": "Notice title when no camera hardware or scanner controller is available inside the QR scanner."
+  },
+  "wireguardQrScannerUnavailableMessage": "No compatible camera was detected on this device. Import or paste a .conf configuration instead.",
+  "@wireguardQrScannerUnavailableMessage": {
+    "description": "Notice body when no camera hardware or scanner controller is available inside the QR scanner."
+  },
   "wireguardQrScannerCancelAction": "Cancel",
   "@wireguardQrScannerCancelAction": {
     "description": "Cancel button closing the QR scanner overlay."

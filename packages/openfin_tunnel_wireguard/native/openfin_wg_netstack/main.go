@@ -154,17 +154,26 @@ func openfin_wg_start(
 	}
 
 	httpClient := buildNetstackHTTPClient(tunnelNet, dnsAddrs)
+	allowedPrefixes := parseUapiAllowedPrefixes(uapiConfig)
 
 	// WHY: WireGuard initiates its Noise_IKpsk2 handshake lazily upon outbound
 	// packet egress (or PersistentKeepalive). We trigger a lightweight tunnel
-	// probe and poll IpcGet() until `last_handshake_time_sec > 0` within the
-	// caller's bounded timeout so wrong keys, blocked UDP ports, or offline peers
-	// never report false-positive `Connected` status.
+	// probe targeting an address inside `peer.AllowedIPs` and poll IpcGet()
+	// until `last_handshake_time_sec > 0` within the caller's bounded timeout so
+	// wrong keys, blocked UDP ports, or offline peers never report false-positive
+	// `Connected` status.
 	timeoutDuration := time.Duration(int(handshakeTimeoutMs)) * time.Millisecond
 	if timeoutDuration <= 0 {
 		timeoutDuration = 12 * time.Second
 	}
-	stats, verified := awaitVerifiedHandshake(wgDevice, tunnelNet, dnsAddrs, localAddresses, timeoutDuration)
+	stats, verified := awaitVerifiedHandshake(
+		wgDevice,
+		tunnelNet,
+		dnsAddrs,
+		localAddresses,
+		allowedPrefixes,
+		timeoutDuration,
+	)
 	if !verified {
 		wgDevice.Close()
 		return encodeJSONCString(statsResponsePayload{
@@ -437,11 +446,12 @@ func awaitVerifiedHandshake(
 	tunnelNet *netstack.Net,
 	dnsServers []netip.Addr,
 	localAddresses []netip.Addr,
+	allowedPrefixes []netip.Prefix,
 	timeout time.Duration,
 ) (statsResponsePayload, bool) {
 	deadline := time.Now().Add(timeout)
 
-	triggerTunnelInitiationPacket(tunnelNet, dnsServers, localAddresses)
+	triggerTunnelInitiationPacket(tunnelNet, dnsServers, localAddresses, allowedPrefixes)
 
 	ticker := time.NewTicker(120 * time.Millisecond)
 	defer ticker.Stop()
@@ -458,7 +468,7 @@ func awaitVerifiedHandshake(
 		<-ticker.C
 		probeCounter++
 		if probeCounter%8 == 0 {
-			triggerTunnelInitiationPacket(tunnelNet, dnsServers, localAddresses)
+			triggerTunnelInitiationPacket(tunnelNet, dnsServers, localAddresses, allowedPrefixes)
 		}
 	}
 }
@@ -467,23 +477,136 @@ func triggerTunnelInitiationPacket(
 	tunnelNet *netstack.Net,
 	dnsServers []netip.Addr,
 	localAddresses []netip.Addr,
+	allowedPrefixes []netip.Prefix,
 ) {
+	probeTargetAddr := selectHandshakeProbeAddress(dnsServers, localAddresses, allowedPrefixes)
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 350*time.Millisecond)
 		defer cancel()
 
-		targetAddr := "10.255.255.254:53"
-		if len(dnsServers) > 0 {
-			targetAddr = net.JoinHostPort(dnsServers[0].String(), "53")
-		} else if len(localAddresses) > 0 && localAddresses[0].Is6() {
-			targetAddr = "[fd00::1]:53"
-		}
-		connHandle, err := tunnelNet.DialContext(ctx, "udp", targetAddr)
+		connHandle, err := tunnelNet.DialContext(ctx, "udp", probeTargetAddr)
 		if err == nil && connHandle != nil {
 			_, _ = connHandle.Write([]byte{0})
 			_ = connHandle.Close()
 		}
 	}()
+}
+
+// selectHandshakeProbeAddress picks a UDP probe destination `<ip>:53` whose IP
+// family matches one of `localAddresses` AND lies inside `allowedPrefixes`.
+//
+// WHY: `wireguard-go` only transmits a `Noise_IKpsk2` handshake initiation
+// packet when `PersistentKeepalive > 0` or when an outbound TUN packet matches
+// the peer's cryptokey routing table (`AllowedIPs`). Narrow split-tunnel
+// configurations (e.g. `AllowedIPs = 10.8.0.0/24, 192.168.1.0/24` without a
+// configured `DNS` server) silently drop probes addressed outside `AllowedIPs`.
+func selectHandshakeProbeAddress(
+	dnsServers []netip.Addr,
+	localAddresses []netip.Addr,
+	allowedPrefixes []netip.Prefix,
+) string {
+	hasLocalIPv4 := false
+	hasLocalIPv6 := false
+	for _, localAddr := range localAddresses {
+		if localAddr.Is4() {
+			hasLocalIPv4 = true
+		} else if localAddr.Is6() {
+			hasLocalIPv6 = true
+		}
+	}
+
+	matchesLocalFamily := func(candidate netip.Addr) bool {
+		return (candidate.Is4() && hasLocalIPv4) || (candidate.Is6() && hasLocalIPv6)
+	}
+	isLocalInterfaceAddr := func(candidate netip.Addr) bool {
+		for _, localAddr := range localAddresses {
+			if localAddr == candidate {
+				return true
+			}
+		}
+		return false
+	}
+	isAllowedByPeer := func(candidate netip.Addr) bool {
+		if len(allowedPrefixes) == 0 {
+			return true
+		}
+		for _, prefix := range allowedPrefixes {
+			if prefix.Contains(candidate) {
+				return true
+			}
+		}
+		return false
+	}
+
+	// 1. Prefer a configured `[Interface] DNS` server matching both a local TUN
+	// address family and `peer.AllowedIPs`.
+	for _, dnsAddr := range dnsServers {
+		if matchesLocalFamily(dnsAddr) && isAllowedByPeer(dnsAddr) && !isLocalInterfaceAddr(dnsAddr) {
+			return net.JoinHostPort(dnsAddr.String(), "53")
+		}
+	}
+
+	// 2. Otherwise derive an in-range host IP from the first `allowedPrefix`
+	// matching a local TUN address family, avoiding `localAddresses` themselves
+	// whenever the prefix holds another usable host address.
+	for _, prefix := range allowedPrefixes {
+		masked := prefix.Masked()
+		baseAddr := masked.Addr()
+		if !matchesLocalFamily(baseAddr) {
+			continue
+		}
+
+		if masked.Bits() == 0 {
+			if baseAddr.Is4() {
+				fallbackV4 := netip.MustParseAddr("10.255.255.254")
+				if isLocalInterfaceAddr(fallbackV4) {
+					fallbackV4 = netip.MustParseAddr("10.255.255.253")
+				}
+				return net.JoinHostPort(fallbackV4.String(), "53")
+			}
+			fallbackV6 := netip.MustParseAddr("fd00::1")
+			if isLocalInterfaceAddr(fallbackV6) {
+				fallbackV6 = netip.MustParseAddr("fd00::2")
+			}
+			return net.JoinHostPort(fallbackV6.String(), "53")
+		}
+
+		candidate := baseAddr.Next()
+		if masked.Contains(candidate) {
+			if isLocalInterfaceAddr(candidate) {
+				nextCandidate := candidate.Next()
+				if masked.Contains(nextCandidate) && !isLocalInterfaceAddr(nextCandidate) {
+					candidate = nextCandidate
+				} else if !isLocalInterfaceAddr(baseAddr) {
+					candidate = baseAddr
+				}
+			}
+			return net.JoinHostPort(candidate.String(), "53")
+		}
+
+		// `/32` or `/128` single-host route.
+		return net.JoinHostPort(baseAddr.String(), "53")
+	}
+
+	if hasLocalIPv6 && !hasLocalIPv4 {
+		return "[fd00::1]:53"
+	}
+	return "10.255.255.254:53"
+}
+
+func parseUapiAllowedPrefixes(uapiConfig string) []netip.Prefix {
+	var prefixes []netip.Prefix
+	for _, line := range strings.Split(uapiConfig, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if !strings.HasPrefix(trimmed, "allowed_ip=") {
+			continue
+		}
+		rawPrefix := strings.TrimSpace(strings.TrimPrefix(trimmed, "allowed_ip="))
+		if prefix, err := netip.ParsePrefix(rawPrefix); err == nil {
+			prefixes = append(prefixes, prefix)
+		}
+	}
+	return prefixes
 }
 
 func readUapiStats(wgDevice *device.Device) (statsResponsePayload, error) {

@@ -572,6 +572,18 @@ abstract class OpenfinMobileLocalizations {
   /// **'Allow camera permission in system settings or import a .conf file instead.'**
   String get wireguardQrScannerPermissionDeniedMessage;
 
+  /// Notice title when no camera hardware or scanner controller is available inside the QR scanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable'**
+  String get wireguardQrScannerUnavailableTitle;
+
+  /// Notice body when no camera hardware or scanner controller is available inside the QR scanner.
+  ///
+  /// In en, this message translates to:
+  /// **'No compatible camera was detected on this device. Import or paste a .conf configuration instead.'**
+  String get wireguardQrScannerUnavailableMessage;
+
   /// Cancel button closing the QR scanner overlay.
   ///
   /// In en, this message translates to:

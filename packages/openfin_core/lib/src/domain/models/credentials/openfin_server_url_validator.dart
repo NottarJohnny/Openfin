@@ -175,6 +175,31 @@ abstract final class OpenfinServerUrlValidator {
     );
   }
 
+  /// Validates and normalizes [rawUrl] structurally when hydrating a previously
+  /// persisted `vpnServerUrl` from `SecureKeyValueStore`.
+  ///
+  /// ### Profile-Delete & Key-Rotation Resilience (`ADR-0013`)
+  /// Requires an `https://` or `http://` scheme, a non-empty non-loopback host
+  /// (`localhost`, `127.0.0.0/8`, and `::1` are rejected), a valid TCP port in
+  /// `1..65535` when specified, and zero `userInfo`, `?query`, or `#fragment`
+  /// components, stripping trailing `/` characters.
+  ///
+  /// **WHY**: Vault read deserialization (`decodeFromJson`) deliberately
+  /// decouples structural URL validity from the active WireGuard profile's
+  /// `[Peer] AllowedIPs` so deleting or rotating a WireGuard profile never
+  /// corrupts saved Jellyfin or Seerr sessions
+  /// (`OPENFIN_SECURE_CREDENTIALS_CORRUPTED`). Live runtime egress in
+  /// `NetworkTransportEndpointResolver` and `LoopbackOriginTarget` still
+  /// enforces [tryNormalizeVpnServerUrl] against the active profile's
+  /// `parsedAllowedIpBlocks` fail-closed.
+  static String? tryNormalizeStoredVpnServerUrl(String rawUrl) {
+    final Uri? parsedUri = _tryParseStructuralVpnUri(rawUrl);
+    if (parsedUri == null) {
+      return null;
+    }
+    return _stripTrailingSlashes(parsedUri.toString());
+  }
+
   /// Validates and normalizes [rawUrl] as a logical **VPN Mode** server base
   /// URL (`ADR-0013`).
   ///
@@ -189,6 +214,31 @@ abstract final class OpenfinServerUrlValidator {
     String rawUrl, {
     Iterable<IpCidrBlock> allowedIpBlocks = const <IpCidrBlock>[],
   }) {
+    final Uri? parsedUri = _tryParseStructuralVpnUri(rawUrl);
+    if (parsedUri == null) {
+      return null;
+    }
+
+    if (parsedUri.scheme == _httpsScheme) {
+      return _stripTrailingSlashes(parsedUri.toString());
+    }
+
+    if (parsedUri.scheme == _httpScheme) {
+      final bool isAllowedPrivateTarget =
+          IpCidrValidator.isAllowedPrivateOrVpnCleartextHost(
+            parsedUri.host,
+            allowedIpBlocks: allowedIpBlocks,
+          );
+      if (!isAllowedPrivateTarget) {
+        return null;
+      }
+      return _stripTrailingSlashes(parsedUri.toString());
+    }
+
+    return null;
+  }
+
+  static Uri? _tryParseStructuralVpnUri(String rawUrl) {
     final String trimmedUrl = rawUrl.trim();
     if (trimmedUrl.isEmpty) {
       return null;
@@ -196,6 +246,7 @@ abstract final class OpenfinServerUrlValidator {
 
     final Uri? parsedUri = Uri.tryParse(trimmedUrl);
     if (parsedUri == null ||
+        (parsedUri.scheme != _httpsScheme && parsedUri.scheme != _httpScheme) ||
         !parsedUri.hasAuthority ||
         parsedUri.host.isEmpty) {
       return null;
@@ -228,23 +279,7 @@ abstract final class OpenfinServerUrlValidator {
       return null;
     }
 
-    if (parsedUri.scheme == _httpsScheme) {
-      return _stripTrailingSlashes(parsedUri.toString());
-    }
-
-    if (parsedUri.scheme == _httpScheme) {
-      final bool isAllowedPrivateTarget =
-          IpCidrValidator.isAllowedPrivateOrVpnCleartextHost(
-            parsedUri.host,
-            allowedIpBlocks: allowedIpBlocks,
-          );
-      if (!isAllowedPrivateTarget) {
-        return null;
-      }
-      return _stripTrailingSlashes(parsedUri.toString());
-    }
-
-    return null;
+    return parsedUri;
   }
 
   /// Returns `true` when [rawUrl] is an authenticated Openfin loopback

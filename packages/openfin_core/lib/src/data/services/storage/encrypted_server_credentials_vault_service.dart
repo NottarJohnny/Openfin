@@ -3,6 +3,8 @@ import '../../../domain/constants/openfin_error_localization_keys.dart';
 import '../../../domain/constants/openfin_secure_storage_keys.dart';
 import '../../../domain/models/credentials/jellyfin_session_credentials.dart';
 import '../../../domain/models/credentials/seerr_session_credentials.dart';
+import '../../../domain/models/network/ip_cidr_block.dart';
+import '../../../domain/models/network/wireguard_tunnel_profile.dart';
 import '../../../domain/requests/credentials/clear_jellyfin_credentials_request.dart';
 import '../../../domain/requests/credentials/clear_seerr_credentials_request.dart';
 import '../../../domain/requests/credentials/get_jellyfin_credentials_request.dart';
@@ -17,6 +19,7 @@ import '../../../domain/services/storage/secure_key_value_store.dart';
 import '../../../domain/services/storage/server_credentials_vault_service.dart';
 import '../../mappers/jellyfin_session_credentials_mapper.dart';
 import '../../mappers/seerr_session_credentials_mapper.dart';
+import '../../mappers/wireguard_tunnel_profile_mapper.dart';
 
 /// Pure-Dart [ServerCredentialsVaultService] backed exclusively by
 /// [SecureKeyValueStore].
@@ -37,6 +40,8 @@ final class EncryptedServerCredentialsVaultService
     this.jellyfinStorageKey =
         OpenfinSecureStorageKeys.jellyfinSessionCredentials,
     this.seerrStorageKey = OpenfinSecureStorageKeys.seerrSessionCredentials,
+    this.wireguardProfileStorageKey =
+        OpenfinSecureStorageKeys.wireguardTunnelProfile,
   }) : _secureKeyValueStore = secureKeyValueStore;
 
   /// Integration label used in Jellyfin keyring failure diagnostics.
@@ -53,6 +58,11 @@ final class EncryptedServerCredentialsVaultService
   static const SeerrSessionCredentialsMapper _seerrMapper =
       SeerrSessionCredentialsMapper();
 
+  /// Internal mapper decoding any stored WireGuard profile so pre-write VPN URL
+  /// validation honors explicit non-wildcard `[Peer] AllowedIPs` subnets.
+  static const WireguardTunnelProfileMapper _wireguardProfileMapper =
+      WireguardTunnelProfileMapper();
+
   /// Encrypted OS-keyring backed storage used for every secret read/write.
   final SecureKeyValueStore _secureKeyValueStore;
 
@@ -61,6 +71,9 @@ final class EncryptedServerCredentialsVaultService
 
   /// Encrypted storage key storing serialized Seerr session credentials.
   final String seerrStorageKey;
+
+  /// Encrypted storage key storing the optional serialized WireGuard profile.
+  final String wireguardProfileStorageKey;
 
   /// Reads and schema-validates persisted Jellyfin session credentials.
   @override
@@ -170,12 +183,20 @@ final class EncryptedServerCredentialsVaultService
     required String integrationLabel,
     required ResultActionType actionType,
     required T candidate,
-    required ObjectResult<T> Function(T, ResultActionType) validateAndNormalize,
+    required ObjectResult<T> Function(
+      T,
+      ResultActionType, {
+      Iterable<IpCidrBlock> allowedIpBlocks,
+    })
+    validateAndNormalize,
     required String Function(T) encodePayload,
   }) async {
+    final List<IpCidrBlock> allowedIpBlocks =
+        await _readStoredWireguardAllowedIpBlocks();
     final ObjectResult<T> validationResult = validateAndNormalize(
       candidate,
       actionType,
+      allowedIpBlocks: allowedIpBlocks,
     );
     final T? normalizedCredentials = validationResult.data;
     if (validationResult.isFailure || normalizedCredentials == null) {
@@ -235,5 +256,31 @@ final class EncryptedServerCredentialsVaultService
     }
 
     return ActionResult.success(actionType: actionType);
+  }
+
+  /// Best-effort read of the stored WireGuard profile's `[Peer] AllowedIPs`
+  /// blocks so non-wildcard split-tunnel VPN server URLs pass pre-write checks.
+  ///
+  /// **WHY**: An absent, locked, or corrupted WireGuard profile must never
+  /// block saving standard HTTPS or RFC 1918 / CGNAT / ULA credentials, so
+  /// failures degrade safely to an empty `AllowedIPs` list.
+  Future<List<IpCidrBlock>> _readStoredWireguardAllowedIpBlocks() async {
+    try {
+      final String? rawProfileJson = await _secureKeyValueStore.readSecret(
+        wireguardProfileStorageKey,
+      );
+      if (rawProfileJson == null || rawProfileJson.trim().isEmpty) {
+        return const <IpCidrBlock>[];
+      }
+      final ObjectResult<WireguardTunnelProfile?> decodedProfileResult =
+          _wireguardProfileMapper.decodeFromJson(
+            rawProfileJson,
+            ResultActionType.fetch,
+          );
+      return decodedProfileResult.data?.parsedAllowedIpBlocks ??
+          const <IpCidrBlock>[];
+    } on Object {
+      return const <IpCidrBlock>[];
+    }
   }
 }

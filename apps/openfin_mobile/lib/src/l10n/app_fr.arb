@@ -79,6 +79,8 @@
   "wireguardQrScannerInstructions": "Alignez le code QR client WireGuard dans le cadre.",
   "wireguardQrScannerPermissionDeniedTitle": "Accès à la caméra refusé",
   "wireguardQrScannerPermissionDeniedMessage": "Autorisez l'accès à la caméra dans les réglages système ou importez un fichier .conf.",
+  "wireguardQrScannerUnavailableTitle": "Caméra indisponible",
+  "wireguardQrScannerUnavailableMessage": "Aucune caméra compatible n'a été détectée sur cet appareil. Importez ou collez une configuration .conf.",
   "wireguardQrScannerCancelAction": "Annuler",
   "errorInvalidNetworkTransportMode": "Le mode de transport réseau sélectionné est invalide.",
   "errorWireguardInvalidConfigFormat": "Configuration WireGuard invalide. Vérifiez que les sections [Interface] et [Peer] sont présentes.",

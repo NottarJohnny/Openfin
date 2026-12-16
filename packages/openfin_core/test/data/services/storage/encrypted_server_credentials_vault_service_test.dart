@@ -642,5 +642,77 @@ void main() {
         expect((await readJellyfin(vault)).data?.accessToken, 'prior-token');
       },
     );
+
+    // Context: A WireGuard profile with explicit non-wildcard AllowedIPs (198.51.100.0/24) is stored, Jellyfin & Seerr save cleartext VPN URLs in that subnet, and then the WireGuard profile is deleted.
+    // Expected result: Vault writes succeed using the stored WireGuard AllowedIPs, and deleting the WireGuard profile never marks saved Jellyfin/Seerr credentials as corrupted.
+    test(
+      'saveAndReadCredentials_nonWildcardWireguardAllowedIpsAndProfileDeleted_preservesVaultSessions',
+      () async {
+        final InMemorySecureKeyValueStore store = InMemorySecureKeyValueStore();
+        final EncryptedWireguardProfileVaultService wireguardVault =
+            EncryptedWireguardProfileVaultService(secureKeyValueStore: store);
+        final EncryptedServerCredentialsVaultService credentialsVault =
+            buildVault(store);
+
+        final String clientPrivateKey = base64Encode(
+          List<int>.generate(32, (int index) => index + 1),
+        );
+        final String peerPublicKey = base64Encode(
+          List<int>.generate(32, (int index) => 220 - index),
+        );
+        final ObjectResult<WireguardTunnelProfile> profileSave =
+            await wireguardVault.saveProfile(
+              SaveWireguardProfileRequest(
+                profile: WireguardTunnelProfile(
+                  profileName: 'Split Tunnel',
+                  interfaceConfig: WireguardInterfaceConfig(
+                    privateKey: clientPrivateKey,
+                    addresses: const <String>['10.8.0.2/32'],
+                  ),
+                  peerConfig: WireguardPeerConfig(
+                    publicKey: peerPublicKey,
+                    endpoint: 'vpn.example.com:51820',
+                    allowedIps: const <String>['198.51.100.0/24'],
+                  ),
+                ),
+              ),
+            );
+        expect(profileSave.isSuccess, isTrue);
+
+        final ObjectResult<JellyfinSessionCredentials> jellyfinSave =
+            await saveJellyfin(
+              credentialsVault,
+              jellyfinCredentials.copyWith(
+                vpnServerUrl: 'http://198.51.100.25:8096/',
+                useSameUrlForVpn: false,
+              ),
+            );
+        final ObjectResult<SeerrSessionCredentials> seerrSave = await saveSeerr(
+          credentialsVault,
+          seerrCredentials.copyWith(
+            vpnServerUrl: 'http://198.51.100.25:5055/',
+            useSameUrlForVpn: false,
+          ),
+        );
+        expect(jellyfinSave.isSuccess, isTrue);
+        expect(seerrSave.isSuccess, isTrue);
+
+        final ActionResult deleteProfileResult = await wireguardVault
+            .clearProfile(const ClearWireguardProfileRequest());
+        expect(deleteProfileResult.isSuccess, isTrue);
+
+        final ObjectResult<JellyfinSessionCredentials?> reloadedJellyfin =
+            await readJellyfin(credentialsVault);
+        final ObjectResult<SeerrSessionCredentials?> reloadedSeerr =
+            await readSeerr(credentialsVault);
+        expect(reloadedJellyfin.isSuccess, isTrue);
+        expect(
+          reloadedJellyfin.data?.vpnServerUrl,
+          'http://198.51.100.25:8096',
+        );
+        expect(reloadedSeerr.isSuccess, isTrue);
+        expect(reloadedSeerr.data?.vpnServerUrl, 'http://198.51.100.25:5055');
+      },
+    );
   });
 }

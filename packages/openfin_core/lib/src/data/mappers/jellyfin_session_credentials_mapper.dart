@@ -4,6 +4,7 @@ import '../../domain/constants/openfin_error_codes.dart';
 import '../../domain/constants/openfin_error_localization_keys.dart';
 import '../../domain/models/credentials/jellyfin_session_credentials.dart';
 import '../../domain/models/credentials/openfin_server_url_validator.dart';
+import '../../domain/models/network/ip_cidr_block.dart';
 import '../../domain/results/object_result.dart';
 import '../../domain/results/openfin_error.dart';
 import '../../domain/results/result_action_type.dart';
@@ -49,14 +50,19 @@ final class JellyfinSessionCredentialsMapper {
 
   /// Validates and trims [candidate] before any encrypted keyring write occurs.
   ///
+  /// Pass [allowedIpBlocks] from any configured WireGuard profile so explicit
+  /// non-wildcard `[Peer] AllowedIPs` subnets are permitted for cleartext VPN
+  /// server URLs alongside RFC 1918, CGNAT, IPv6 ULA, and tunnel-DNS targets.
+  ///
   /// Returns `ResultStatus.validationError` with
   /// [OpenfinErrorCodes.invalidServerUrl] when `serverUrl` is not a canonical
   /// HTTPS base URL, or [OpenfinErrorCodes.invalidServerCredentials] when
   /// any required string identifier or token is blank after trimming.
   ObjectResult<JellyfinSessionCredentials> validateAndNormalize(
     JellyfinSessionCredentials candidate,
-    ResultActionType actionType,
-  ) {
+    ResultActionType actionType, {
+    Iterable<IpCidrBlock> allowedIpBlocks = const <IpCidrBlock>[],
+  }) {
     final bool useSameUrlForVpn = candidate.useSameUrlForVpn;
     final String trimmedWebUrl = candidate.serverUrl.trim();
     final String trimmedVpnUrl = (candidate.vpnServerUrl ?? '').trim();
@@ -84,7 +90,10 @@ final class JellyfinSessionCredentialsMapper {
     String? normalizedVpnServerUrl;
     if (trimmedVpnUrl.isNotEmpty) {
       normalizedVpnServerUrl =
-          OpenfinServerUrlValidator.tryNormalizeVpnServerUrl(trimmedVpnUrl);
+          OpenfinServerUrlValidator.tryNormalizeVpnServerUrl(
+            trimmedVpnUrl,
+            allowedIpBlocks: allowedIpBlocks,
+          );
       if (normalizedVpnServerUrl == null) {
         return ObjectResult<JellyfinSessionCredentials>.failure(
           actionType: actionType,
@@ -244,7 +253,9 @@ final class JellyfinSessionCredentialsMapper {
       String? normalizedVpnServerUrl;
       if (vpnServerUrlRaw is String && vpnServerUrlRaw.trim().isNotEmpty) {
         normalizedVpnServerUrl =
-            OpenfinServerUrlValidator.tryNormalizeVpnServerUrl(vpnServerUrlRaw);
+            OpenfinServerUrlValidator.tryNormalizeStoredVpnServerUrl(
+              vpnServerUrlRaw,
+            );
         if (normalizedVpnServerUrl == null) {
           return _buildCorruptedResult(
             actionType: actionType,

@@ -71,10 +71,17 @@ final class _SettingsModulePageState extends State<SettingsModulePage> {
   @override
   void didUpdateWidget(covariant SettingsModulePage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialCategoryId != oldWidget.initialCategoryId) {
-      final String? deepLinkedCategory = _normalizeCategoryId(
-        widget.initialCategoryId,
-      );
+    final bool categoryChanged =
+        widget.initialCategoryId != oldWidget.initialCategoryId;
+    final bool integrationTabDeepLinkChanged =
+        widget.initialIntegrationTab != oldWidget.initialIntegrationTab &&
+        widget.initialIntegrationTab != null;
+    if (categoryChanged || integrationTabDeepLinkChanged) {
+      final String? deepLinkedCategory =
+          _normalizeCategoryId(widget.initialCategoryId) ??
+          (integrationTabDeepLinkChanged
+              ? OpenfinSettingsCategoryIds.integrations
+              : null);
       if (deepLinkedCategory != null) {
         setState(() {
           _selectedCategoryId = deepLinkedCategory;

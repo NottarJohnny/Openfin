@@ -21,17 +21,33 @@ import '../presentation/widgets/wireguard_qr_scanner_dialog_widget.dart';
 final class MobileWireguardProfileImportService
     implements WireguardProfileImportService {
   /// Creates a [MobileWireguardProfileImportService].
-  const MobileWireguardProfileImportService({
+  MobileWireguardProfileImportService({
     required BuildContext? Function() navigatorContextResolver,
-  }) : _navigatorContextResolver = navigatorContextResolver;
+    Future<String?> Function({
+      required BuildContext context,
+      VoidCallback? onPermissionDenied,
+      VoidCallback? onScannerUnavailable,
+    })?
+    qrScannerDialogLauncher,
+  }) : _navigatorContextResolver = navigatorContextResolver,
+       _qrScannerDialogLauncher =
+           qrScannerDialogLauncher ?? WireguardQrScannerDialogWidget.show;
 
   static const int _maximumConfigFileSizeBytes = 64 * 1024;
 
   final BuildContext? Function() _navigatorContextResolver;
+  final Future<String?> Function({
+    required BuildContext context,
+    VoidCallback? onPermissionDenied,
+    VoidCallback? onScannerUnavailable,
+  })
+  _qrScannerDialogLauncher;
+
+  bool _isCameraHardwareUnavailable = false;
 
   @override
   bool get canScanQrCode {
-    if (kIsWeb) {
+    if (kIsWeb || _isCameraHardwareUnavailable) {
       return false;
     }
     return defaultTargetPlatform == TargetPlatform.android ||
@@ -166,10 +182,15 @@ final class MobileWireguardProfileImportService
     }
 
     bool permissionWasDenied = false;
-    final String? scannedText = await WireguardQrScannerDialogWidget.show(
+    bool scannerWasUnavailable = false;
+    final String? scannedText = await _qrScannerDialogLauncher(
       context: navigatorContext,
       onPermissionDenied: () {
         permissionWasDenied = true;
+      },
+      onScannerUnavailable: () {
+        scannerWasUnavailable = true;
+        _isCameraHardwareUnavailable = true;
       },
     );
 
@@ -183,6 +204,20 @@ final class MobileWireguardProfileImportService
             localizationKey:
                 OpenfinErrorLocalizationKeys.wireguardCameraPermissionDenied,
             technicalMessage: 'Camera permission was denied during QR scan.',
+          ),
+        );
+      }
+      if (scannerWasUnavailable) {
+        return ObjectResult<ImportedWireguardConfigPayload>.failure(
+          actionType: request.actionType,
+          status: ResultStatus.validationError,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.wireguardQrScannerUnavailable,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.wireguardQrScannerUnavailable,
+            technicalMessage:
+                'Camera hardware or scanner controller is unavailable on this '
+                'device.',
           ),
         );
       }

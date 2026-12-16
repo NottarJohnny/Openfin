@@ -12,21 +12,32 @@ import '../../l10n/generated/openfin_mobile_localizations.dart';
 /// and buttons remain zero-blur (`enableBlur: false`).
 final class WireguardQrScannerDialogWidget extends StatefulWidget {
   /// Creates a [WireguardQrScannerDialogWidget].
-  const WireguardQrScannerDialogWidget({this.onPermissionDenied, super.key});
+  const WireguardQrScannerDialogWidget({
+    this.onPermissionDenied,
+    this.onScannerUnavailable,
+    super.key,
+  });
 
   /// Optional callback notified when the host OS denies camera permission.
   final VoidCallback? onPermissionDenied;
 
+  /// Optional callback notified when camera hardware or the scanner controller
+  /// is unavailable (for example on camera-less Android TV hardware).
+  final VoidCallback? onScannerUnavailable;
+
   /// Presents [WireguardQrScannerDialogWidget] modally and returns the decoded
-  /// QR payload string, or `null` when cancelled or permission-denied.
+  /// QR payload string, or `null` when cancelled, permission-denied, or
+  /// hardware-unavailable.
   static Future<String?> show({
     required BuildContext context,
     VoidCallback? onPermissionDenied,
+    VoidCallback? onScannerUnavailable,
   }) {
     return showDialog<String>(
       context: context,
       builder: (BuildContext dialogContext) => WireguardQrScannerDialogWidget(
         onPermissionDenied: onPermissionDenied,
+        onScannerUnavailable: onScannerUnavailable,
       ),
     );
   }
@@ -45,6 +56,7 @@ final class _WireguardQrScannerDialogWidgetState
   late final MobileScannerController _scannerController;
   bool _hasCompletedScan = false;
   bool _hasNotifiedPermissionDenied = false;
+  bool _hasNotifiedScannerUnavailable = false;
 
   @override
   void initState() {
@@ -105,11 +117,17 @@ final class _WireguardQrScannerDialogWidgetState
                             BuildContext errorContext,
                             MobileScannerException scannerError,
                           ) {
-                            if (scannerError.errorCode ==
-                                    MobileScannerErrorCode.permissionDenied &&
-                                !_hasNotifiedPermissionDenied) {
-                              _hasNotifiedPermissionDenied = true;
-                              widget.onPermissionDenied?.call();
+                            final bool isPermissionDenied =
+                                scannerError.errorCode ==
+                                MobileScannerErrorCode.permissionDenied;
+                            if (isPermissionDenied) {
+                              if (!_hasNotifiedPermissionDenied) {
+                                _hasNotifiedPermissionDenied = true;
+                                widget.onPermissionDenied?.call();
+                              }
+                            } else if (!_hasNotifiedScannerUnavailable) {
+                              _hasNotifiedScannerUnavailable = true;
+                              widget.onScannerUnavailable?.call();
                             }
                             return Center(
                               child: Padding(
@@ -117,12 +135,22 @@ final class _WireguardQrScannerDialogWidgetState
                                   OpenfinSpacing.medium,
                                 ),
                                 child: GlassNoticeBannerWidget(
-                                  icon: Icons.no_photography_outlined,
-                                  tone: GlassStatusTone.danger,
-                                  title: localizations
-                                      .wireguardQrScannerPermissionDeniedTitle,
-                                  message: localizations
-                                      .wireguardQrScannerPermissionDeniedMessage,
+                                  icon: isPermissionDenied
+                                      ? Icons.no_photography_outlined
+                                      : Icons.videocam_off_outlined,
+                                  tone: isPermissionDenied
+                                      ? GlassStatusTone.danger
+                                      : GlassStatusTone.warning,
+                                  title: isPermissionDenied
+                                      ? localizations
+                                            .wireguardQrScannerPermissionDeniedTitle
+                                      : localizations
+                                            .wireguardQrScannerUnavailableTitle,
+                                  message: isPermissionDenied
+                                      ? localizations
+                                            .wireguardQrScannerPermissionDeniedMessage
+                                      : localizations
+                                            .wireguardQrScannerUnavailableMessage,
                                 ),
                               ),
                             );

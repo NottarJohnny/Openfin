@@ -289,11 +289,12 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
                 'Noise_IKpsk2 handshake (lastHandshakeTime == 0).',
           );
 
-      final WireguardConnectionStatus failedStatus =
+      final bool isHandshakeTimeoutFailure =
           failureError.code == OpenfinErrorCodes.wireguardHandshakeTimeout ||
-              (startResult.isSuccess && !(stats?.hasVerifiedHandshake ?? false))
+          (startResult.isSuccess && !(stats?.hasVerifiedHandshake ?? false));
+      final WireguardConnectionStatus failedStatus = isHandshakeTimeoutFailure
           ? WireguardConnectionStatus.handshakeFailed
-          : WireguardConnectionStatus.handshakeFailed;
+          : WireguardConnectionStatus.disconnected;
 
       _emitTelemetry(
         WireguardTunnelTelemetry(
@@ -307,7 +308,9 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
 
       return ObjectResult<WireguardTunnelTelemetry>.failure(
         actionType: actionType,
-        status: ResultStatus.offline,
+        status: isHandshakeTimeoutFailure
+            ? ResultStatus.offline
+            : startResult.status,
         error: failureError,
       );
     }

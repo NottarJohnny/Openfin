@@ -55,7 +55,7 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
     final String addressesCsv = profile.interfaceConfig.addresses.join(',');
     final String dnsCsv = profile.interfaceConfig.dnsServers.join(',');
     final int mtu = profile.interfaceConfig.mtu;
-    final int timeoutMs = handshakeTimeout.inMilliseconds;
+    final int timeoutMilliseconds = handshakeTimeout.inMilliseconds;
 
     try {
       final String rawJson = await Isolate.run<String>(() {
@@ -68,29 +68,32 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
         final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
           library,
         );
-        final Pointer<Utf8> uapiPtr = uapiConfiguration.toNativeUtf8();
-        final Pointer<Utf8> addressesPtr = addressesCsv.toNativeUtf8();
-        final Pointer<Utf8> dnsPtr = dnsCsv.toNativeUtf8();
+        final Pointer<Utf8> uapiConfigPointer = uapiConfiguration
+            .toNativeUtf8();
+        final Pointer<Utf8> addressesCsvPointer = addressesCsv.toNativeUtf8();
+        final Pointer<Utf8> dnsCsvPointer = dnsCsv.toNativeUtf8();
         try {
-          final Pointer<Utf8> resultPtr = bindings.wgStart(
-            uapiPtr,
-            addressesPtr,
-            dnsPtr,
+          final Pointer<Utf8> nativeResultPointer = bindings.wgStart(
+            uapiConfigPointer,
+            addressesCsvPointer,
+            dnsCsvPointer,
             mtu,
-            timeoutMs,
+            timeoutMilliseconds,
           );
           try {
-            return resultPtr == nullptr ? '' : resultPtr.toDartString();
+            return nativeResultPointer == nullptr
+                ? ''
+                : nativeResultPointer.toDartString();
           } finally {
-            if (resultPtr != nullptr) {
-              bindings.wgFreeString(resultPtr);
+            if (nativeResultPointer != nullptr) {
+              bindings.wgFreeString(nativeResultPointer);
             }
           }
         } finally {
           malloc
-            ..free(uapiPtr)
-            ..free(addressesPtr)
-            ..free(dnsPtr);
+            ..free(uapiConfigPointer)
+            ..free(addressesCsvPointer)
+            ..free(dnsCsvPointer);
         }
       });
 
@@ -172,12 +175,14 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
         final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
           library,
         );
-        final Pointer<Utf8> resultPtr = bindings.wgGetStats();
+        final Pointer<Utf8> nativeResultPointer = bindings.wgGetStats();
         try {
-          return resultPtr == nullptr ? '' : resultPtr.toDartString();
+          return nativeResultPointer == nullptr
+              ? ''
+              : nativeResultPointer.toDartString();
         } finally {
-          if (resultPtr != nullptr) {
-            bindings.wgFreeString(resultPtr);
+          if (nativeResultPointer != nullptr) {
+            bindings.wgFreeString(nativeResultPointer);
           }
         }
       });
@@ -229,29 +234,32 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
         final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
           library,
         );
-        final Pointer<Utf8> reqPtr = requestDescriptorJson.toNativeUtf8();
-        Pointer<Uint8> bodyPtr = nullptr;
+        final Pointer<Utf8> requestDescriptorPointer = requestDescriptorJson
+            .toNativeUtf8();
+        Pointer<Uint8> requestBodyPointer = nullptr;
         if (bodyBytes.isNotEmpty) {
-          bodyPtr = malloc.allocate<Uint8>(bodyBytes.length);
-          bodyPtr.asTypedList(bodyBytes.length).setAll(0, bodyBytes);
+          requestBodyPointer = malloc.allocate<Uint8>(bodyBytes.length);
+          requestBodyPointer.asTypedList(bodyBytes.length).setAll(0, bodyBytes);
         }
         try {
-          final Pointer<Utf8> resultPtr = bindings.wgHttpOpen(
-            reqPtr,
-            bodyPtr,
+          final Pointer<Utf8> nativeResultPointer = bindings.wgHttpOpen(
+            requestDescriptorPointer,
+            requestBodyPointer,
             bodyBytes.length,
           );
           try {
-            return resultPtr == nullptr ? '' : resultPtr.toDartString();
+            return nativeResultPointer == nullptr
+                ? ''
+                : nativeResultPointer.toDartString();
           } finally {
-            if (resultPtr != nullptr) {
-              bindings.wgFreeString(resultPtr);
+            if (nativeResultPointer != nullptr) {
+              bindings.wgFreeString(nativeResultPointer);
             }
           }
         } finally {
-          malloc.free(reqPtr);
-          if (bodyPtr != nullptr) {
-            malloc.free(bodyPtr);
+          malloc.free(requestDescriptorPointer);
+          if (requestBodyPointer != nullptr) {
+            malloc.free(requestBodyPointer);
           }
         }
       });
@@ -372,10 +380,12 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
     final Object? rawHeaders = decoded['headers'];
     if (rawHeaders is Map<Object?, Object?>) {
       for (final MapEntry<Object?, Object?> entry in rawHeaders.entries) {
-        final Object? key = entry.key;
-        final Object? val = entry.value;
-        if (key is String && val is List<Object?>) {
-          parsedHeaders[key] = val.whereType<String>().toList(growable: false);
+        final Object? rawHeaderName = entry.key;
+        final Object? rawHeaderValueList = entry.value;
+        if (rawHeaderName is String && rawHeaderValueList is List<Object?>) {
+          parsedHeaders[rawHeaderName] = rawHeaderValueList
+              .whereType<String>()
+              .toList(growable: false);
         }
       }
     }
@@ -430,21 +440,23 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
               }
               final FfiWireguardNativeBindings bindings =
                   FfiWireguardNativeBindings(library);
-              final Pointer<Uint8> buffer = malloc.allocate<Uint8>(
+              final Pointer<Uint8> chunkBufferPointer = malloc.allocate<Uint8>(
                 _streamChunkSizeBytes,
               );
               try {
                 final int bytesRead = bindings.wgHttpReadChunk(
                   handle,
-                  buffer,
+                  chunkBufferPointer,
                   _streamChunkSizeBytes,
                 );
                 if (bytesRead <= 0) {
                   return bytesRead == 0 ? Uint8List(0) : null;
                 }
-                return Uint8List.fromList(buffer.asTypedList(bytesRead));
+                return Uint8List.fromList(
+                  chunkBufferPointer.asTypedList(bytesRead),
+                );
               } finally {
-                malloc.free(buffer);
+                malloc.free(chunkBufferPointer);
               }
             });
 
