@@ -177,33 +177,30 @@ void main() {
 
     // Context: Preferred language tag includes regional suffix and mixed casing (`fr-FR`, `FR_CA`).
     // Expected result: Normalizes subtags to primary ISO 639-1 code and matches locale candidates.
-    test(
-      'selectPrimaryTrailer_regionalLocaleCode_normalizesAndMatchesPrimarySubtag',
-      () {
-        final List<MediaTrailerSource> candidates = <MediaTrailerSource>[
-          buildCandidate(
-            id: 'en_official',
-            kind: MediaTrailerKind.trailer,
-            isOfficial: true,
-            languageCode: 'en',
-          ),
-          buildCandidate(
-            id: 'fr_regional',
-            kind: MediaTrailerKind.trailer,
-            isOfficial: true,
-            languageCode: 'FR_CA',
-          ),
-        ];
+    test('selectPrimaryTrailer_regionalLocaleCode_normalizesAndMatchesPrimarySubtag', () {
+      final List<MediaTrailerSource> candidates = <MediaTrailerSource>[
+        buildCandidate(
+          id: 'en_official',
+          kind: MediaTrailerKind.trailer,
+          isOfficial: true,
+          languageCode: 'en',
+        ),
+        buildCandidate(
+          id: 'fr_regional',
+          kind: MediaTrailerKind.trailer,
+          isOfficial: true,
+          languageCode: 'FR_CA',
+        ),
+      ];
 
-        final MediaTrailerSource? selected =
-            SeerrTrailerPrioritizer.selectPrimaryTrailer(
-              candidates: candidates,
-              preferredLanguageCode: 'fr-FR',
-            );
+      final MediaTrailerSource? selected =
+          SeerrTrailerPrioritizer.selectPrimaryTrailer(
+            candidates: candidates,
+            preferredLanguageCode: 'fr-FR',
+          );
 
-        expect(selected?.id, equals('fr_regional'));
-      },
-    );
+      expect(selected?.id, equals('fr_regional'));
+    });
 
     // Context: Two candidates share the exact same priority tier.
     // Expected result: Preserves upstream ordering by selecting the first encountered candidate.

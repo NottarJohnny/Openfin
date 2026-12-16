@@ -162,60 +162,57 @@ void main() {
 
     // Context: Persisted JSON payload is malformed or contains invalid types/ranges.
     // Expected result: getSubtitlePreferences recovers to defaults with ResultStatus.partialSuccess and preferencesStorageCorrupted error.
-    test(
-      'getSubtitlePreferences_corruptedPayload_recoversDefaultsWithPartialSuccess',
-      () async {
-        final InMemoryKeyValueStore malformedStore = InMemoryKeyValueStore(
-          initialEntries: const <String, String>{
-            OpenfinStorageKeys.subtitlePreferences: '{invalid-json',
-          },
-        );
-        final PersistentSubtitlePreferencesService malformedService =
-            PersistentSubtitlePreferencesService(keyValueStore: malformedStore);
+    test('getSubtitlePreferences_corruptedPayload_recoversDefaultsWithPartialSuccess', () async {
+      final InMemoryKeyValueStore malformedStore = InMemoryKeyValueStore(
+        initialEntries: const <String, String>{
+          OpenfinStorageKeys.subtitlePreferences: '{invalid-json',
+        },
+      );
+      final PersistentSubtitlePreferencesService malformedService =
+          PersistentSubtitlePreferencesService(keyValueStore: malformedStore);
 
-        final ObjectResult<SubtitleAppearancePreferences> malformedResult =
-            await malformedService.getSubtitlePreferences(
-              const GetSubtitlePreferencesRequest(),
-            );
+      final ObjectResult<SubtitleAppearancePreferences> malformedResult =
+          await malformedService.getSubtitlePreferences(
+            const GetSubtitlePreferencesRequest(),
+          );
 
-        expect(malformedResult.isSuccess, isTrue);
-        expect(malformedResult.status, ResultStatus.partialSuccess);
-        expect(malformedResult.data, SubtitleAppearancePreferences.defaults);
-        expect(
-          malformedResult.error?.code,
-          OpenfinErrorCodes.preferencesStorageCorrupted,
-        );
+      expect(malformedResult.isSuccess, isTrue);
+      expect(malformedResult.status, ResultStatus.partialSuccess);
+      expect(malformedResult.data, SubtitleAppearancePreferences.defaults);
+      expect(
+        malformedResult.error?.code,
+        OpenfinErrorCodes.preferencesStorageCorrupted,
+      );
 
-        final InMemoryKeyValueStore invalidRangeStore = InMemoryKeyValueStore(
-          initialEntries: <String, String>{
-            OpenfinStorageKeys.subtitlePreferences: jsonEncode(
-              const <String, Object>{
-                'showBackground': true,
-                'backgroundOpacity': 2.0,
-                'fontSize': 24.0,
-              },
-            ),
-          },
-        );
-        final PersistentSubtitlePreferencesService invalidRangeService =
-            PersistentSubtitlePreferencesService(
-              keyValueStore: invalidRangeStore,
-            );
+      final InMemoryKeyValueStore invalidRangeStore = InMemoryKeyValueStore(
+        initialEntries: <String, String>{
+          OpenfinStorageKeys.subtitlePreferences: jsonEncode(
+            const <String, Object>{
+              'showBackground': true,
+              'backgroundOpacity': 2.0,
+              'fontSize': 24.0,
+            },
+          ),
+        },
+      );
+      final PersistentSubtitlePreferencesService invalidRangeService =
+          PersistentSubtitlePreferencesService(
+            keyValueStore: invalidRangeStore,
+          );
 
-        final ObjectResult<SubtitleAppearancePreferences> invalidRangeResult =
-            await invalidRangeService.getSubtitlePreferences(
-              const GetSubtitlePreferencesRequest(),
-            );
+      final ObjectResult<SubtitleAppearancePreferences> invalidRangeResult =
+          await invalidRangeService.getSubtitlePreferences(
+            const GetSubtitlePreferencesRequest(),
+          );
 
-        expect(invalidRangeResult.isSuccess, isTrue);
-        expect(invalidRangeResult.status, ResultStatus.partialSuccess);
-        expect(invalidRangeResult.data, SubtitleAppearancePreferences.defaults);
-        expect(
-          invalidRangeResult.error?.code,
-          OpenfinErrorCodes.preferencesStorageCorrupted,
-        );
-      },
-    );
+      expect(invalidRangeResult.isSuccess, isTrue);
+      expect(invalidRangeResult.status, ResultStatus.partialSuccess);
+      expect(invalidRangeResult.data, SubtitleAppearancePreferences.defaults);
+      expect(
+        invalidRangeResult.error?.code,
+        OpenfinErrorCodes.preferencesStorageCorrupted,
+      );
+    });
 
     // Context: The underlying LocalKeyValueStore throws on write.
     // Expected result: updateSubtitlePreferences returns a failure with preferencesStorageWriteFailed.

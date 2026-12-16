@@ -1,19 +1,37 @@
-/// Pure-Dart HTTPS-only base URL validator and canonical normalizer for
-/// Jellyfin and Seerr server connections.
+import '../network/ip_cidr_block.dart';
+import '../network/ip_cidr_validator.dart';
+import '../network/vpn_origin_slot.dart';
+
+/// Pure-Dart base URL validator and canonical normalizer for Jellyfin and Seerr
+/// server connections across `Web (Direct HTTPS)` and `VPN (WireGuard)` modes.
 ///
-/// Enforces encrypted `https://` server root URLs (including custom ports and
-/// reverse-proxy subpaths such as `https://media.example.com:8443/jellyfin`)
-/// while strictly rejecting cleartext `http://` and all other schemes, embedded
-/// `user:password@` credentials, query strings, and `#fragment` suffixes so
-/// bearer tokens and session cookies never traverse networks unencrypted.
+/// Enforces encrypted `https://` server root URLs in `Web` mode (`ADR-0005`),
+/// private-subnet / tunnel-DNS target rules inside `VPN` mode (`ADR-0013`), and
+/// verified `127.0.0.1:<port>/t/<256-bit-hex-token>/<slot>` loopback capability
+/// wire URLs while strictly rejecting arbitrary cleartext `http://` endpoints,
+/// embedded `user:password@` credentials, query strings on base URLs, and
+/// `#fragment` suffixes.
 abstract final class OpenfinServerUrlValidator {
   static const String _httpsScheme = 'https';
+  static const String _httpScheme = 'http';
   static const String _httpsSchemePrefix = 'https://';
   static const String _cleartextHttpSchemeMarker = 'http:';
   static const String _schemeAuthoritySeparator = '://';
+  static const String _loopbackIpv4Host = '127.0.0.1';
+  static const String _capabilityTokenPathMarker = 't';
+
+  /// Placeholder replacing 256-bit loopback capability tokens in logs and
+  /// `toString()` diagnostics.
+  static const String redactedBridgeTokenPlaceholder =
+      '<redacted-bridge-token>';
+
   static const int _minimumTcpPort = 1;
   static const int _maximumTcpPort = 65535;
   static final RegExp _whitespacePattern = RegExp(r'\s');
+  static final RegExp _hexCapabilityTokenPattern = RegExp(r'^[0-9a-fA-F]{64}$');
+  static final RegExp _inlineCapabilityTokenRedactionPattern = RegExp(
+    r'/t/[0-9a-fA-F]{64}(?=/|$|\?|#)',
+  );
 
   /// Returns `true` when [rawUrl] is a valid `https` server base URL with a
   /// non-empty host, empty `userInfo`, no query parameters, and no fragment
@@ -120,11 +138,245 @@ abstract final class OpenfinServerUrlValidator {
 
     // Normalize trailing slashes on the path while preserving any reverse-proxy
     // subpath (e.g., `/jellyfin///` -> `/jellyfin` and `/` -> empty path).
-    String normalizedUrl = parsedUri.toString();
+    return _stripTrailingSlashes(parsedUri.toString());
+  }
+
+  /// Normalizes user-entered VPN Mode Server URLs by defaulting schemeless
+  /// inputs to `https://` while preserving explicit `http://` private-subnet or
+  /// tunnel-DNS inputs validated by [tryNormalizeVpnServerUrl].
+  static String? tryNormalizeVpnUserInputUrl(
+    String rawUrl, {
+    Iterable<IpCidrBlock> allowedIpBlocks = const <IpCidrBlock>[],
+  }) {
+    final String trimmedUrl = rawUrl.trim();
+    if (trimmedUrl.isEmpty) {
+      return null;
+    }
+
+    if (trimmedUrl.contains(_schemeAuthoritySeparator)) {
+      return tryNormalizeVpnServerUrl(
+        trimmedUrl,
+        allowedIpBlocks: allowedIpBlocks,
+      );
+    }
+
+    // Malformed `http:10.8.0.1` without `//` is rejected rather than rewritten.
+    if (isExplicitCleartextHttpUrl(trimmedUrl)) {
+      return null;
+    }
+
+    if (trimmedUrl.startsWith('/') || _whitespacePattern.hasMatch(trimmedUrl)) {
+      return null;
+    }
+
+    return tryNormalizeVpnServerUrl(
+      '$_httpsSchemePrefix$trimmedUrl',
+      allowedIpBlocks: allowedIpBlocks,
+    );
+  }
+
+  /// Validates and normalizes [rawUrl] as a logical **VPN Mode** server base
+  /// URL (`ADR-0013`).
+  ///
+  /// Permitted VPN targets (dialed exclusively inside `gVisor netstack` over
+  /// encrypted WireGuard UDP — never on raw OS sockets):
+  /// - Any non-loopback `https://` base URL (end-to-end TLS inside WireGuard).
+  /// - `http://` base URLs targeting RFC 1918 (`10/8`, `172.16/12`,
+  ///   `192.168/16`), CGNAT (`100.64/10`), IPv6 ULA (`fc00::/7`), explicit
+  ///   non-wildcard [allowedIpBlocks], or private internal tunnel-DNS
+  ///   hostnames.
+  static String? tryNormalizeVpnServerUrl(
+    String rawUrl, {
+    Iterable<IpCidrBlock> allowedIpBlocks = const <IpCidrBlock>[],
+  }) {
+    final String trimmedUrl = rawUrl.trim();
+    if (trimmedUrl.isEmpty) {
+      return null;
+    }
+
+    final Uri? parsedUri = Uri.tryParse(trimmedUrl);
+    if (parsedUri == null ||
+        !parsedUri.hasAuthority ||
+        parsedUri.host.isEmpty) {
+      return null;
+    }
+
+    if (parsedUri.userInfo.isNotEmpty ||
+        _rawAuthoritySegment(trimmedUrl).contains('@') ||
+        parsedUri.hasQuery ||
+        parsedUri.hasFragment) {
+      return null;
+    }
+
+    if (parsedUri.hasPort &&
+        (parsedUri.port < _minimumTcpPort ||
+            parsedUri.port > _maximumTcpPort)) {
+      return null;
+    }
+
+    // Reject loopback targets (`127.0.0.1`, `::1`, `localhost`) as logical
+    // upstream VPN servers so netstack cannot recurse onto local loopback.
+    final String lowerHost = parsedUri.host.toLowerCase();
+    if (lowerHost == 'localhost' || lowerHost.endsWith('.localhost')) {
+      return null;
+    }
+    final List<int>? hostIpBytes = IpCidrValidator.tryParseIpAddressBytes(
+      parsedUri.host,
+      allowBracketedIpv6: true,
+    );
+    if (hostIpBytes != null && IpCidrValidator.isLoopbackIpBytes(hostIpBytes)) {
+      return null;
+    }
+
+    if (parsedUri.scheme == _httpsScheme) {
+      return _stripTrailingSlashes(parsedUri.toString());
+    }
+
+    if (parsedUri.scheme == _httpScheme) {
+      final bool isAllowedPrivateTarget =
+          IpCidrValidator.isAllowedPrivateOrVpnCleartextHost(
+            parsedUri.host,
+            allowedIpBlocks: allowedIpBlocks,
+          );
+      if (!isAllowedPrivateTarget) {
+        return null;
+      }
+      return _stripTrailingSlashes(parsedUri.toString());
+    }
+
+    return null;
+  }
+
+  /// Returns `true` when [rawUrl] is an authenticated Openfin loopback
+  /// capability-bridge URL (`http://127.0.0.1:<port>/t/<64-hex-token>/<slot>[/...]`).
+  ///
+  /// Accepts both wire base URLs and resource/stream/image URLs carrying query
+  /// parameters (such as `?Static=true&api_key=...`), while rejecting fragments,
+  /// `userInfo`, non-`127.0.0.1` hosts, missing ports, or invalid tokens/slots.
+  static bool isVerifiedLoopbackBridgeUrl(String rawUrl) {
+    final String trimmedUrl = rawUrl.trim();
+    if (trimmedUrl.isEmpty) {
+      return false;
+    }
+
+    final Uri? parsedUri = Uri.tryParse(trimmedUrl);
+    if (parsedUri == null ||
+        parsedUri.scheme != _httpScheme ||
+        !parsedUri.hasAuthority ||
+        parsedUri.host != _loopbackIpv4Host ||
+        !parsedUri.hasPort ||
+        parsedUri.port < _minimumTcpPort ||
+        parsedUri.port > _maximumTcpPort) {
+      return false;
+    }
+
+    if (parsedUri.userInfo.isNotEmpty ||
+        _rawAuthoritySegment(trimmedUrl).contains('@') ||
+        parsedUri.hasFragment) {
+      return false;
+    }
+
+    final List<String> segments = parsedUri.pathSegments;
+    if (segments.length < 3) {
+      return false;
+    }
+
+    if (segments[0] != _capabilityTokenPathMarker ||
+        !_hexCapabilityTokenPattern.hasMatch(segments[1]) ||
+        VpnOriginSlot.tryFromPathSegment(segments[2]) == null) {
+      return false;
+    }
+
+    return true;
+  }
+
+  /// Validates and normalizes a **wire base URL** consumed directly by
+  /// connectors (`Dio`), image builders, and playback services.
+  ///
+  /// Accepts ONLY:
+  /// 1. Canonical `https://` Web base URLs ([tryNormalizeBaseUrl]), OR
+  /// 2. Verified `http://127.0.0.1:<port>/t/<64-hex-token>/<slot>[/<subpath>]`
+  ///    loopback capability-bridge base URLs without query or fragment parts.
+  ///
+  /// All unverified `http://127.0.0.1` URLs and all remote/LAN cleartext
+  /// `http://` URLs (such as raw `http://10.8.0.1:8096`) are rejected so
+  /// connectors can never dial private VPN servers over raw OS sockets.
+  static String? tryNormalizeWireBaseUrl(String rawUrl) {
+    final String trimmedUrl = rawUrl.trim();
+    if (trimmedUrl.isEmpty) {
+      return null;
+    }
+
+    final String? normalizedHttps = tryNormalizeBaseUrl(trimmedUrl);
+    if (normalizedHttps != null) {
+      return normalizedHttps;
+    }
+
+    if (!isVerifiedLoopbackBridgeUrl(trimmedUrl)) {
+      return null;
+    }
+
+    final Uri? parsedUri = Uri.tryParse(trimmedUrl);
+    if (parsedUri == null || parsedUri.hasQuery || parsedUri.hasFragment) {
+      return null;
+    }
+
+    return _stripTrailingSlashes(parsedUri.toString());
+  }
+
+  /// Extracts the canonical `scheme://host[:port]` origin from [rawUrl]
+  /// (`https://` or `http://`), omitting default ports (`443` for `https`, `80`
+  /// for `http`) and wrapping IPv6 hosts in `[...]`.
+  static String? extractCanonicalOrigin(String rawUrl) {
+    final String trimmedUrl = rawUrl.trim();
+    if (trimmedUrl.isEmpty) {
+      return null;
+    }
+
+    final Uri? parsedUri = Uri.tryParse(trimmedUrl);
+    if (parsedUri == null ||
+        (parsedUri.scheme != _httpsScheme && parsedUri.scheme != _httpScheme) ||
+        !parsedUri.hasAuthority ||
+        parsedUri.host.isEmpty ||
+        parsedUri.userInfo.isNotEmpty ||
+        _rawAuthoritySegment(trimmedUrl).contains('@')) {
+      return null;
+    }
+
+    if (parsedUri.hasPort &&
+        (parsedUri.port < _minimumTcpPort ||
+            parsedUri.port > _maximumTcpPort)) {
+      return null;
+    }
+
+    final String scheme = parsedUri.scheme.toLowerCase();
+    final String lowerHost = parsedUri.host.toLowerCase();
+    final String formattedHost =
+        lowerHost.contains(':') && !lowerHost.startsWith('[')
+        ? '[$lowerHost]'
+        : lowerHost;
+
+    final int defaultPort = scheme == _httpsScheme ? 443 : 80;
+    final bool includePort = parsedUri.hasPort && parsedUri.port != defaultPort;
+    return includePort
+        ? '$scheme://$formattedHost:${parsedUri.port}'
+        : '$scheme://$formattedHost';
+  }
+
+  /// Replaces any `/t/<64-hex-token>` loopback capability path segment inside
+  /// [input] with `/t/<redacted-bridge-token>` so logs never leak live tokens.
+  static String redactLoopbackBridgeToken(String input) {
+    return input.replaceAll(
+      _inlineCapabilityTokenRedactionPattern,
+      '/t/$redactedBridgeTokenPlaceholder',
+    );
+  }
+
+  static String _stripTrailingSlashes(String url) {
+    String normalizedUrl = url;
     while (normalizedUrl.endsWith('/')) {
       normalizedUrl = normalizedUrl.substring(0, normalizedUrl.length - 1);
     }
-
     return normalizedUrl;
   }
 

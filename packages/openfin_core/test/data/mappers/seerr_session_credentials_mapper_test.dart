@@ -16,34 +16,31 @@ void main() {
 
     // Context: Candidate Seerr credentials contain padded strings and an HTTPS reverse-proxy subpath URL.
     // Expected result: validateAndNormalize trims fields, normalizes the HTTPS URL, and round-trips through passwordless JSON.
-    test(
-      'encodeAndDecode_validPaddedCredentials_normalizesAndRoundTripsPasswordlessJson',
-      () {
-        final ObjectResult<SeerrSessionCredentials> validationResult = mapper
-            .validateAndNormalize(validCredentials, ResultActionType.update);
+    test('encodeAndDecode_validPaddedCredentials_normalizesAndRoundTripsPasswordlessJson', () {
+      final ObjectResult<SeerrSessionCredentials> validationResult = mapper
+          .validateAndNormalize(validCredentials, ResultActionType.update);
 
-        expect(validationResult.isSuccess, isTrue);
-        final SeerrSessionCredentials normalized = validationResult.data!;
-        expect(
-          normalized,
-          const SeerrSessionCredentials(
-            serverUrl: 'https://seerr.local:5055/seerr',
-            authMode: SeerrAuthMode.jellyfin,
-            userId: 'user-7',
-            username: 'alice',
-            sessionCredential: 'connect.sid=seerr-secret-cookie',
-          ),
-        );
+      expect(validationResult.isSuccess, isTrue);
+      final SeerrSessionCredentials normalized = validationResult.data!;
+      expect(
+        normalized,
+        const SeerrSessionCredentials(
+          serverUrl: 'https://seerr.local:5055/seerr',
+          authMode: SeerrAuthMode.jellyfin,
+          userId: 'user-7',
+          username: 'alice',
+          sessionCredential: 'connect.sid=seerr-secret-cookie',
+        ),
+      );
 
-        final String encodedJson = mapper.encodeToJson(normalized);
-        expect(encodedJson.toLowerCase(), isNot(contains('password')));
+      final String encodedJson = mapper.encodeToJson(normalized);
+      expect(encodedJson.toLowerCase(), isNot(contains('password')));
 
-        final ObjectResult<SeerrSessionCredentials?> decodedResult = mapper
-            .decodeFromJson(encodedJson, ResultActionType.fetch);
-        expect(decodedResult.isSuccess, isTrue);
-        expect(decodedResult.data, normalized);
-      },
-    );
+      final ObjectResult<SeerrSessionCredentials?> decodedResult = mapper
+          .decodeFromJson(encodedJson, ResultActionType.fetch);
+      expect(decodedResult.isSuccess, isTrue);
+      expect(decodedResult.data, normalized);
+    });
 
     // Context: Candidate Seerr credentials have a cleartext HTTP URL, embedded userInfo, or a blank session credential.
     // Expected result: validateAndNormalize returns validationError with the matching error code.
@@ -87,40 +84,34 @@ void main() {
 
     // Context: Stored Seerr payloads include malformed JSON with a cookie secret, a forbidden password field, wrong types, unknown authMode, or an invalid URL.
     // Expected result: decodeFromJson returns secureCredentialsCorrupted and records only FormatException runtimeType without leaking secrets.
-    test(
-      'decodeFromJson_malformedOrSchemaInvalidPayloads_returnsRedactedCorruptedFailure',
-      () {
-        final ObjectResult<SeerrSessionCredentials?> malformedResult = mapper
-            .decodeFromJson('{broken-cookie-xyz', ResultActionType.fetch);
-        expect(malformedResult.isFailure, isTrue);
+    test('decodeFromJson_malformedOrSchemaInvalidPayloads_returnsRedactedCorruptedFailure', () {
+      final ObjectResult<SeerrSessionCredentials?> malformedResult = mapper
+          .decodeFromJson('{broken-cookie-xyz', ResultActionType.fetch);
+      expect(malformedResult.isFailure, isTrue);
+      expect(
+        malformedResult.error?.code,
+        OpenfinErrorCodes.secureCredentialsCorrupted,
+      );
+      expect(malformedResult.error?.cause, FormatException);
+      expect('${malformedResult.error?.cause}', isNot(contains('cookie-xyz')));
+
+      const List<String> schemaInvalidPayloads = <String>[
+        '{"serverUrl":"https://seerr.local","authMode":"local","userId":"u","username":"n","sessionCredential":"c","password":"pw"}',
+        '{"serverUrl":"https://seerr.local","authMode":"local","userId":99,"username":"n","sessionCredential":"c"}',
+        '{"serverUrl":"https://seerr.local","authMode":"oauth","userId":"u","username":"n","sessionCredential":"c"}',
+        '{"serverUrl":"http://localhost:5055","authMode":"local","userId":"u","username":"n","sessionCredential":"c"}',
+        '{"serverUrl":"ftp://seerr.local","authMode":"local","userId":"u","username":"n","sessionCredential":"c"}',
+      ];
+
+      for (final String invalidPayload in schemaInvalidPayloads) {
+        final ObjectResult<SeerrSessionCredentials?> result = mapper
+            .decodeFromJson(invalidPayload, ResultActionType.fetch);
+        expect(result.isFailure, isTrue, reason: invalidPayload);
         expect(
-          malformedResult.error?.code,
+          result.error?.code,
           OpenfinErrorCodes.secureCredentialsCorrupted,
         );
-        expect(malformedResult.error?.cause, FormatException);
-        expect(
-          '${malformedResult.error?.cause}',
-          isNot(contains('cookie-xyz')),
-        );
-
-        const List<String> schemaInvalidPayloads = <String>[
-          '{"serverUrl":"https://seerr.local","authMode":"local","userId":"u","username":"n","sessionCredential":"c","password":"pw"}',
-          '{"serverUrl":"https://seerr.local","authMode":"local","userId":99,"username":"n","sessionCredential":"c"}',
-          '{"serverUrl":"https://seerr.local","authMode":"oauth","userId":"u","username":"n","sessionCredential":"c"}',
-          '{"serverUrl":"http://localhost:5055","authMode":"local","userId":"u","username":"n","sessionCredential":"c"}',
-          '{"serverUrl":"ftp://seerr.local","authMode":"local","userId":"u","username":"n","sessionCredential":"c"}',
-        ];
-
-        for (final String invalidPayload in schemaInvalidPayloads) {
-          final ObjectResult<SeerrSessionCredentials?> result = mapper
-              .decodeFromJson(invalidPayload, ResultActionType.fetch);
-          expect(result.isFailure, isTrue, reason: invalidPayload);
-          expect(
-            result.error?.code,
-            OpenfinErrorCodes.secureCredentialsCorrupted,
-          );
-        }
-      },
-    );
+      }
+    });
   });
 }

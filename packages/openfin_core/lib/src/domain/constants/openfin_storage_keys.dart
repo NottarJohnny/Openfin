@@ -30,4 +30,9 @@ abstract final class OpenfinStorageKeys {
   /// JSON-encoded subtitle appearance preferences (background visibility,
   /// background opacity, and font size) applied to text subtitles (`SRT`/`VTT`).
   static const String subtitlePreferences = 'openfin.subtitle_preferences.v1';
+
+  /// Persisted active network transport mode (`web` or `vpn`) hydrated prior to
+  /// Frame 1 so the fail-closed VPN gate is armed before any session restore.
+  static const String networkTransportMode =
+      'openfin.network_transport_mode.v1';
 }

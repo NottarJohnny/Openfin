@@ -171,113 +171,107 @@ void main() {
 
     // Context: Creating a RemoveSeerrWatchlistItemRequest for a TV title.
     // Expected result: Uses delete actionType, preserves tmdbId/mediaType, supports equality, and redacts sessionCredential in toString().
-    test(
-      'removeSeerrWatchlistItemRequest_deleteActionAndRedaction_matchesContract',
-      () {
-        const RemoveSeerrWatchlistItemRequest first =
-            RemoveSeerrWatchlistItemRequest(
-              serverUrl: serverUrl,
-              sessionCredential: secretCookie,
-              tmdbId: 94997,
-              mediaType: SeerrMediaType.tv,
-            );
-        const RemoveSeerrWatchlistItemRequest copy =
-            RemoveSeerrWatchlistItemRequest(
-              serverUrl: serverUrl,
-              sessionCredential: secretCookie,
-              tmdbId: 94997,
-              mediaType: SeerrMediaType.tv,
-            );
+    test('removeSeerrWatchlistItemRequest_deleteActionAndRedaction_matchesContract', () {
+      const RemoveSeerrWatchlistItemRequest first =
+          RemoveSeerrWatchlistItemRequest(
+            serverUrl: serverUrl,
+            sessionCredential: secretCookie,
+            tmdbId: 94997,
+            mediaType: SeerrMediaType.tv,
+          );
+      const RemoveSeerrWatchlistItemRequest copy =
+          RemoveSeerrWatchlistItemRequest(
+            serverUrl: serverUrl,
+            sessionCredential: secretCookie,
+            tmdbId: 94997,
+            mediaType: SeerrMediaType.tv,
+          );
 
-        expect(first.actionType, ResultActionType.delete);
-        expect(first, equals(copy));
-        expect(first.hashCode, equals(copy.hashCode));
-        expect(first.toString(), isNot(contains(secretCookie)));
-        expect(
-          first.toString(),
-          contains(SeerrSessionCredentials.redactedSecretPlaceholder),
-        );
-      },
-    );
+      expect(first.actionType, ResultActionType.delete);
+      expect(first, equals(copy));
+      expect(first.hashCode, equals(copy.hashCode));
+      expect(first.toString(), isNot(contains(secretCookie)));
+      expect(
+        first.toString(),
+        contains(SeerrSessionCredentials.redactedSecretPlaceholder),
+      );
+    });
 
     // Context: Calling the 6 new For You methods on UnconfiguredSeerrCatalogueService.
     // Expected result: Every method returns a structured failure with seerrConnectorNotConfigured instead of throwing.
-    test(
-      'unconfiguredSeerrCatalogueService_forYouMethods_returnNotConfiguredFailure',
-      () async {
-        const UnconfiguredSeerrCatalogueService service =
-            UnconfiguredSeerrCatalogueService();
+    test('unconfiguredSeerrCatalogueService_forYouMethods_returnNotConfiguredFailure', () async {
+      const UnconfiguredSeerrCatalogueService service =
+          UnconfiguredSeerrCatalogueService();
 
-        final CollectionResult<SeerrCatalogueItem> upcomingResult =
-            await service.getUpcomingMedia(
-              const GetSeerrUpcomingMediaRequest(
-                serverUrl: serverUrl,
-                sessionCredential: secretCookie,
-                mediaType: SeerrMediaType.movie,
-                languageCode: 'en',
-              ),
-            );
-        final CollectionResult<SeerrCatalogueItem> recommendationsResult =
-            await service.getRecommendations(
-              const GetSeerrRecommendationsRequest(
-                serverUrl: serverUrl,
-                sessionCredential: secretCookie,
-                mediaType: SeerrMediaType.movie,
-                tmdbId: 100,
-                languageCode: 'en',
-              ),
-            );
-        final CollectionResult<SeerrCatalogueItem> watchlistResult =
-            await service.getUserWatchlist(
-              const GetSeerrUserWatchlistRequest(
-                serverUrl: serverUrl,
-                sessionCredential: secretCookie,
-                userId: 1,
-                languageCode: 'en',
-              ),
-            );
-        final CollectionResult<SeerrCatalogueItem> userRequestsResult =
-            await service.getUserRequests(
-              const GetSeerrUserRequestsRequest(
-                serverUrl: serverUrl,
-                sessionCredential: secretCookie,
-                userId: 1,
-                languageCode: 'en',
-              ),
-            );
-        final ActionResult addResult = await service.addToWatchlist(
-          const AddSeerrWatchlistItemRequest(
-            serverUrl: serverUrl,
-            sessionCredential: secretCookie,
-            tmdbId: 100,
-            mediaType: SeerrMediaType.movie,
-            title: 'Dune',
-          ),
-        );
-        final ActionResult removeResult = await service.removeFromWatchlist(
-          const RemoveSeerrWatchlistItemRequest(
-            serverUrl: serverUrl,
-            sessionCredential: secretCookie,
-            tmdbId: 100,
-            mediaType: SeerrMediaType.movie,
-          ),
-        );
-
-        for (final BaseResult result in <BaseResult>[
-          upcomingResult,
-          recommendationsResult,
-          watchlistResult,
-          userRequestsResult,
-          addResult,
-          removeResult,
-        ]) {
-          expect(result.isFailure, isTrue);
-          expect(
-            result.error?.code,
-            OpenfinErrorCodes.seerrConnectorNotConfigured,
+      final CollectionResult<SeerrCatalogueItem> upcomingResult = await service
+          .getUpcomingMedia(
+            const GetSeerrUpcomingMediaRequest(
+              serverUrl: serverUrl,
+              sessionCredential: secretCookie,
+              mediaType: SeerrMediaType.movie,
+              languageCode: 'en',
+            ),
           );
-        }
-      },
-    );
+      final CollectionResult<SeerrCatalogueItem> recommendationsResult =
+          await service.getRecommendations(
+            const GetSeerrRecommendationsRequest(
+              serverUrl: serverUrl,
+              sessionCredential: secretCookie,
+              mediaType: SeerrMediaType.movie,
+              tmdbId: 100,
+              languageCode: 'en',
+            ),
+          );
+      final CollectionResult<SeerrCatalogueItem> watchlistResult = await service
+          .getUserWatchlist(
+            const GetSeerrUserWatchlistRequest(
+              serverUrl: serverUrl,
+              sessionCredential: secretCookie,
+              userId: 1,
+              languageCode: 'en',
+            ),
+          );
+      final CollectionResult<SeerrCatalogueItem> userRequestsResult =
+          await service.getUserRequests(
+            const GetSeerrUserRequestsRequest(
+              serverUrl: serverUrl,
+              sessionCredential: secretCookie,
+              userId: 1,
+              languageCode: 'en',
+            ),
+          );
+      final ActionResult addResult = await service.addToWatchlist(
+        const AddSeerrWatchlistItemRequest(
+          serverUrl: serverUrl,
+          sessionCredential: secretCookie,
+          tmdbId: 100,
+          mediaType: SeerrMediaType.movie,
+          title: 'Dune',
+        ),
+      );
+      final ActionResult removeResult = await service.removeFromWatchlist(
+        const RemoveSeerrWatchlistItemRequest(
+          serverUrl: serverUrl,
+          sessionCredential: secretCookie,
+          tmdbId: 100,
+          mediaType: SeerrMediaType.movie,
+        ),
+      );
+
+      for (final BaseResult result in <BaseResult>[
+        upcomingResult,
+        recommendationsResult,
+        watchlistResult,
+        userRequestsResult,
+        addResult,
+        removeResult,
+      ]) {
+        expect(result.isFailure, isTrue);
+        expect(
+          result.error?.code,
+          OpenfinErrorCodes.seerrConnectorNotConfigured,
+        );
+      }
+    });
   });
 }

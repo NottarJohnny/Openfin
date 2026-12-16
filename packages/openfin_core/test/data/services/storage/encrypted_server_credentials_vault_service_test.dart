@@ -281,242 +281,226 @@ void main() {
 
     // Context: A valid Jellyfin record is stored, then saves with an invalid URL (bad scheme, userInfo, query, blank) are attempted.
     // Expected result: Every attempt returns validationError/invalidServerUrl and the previously stored payload is byte-identical.
-    test(
-      'saveJellyfinCredentials_invalidUrl_returnsValidationErrorPreservingPriorCredentials',
-      () async {
-        final InMemorySecureKeyValueStore store = InMemorySecureKeyValueStore();
-        final EncryptedServerCredentialsVaultService vault = buildVault(store);
-        await saveJellyfin(vault, jellyfinCredentials);
-        final String? payloadBefore = await store.readSecret(jellyfinKey);
+    test('saveJellyfinCredentials_invalidUrl_returnsValidationErrorPreservingPriorCredentials', () async {
+      final InMemorySecureKeyValueStore store = InMemorySecureKeyValueStore();
+      final EncryptedServerCredentialsVaultService vault = buildVault(store);
+      await saveJellyfin(vault, jellyfinCredentials);
+      final String? payloadBefore = await store.readSecret(jellyfinKey);
 
-        for (final String invalidUrl in <String>[
-          '',
-          'http://192.168.1.10:8096',
-          'http://localhost:8096',
-          'ftp://jellyfin.local',
-          'https://user:pw@jellyfin.local',
-          'https://jellyfin.local?token=1',
-          'jellyfin.local',
-        ]) {
-          final ObjectResult<JellyfinSessionCredentials> result =
-              await saveJellyfin(
-                vault,
-                jellyfinCredentials.copyWith(
-                  serverUrl: invalidUrl,
-                  accessToken: 'attacker-token',
-                ),
-              );
+      for (final String invalidUrl in <String>[
+        '',
+        'http://192.168.1.10:8096',
+        'http://localhost:8096',
+        'ftp://jellyfin.local',
+        'https://user:pw@jellyfin.local',
+        'https://jellyfin.local?token=1',
+        'jellyfin.local',
+      ]) {
+        final ObjectResult<JellyfinSessionCredentials> result =
+            await saveJellyfin(
+              vault,
+              jellyfinCredentials.copyWith(
+                serverUrl: invalidUrl,
+                accessToken: 'attacker-token',
+              ),
+            );
 
-          expect(result.isFailure, isTrue, reason: invalidUrl);
-          expect(result.status, ResultStatus.validationError);
-          expect(result.error?.code, OpenfinErrorCodes.invalidServerUrl);
-          expect(
-            result.error?.localizationKey,
-            OpenfinErrorLocalizationKeys.invalidServerUrl,
-          );
-          expect(await store.readSecret(jellyfinKey), payloadBefore);
-        }
-      },
-    );
+        expect(result.isFailure, isTrue, reason: invalidUrl);
+        expect(result.status, ResultStatus.validationError);
+        expect(result.error?.code, OpenfinErrorCodes.invalidServerUrl);
+        expect(
+          result.error?.localizationKey,
+          OpenfinErrorLocalizationKeys.invalidServerUrl,
+        );
+        expect(await store.readSecret(jellyfinKey), payloadBefore);
+      }
+    });
 
     // Context: A valid Jellyfin record is stored, then saves with one blank required field are attempted in turn.
     // Expected result: Each returns validationError/invalidServerCredentials and the stored payload is untouched.
-    test(
-      'saveJellyfinCredentials_blankRequiredField_returnsValidationErrorPreservingPriorCredentials',
-      () async {
-        final InMemorySecureKeyValueStore store = InMemorySecureKeyValueStore();
-        final EncryptedServerCredentialsVaultService vault = buildVault(store);
-        await saveJellyfin(vault, jellyfinCredentials);
-        final String? payloadBefore = await store.readSecret(jellyfinKey);
+    test('saveJellyfinCredentials_blankRequiredField_returnsValidationErrorPreservingPriorCredentials', () async {
+      final InMemorySecureKeyValueStore store = InMemorySecureKeyValueStore();
+      final EncryptedServerCredentialsVaultService vault = buildVault(store);
+      await saveJellyfin(vault, jellyfinCredentials);
+      final String? payloadBefore = await store.readSecret(jellyfinKey);
 
-        final List<JellyfinSessionCredentials> invalidCandidates =
-            <JellyfinSessionCredentials>[
-              jellyfinCredentials.copyWith(serverId: '  '),
-              jellyfinCredentials.copyWith(userId: ''),
-              jellyfinCredentials.copyWith(deviceId: ' '),
-              jellyfinCredentials.copyWith(username: ''),
-              jellyfinCredentials.copyWith(accessToken: '   '),
-            ];
-        for (final JellyfinSessionCredentials candidate in invalidCandidates) {
-          final ObjectResult<JellyfinSessionCredentials> result =
-              await saveJellyfin(vault, candidate);
+      final List<JellyfinSessionCredentials> invalidCandidates =
+          <JellyfinSessionCredentials>[
+            jellyfinCredentials.copyWith(serverId: '  '),
+            jellyfinCredentials.copyWith(userId: ''),
+            jellyfinCredentials.copyWith(deviceId: ' '),
+            jellyfinCredentials.copyWith(username: ''),
+            jellyfinCredentials.copyWith(accessToken: '   '),
+          ];
+      for (final JellyfinSessionCredentials candidate in invalidCandidates) {
+        final ObjectResult<JellyfinSessionCredentials> result =
+            await saveJellyfin(vault, candidate);
 
-          expect(result.isFailure, isTrue);
-          expect(result.status, ResultStatus.validationError);
-          expect(
-            result.error?.code,
-            OpenfinErrorCodes.invalidServerCredentials,
-          );
-          expect(
-            result.error?.localizationKey,
-            OpenfinErrorLocalizationKeys.invalidServerCredentials,
-          );
-          expect(await store.readSecret(jellyfinKey), payloadBefore);
-        }
+        expect(result.isFailure, isTrue);
+        expect(result.status, ResultStatus.validationError);
+        expect(result.error?.code, OpenfinErrorCodes.invalidServerCredentials);
         expect(
-          (await readJellyfin(vault)).data?.accessToken,
-          'jellyfin-secret-token',
+          result.error?.localizationKey,
+          OpenfinErrorLocalizationKeys.invalidServerCredentials,
         );
-      },
-    );
+        expect(await store.readSecret(jellyfinKey), payloadBefore);
+      }
+      expect(
+        (await readJellyfin(vault)).data?.accessToken,
+        'jellyfin-secret-token',
+      );
+    });
 
     // Context: A valid Seerr record is stored, then saves with an invalid URL or a blank required field are attempted.
     // Expected result: Each returns the matching validationError and the stored payload is untouched.
-    test(
-      'saveSeerrCredentials_invalidInput_returnsValidationErrorPreservingPriorCredentials',
-      () async {
-        final InMemorySecureKeyValueStore store = InMemorySecureKeyValueStore();
-        final EncryptedServerCredentialsVaultService vault = buildVault(store);
-        await saveSeerr(vault, seerrCredentials);
-        final String? payloadBefore = await store.readSecret(seerrKey);
+    test('saveSeerrCredentials_invalidInput_returnsValidationErrorPreservingPriorCredentials', () async {
+      final InMemorySecureKeyValueStore store = InMemorySecureKeyValueStore();
+      final EncryptedServerCredentialsVaultService vault = buildVault(store);
+      await saveSeerr(vault, seerrCredentials);
+      final String? payloadBefore = await store.readSecret(seerrKey);
 
-        for (final String invalidUrl in <String>[
-          'http://localhost:5055',
-          'http://192.168.1.10:5055',
-          'ws://seerr.local',
-        ]) {
-          final ObjectResult<SeerrSessionCredentials> urlResult =
-              await saveSeerr(
-                vault,
-                seerrCredentials.copyWith(serverUrl: invalidUrl),
-              );
-          expect(
-            urlResult.status,
-            ResultStatus.validationError,
-            reason: invalidUrl,
-          );
-          expect(
-            urlResult.error?.code,
-            OpenfinErrorCodes.invalidServerUrl,
-            reason: invalidUrl,
-          );
-          expect(await store.readSecret(seerrKey), payloadBefore);
-        }
+      for (final String invalidUrl in <String>[
+        'http://localhost:5055',
+        'http://192.168.1.10:5055',
+        'ws://seerr.local',
+      ]) {
+        final ObjectResult<SeerrSessionCredentials> urlResult = await saveSeerr(
+          vault,
+          seerrCredentials.copyWith(serverUrl: invalidUrl),
+        );
+        expect(
+          urlResult.status,
+          ResultStatus.validationError,
+          reason: invalidUrl,
+        );
+        expect(
+          urlResult.error?.code,
+          OpenfinErrorCodes.invalidServerUrl,
+          reason: invalidUrl,
+        );
+        expect(await store.readSecret(seerrKey), payloadBefore);
+      }
 
-        final List<SeerrSessionCredentials> blankCandidates =
-            <SeerrSessionCredentials>[
-              seerrCredentials.copyWith(userId: ' '),
-              seerrCredentials.copyWith(username: ''),
-              seerrCredentials.copyWith(sessionCredential: '  '),
-            ];
-        for (final SeerrSessionCredentials candidate in blankCandidates) {
-          final ObjectResult<SeerrSessionCredentials> result = await saveSeerr(
-            vault,
-            candidate,
-          );
+      final List<SeerrSessionCredentials> blankCandidates =
+          <SeerrSessionCredentials>[
+            seerrCredentials.copyWith(userId: ' '),
+            seerrCredentials.copyWith(username: ''),
+            seerrCredentials.copyWith(sessionCredential: '  '),
+          ];
+      for (final SeerrSessionCredentials candidate in blankCandidates) {
+        final ObjectResult<SeerrSessionCredentials> result = await saveSeerr(
+          vault,
+          candidate,
+        );
 
-          expect(result.status, ResultStatus.validationError);
-          expect(
-            result.error?.code,
-            OpenfinErrorCodes.invalidServerCredentials,
-          );
-          expect(await store.readSecret(seerrKey), payloadBefore);
-        }
-        expect((await readSeerr(vault)).data, seerrCredentials);
-      },
-    );
+        expect(result.status, ResultStatus.validationError);
+        expect(result.error?.code, OpenfinErrorCodes.invalidServerCredentials);
+        expect(await store.readSecret(seerrKey), payloadBefore);
+      }
+      expect((await readSeerr(vault)).data, seerrCredentials);
+    });
 
     // Context: Stored Jellyfin payloads are non-JSON, non-object, schema-invalid, carry a `password` key, or hold blank/invalid values while a valid Seerr record exists.
     // Expected result: Every Jellyfin read fails with secureCredentialsCorrupted without echoing the payload, and the Seerr read stays successful.
-    test('getJellyfinCredentials_corruptedPayload_failsIsolatedFromSeerr', () async {
-      final Map<String, String> corruptedPayloads = <String, String>{
-        'notJson': 'not-json-super-secret',
-        'jsonArray': '["super-secret"]',
-        'missingFields': '{"serverUrl":"https://jellyfin.local"}',
-        'wrongType':
-            '{"serverUrl":"https://jellyfin.local","serverId":1,"userId":"u","deviceId":"d","username":"n","accessToken":"super-secret"}',
-        'blankToken':
-            '{"serverUrl":"https://jellyfin.local","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"  "}',
-        'cleartextHttpUrl':
-            '{"serverUrl":"http://192.168.1.10:8096","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"super-secret"}',
-        'invalidUrl':
-            '{"serverUrl":"ftp://jellyfin.local","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"super-secret"}',
-        'forbiddenPassword':
-            '{"serverUrl":"https://jellyfin.local","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"super-secret","password":"hunter2"}',
-      };
+    test(
+      'getJellyfinCredentials_corruptedPayload_failsIsolatedFromSeerr',
+      () async {
+        final Map<String, String> corruptedPayloads = <String, String>{
+          'notJson': 'not-json-super-secret',
+          'jsonArray': '["super-secret"]',
+          'missingFields': '{"serverUrl":"https://jellyfin.local"}',
+          'wrongType': '{"serverUrl":"https://jellyfin.local","serverId":1,"userId":"u","deviceId":"d","username":"n","accessToken":"super-secret"}',
+          'blankToken': '{"serverUrl":"https://jellyfin.local","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"  "}',
+          'cleartextHttpUrl': '{"serverUrl":"http://192.168.1.10:8096","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"super-secret"}',
+          'invalidUrl': '{"serverUrl":"ftp://jellyfin.local","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"super-secret"}',
+          'forbiddenPassword': '{"serverUrl":"https://jellyfin.local","serverId":"s","userId":"u","deviceId":"d","username":"n","accessToken":"super-secret","password":"hunter2"}',
+        };
 
-      for (final MapEntry<String, String> corruptedEntry
-          in corruptedPayloads.entries) {
-        final InMemorySecureKeyValueStore store = InMemorySecureKeyValueStore(
-          initialEntries: <String, String>{jellyfinKey: corruptedEntry.value},
-        );
-        final EncryptedServerCredentialsVaultService vault = buildVault(store);
-        await saveSeerr(vault, seerrCredentials);
+        for (final MapEntry<String, String> corruptedEntry
+            in corruptedPayloads.entries) {
+          final InMemorySecureKeyValueStore store = InMemorySecureKeyValueStore(
+            initialEntries: <String, String>{jellyfinKey: corruptedEntry.value},
+          );
+          final EncryptedServerCredentialsVaultService vault = buildVault(
+            store,
+          );
+          await saveSeerr(vault, seerrCredentials);
 
-        final ObjectResult<JellyfinSessionCredentials?> jellyfinResult =
-            await readJellyfin(vault);
-        final ObjectResult<SeerrSessionCredentials?> seerrResult =
-            await readSeerr(vault);
+          final ObjectResult<JellyfinSessionCredentials?> jellyfinResult =
+              await readJellyfin(vault);
+          final ObjectResult<SeerrSessionCredentials?> seerrResult =
+              await readSeerr(vault);
 
-        expect(jellyfinResult.isFailure, isTrue, reason: corruptedEntry.key);
-        expect(jellyfinResult.data, isNull);
-        expect(
-          jellyfinResult.error?.code,
-          OpenfinErrorCodes.secureCredentialsCorrupted,
-          reason: corruptedEntry.key,
-        );
-        expect(
-          jellyfinResult.error?.localizationKey,
-          OpenfinErrorLocalizationKeys.secureCredentialsCorrupted,
-        );
-        expect(
-          jellyfinResult.error?.technicalMessage,
-          isNot(contains('super-secret')),
-        );
-        expect(
-          '${jellyfinResult.error?.cause}',
-          isNot(contains('super-secret')),
-        );
-        expect(seerrResult.isSuccess, isTrue, reason: corruptedEntry.key);
-        expect(seerrResult.data, seerrCredentials);
-      }
-    });
+          expect(jellyfinResult.isFailure, isTrue, reason: corruptedEntry.key);
+          expect(jellyfinResult.data, isNull);
+          expect(
+            jellyfinResult.error?.code,
+            OpenfinErrorCodes.secureCredentialsCorrupted,
+            reason: corruptedEntry.key,
+          );
+          expect(
+            jellyfinResult.error?.localizationKey,
+            OpenfinErrorLocalizationKeys.secureCredentialsCorrupted,
+          );
+          expect(
+            jellyfinResult.error?.technicalMessage,
+            isNot(contains('super-secret')),
+          );
+          expect(
+            '${jellyfinResult.error?.cause}',
+            isNot(contains('super-secret')),
+          );
+          expect(seerrResult.isSuccess, isTrue, reason: corruptedEntry.key);
+          expect(seerrResult.data, seerrCredentials);
+        }
+      },
+    );
 
     // Context: Stored Seerr payloads are corrupted (bad JSON, unknown authMode, blank credential, forbidden password key) while a valid Jellyfin record exists.
     // Expected result: Every Seerr read fails with secureCredentialsCorrupted and the Jellyfin read stays successful.
-    test('getSeerrCredentials_corruptedPayload_failsIsolatedFromJellyfin', () async {
-      final Map<String, String> corruptedPayloads = <String, String>{
-        'notJson': '{broken',
-        'jsonString': '"super-secret"',
-        'unknownAuthMode':
-            '{"serverUrl":"https://seerr.local","authMode":"oauth","userId":"u","username":"n","sessionCredential":"super-secret"}',
-        'blankCredential':
-            '{"serverUrl":"https://seerr.local","authMode":"local","userId":"u","username":"n","sessionCredential":""}',
-        'cleartextHttpUrl':
-            '{"serverUrl":"http://localhost:5055","authMode":"local","userId":"u","username":"n","sessionCredential":"super-secret"}',
-        'missingAuthMode':
-            '{"serverUrl":"https://seerr.local","userId":"u","username":"n","sessionCredential":"super-secret"}',
-        'forbiddenPassword':
-            '{"serverUrl":"https://seerr.local","authMode":"local","userId":"u","username":"n","sessionCredential":"super-secret","password":"hunter2"}',
-      };
+    test(
+      'getSeerrCredentials_corruptedPayload_failsIsolatedFromJellyfin',
+      () async {
+        final Map<String, String> corruptedPayloads = <String, String>{
+          'notJson': '{broken',
+          'jsonString': '"super-secret"',
+          'unknownAuthMode': '{"serverUrl":"https://seerr.local","authMode":"oauth","userId":"u","username":"n","sessionCredential":"super-secret"}',
+          'blankCredential': '{"serverUrl":"https://seerr.local","authMode":"local","userId":"u","username":"n","sessionCredential":""}',
+          'cleartextHttpUrl': '{"serverUrl":"http://localhost:5055","authMode":"local","userId":"u","username":"n","sessionCredential":"super-secret"}',
+          'missingAuthMode': '{"serverUrl":"https://seerr.local","userId":"u","username":"n","sessionCredential":"super-secret"}',
+          'forbiddenPassword': '{"serverUrl":"https://seerr.local","authMode":"local","userId":"u","username":"n","sessionCredential":"super-secret","password":"hunter2"}',
+        };
 
-      for (final MapEntry<String, String> corruptedEntry
-          in corruptedPayloads.entries) {
-        final InMemorySecureKeyValueStore store = InMemorySecureKeyValueStore(
-          initialEntries: <String, String>{seerrKey: corruptedEntry.value},
-        );
-        final EncryptedServerCredentialsVaultService vault = buildVault(store);
-        await saveJellyfin(vault, jellyfinCredentials);
+        for (final MapEntry<String, String> corruptedEntry
+            in corruptedPayloads.entries) {
+          final InMemorySecureKeyValueStore store = InMemorySecureKeyValueStore(
+            initialEntries: <String, String>{seerrKey: corruptedEntry.value},
+          );
+          final EncryptedServerCredentialsVaultService vault = buildVault(
+            store,
+          );
+          await saveJellyfin(vault, jellyfinCredentials);
 
-        final ObjectResult<SeerrSessionCredentials?> seerrResult =
-            await readSeerr(vault);
-        final ObjectResult<JellyfinSessionCredentials?> jellyfinResult =
-            await readJellyfin(vault);
+          final ObjectResult<SeerrSessionCredentials?> seerrResult =
+              await readSeerr(vault);
+          final ObjectResult<JellyfinSessionCredentials?> jellyfinResult =
+              await readJellyfin(vault);
 
-        expect(seerrResult.isFailure, isTrue, reason: corruptedEntry.key);
-        expect(
-          seerrResult.error?.code,
-          OpenfinErrorCodes.secureCredentialsCorrupted,
-          reason: corruptedEntry.key,
-        );
-        expect(
-          seerrResult.error?.technicalMessage,
-          isNot(contains('super-secret')),
-        );
-        expect(jellyfinResult.isSuccess, isTrue);
-        expect(jellyfinResult.data?.username, 'alice');
-      }
-    });
+          expect(seerrResult.isFailure, isTrue, reason: corruptedEntry.key);
+          expect(
+            seerrResult.error?.code,
+            OpenfinErrorCodes.secureCredentialsCorrupted,
+            reason: corruptedEntry.key,
+          );
+          expect(
+            seerrResult.error?.technicalMessage,
+            isNot(contains('super-secret')),
+          );
+          expect(jellyfinResult.isSuccess, isTrue);
+          expect(jellyfinResult.data?.username, 'alice');
+        }
+      },
+    );
 
     // Context: A corrupted Jellyfin payload exists and the user saves fresh credentials.
     // Expected result: Saving overwrites the corrupted payload and the next read succeeds (self-healing).
@@ -570,47 +554,41 @@ void main() {
 
     // Context: The OS keyring is locked and every write and delete throws, while an inspected LocalKeyValueStore sits alongside.
     // Expected result: Saves and clears fail with secureStorageWriteFailed and no cleartext fallback reaches the LocalKeyValueStore.
-    test(
-      'saveAndClearCredentials_lockedKeyring_returnsSecureStorageWriteFailedWithoutFallback',
-      () async {
-        final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
-        final EncryptedServerCredentialsVaultService vault = buildVault(
-          ThrowingSecureKeyValueStore(throwOnWrite: true, throwOnDelete: true),
-        );
+    test('saveAndClearCredentials_lockedKeyring_returnsSecureStorageWriteFailedWithoutFallback', () async {
+      final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
+      final EncryptedServerCredentialsVaultService vault = buildVault(
+        ThrowingSecureKeyValueStore(throwOnWrite: true, throwOnDelete: true),
+      );
 
-        final ObjectResult<JellyfinSessionCredentials> jellyfinSave =
-            await saveJellyfin(vault, jellyfinCredentials);
-        final ObjectResult<SeerrSessionCredentials> seerrSave = await saveSeerr(
-          vault,
-          seerrCredentials,
-        );
-        final ActionResult jellyfinClear = await vault.clearJellyfinCredentials(
-          const ClearJellyfinCredentialsRequest(),
-        );
-        final ActionResult seerrClear = await vault.clearSeerrCredentials(
-          const ClearSeerrCredentialsRequest(),
-        );
+      final ObjectResult<JellyfinSessionCredentials> jellyfinSave =
+          await saveJellyfin(vault, jellyfinCredentials);
+      final ObjectResult<SeerrSessionCredentials> seerrSave = await saveSeerr(
+        vault,
+        seerrCredentials,
+      );
+      final ActionResult jellyfinClear = await vault.clearJellyfinCredentials(
+        const ClearJellyfinCredentialsRequest(),
+      );
+      final ActionResult seerrClear = await vault.clearSeerrCredentials(
+        const ClearSeerrCredentialsRequest(),
+      );
 
-        for (final BaseResult result in <BaseResult>[
-          jellyfinSave,
-          seerrSave,
-          jellyfinClear,
-          seerrClear,
-        ]) {
-          expect(result.isFailure, isTrue);
-          expect(
-            result.error?.code,
-            OpenfinErrorCodes.secureStorageWriteFailed,
-          );
-          expect(
-            result.error?.localizationKey,
-            OpenfinErrorLocalizationKeys.secureStorageWriteFailed,
-          );
-          expect(result.error?.cause, isA<StateError>());
-        }
-        await expectLocalStoreEmpty(localStore);
-      },
-    );
+      for (final BaseResult result in <BaseResult>[
+        jellyfinSave,
+        seerrSave,
+        jellyfinClear,
+        seerrClear,
+      ]) {
+        expect(result.isFailure, isTrue);
+        expect(result.error?.code, OpenfinErrorCodes.secureStorageWriteFailed);
+        expect(
+          result.error?.localizationKey,
+          OpenfinErrorLocalizationKeys.secureStorageWriteFailed,
+        );
+        expect(result.error?.cause, isA<StateError>());
+      }
+      await expectLocalStoreEmpty(localStore);
+    });
 
     // Context: The keyring write fails after a valid record was already stored.
     // Expected result: The prior credentials remain readable once the keyring recovers (failed write is non-destructive).

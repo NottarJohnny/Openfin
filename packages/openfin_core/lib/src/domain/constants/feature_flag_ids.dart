@@ -126,4 +126,15 @@ abstract final class FeatureFlagIds {
   /// (`dependsOnFlags: [capabilityDetailTrailers]`).
   static const String detailFeatureBackgroundTrailerAutoplay =
       'detail.feature.background_trailer_autoplay';
+
+  /// Capability flag controlling availability of the isolated userspace
+  /// WireGuard VPN transport engine and selectable `Web` vs `VPN` routing.
+  static const String capabilityVpnWireguardEnabled =
+      'capability.vpn.wireguard.enabled';
+
+  /// Level-2 section flag controlling Tab #1 (`Network & VPN`, `priority: 5`)
+  /// inside Settings → Integrations (`UiSlotIds.settingsIntegrations`)
+  /// (`dependsOnFlags: [moduleSettings, capabilityVpnWireguardEnabled]`).
+  static const String sectionSettingsNetworkTransportEnabled =
+      'section.settings.network_transport.enabled';
 }

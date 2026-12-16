@@ -19,8 +19,15 @@ final class JellyfinSessionCredentialsMapper {
   /// Creates a stateless [JellyfinSessionCredentialsMapper].
   const JellyfinSessionCredentialsMapper();
 
-  /// JSON field holding the canonical Jellyfin server base URL.
+  /// JSON field holding the canonical Jellyfin Web Mode server base URL.
   static const String _serverUrlField = 'serverUrl';
+
+  /// Optional JSON field holding the dedicated VPN Mode server base URL.
+  static const String _vpnServerUrlField = 'vpnServerUrl';
+
+  /// Optional JSON boolean field controlling whether VPN mode shares
+  /// `serverUrl` (defaults to `true` when absent in v1 records).
+  static const String _useSameUrlForVpnField = 'useSameUrlForVpn';
 
   /// JSON field holding the Jellyfin server identifier.
   static const String _serverIdField = 'serverId';
@@ -50,9 +57,53 @@ final class JellyfinSessionCredentialsMapper {
     JellyfinSessionCredentials candidate,
     ResultActionType actionType,
   ) {
-    final String? normalizedServerUrl =
-        OpenfinServerUrlValidator.tryNormalizeBaseUrl(candidate.serverUrl);
-    if (normalizedServerUrl == null) {
+    final bool useSameUrlForVpn = candidate.useSameUrlForVpn;
+    final String trimmedWebUrl = candidate.serverUrl.trim();
+    final String trimmedVpnUrl = (candidate.vpnServerUrl ?? '').trim();
+
+    String normalizedServerUrl = '';
+    if (useSameUrlForVpn || trimmedWebUrl.isNotEmpty) {
+      final String? validatedWebUrl =
+          OpenfinServerUrlValidator.tryNormalizeBaseUrl(trimmedWebUrl);
+      if (validatedWebUrl == null) {
+        return ObjectResult<JellyfinSessionCredentials>.failure(
+          actionType: actionType,
+          status: ResultStatus.validationError,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.invalidServerUrl,
+            localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
+            technicalMessage:
+                'Jellyfin serverUrl must be a valid HTTPS base URL without '
+                'userInfo, query parameters, or fragments.',
+          ),
+        );
+      }
+      normalizedServerUrl = validatedWebUrl;
+    }
+
+    String? normalizedVpnServerUrl;
+    if (trimmedVpnUrl.isNotEmpty) {
+      normalizedVpnServerUrl =
+          OpenfinServerUrlValidator.tryNormalizeVpnServerUrl(trimmedVpnUrl);
+      if (normalizedVpnServerUrl == null) {
+        return ObjectResult<JellyfinSessionCredentials>.failure(
+          actionType: actionType,
+          status: ResultStatus.validationError,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.disallowedVpnServerUrl,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.disallowedVpnServerUrl,
+            technicalMessage:
+                'Jellyfin vpnServerUrl must be an HTTPS base URL or a '
+                'private-subnet / tunnel-DNS HTTP endpoint.',
+          ),
+        );
+      }
+    }
+
+    if (!useSameUrlForVpn &&
+        normalizedServerUrl.isEmpty &&
+        normalizedVpnServerUrl == null) {
       return ObjectResult<JellyfinSessionCredentials>.failure(
         actionType: actionType,
         status: ResultStatus.validationError,
@@ -60,8 +111,8 @@ final class JellyfinSessionCredentialsMapper {
           code: OpenfinErrorCodes.invalidServerUrl,
           localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
           technicalMessage:
-              'Jellyfin serverUrl must be a valid HTTPS base URL without '
-              'userInfo, query parameters, or fragments.',
+              'Jellyfin credentials require at least one valid Web or VPN '
+              'server URL.',
         ),
       );
     }
@@ -95,6 +146,8 @@ final class JellyfinSessionCredentialsMapper {
       actionType: actionType,
       data: JellyfinSessionCredentials(
         serverUrl: normalizedServerUrl,
+        vpnServerUrl: normalizedVpnServerUrl,
+        useSameUrlForVpn: useSameUrlForVpn,
         serverId: serverId,
         userId: userId,
         deviceId: deviceId,
@@ -105,9 +158,17 @@ final class JellyfinSessionCredentialsMapper {
   }
 
   /// Serializes normalized [credentials] into a passwordless JSON payload.
+  ///
+  /// Omits `useSameUrlForVpn` when `true` (the v1 default) and `vpnServerUrl`
+  /// when `null` so default single-URL records remain byte-compatible with the
+  /// v1 JSON vault schema.
   String encodeToJson(JellyfinSessionCredentials credentials) {
-    return jsonEncode(<String, Object>{
+    return jsonEncode(<String, Object?>{
       _serverUrlField: credentials.serverUrl,
+      if (!credentials.useSameUrlForVpn)
+        _useSameUrlForVpnField: credentials.useSameUrlForVpn,
+      if (credentials.vpnServerUrl != null)
+        _vpnServerUrlField: credentials.vpnServerUrl,
       _serverIdField: credentials.serverId,
       _userIdField: credentials.userId,
       _deviceIdField: credentials.deviceId,
@@ -159,15 +220,65 @@ final class JellyfinSessionCredentialsMapper {
         );
       }
 
-      final String? normalizedServerUrl =
-          OpenfinServerUrlValidator.tryNormalizeBaseUrl(serverUrlRaw);
+      final Object? useSameUrlRaw = decodedJson[_useSameUrlForVpnField];
+      if (useSameUrlRaw != null && useSameUrlRaw is! bool) {
+        return _buildCorruptedResult(
+          actionType: actionType,
+          technicalMessage:
+              'Stored Jellyfin credentials contained a non-boolean '
+              'useSameUrlForVpn field.',
+        );
+      }
+      final bool useSameUrlForVpn = (useSameUrlRaw as bool?) ?? true;
+
+      final Object? vpnServerUrlRaw = decodedJson[_vpnServerUrlField];
+      if (vpnServerUrlRaw != null && vpnServerUrlRaw is! String) {
+        return _buildCorruptedResult(
+          actionType: actionType,
+          technicalMessage:
+              'Stored Jellyfin credentials contained a non-string '
+              'vpnServerUrl field.',
+        );
+      }
+
+      String? normalizedVpnServerUrl;
+      if (vpnServerUrlRaw is String && vpnServerUrlRaw.trim().isNotEmpty) {
+        normalizedVpnServerUrl =
+            OpenfinServerUrlValidator.tryNormalizeVpnServerUrl(vpnServerUrlRaw);
+        if (normalizedVpnServerUrl == null) {
+          return _buildCorruptedResult(
+            actionType: actionType,
+            technicalMessage:
+                'Stored Jellyfin credentials contained an invalid '
+                'vpnServerUrl.',
+          );
+        }
+      }
+
+      String normalizedServerUrl = '';
+      if (useSameUrlForVpn || serverUrlRaw.trim().isNotEmpty) {
+        final String? validatedWebUrl =
+            OpenfinServerUrlValidator.tryNormalizeBaseUrl(serverUrlRaw);
+        if (validatedWebUrl == null) {
+          return _buildCorruptedResult(
+            actionType: actionType,
+            technicalMessage:
+                'Stored Jellyfin credentials contained an invalid HTTPS '
+                'serverUrl.',
+          );
+        }
+        normalizedServerUrl = validatedWebUrl;
+      }
+
       final String serverId = serverIdRaw.trim();
       final String userId = userIdRaw.trim();
       final String deviceId = deviceIdRaw.trim();
       final String username = usernameRaw.trim();
       final String accessToken = accessTokenRaw.trim();
 
-      if (normalizedServerUrl == null ||
+      if ((!useSameUrlForVpn &&
+              normalizedServerUrl.isEmpty &&
+              normalizedVpnServerUrl == null) ||
           serverId.isEmpty ||
           userId.isEmpty ||
           deviceId.isEmpty ||
@@ -185,6 +296,8 @@ final class JellyfinSessionCredentialsMapper {
         actionType: actionType,
         data: JellyfinSessionCredentials(
           serverUrl: normalizedServerUrl,
+          vpnServerUrl: normalizedVpnServerUrl,
+          useSameUrlForVpn: useSameUrlForVpn,
           serverId: serverId,
           userId: userId,
           deviceId: deviceId,

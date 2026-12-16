@@ -3,37 +3,33 @@ import 'package:test/test.dart';
 
 void main() {
   group('LoadCastMediaRequestTest', () {
-    const List<CastSubtitleTrackDescriptor>
-    subtitleTracks = <CastSubtitleTrackDescriptor>[
-      CastSubtitleTrackDescriptor(
-        trackId: 1,
-        streamIndex: 3,
-        url:
-            'https://media.example.com/Videos/movie-1/src-1/Subtitles/3/0/Stream.vtt',
-        title: 'English',
-        languageCode: 'en',
-      ),
-      CastSubtitleTrackDescriptor(
-        trackId: 2,
-        streamIndex: 4,
-        url:
-            'https://media.example.com/Videos/movie-1/src-1/Subtitles/4/0/Stream.vtt',
-        title: 'French',
-        languageCode: 'fr',
-      ),
-    ];
+    const List<CastSubtitleTrackDescriptor> subtitleTracks =
+        <CastSubtitleTrackDescriptor>[
+          CastSubtitleTrackDescriptor(
+            trackId: 1,
+            streamIndex: 3,
+            url: 'https://media.example.com/Videos/movie-1/src-1/Subtitles/3/0/Stream.vtt',
+            title: 'English',
+            languageCode: 'en',
+          ),
+          CastSubtitleTrackDescriptor(
+            trackId: 2,
+            streamIndex: 4,
+            url: 'https://media.example.com/Videos/movie-1/src-1/Subtitles/4/0/Stream.vtt',
+            title: 'French',
+            languageCode: 'fr',
+          ),
+        ];
 
     // Context: LoadCastMediaRequest is constructed with an HTTPS stream URL, metadata, start position, and external WebVTT subtitle tracks.
     // Expected result: Preserves all fields verbatim and sets BaseRequest.actionType to ResultActionType.command.
     test('constructor_withHttpsStreamAndSubtitles_preservesFields', () {
       const LoadCastMediaRequest request = LoadCastMediaRequest(
-        mediaUrl:
-            'https://media.example.com/videos/movie-1/master.m3u8?api_key=token',
+        mediaUrl: 'https://media.example.com/videos/movie-1/master.m3u8?api_key=token',
         contentType: 'application/x-mpegURL',
         title: 'Dune',
         subtitle: 'Part One',
-        artworkUrl:
-            'https://media.example.com/Items/movie-1/Images/Backdrop?api_key=token',
+        artworkUrl: 'https://media.example.com/Items/movie-1/Images/Backdrop?api_key=token',
         startPosition: Duration(minutes: 15, seconds: 42),
         autoPlay: false,
         subtitleTracks: subtitleTracks,
