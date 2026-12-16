@@ -72,6 +72,24 @@ void main() {
         );
         expect(
           find.byKey(
+            const ValueKey<String>(
+              'network_transport_integration_section_card',
+            ),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>(
+              'settings_integrations_tab_${SettingsModuleManifest.jellyfinIntegrationSectionId}',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(
             const ValueKey<String>('jellyfin_integration_section_card'),
           ),
           findsOneWidget,

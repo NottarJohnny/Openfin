@@ -12,21 +12,26 @@ import '../l10n/generated/openfin_mobile_localizations.dart';
 import '../module/mobile_dock_icon_resolver.dart';
 import '../module/mobile_module_registry_provider.dart';
 import '../presentation/pages/openfin_modular_shell_page.dart';
+import 'mobile_root_navigator_key_provider.dart';
 import 'router_refresh_listenable.dart';
 
 /// Riverpod provider constructing `openfin_mobile`'s dynamic [GoRouter].
 ///
-/// ### Reactive Route Guarding
+/// ### Reactive Route Guarding & VPN Deep-Linking
 /// - Subscribes to [featureFlagsProvider] via [RouterRefreshListenable] so
 ///   toggling a Level-1 module flag OFF immediately redirects away from that
 ///   module's route to the first active dock destination (or `Settings`).
-/// - Wraps every Level-1 module root inside [ModuleErrorBoundaryWidget] so a
-///   runtime build crash in one module never affects the Floating Glass Dock
-///   or sibling modules.
+/// - Forwards `?tab=` query parameters (`initialIntegrationTab`) into
+///   [SettingsModulePage] and routes module recovery actions to
+///   `/settings/integrations?tab=network` whenever fail-closed VPN gating is
+///   active.
 final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
   Ref ref,
 ) {
   final ModuleRegistry moduleRegistry = ref.watch(mobileModuleRegistryProvider);
+  final GlobalKey<NavigatorState> rootNavigatorKey = ref.watch(
+    mobileRootNavigatorKeyProvider,
+  );
   final RouterRefreshListenable refreshListenable = RouterRefreshListenable();
 
   ref.listen<FeatureFlagsViewState>(featureFlagsProvider, (
@@ -44,6 +49,7 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
   );
 
   final GoRouter router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: initialLocation,
     refreshListenable: refreshListenable,
     redirect: (BuildContext redirectContext, GoRouterState routerState) {
@@ -67,8 +73,6 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
         return null;
       }
 
-      // Redirect gracefully to the first enabled dock destination in canonical
-      // display order (falling back to Settings when all others are disabled).
       final String fallbackRoute = moduleRegistry.resolveFallbackRoutePath(
         effectiveFlags: effectiveFlags,
       );
@@ -110,7 +114,7 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
                   builder: (BuildContext boundaryContext) =>
                       CatalogueModulePage(
                         onOpenIntegrations: () => boundaryContext.go(
-                          OpenfinRoutePaths.settingsIntegrations,
+                          _resolveIntegrationsRecoveryTarget(ref),
                         ),
                         onOpenModulesSettings: () => boundaryContext.go(
                           OpenfinRoutePaths.settingsModules,
@@ -142,7 +146,7 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
                   retryLabel: localizations.moduleErrorRetryButton,
                   builder: (BuildContext boundaryContext) => LibraryModulePage(
                     onOpenIntegrations: () => boundaryContext.go(
-                      OpenfinRoutePaths.settingsIntegrations,
+                      _resolveIntegrationsRecoveryTarget(ref),
                     ),
                     initialOpenItemId: openItemId,
                     initialOpenIsSeries: openIsSeries,
@@ -160,6 +164,9 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
                 context: routeContext,
                 ref: ref,
               );
+              final String? initialIntegrationTab =
+                  state.uri.queryParameters[OpenfinRoutePaths
+                      .settingsIntegrationsTabQueryParameter];
               return NoTransitionPage<void>(
                 key: state.pageKey,
                 child: ModuleErrorBoundaryWidget(
@@ -173,6 +180,7 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
                   retryLabel: localizations.moduleErrorRetryButton,
                   builder: (BuildContext boundaryContext) => SettingsModulePage(
                     requestedLocaleTag: requestedLocaleTag,
+                    initialIntegrationTab: initialIntegrationTab,
                   ),
                 ),
               );
@@ -187,6 +195,9 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
                     context: routeContext,
                     ref: ref,
                   );
+                  final String? initialIntegrationTab =
+                      state.uri.queryParameters[OpenfinRoutePaths
+                          .settingsIntegrationsTabQueryParameter];
                   return NoTransitionPage<void>(
                     key: state.pageKey,
                     child: ModuleErrorBoundaryWidget(
@@ -203,6 +214,7 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
                             requestedLocaleTag: requestedLocaleTag,
                             initialCategoryId:
                                 state.pathParameters['categoryId'],
+                            initialIntegrationTab: initialIntegrationTab,
                           ),
                     ),
                   );
@@ -212,10 +224,6 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
           ),
         ],
       ),
-      // Top-level fullscreen video player route mounted OUTSIDE ShellRoute so
-      // the Floating Glass Dock is completely hidden during playback and
-      // restored seamlessly on pop. Guarded live by `capability.player.enabled`
-      // via `ModuleRegistry.isRouteLocationEnabled`.
       GoRoute(
         path: OpenfinRoutePaths.player,
         redirect: (BuildContext playerRedirectContext, GoRouterState state) {
@@ -255,16 +263,12 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
                   }
                 },
                 onOpenSettingsIntegrations: () =>
-                    boundaryContext.go(OpenfinRoutePaths.settingsIntegrations),
+                    boundaryContext.go(_resolveIntegrationsRecoveryTarget(ref)),
               ),
             ),
           );
         },
       ),
-      // Top-level fullscreen **Watch Trailer** route mounted OUTSIDE ShellRoute
-      // so the Floating Glass Dock and Master pane are hidden during playback
-      // and restored seamlessly on pop. Guarded live by
-      // `capability.detail.trailers`.
       GoRoute(
         path: OpenfinRoutePaths.trailerPlayer,
         redirect: (BuildContext trailerRedirectContext, GoRouterState state) {
@@ -306,7 +310,7 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
                   }
                 },
                 onOpenSettingsIntegrations: () =>
-                    boundaryContext.go(OpenfinRoutePaths.settingsIntegrations),
+                    boundaryContext.go(_resolveIntegrationsRecoveryTarget(ref)),
               ),
             ),
           );
@@ -322,6 +326,21 @@ final Provider<GoRouter> openfinMobileRouterProvider = Provider<GoRouter>((
 
   return router;
 });
+
+String _resolveIntegrationsRecoveryTarget(Ref ref) {
+  final NetworkTransportViewState transportState = ref.read(
+    networkTransportProvider,
+  );
+  final bool isNetworkTabEnabled = ref
+      .read(featureFlagsProvider)
+      .isEffectiveEnabled(
+        FeatureFlagIds.sectionSettingsNetworkTransportEnabled,
+      );
+  if (transportState.isFailClosedGateBlocking && isNetworkTabEnabled) {
+    return OpenfinRoutePaths.settingsIntegrationsNetwork;
+  }
+  return OpenfinRoutePaths.settingsIntegrations;
+}
 
 String _resolveRequestedLocaleTag({
   required BuildContext context,

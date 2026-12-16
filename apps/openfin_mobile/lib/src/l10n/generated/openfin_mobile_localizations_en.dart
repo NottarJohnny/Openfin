@@ -281,4 +281,125 @@ class OpenfinMobileLocalizationsEn extends OpenfinMobileLocalizations {
   @override
   String get errorUnexpected =>
       'An unexpected error occurred. Safe defaults remain active.';
+
+  @override
+  String get wireguardQrScannerTitle => 'Scan WireGuard QR Code';
+
+  @override
+  String get wireguardQrScannerInstructions =>
+      'Align the WireGuard client QR code inside the frame.';
+
+  @override
+  String get wireguardQrScannerPermissionDeniedTitle => 'Camera access denied';
+
+  @override
+  String get wireguardQrScannerPermissionDeniedMessage =>
+      'Allow camera permission in system settings or import a .conf file instead.';
+
+  @override
+  String get wireguardQrScannerCancelAction => 'Cancel';
+
+  @override
+  String get errorInvalidNetworkTransportMode =>
+      'The selected network transport mode is invalid.';
+
+  @override
+  String get errorWireguardInvalidConfigFormat =>
+      'Invalid WireGuard configuration. Ensure both [Interface] and [Peer] sections are present.';
+
+  @override
+  String get errorWireguardInvalidPrivateKey =>
+      'Client PrivateKey must be a valid 44-character base64 Curve25519 key.';
+
+  @override
+  String get errorWireguardInvalidPublicKey =>
+      'Server PublicKey must be a valid 44-character base64 Curve25519 key.';
+
+  @override
+  String get errorWireguardDuplicateClientAndPeerKey =>
+      'Server PublicKey cannot match your client key. Verify your [Interface] and [Peer] keys.';
+
+  @override
+  String get errorWireguardInvalidPresharedKey =>
+      'PresharedKey must be a valid 44-character base64 key when provided.';
+
+  @override
+  String get errorWireguardInvalidAddressCidr =>
+      'Enter at least one valid IPv4 or IPv6 CIDR tunnel address (e.g., 10.8.0.2/32).';
+
+  @override
+  String get errorWireguardInvalidDnsAddress =>
+      'Tunnel DNS servers must be valid IPv4 or IPv6 address literals (e.g., 10.8.0.1).';
+
+  @override
+  String get errorWireguardInvalidMtu =>
+      'MTU must be an integer between 1280 and 1500 bytes.';
+
+  @override
+  String get errorWireguardInvalidEndpoint =>
+      'Peer Endpoint must be a valid host:port or [ipv6]:port with port 1–65535.';
+
+  @override
+  String get errorWireguardInvalidAllowedIps =>
+      'AllowedIPs requires at least one valid IPv4 or IPv6 CIDR block (e.g., 10.8.0.0/24).';
+
+  @override
+  String get errorWireguardInvalidKeepalive =>
+      'PersistentKeepalive must be between 0 and 65535 seconds.';
+
+  @override
+  String get errorWireguardProfileNotConfigured =>
+      'No WireGuard profile is configured yet. Set up a tunnel in Network & VPN first.';
+
+  @override
+  String get errorWireguardNotConnected =>
+      'WireGuard tunnel is not connected. Connect the tunnel or switch to Web mode.';
+
+  @override
+  String get errorWireguardHandshakeTimeout =>
+      'WireGuard peer did not complete a cryptographic handshake in time. Verify your endpoint, keys, and UDP reachability.';
+
+  @override
+  String get errorWireguardNativeEngineUnavailable =>
+      'The native WireGuard userspace engine is not bundled for this platform build. All VPN traffic remains blocked.';
+
+  @override
+  String get errorWireguardTunnelConnectionFailed =>
+      'Unable to establish or proxy through the WireGuard tunnel. All server traffic remains safely blocked.';
+
+  @override
+  String get errorWireguardTunnelDnsResolutionFailed =>
+      'Could not resolve the server hostname inside the WireGuard tunnel. Configure [Interface] DNS or use the server\'s private IP.';
+
+  @override
+  String get errorWireguardUnsupportedOnWeb =>
+      'Embedded userspace WireGuard tunneling is unavailable in web browsers.';
+
+  @override
+  String get errorWireguardImportCancelled =>
+      'WireGuard configuration import was cancelled.';
+
+  @override
+  String get errorWireguardImportFailed =>
+      'Could not read the selected WireGuard configuration. Ensure it is a valid UTF-8 .conf file or QR code.';
+
+  @override
+  String get errorWireguardCameraPermissionDenied =>
+      'Camera access was denied. Allow camera permission or import/paste a .conf configuration instead.';
+
+  @override
+  String get errorWireguardQrScannerUnavailable =>
+      'Camera QR scanning is unavailable on this device. Import or paste a .conf configuration instead.';
+
+  @override
+  String get errorDisallowedVpnServerUrl =>
+      'Enter a valid VPN Server URL (HTTPS, or private HTTP within RFC1918, CGNAT, IPv6 ULA, AllowedIPs, or tunnel DNS). Public cleartext HTTP is blocked.';
+
+  @override
+  String get errorMissingWebModeServerUrl =>
+      'No Web Mode HTTPS URL is configured for this server. Edit Server URLs or switch to VPN mode.';
+
+  @override
+  String get errorMissingVpnModeServerUrl =>
+      'No VPN Mode Server URL is configured for this server. Edit Server URLs to add one.';
 }

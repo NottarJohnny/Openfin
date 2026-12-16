@@ -322,5 +322,129 @@
   "errorUnexpected": "An unexpected error occurred. Safe defaults remain active.",
   "@errorUnexpected": {
     "description": "Fallback localized error message for unclassified Openfin errors."
+  },
+  "wireguardQrScannerTitle": "Scan WireGuard QR Code",
+  "@wireguardQrScannerTitle": {
+    "description": "Modal heading for the mobile WireGuard QR code scanner overlay."
+  },
+  "wireguardQrScannerInstructions": "Align the WireGuard client QR code inside the frame.",
+  "@wireguardQrScannerInstructions": {
+    "description": "Instruction caption displayed beneath the QR reticle."
+  },
+  "wireguardQrScannerPermissionDeniedTitle": "Camera access denied",
+  "@wireguardQrScannerPermissionDeniedTitle": {
+    "description": "Notice title when OS camera permission is denied inside the QR scanner."
+  },
+  "wireguardQrScannerPermissionDeniedMessage": "Allow camera permission in system settings or import a .conf file instead.",
+  "@wireguardQrScannerPermissionDeniedMessage": {
+    "description": "Notice body when OS camera permission is denied inside the QR scanner."
+  },
+  "wireguardQrScannerCancelAction": "Cancel",
+  "@wireguardQrScannerCancelAction": {
+    "description": "Cancel button closing the QR scanner overlay."
+  },
+  "errorInvalidNetworkTransportMode": "The selected network transport mode is invalid.",
+  "@errorInvalidNetworkTransportMode": {
+    "description": "Localized error for unrecognized network transport mode values."
+  },
+  "errorWireguardInvalidConfigFormat": "Invalid WireGuard configuration. Ensure both [Interface] and [Peer] sections are present.",
+  "@errorWireguardInvalidConfigFormat": {
+    "description": "Localized error when a WireGuard .conf or QR payload cannot be parsed."
+  },
+  "errorWireguardInvalidPrivateKey": "Client PrivateKey must be a valid 44-character base64 Curve25519 key.",
+  "@errorWireguardInvalidPrivateKey": {
+    "description": "Localized error for invalid WireGuard client PrivateKey."
+  },
+  "errorWireguardInvalidPublicKey": "Server PublicKey must be a valid 44-character base64 Curve25519 key.",
+  "@errorWireguardInvalidPublicKey": {
+    "description": "Localized error for invalid WireGuard peer PublicKey."
+  },
+  "errorWireguardDuplicateClientAndPeerKey": "Server PublicKey cannot match your client key. Verify your [Interface] and [Peer] keys.",
+  "@errorWireguardDuplicateClientAndPeerKey": {
+    "description": "Localized error when peer PublicKey collides with the client's derived public key."
+  },
+  "errorWireguardInvalidPresharedKey": "PresharedKey must be a valid 44-character base64 key when provided.",
+  "@errorWireguardInvalidPresharedKey": {
+    "description": "Localized error for invalid WireGuard PresharedKey."
+  },
+  "errorWireguardInvalidAddressCidr": "Enter at least one valid IPv4 or IPv6 CIDR tunnel address (e.g., 10.8.0.2/32).",
+  "@errorWireguardInvalidAddressCidr": {
+    "description": "Localized error for invalid [Interface] Address CIDR."
+  },
+  "errorWireguardInvalidDnsAddress": "Tunnel DNS servers must be valid IPv4 or IPv6 address literals (e.g., 10.8.0.1).",
+  "@errorWireguardInvalidDnsAddress": {
+    "description": "Localized error for invalid [Interface] DNS IP literal."
+  },
+  "errorWireguardInvalidMtu": "MTU must be an integer between 1280 and 1500 bytes.",
+  "@errorWireguardInvalidMtu": {
+    "description": "Localized error for out-of-range WireGuard MTU."
+  },
+  "errorWireguardInvalidEndpoint": "Peer Endpoint must be a valid host:port or [ipv6]:port with port 1–65535.",
+  "@errorWireguardInvalidEndpoint": {
+    "description": "Localized error for invalid [Peer] Endpoint."
+  },
+  "errorWireguardInvalidAllowedIps": "AllowedIPs requires at least one valid IPv4 or IPv6 CIDR block (e.g., 10.8.0.0/24).",
+  "@errorWireguardInvalidAllowedIps": {
+    "description": "Localized error for invalid [Peer] AllowedIPs."
+  },
+  "errorWireguardInvalidKeepalive": "PersistentKeepalive must be between 0 and 65535 seconds.",
+  "@errorWireguardInvalidKeepalive": {
+    "description": "Localized error for out-of-range PersistentKeepalive."
+  },
+  "errorWireguardProfileNotConfigured": "No WireGuard profile is configured yet. Set up a tunnel in Network & VPN first.",
+  "@errorWireguardProfileNotConfigured": {
+    "description": "Localized error when connecting in VPN mode without a stored profile."
+  },
+  "errorWireguardNotConnected": "WireGuard tunnel is not connected. Connect the tunnel or switch to Web mode.",
+  "@errorWireguardNotConnected": {
+    "description": "Localized error when fail-closed VPN gate blocks an action while disconnected."
+  },
+  "errorWireguardHandshakeTimeout": "WireGuard peer did not complete a cryptographic handshake in time. Verify your endpoint, keys, and UDP reachability.",
+  "@errorWireguardHandshakeTimeout": {
+    "description": "Localized error when Noise_IKpsk2 peer handshake times out."
+  },
+  "errorWireguardNativeEngineUnavailable": "The native WireGuard userspace engine is not bundled for this platform build. All VPN traffic remains blocked.",
+  "@errorWireguardNativeEngineUnavailable": {
+    "description": "Localized error when openfin_wg_netstack shared library is absent."
+  },
+  "errorWireguardTunnelConnectionFailed": "Unable to establish or proxy through the WireGuard tunnel. All server traffic remains safely blocked.",
+  "@errorWireguardTunnelConnectionFailed": {
+    "description": "Localized error when starting or proxying over the WireGuard tunnel fails."
+  },
+  "errorWireguardTunnelDnsResolutionFailed": "Could not resolve the server hostname inside the WireGuard tunnel. Configure [Interface] DNS or use the server's private IP.",
+  "@errorWireguardTunnelDnsResolutionFailed": {
+    "description": "Localized error when tunnel-internal DNS resolution fails."
+  },
+  "errorWireguardUnsupportedOnWeb": "Embedded userspace WireGuard tunneling is unavailable in web browsers.",
+  "@errorWireguardUnsupportedOnWeb": {
+    "description": "Localized error when WireGuard capability is invoked on Web."
+  },
+  "errorWireguardImportCancelled": "WireGuard configuration import was cancelled.",
+  "@errorWireguardImportCancelled": {
+    "description": "Localized notice when file picker or QR scanner is dismissed."
+  },
+  "errorWireguardImportFailed": "Could not read the selected WireGuard configuration. Ensure it is a valid UTF-8 .conf file or QR code.",
+  "@errorWireguardImportFailed": {
+    "description": "Localized error when reading a .conf file or QR payload fails."
+  },
+  "errorWireguardCameraPermissionDenied": "Camera access was denied. Allow camera permission or import/paste a .conf configuration instead.",
+  "@errorWireguardCameraPermissionDenied": {
+    "description": "Localized error when camera permission is denied for QR scanning."
+  },
+  "errorWireguardQrScannerUnavailable": "Camera QR scanning is unavailable on this device. Import or paste a .conf configuration instead.",
+  "@errorWireguardQrScannerUnavailable": {
+    "description": "Localized error when QR scanning is invoked on a camera-less platform."
+  },
+  "errorDisallowedVpnServerUrl": "Enter a valid VPN Server URL (HTTPS, or private HTTP within RFC1918, CGNAT, IPv6 ULA, AllowedIPs, or tunnel DNS). Public cleartext HTTP is blocked.",
+  "@errorDisallowedVpnServerUrl": {
+    "description": "Localized validation error for disallowed public cleartext or malformed VPN URLs."
+  },
+  "errorMissingWebModeServerUrl": "No Web Mode HTTPS URL is configured for this server. Edit Server URLs or switch to VPN mode.",
+  "@errorMissingWebModeServerUrl": {
+    "description": "Localized error when Web mode is active on a VPN-only server."
+  },
+  "errorMissingVpnModeServerUrl": "No VPN Mode Server URL is configured for this server. Edit Server URLs to add one.",
+  "@errorMissingVpnModeServerUrl": {
+    "description": "Localized error when VPN mode is active without a VPN server URL."
   }
 }

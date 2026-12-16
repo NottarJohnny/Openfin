@@ -547,6 +547,192 @@ abstract class OpenfinMobileLocalizations {
   /// In en, this message translates to:
   /// **'An unexpected error occurred. Safe defaults remain active.'**
   String get errorUnexpected;
+
+  /// Modal heading for the mobile WireGuard QR code scanner overlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan WireGuard QR Code'**
+  String get wireguardQrScannerTitle;
+
+  /// Instruction caption displayed beneath the QR reticle.
+  ///
+  /// In en, this message translates to:
+  /// **'Align the WireGuard client QR code inside the frame.'**
+  String get wireguardQrScannerInstructions;
+
+  /// Notice title when OS camera permission is denied inside the QR scanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access denied'**
+  String get wireguardQrScannerPermissionDeniedTitle;
+
+  /// Notice body when OS camera permission is denied inside the QR scanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow camera permission in system settings or import a .conf file instead.'**
+  String get wireguardQrScannerPermissionDeniedMessage;
+
+  /// Cancel button closing the QR scanner overlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get wireguardQrScannerCancelAction;
+
+  /// Localized error for unrecognized network transport mode values.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected network transport mode is invalid.'**
+  String get errorInvalidNetworkTransportMode;
+
+  /// Localized error when a WireGuard .conf or QR payload cannot be parsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid WireGuard configuration. Ensure both [Interface] and [Peer] sections are present.'**
+  String get errorWireguardInvalidConfigFormat;
+
+  /// Localized error for invalid WireGuard client PrivateKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Client PrivateKey must be a valid 44-character base64 Curve25519 key.'**
+  String get errorWireguardInvalidPrivateKey;
+
+  /// Localized error for invalid WireGuard peer PublicKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Server PublicKey must be a valid 44-character base64 Curve25519 key.'**
+  String get errorWireguardInvalidPublicKey;
+
+  /// Localized error when peer PublicKey collides with the client's derived public key.
+  ///
+  /// In en, this message translates to:
+  /// **'Server PublicKey cannot match your client key. Verify your [Interface] and [Peer] keys.'**
+  String get errorWireguardDuplicateClientAndPeerKey;
+
+  /// Localized error for invalid WireGuard PresharedKey.
+  ///
+  /// In en, this message translates to:
+  /// **'PresharedKey must be a valid 44-character base64 key when provided.'**
+  String get errorWireguardInvalidPresharedKey;
+
+  /// Localized error for invalid [Interface] Address CIDR.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one valid IPv4 or IPv6 CIDR tunnel address (e.g., 10.8.0.2/32).'**
+  String get errorWireguardInvalidAddressCidr;
+
+  /// Localized error for invalid [Interface] DNS IP literal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tunnel DNS servers must be valid IPv4 or IPv6 address literals (e.g., 10.8.0.1).'**
+  String get errorWireguardInvalidDnsAddress;
+
+  /// Localized error for out-of-range WireGuard MTU.
+  ///
+  /// In en, this message translates to:
+  /// **'MTU must be an integer between 1280 and 1500 bytes.'**
+  String get errorWireguardInvalidMtu;
+
+  /// Localized error for invalid [Peer] Endpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Peer Endpoint must be a valid host:port or [ipv6]:port with port 1–65535.'**
+  String get errorWireguardInvalidEndpoint;
+
+  /// Localized error for invalid [Peer] AllowedIPs.
+  ///
+  /// In en, this message translates to:
+  /// **'AllowedIPs requires at least one valid IPv4 or IPv6 CIDR block (e.g., 10.8.0.0/24).'**
+  String get errorWireguardInvalidAllowedIps;
+
+  /// Localized error for out-of-range PersistentKeepalive.
+  ///
+  /// In en, this message translates to:
+  /// **'PersistentKeepalive must be between 0 and 65535 seconds.'**
+  String get errorWireguardInvalidKeepalive;
+
+  /// Localized error when connecting in VPN mode without a stored profile.
+  ///
+  /// In en, this message translates to:
+  /// **'No WireGuard profile is configured yet. Set up a tunnel in Network & VPN first.'**
+  String get errorWireguardProfileNotConfigured;
+
+  /// Localized error when fail-closed VPN gate blocks an action while disconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard tunnel is not connected. Connect the tunnel or switch to Web mode.'**
+  String get errorWireguardNotConnected;
+
+  /// Localized error when Noise_IKpsk2 peer handshake times out.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard peer did not complete a cryptographic handshake in time. Verify your endpoint, keys, and UDP reachability.'**
+  String get errorWireguardHandshakeTimeout;
+
+  /// Localized error when openfin_wg_netstack shared library is absent.
+  ///
+  /// In en, this message translates to:
+  /// **'The native WireGuard userspace engine is not bundled for this platform build. All VPN traffic remains blocked.'**
+  String get errorWireguardNativeEngineUnavailable;
+
+  /// Localized error when starting or proxying over the WireGuard tunnel fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to establish or proxy through the WireGuard tunnel. All server traffic remains safely blocked.'**
+  String get errorWireguardTunnelConnectionFailed;
+
+  /// Localized error when tunnel-internal DNS resolution fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not resolve the server hostname inside the WireGuard tunnel. Configure [Interface] DNS or use the server\'s private IP.'**
+  String get errorWireguardTunnelDnsResolutionFailed;
+
+  /// Localized error when WireGuard capability is invoked on Web.
+  ///
+  /// In en, this message translates to:
+  /// **'Embedded userspace WireGuard tunneling is unavailable in web browsers.'**
+  String get errorWireguardUnsupportedOnWeb;
+
+  /// Localized notice when file picker or QR scanner is dismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard configuration import was cancelled.'**
+  String get errorWireguardImportCancelled;
+
+  /// Localized error when reading a .conf file or QR payload fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the selected WireGuard configuration. Ensure it is a valid UTF-8 .conf file or QR code.'**
+  String get errorWireguardImportFailed;
+
+  /// Localized error when camera permission is denied for QR scanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access was denied. Allow camera permission or import/paste a .conf configuration instead.'**
+  String get errorWireguardCameraPermissionDenied;
+
+  /// Localized error when QR scanning is invoked on a camera-less platform.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera QR scanning is unavailable on this device. Import or paste a .conf configuration instead.'**
+  String get errorWireguardQrScannerUnavailable;
+
+  /// Localized validation error for disallowed public cleartext or malformed VPN URLs.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid VPN Server URL (HTTPS, or private HTTP within RFC1918, CGNAT, IPv6 ULA, AllowedIPs, or tunnel DNS). Public cleartext HTTP is blocked.'**
+  String get errorDisallowedVpnServerUrl;
+
+  /// Localized error when Web mode is active on a VPN-only server.
+  ///
+  /// In en, this message translates to:
+  /// **'No Web Mode HTTPS URL is configured for this server. Edit Server URLs or switch to VPN mode.'**
+  String get errorMissingWebModeServerUrl;
+
+  /// Localized error when VPN mode is active without a VPN server URL.
+  ///
+  /// In en, this message translates to:
+  /// **'No VPN Mode Server URL is configured for this server. Edit Server URLs to add one.'**
+  String get errorMissingVpnModeServerUrl;
 }
 
 class _OpenfinMobileLocalizationsDelegate
