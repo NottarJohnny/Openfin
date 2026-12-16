@@ -19,6 +19,7 @@ final class MediaPlaybackIntent {
     this.resumePositionTicks = 0,
     this.restartFromBeginning = false,
     this.mediaSourceId,
+    this.backdropUrl,
   });
 
   /// Primary Jellyfin item identifier (movie ID or series ID).
@@ -51,6 +52,11 @@ final class MediaPlaybackIntent {
   /// user on the Media Detail screen before launching playback.
   final String? mediaSourceId;
 
+  /// Optional pre-resolved HTTPS horizontal backdrop URL already displayed by
+  /// the calling surface (for example Media Detail), allowing the player
+  /// launch overlay to reuse Flutter's warm image cache immediately.
+  final String? backdropUrl;
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) {
@@ -65,7 +71,8 @@ final class MediaPlaybackIntent {
         other.episodeNumber == episodeNumber &&
         other.resumePositionTicks == resumePositionTicks &&
         other.restartFromBeginning == restartFromBeginning &&
-        other.mediaSourceId == mediaSourceId;
+        other.mediaSourceId == mediaSourceId &&
+        other.backdropUrl == backdropUrl;
   }
 
   @override
@@ -79,6 +86,7 @@ final class MediaPlaybackIntent {
     resumePositionTicks,
     restartFromBeginning,
     mediaSourceId,
+    backdropUrl,
   );
 
   @override
@@ -92,7 +100,8 @@ final class MediaPlaybackIntent {
         'episodeNumber: $episodeNumber, '
         'resumePositionTicks: $resumePositionTicks, '
         'restartFromBeginning: $restartFromBeginning, '
-        'mediaSourceId: $mediaSourceId'
+        'mediaSourceId: $mediaSourceId, '
+        'backdropUrl: $backdropUrl'
         ')';
   }
 }

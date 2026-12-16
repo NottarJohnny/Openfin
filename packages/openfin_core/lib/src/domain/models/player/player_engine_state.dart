@@ -23,6 +23,7 @@ final class PlayerEngineState {
     this.activeAudioTrackId,
     this.activeSubtitleTrackId,
     this.isActiveSubtitleText = true,
+    this.hasRenderedFirstFrame = false,
     this.error,
   }) : audioTracks = List<PlayerEngineTrack>.unmodifiable(audioTracks),
        subtitleTracks = List<PlayerEngineTrack>.unmodifiable(subtitleTracks);
@@ -72,6 +73,14 @@ final class PlayerEngineState {
   /// rendered natively by `libmpv` so duplicate overlays are never shown).
   final bool isActiveSubtitleText;
 
+  /// Whether the playback engine has rendered (or readied) at least one video
+  /// frame for the currently opened stream.
+  ///
+  /// Resets to `false` on every `openMedia` / `stop` call and flips to `true`
+  /// once the first video frame is ready, enabling the fullscreen launch
+  /// backdrop to dismiss cleanly without a black-screen flash.
+  final bool hasRenderedFirstFrame;
+
   /// Structured error emitted when [status] is [PlayerEngineStatus.error].
   final OpenfinError? error;
 
@@ -101,6 +110,7 @@ final class PlayerEngineState {
     String? activeSubtitleTrackId,
     bool clearActiveSubtitleTrackId = false,
     bool? isActiveSubtitleText,
+    bool? hasRenderedFirstFrame,
     OpenfinError? error,
     bool clearError = false,
   }) {
@@ -124,6 +134,8 @@ final class PlayerEngineState {
           ? null
           : (activeSubtitleTrackId ?? this.activeSubtitleTrackId),
       isActiveSubtitleText: isActiveSubtitleText ?? this.isActiveSubtitleText,
+      hasRenderedFirstFrame:
+          hasRenderedFirstFrame ?? this.hasRenderedFirstFrame,
       error: clearError ? null : (error ?? this.error),
     );
   }
@@ -145,6 +157,7 @@ final class PlayerEngineState {
         other.activeAudioTrackId != activeAudioTrackId ||
         other.activeSubtitleTrackId != activeSubtitleTrackId ||
         other.isActiveSubtitleText != isActiveSubtitleText ||
+        other.hasRenderedFirstFrame != hasRenderedFirstFrame ||
         other.error != error ||
         other.audioTracks.length != audioTracks.length ||
         other.subtitleTracks.length != subtitleTracks.length) {
@@ -178,6 +191,7 @@ final class PlayerEngineState {
     activeAudioTrackId,
     activeSubtitleTrackId,
     isActiveSubtitleText,
+    hasRenderedFirstFrame,
     error,
   );
 
@@ -188,7 +202,8 @@ final class PlayerEngineState {
         'position: $position, '
         'duration: $duration, '
         'playbackSpeed: $playbackSpeed, '
-        'videoFitMode: $videoFitMode'
+        'videoFitMode: $videoFitMode, '
+        'hasRenderedFirstFrame: $hasRenderedFirstFrame'
         ')';
   }
 }
