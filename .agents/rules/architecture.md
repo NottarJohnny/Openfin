@@ -21,10 +21,12 @@ openfin/
 │   ├── openfin_connector_jellyfin/     # Jellyfin HTTP/API client implementing core media/auth contracts
 │   ├── openfin_connector_seerr/        # Seerr HTTP/API client implementing core catalog/request contracts
 │   ├── openfin_player/                 # Abstract player contract + platform adapters (media_kit/libmpv, ExoPlayer)
+│   ├── openfin_tunnel_wireguard/       # Isolated userspace WireGuard (wireguard-go + gVisor netstack) & 127.0.0.1 capability bridge
 │   └── features/
 │       ├── feature_catalogue/          # Seerr catalog UI module & sub-sections
 │       ├── feature_library/            # Unified Jellyfin Movies & Series UI module & sub-sections
-│       └── feature_settings/           # App settings, server integrations, live feature-flag toggles
+│       ├── feature_player/             # Video playback HUD, quality picker, casting, and trailer player UI module
+│       └── feature_settings/           # App settings, server integrations, Network & VPN transport, live feature-flag toggles
 └── apps/
     ├── openfin_mobile/                 # Phase 1: iOS & Android composition shell
     ├── openfin_tv/                     # Future: Android TV (D-Pad / 10-foot UI) shell
@@ -36,7 +38,9 @@ openfin/
 - Openfin communicates **directly** with the user's Jellyfin and Seerr servers from the client packages.
 - Do **not** introduce a mandatory intermediate Openfin backend server.
 - All server communication lives strictly inside `openfin_connector_*` packages.
-- **Mandatory HTTPS Transport (`https://` only)**: All Jellyfin and Seerr connections **MUST** use encrypted HTTPS (`https://`), enforced at both `OpenfinServerUrlValidator` in `openfin_core` and OS transport layers (`android:usesCleartextTraffic="false"` on Android and App Transport Security on iOS/macOS). Cleartext `http://` server connections are **strictly forbidden**.
+- **Mandatory Encrypted Transport (`https://` in Web Mode + Governed `ADR-0013` WireGuard Loopback Boundary)**:
+  - All `Web` mode Jellyfin and Seerr connections **MUST** use encrypted public-CA HTTPS (`https://`), enforced at both `OpenfinServerUrlValidator` in `openfin_core` and OS transport layers (`cleartextTrafficPermitted="false"` globally on Android and App Transport Security on iOS/macOS). Cleartext `http://` connections over raw LAN/WAN OS sockets are **strictly forbidden**.
+  - In `VPN (WireGuard)` mode (`ADR-0013`), server traffic transits exclusively through the isolated userspace WireGuard tunnel (`openfin_tunnel_wireguard` `wireguard-go` + `gVisor netstack`) via a `127.0.0.1:<ephemeral_port>` loopback capability bridge authenticated by a per-session 256-bit CSPRNG token and locked to a strict registered-origin allowlist.
 
 ### Assets Organization
 - **Shared runtime assets** (illustrations, fonts, shared icons, and cross-platform brand marks) **MUST** be centralized in `packages/openfin_design_system/assets/` and consumed via `package: 'openfin_design_system'`.
@@ -52,11 +56,12 @@ Every package's `pubspec.yaml` **MUST** obey this dependency matrix:
 | Package Layer | Allowed Internal Openfin Dependencies | Strictly Forbidden |
 | :--- | :--- | :--- |
 | `openfin_core` | **None** | Any other Openfin package |
-| `openfin_design_system` | **None** (Flutter & UI packages only) | `openfin_core` business models, connectors, features, apps |
-| `openfin_connector_*` | `openfin_core` | Other connectors, `openfin_design_system`, `feature_*`, `apps/*` |
-| `openfin_player` | `openfin_core` | Connectors, `feature_*`, `apps/*` |
-| `feature_*` | `openfin_core`, `openfin_design_system` | **Any other `feature_*`**, concrete `openfin_connector_*` implementations, `apps/*` |
-| `apps/*` | Any package (Composition Root only) | Business logic that belongs in `core`, `connectors`, or `features` |
+| `openfin_design_system` | **None** (Flutter & UI packages only) | `openfin_core` business models, connectors, tunnels, features, apps |
+| `openfin_connector_*` | `openfin_core` | Other connectors, `openfin_tunnel_*`, `openfin_design_system`, `feature_*`, `apps/*` |
+| `openfin_player` | `openfin_core` | Connectors, `openfin_tunnel_*`, `feature_*`, `apps/*` |
+| `openfin_tunnel_*` | `openfin_core` | Other tunnels, connectors, `openfin_player`, `openfin_design_system`, `feature_*`, `apps/*` |
+| `feature_*` | `openfin_core`, `openfin_design_system` | **Any other `feature_*`**, concrete `openfin_connector_*` or `openfin_tunnel_*` implementations, `apps/*` |
+| `apps/*` | Any package (Composition Root only) | Business logic that belongs in `core`, `connectors`, `tunnels`, or `features` |
 
 ### Hard Isolation Rules
 1. **Zero horizontal imports between features**: `feature_library` MUST NEVER depend on `feature_catalogue` or `feature_settings`. Cross-feature interactions happen exclusively via `openfin_core` contracts (UI slots, navigation intents, event bus, shared interfaces).

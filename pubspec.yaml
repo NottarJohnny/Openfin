@@ -11,6 +11,7 @@ workspace:
   - packages/openfin_connector_seerr
   - packages/openfin_design_system
   - packages/openfin_player
+  - packages/openfin_tunnel_wireguard
   - packages/features/feature_catalogue
   - packages/features/feature_library
   - packages/features/feature_player

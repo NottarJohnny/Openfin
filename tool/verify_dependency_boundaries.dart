@@ -7,7 +7,8 @@ import 'dart:io';
 /// 1. `openfin_core` has zero internal Openfin dependencies and zero Flutter /
 ///    `dart:ui` coupling.
 /// 2. `openfin_design_system` has zero internal Openfin dependencies.
-/// 3. `openfin_connector_*` and `openfin_player` may depend only on `openfin_core`.
+/// 3. `openfin_connector_*`, `openfin_tunnel_*`, and `openfin_player` may
+///    depend only on `openfin_core`.
 /// 4. `feature_*` packages may depend only on `openfin_core` and
 ///    `openfin_design_system` (never horizontally on another `feature_*` or on
 ///    concrete connectors).
@@ -232,8 +233,10 @@ void _validateLayerDependencies({
     return;
   }
 
-  // Rule 3: Connectors and the player abstraction may depend only on `openfin_core`.
+  // Rule 3: Connectors, isolated tunnel engines, and the player abstraction may
+  // depend only on `openfin_core`.
   if (packageName.startsWith('openfin_connector_') ||
+      packageName.startsWith('openfin_tunnel_') ||
       packageName == 'openfin_player') {
     const Set<String> allowedDependencies = <String>{'openfin_core'};
     for (final String dependency in internalDependencies) {
