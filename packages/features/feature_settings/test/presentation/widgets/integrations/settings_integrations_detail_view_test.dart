@@ -59,8 +59,8 @@ void main() {
       );
     }
 
-    // Context: Both Jellyfin and Seerr integration feature flags are enabled.
-    // Expected result: Renders the pill tab bar with both tabs, defaults to Jellyfin, and switches cleanly to the Seerr card when Seerr is tapped.
+    // Context: Default Network & VPN, Jellyfin, and Seerr integration feature flags are enabled.
+    // Expected result: Renders the pill tab bar with Network & VPN first (priority 5), then Jellyfin (10) and Seerr (20), and switches cleanly across tabs.
     testWidgets(
       'build_bothIntegrationsEnabled_rendersJellyfinAndSeerrTabsAndSwitchesCleanly',
       (WidgetTester tester) async {
@@ -82,6 +82,14 @@ void main() {
         expect(
           find.byKey(
             const ValueKey<String>(
+              'settings_integrations_tab_${SettingsModuleManifest.networkTransportIntegrationSectionId}',
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(
+            const ValueKey<String>(
               'settings_integrations_tab_${SettingsModuleManifest.jellyfinIntegrationSectionId}',
             ),
           ),
@@ -95,6 +103,24 @@ void main() {
           ),
           findsOneWidget,
         );
+        expect(
+          find.byKey(
+            const ValueKey<String>(
+              'network_transport_integration_section_card',
+            ),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>(
+              'settings_integrations_tab_${SettingsModuleManifest.jellyfinIntegrationSectionId}',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
         expect(
           find.byKey(
             const ValueKey<String>('jellyfin_integration_section_card'),
@@ -128,7 +154,7 @@ void main() {
       },
     );
 
-    // Context: Seerr tab is currently selected and settings.integration.seerr is disabled live via featureFlagsProvider.
+    // Context: Seerr tab is selected while Network & VPN is disabled and settings.integration.seerr is disabled live via featureFlagsProvider.
     // Expected result: Falls back cleanly to the Jellyfin card with zero error and hides the redundant single-item tab bar.
     testWidgets(
       'disableActiveIntegrationFlag_seerrSelected_fallsBackToJellyfinWithoutTabBar',
@@ -142,6 +168,14 @@ void main() {
         addTearDown(container.dispose);
 
         await tester.pumpWidget(createHarness(container: container));
+        await tester.pumpAndSettle();
+
+        await container
+            .read(featureFlagsProvider.notifier)
+            .setFlag(
+              flagId: FeatureFlagIds.sectionSettingsNetworkTransportEnabled,
+              isEnabled: false,
+            );
         await tester.pumpAndSettle();
 
         await tester.tap(
@@ -184,7 +218,7 @@ void main() {
       },
     );
 
-    // Context: Both Jellyfin and Seerr integration flags are disabled live with no external settings.integrations slot entries.
+    // Context: All built-in integration flags (Network & VPN, Jellyfin, and Seerr) are disabled live with no external settings.integrations slot entries.
     // Expected result: Renders the localized integrations empty state without a tab bar.
     testWidgets(
       'disableAllIntegrationFlags_noExternalEntries_rendersEmptyStateWithoutTabBar',
@@ -200,6 +234,12 @@ void main() {
         await tester.pumpWidget(createHarness(container: container));
         await tester.pumpAndSettle();
 
+        await container
+            .read(featureFlagsProvider.notifier)
+            .setFlag(
+              flagId: FeatureFlagIds.sectionSettingsNetworkTransportEnabled,
+              isEnabled: false,
+            );
         await container
             .read(featureFlagsProvider.notifier)
             .setFlag(

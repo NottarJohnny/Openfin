@@ -3,6 +3,7 @@ import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../../l10n/generated/feature_settings_localizations.dart';
+import 'network/dual_server_url_fields_widget.dart';
 
 /// Callback signature submitted when the Seerr sign-in form passes local
 /// validation.
@@ -12,20 +13,21 @@ typedef SeerrConnectFormSubmitCallback =
       required SeerrAuthMode authMode,
       required String accountIdentifier,
       required String password,
+      String? rawVpnServerUrl,
+      bool useSameUrlForVpn,
     });
 
 /// Zero-blur Glass form for first-time Seerr sign-in and expired-session
-/// reconnection inside Settings → Integrations.
-///
-/// Pre-fills server URL, authentication mode, and username (never password)
-/// whenever [initialCredentials] is supplied (for example after `401` session
-/// expiry) and clears the transient password field upon successful submission.
+/// reconnection inside Settings → Integrations, supporting dual Web/VPN server
+/// endpoints.
 final class SeerrConnectionFormWidget extends StatefulWidget {
   /// Creates a [SeerrConnectionFormWidget].
   const SeerrConnectionFormWidget({
     required this.isReconnectMode,
     required this.isSubmitting,
     required this.onSubmit,
+    this.isVpnCapabilityEnabled = true,
+    this.allowedIpBlocks = const <IpCidrBlock>[],
     this.initialCredentials,
     this.onDisconnectPressed,
     super.key,
@@ -37,15 +39,21 @@ final class SeerrConnectionFormWidget extends StatefulWidget {
   /// Disables editing and shows progress copy while authentication is active.
   final bool isSubmitting;
 
-  /// Optional existing passwordless credentials used to pre-fill server URL,
+  /// Whether `capability.vpn.wireguard.enabled` is currently enabled.
+  final bool isVpnCapabilityEnabled;
+
+  /// Active WireGuard `AllowedIPs` CIDR blocks for VPN URL validation.
+  final List<IpCidrBlock> allowedIpBlocks;
+
+  /// Optional existing passwordless credentials used to pre-fill server URLs,
   /// auth mode, and username on reconnection.
   final SeerrSessionCredentials? initialCredentials;
 
   /// Callback invoked after client-side URL and required-field validation pass.
   final SeerrConnectFormSubmitCallback onSubmit;
 
-  /// Optional callback allowing the user to clear an expired or vault-errored
-  /// configuration instead of reconnecting.
+  /// Optional callback allowing the user to clear an expired configuration
+  /// instead of reconnecting.
   final VoidCallback? onDisconnectPressed;
 
   @override
@@ -56,11 +64,14 @@ final class SeerrConnectionFormWidget extends StatefulWidget {
 final class _SeerrConnectionFormWidgetState
     extends State<SeerrConnectionFormWidget> {
   late final TextEditingController _serverUrlController;
+  late final TextEditingController _vpnServerUrlController;
   late final TextEditingController _identifierController;
   late final TextEditingController _passwordController;
   late SeerrAuthMode _selectedAuthMode;
+  late bool _useSameUrlForVpn;
 
   String? _serverUrlError;
+  String? _vpnServerUrlError;
   String? _identifierError;
   String? _passwordError;
 
@@ -71,11 +82,15 @@ final class _SeerrConnectionFormWidgetState
     _serverUrlController = TextEditingController(
       text: initial?.serverUrl ?? '',
     );
+    _vpnServerUrlController = TextEditingController(
+      text: initial?.vpnServerUrl ?? '',
+    );
     _identifierController = TextEditingController(
       text: initial?.username ?? '',
     );
     _passwordController = TextEditingController();
     _selectedAuthMode = initial?.authMode ?? SeerrAuthMode.jellyfin;
+    _useSameUrlForVpn = initial?.useSameUrlForVpn ?? true;
   }
 
   @override
@@ -87,16 +102,22 @@ final class _SeerrConnectionFormWidgetState
       if (_serverUrlController.text.trim().isEmpty) {
         _serverUrlController.text = current.serverUrl;
       }
+      if (_vpnServerUrlController.text.trim().isEmpty &&
+          current.vpnServerUrl != null) {
+        _vpnServerUrlController.text = current.vpnServerUrl!;
+      }
       if (_identifierController.text.trim().isEmpty) {
         _identifierController.text = current.username;
       }
       _selectedAuthMode = current.authMode;
+      _useSameUrlForVpn = current.useSameUrlForVpn;
     }
   }
 
   @override
   void dispose() {
     _serverUrlController.dispose();
+    _vpnServerUrlController.dispose();
     _identifierController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -107,16 +128,45 @@ final class _SeerrConnectionFormWidgetState
       return;
     }
 
-    final String rawUrl = _serverUrlController.text;
+    final String rawWebUrl = _serverUrlController.text.trim();
+    final String rawVpnUrl = _vpnServerUrlController.text.trim();
     final String identifier = _identifierController.text.trim();
     final String password = _passwordController.text;
+    final bool effectiveSameUrl =
+        !widget.isVpnCapabilityEnabled || _useSameUrlForVpn;
 
-    String? nextUrlError;
-    if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(rawUrl)) {
-      nextUrlError = localizations.errorInsecureHttpUrlRejected;
-    } else if (OpenfinServerUrlValidator.tryNormalizeUserInputUrl(rawUrl) ==
-        null) {
-      nextUrlError = localizations.errorInvalidServerUrl;
+    String? nextWebUrlError;
+    String? nextVpnUrlError;
+
+    if (effectiveSameUrl) {
+      if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(rawWebUrl)) {
+        nextWebUrlError = localizations.errorInsecureHttpUrlRejected;
+      } else if (OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
+            rawWebUrl,
+          ) ==
+          null) {
+        nextWebUrlError = localizations.errorInvalidServerUrl;
+      }
+    } else {
+      if (rawWebUrl.isNotEmpty) {
+        if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(rawWebUrl)) {
+          nextWebUrlError = localizations.errorInsecureHttpUrlRejected;
+        } else if (OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
+              rawWebUrl,
+            ) ==
+            null) {
+          nextWebUrlError = localizations.errorInvalidServerUrl;
+        }
+      }
+      if (rawVpnUrl.isEmpty) {
+        nextVpnUrlError = localizations.errorMissingVpnModeServerUrl;
+      } else if (OpenfinServerUrlValidator.tryNormalizeVpnUserInputUrl(
+            rawVpnUrl,
+            allowedIpBlocks: widget.allowedIpBlocks,
+          ) ==
+          null) {
+        nextVpnUrlError = localizations.errorDisallowedVpnServerUrl;
+      }
     }
 
     final String? nextIdentifierError = identifier.isEmpty
@@ -127,25 +177,28 @@ final class _SeerrConnectionFormWidgetState
         : null;
 
     setState(() {
-      _serverUrlError = nextUrlError;
+      _serverUrlError = nextWebUrlError;
+      _vpnServerUrlError = nextVpnUrlError;
       _identifierError = nextIdentifierError;
       _passwordError = nextPasswordError;
     });
 
-    if (nextUrlError != null ||
+    if (nextWebUrlError != null ||
+        nextVpnUrlError != null ||
         nextIdentifierError != null ||
         nextPasswordError != null) {
       return;
     }
 
     final bool didConnect = await widget.onSubmit(
-      rawServerUrl: rawUrl,
+      rawServerUrl: rawWebUrl,
+      rawVpnServerUrl: effectiveSameUrl ? null : rawVpnUrl,
+      useSameUrlForVpn: effectiveSameUrl,
       authMode: _selectedAuthMode,
       accountIdentifier: identifier,
       password: password,
     );
     if (didConnect && mounted) {
-      // Clear transient password from controller memory immediately after use.
       _passwordController.clear();
     }
   }
@@ -168,22 +221,37 @@ final class _SeerrConnectionFormWidgetState
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        GlassTextFieldWidget(
-          key: const ValueKey<String>('seerr_server_url_field'),
-          controller: _serverUrlController,
-          label: localizations.seerrServerUrlLabel,
-          hintText: localizations.seerrServerUrlHint,
-          helperText: localizations.seerrServerUrlHelper,
-          errorText: _serverUrlError,
-          prefixIcon: Icons.language_rounded,
-          keyboardType: TextInputType.url,
-          textInputAction: TextInputAction.next,
-          autocorrect: false,
-          enableSuggestions: false,
+        DualServerUrlFieldsWidget(
+          webUrlFieldKey: const ValueKey<String>('seerr_server_url_field'),
+          vpnUrlFieldKey: const ValueKey<String>('seerr_vpn_server_url_field'),
+          useSameUrlSwitchKey: const ValueKey<String>(
+            'seerr_use_same_url_switch',
+          ),
+          webUrlController: _serverUrlController,
+          vpnUrlController: _vpnServerUrlController,
+          useSameUrlForVpn: _useSameUrlForVpn,
+          isVpnCapabilityEnabled: widget.isVpnCapabilityEnabled,
           enabled: !widget.isSubmitting,
-          onChanged: (_) {
+          sharedUrlLabel: localizations.seerrServerUrlLabel,
+          sharedUrlHint: localizations.seerrServerUrlHint,
+          sharedUrlHelper: localizations.seerrServerUrlHelper,
+          webUrlErrorText: _serverUrlError,
+          vpnUrlErrorText: _vpnServerUrlError,
+          onUseSameUrlChanged: (bool nextValue) {
+            setState(() {
+              _useSameUrlForVpn = nextValue;
+              _serverUrlError = null;
+              _vpnServerUrlError = null;
+            });
+          },
+          onWebUrlChanged: (_) {
             if (_serverUrlError != null) {
               setState(() => _serverUrlError = null);
+            }
+          },
+          onVpnUrlChanged: (_) {
+            if (_vpnServerUrlError != null) {
+              setState(() => _vpnServerUrlError = null);
             }
           },
         ),

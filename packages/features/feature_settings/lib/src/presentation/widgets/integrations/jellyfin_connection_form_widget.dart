@@ -3,6 +3,7 @@ import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../../l10n/generated/feature_settings_localizations.dart';
+import 'network/dual_server_url_fields_widget.dart';
 
 /// Callback signature submitted when the Jellyfin sign-in form passes local
 /// validation.
@@ -11,20 +12,21 @@ typedef JellyfinConnectFormSubmitCallback =
       required String rawServerUrl,
       required String username,
       required String password,
+      String? rawVpnServerUrl,
+      bool useSameUrlForVpn,
     });
 
 /// Zero-blur Glass form for first-time Jellyfin sign-in and expired-session
-/// reconnection inside Settings → Integrations.
-///
-/// Pre-fills server URL and username (never password) whenever
-/// [initialCredentials] is supplied (for example after `401` session expiry)
-/// and clears the transient password field upon successful submission.
+/// reconnection inside Settings → Integrations, supporting dual Web/VPN server
+/// endpoints.
 final class JellyfinConnectionFormWidget extends StatefulWidget {
   /// Creates a [JellyfinConnectionFormWidget].
   const JellyfinConnectionFormWidget({
     required this.isReconnectMode,
     required this.isSubmitting,
     required this.onSubmit,
+    this.isVpnCapabilityEnabled = true,
+    this.allowedIpBlocks = const <IpCidrBlock>[],
     this.initialCredentials,
     this.onDisconnectPressed,
     super.key,
@@ -36,8 +38,14 @@ final class JellyfinConnectionFormWidget extends StatefulWidget {
   /// Disables editing and shows progress copy while authentication is active.
   final bool isSubmitting;
 
-  /// Optional existing passwordless credentials used to pre-fill server URL and
-  /// username on reconnection.
+  /// Whether `capability.vpn.wireguard.enabled` is currently enabled.
+  final bool isVpnCapabilityEnabled;
+
+  /// Active WireGuard `AllowedIPs` CIDR blocks for VPN URL validation.
+  final List<IpCidrBlock> allowedIpBlocks;
+
+  /// Optional existing passwordless credentials used to pre-fill server URLs
+  /// and username on reconnection.
   final JellyfinSessionCredentials? initialCredentials;
 
   /// Callback invoked after client-side URL and required-field validation pass.
@@ -55,10 +63,13 @@ final class JellyfinConnectionFormWidget extends StatefulWidget {
 final class _JellyfinConnectionFormWidgetState
     extends State<JellyfinConnectionFormWidget> {
   late final TextEditingController _serverUrlController;
+  late final TextEditingController _vpnServerUrlController;
   late final TextEditingController _usernameController;
   late final TextEditingController _passwordController;
+  late bool _useSameUrlForVpn;
 
   String? _serverUrlError;
+  String? _vpnServerUrlError;
   String? _usernameError;
   String? _passwordError;
 
@@ -69,8 +80,12 @@ final class _JellyfinConnectionFormWidgetState
     _serverUrlController = TextEditingController(
       text: initial?.serverUrl ?? '',
     );
+    _vpnServerUrlController = TextEditingController(
+      text: initial?.vpnServerUrl ?? '',
+    );
     _usernameController = TextEditingController(text: initial?.username ?? '');
     _passwordController = TextEditingController();
+    _useSameUrlForVpn = initial?.useSameUrlForVpn ?? true;
   }
 
   @override
@@ -82,15 +97,21 @@ final class _JellyfinConnectionFormWidgetState
       if (_serverUrlController.text.trim().isEmpty) {
         _serverUrlController.text = current.serverUrl;
       }
+      if (_vpnServerUrlController.text.trim().isEmpty &&
+          current.vpnServerUrl != null) {
+        _vpnServerUrlController.text = current.vpnServerUrl!;
+      }
       if (_usernameController.text.trim().isEmpty) {
         _usernameController.text = current.username;
       }
+      _useSameUrlForVpn = current.useSameUrlForVpn;
     }
   }
 
   @override
   void dispose() {
     _serverUrlController.dispose();
+    _vpnServerUrlController.dispose();
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -101,16 +122,45 @@ final class _JellyfinConnectionFormWidgetState
       return;
     }
 
-    final String rawUrl = _serverUrlController.text;
+    final String rawWebUrl = _serverUrlController.text.trim();
+    final String rawVpnUrl = _vpnServerUrlController.text.trim();
     final String username = _usernameController.text.trim();
     final String password = _passwordController.text;
+    final bool effectiveSameUrl =
+        !widget.isVpnCapabilityEnabled || _useSameUrlForVpn;
 
-    String? nextUrlError;
-    if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(rawUrl)) {
-      nextUrlError = localizations.errorInsecureHttpUrlRejected;
-    } else if (OpenfinServerUrlValidator.tryNormalizeUserInputUrl(rawUrl) ==
-        null) {
-      nextUrlError = localizations.errorInvalidServerUrl;
+    String? nextWebUrlError;
+    String? nextVpnUrlError;
+
+    if (effectiveSameUrl) {
+      if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(rawWebUrl)) {
+        nextWebUrlError = localizations.errorInsecureHttpUrlRejected;
+      } else if (OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
+            rawWebUrl,
+          ) ==
+          null) {
+        nextWebUrlError = localizations.errorInvalidServerUrl;
+      }
+    } else {
+      if (rawWebUrl.isNotEmpty) {
+        if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(rawWebUrl)) {
+          nextWebUrlError = localizations.errorInsecureHttpUrlRejected;
+        } else if (OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
+              rawWebUrl,
+            ) ==
+            null) {
+          nextWebUrlError = localizations.errorInvalidServerUrl;
+        }
+      }
+      if (rawVpnUrl.isEmpty) {
+        nextVpnUrlError = localizations.errorMissingVpnModeServerUrl;
+      } else if (OpenfinServerUrlValidator.tryNormalizeVpnUserInputUrl(
+            rawVpnUrl,
+            allowedIpBlocks: widget.allowedIpBlocks,
+          ) ==
+          null) {
+        nextVpnUrlError = localizations.errorDisallowedVpnServerUrl;
+      }
     }
 
     final String? nextUsernameError = username.isEmpty
@@ -121,24 +171,27 @@ final class _JellyfinConnectionFormWidgetState
         : null;
 
     setState(() {
-      _serverUrlError = nextUrlError;
+      _serverUrlError = nextWebUrlError;
+      _vpnServerUrlError = nextVpnUrlError;
       _usernameError = nextUsernameError;
       _passwordError = nextPasswordError;
     });
 
-    if (nextUrlError != null ||
+    if (nextWebUrlError != null ||
+        nextVpnUrlError != null ||
         nextUsernameError != null ||
         nextPasswordError != null) {
       return;
     }
 
     final bool didConnect = await widget.onSubmit(
-      rawServerUrl: rawUrl,
+      rawServerUrl: rawWebUrl,
+      rawVpnServerUrl: effectiveSameUrl ? null : rawVpnUrl,
+      useSameUrlForVpn: effectiveSameUrl,
       username: username,
       password: password,
     );
     if (didConnect && mounted) {
-      // Clear transient password from controller memory immediately after use.
       _passwordController.clear();
     }
   }
@@ -158,22 +211,39 @@ final class _JellyfinConnectionFormWidgetState
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        GlassTextFieldWidget(
-          key: const ValueKey<String>('jellyfin_server_url_field'),
-          controller: _serverUrlController,
-          label: localizations.jellyfinServerUrlLabel,
-          hintText: localizations.jellyfinServerUrlHint,
-          helperText: localizations.jellyfinServerUrlHelper,
-          errorText: _serverUrlError,
-          prefixIcon: Icons.language_rounded,
-          keyboardType: TextInputType.url,
-          textInputAction: TextInputAction.next,
-          autocorrect: false,
-          enableSuggestions: false,
+        DualServerUrlFieldsWidget(
+          webUrlFieldKey: const ValueKey<String>('jellyfin_server_url_field'),
+          vpnUrlFieldKey: const ValueKey<String>(
+            'jellyfin_vpn_server_url_field',
+          ),
+          useSameUrlSwitchKey: const ValueKey<String>(
+            'jellyfin_use_same_url_switch',
+          ),
+          webUrlController: _serverUrlController,
+          vpnUrlController: _vpnServerUrlController,
+          useSameUrlForVpn: _useSameUrlForVpn,
+          isVpnCapabilityEnabled: widget.isVpnCapabilityEnabled,
           enabled: !widget.isSubmitting,
-          onChanged: (_) {
+          sharedUrlLabel: localizations.jellyfinServerUrlLabel,
+          sharedUrlHint: localizations.jellyfinServerUrlHint,
+          sharedUrlHelper: localizations.jellyfinServerUrlHelper,
+          webUrlErrorText: _serverUrlError,
+          vpnUrlErrorText: _vpnServerUrlError,
+          onUseSameUrlChanged: (bool nextValue) {
+            setState(() {
+              _useSameUrlForVpn = nextValue;
+              _serverUrlError = null;
+              _vpnServerUrlError = null;
+            });
+          },
+          onWebUrlChanged: (_) {
             if (_serverUrlError != null) {
               setState(() => _serverUrlError = null);
+            }
+          },
+          onVpnUrlChanged: (_) {
+            if (_vpnServerUrlError != null) {
+              setState(() => _vpnServerUrlError = null);
             }
           },
         ),

@@ -1290,4 +1290,512 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   @override
   String get settingsMediaDetailTrailersCapabilityDisabledHint =>
       'Enable Media Detail Trailers in Modules & Feature Flags to turn on ambient background previews.';
+
+  @override
+  String get flagCapabilityVpnWireguardTitle =>
+      'Isolated WireGuard VPN Transport';
+
+  @override
+  String get flagCapabilityVpnWireguardDescription =>
+      'Enables the embedded userspace WireGuard client, fail-closed VPN routing, and dual Web/VPN server URLs.';
+
+  @override
+  String get flagSectionSettingsNetworkTransportTitle => 'Network & VPN';
+
+  @override
+  String get flagSectionSettingsNetworkTransportDescription =>
+      'Shows the Network & VPN transport tab in Settings → Integrations.';
+
+  @override
+  String get networkTransportIntegrationTitle => 'Network & VPN';
+
+  @override
+  String get networkTransportIntegrationSubtitle =>
+      'Route Jellyfin and Seerr directly over HTTPS or exclusively through an isolated in-app WireGuard tunnel.';
+
+  @override
+  String get networkTransportModeLabel => 'Active Transport Mode';
+
+  @override
+  String get networkTransportModeWeb => 'Web (Direct HTTPS)';
+
+  @override
+  String get networkTransportModeVpn => 'VPN (WireGuard)';
+
+  @override
+  String get networkTransportWebModeCardTitle => 'Direct Web HTTPS Active';
+
+  @override
+  String get networkTransportWebModeCardDescription =>
+      'Openfin connects directly to your Jellyfin and Seerr servers over HTTPS without routing traffic through a VPN tunnel.';
+
+  @override
+  String get integrationTransportBannerWebActive =>
+      'Direct HTTPS transport is active. Server requests use your Web Mode URL.';
+
+  @override
+  String integrationTransportBannerVpnConnected(String profileName) {
+    return 'Isolated WireGuard tunnel connected ($profileName). All server traffic flows through the encrypted tunnel.';
+  }
+
+  @override
+  String get integrationTransportBannerVpnConnecting =>
+      'Verifying WireGuard peer handshake… Direct network traffic is blocked until connected.';
+
+  @override
+  String get integrationTransportBannerVpnReconnecting =>
+      'Reconnecting WireGuard tunnel… Outbound requests remain safely paused.';
+
+  @override
+  String get integrationTransportBannerVpnHandshakeFailed =>
+      'WireGuard handshake timed out. All server traffic is blocked to prevent IP leaks.';
+
+  @override
+  String get integrationTransportBannerVpnDisconnected =>
+      'VPN mode is active while the tunnel is disconnected. Connect WireGuard or switch to Web mode.';
+
+  @override
+  String get integrationTransportBannerVpnSetupRequired =>
+      'VPN mode is active without a WireGuard profile. Configure a tunnel before connecting servers.';
+
+  @override
+  String get integrationTransportBannerManageAction => 'Manage Network & VPN';
+
+  @override
+  String get wireguardSetupTitle => 'Configure WireGuard Tunnel';
+
+  @override
+  String get wireguardSetupSubtitle =>
+      'Your keys are encrypted exclusively inside your device keyring and never alter host OS routing.';
+
+  @override
+  String get wireguardSetupImportFileTitle => 'Import .conf File';
+
+  @override
+  String get wireguardSetupImportFileSubtitle =>
+      'Load a standard WireGuard configuration file directly into memory.';
+
+  @override
+  String get wireguardSetupPasteTitle => 'Paste .conf Configuration';
+
+  @override
+  String get wireguardSetupPasteSubtitle =>
+      'Paste a wg-quick text configuration from your clipboard.';
+
+  @override
+  String get wireguardSetupScanQrTitle => 'Scan QR Code';
+
+  @override
+  String get wireguardSetupScanQrSubtitle =>
+      'Scan a WireGuard client QR code using your device camera.';
+
+  @override
+  String get wireguardSetupScanQrUnavailableSubtitle =>
+      'Camera QR scanning is unavailable on this device. Import or paste a .conf configuration instead.';
+
+  @override
+  String get wireguardSetupManualTitle => 'Enter Manually';
+
+  @override
+  String get wireguardSetupManualSubtitle =>
+      'Configure [Interface] and [Peer] parameters field by field.';
+
+  @override
+  String get wireguardPasteDialogTitle => 'Paste WireGuard Configuration';
+
+  @override
+  String get wireguardPasteDialogCloseTooltip => 'Close dialog';
+
+  @override
+  String get wireguardPasteDialogHint =>
+      '[Interface]\nPrivateKey = ...\nAddress = 10.8.0.2/32\n\n[Peer]\nPublicKey = ...\nEndpoint = vpn.example.com:51820\nAllowedIPs = 10.8.0.0/24';
+
+  @override
+  String get wireguardPasteDialogHelper =>
+      'Comments and wg-quick hooks (PostUp/PostDown) are safely ignored. Temporary paste buffers are wiped on close.';
+
+  @override
+  String get wireguardPasteFromClipboardAction => 'Paste from Clipboard';
+
+  @override
+  String get wireguardPasteImportAction => 'Save & Connect';
+
+  @override
+  String get wireguardPasteCancelAction => 'Cancel';
+
+  @override
+  String get wireguardFormCreateTitle => 'New WireGuard Profile';
+
+  @override
+  String get wireguardFormEditTitle => 'Edit WireGuard Profile';
+
+  @override
+  String get wireguardProfileNameLabel => 'Profile Name';
+
+  @override
+  String get wireguardProfileNameHint => 'Home Media VPN';
+
+  @override
+  String get wireguardInterfaceSectionTitle => 'Client Interface';
+
+  @override
+  String get wireguardPrivateKeyLabel => 'Client Private Key';
+
+  @override
+  String get wireguardPrivateKeyHint => '44-character base64 Curve25519 key';
+
+  @override
+  String get wireguardPrivateKeyEditPlaceholder =>
+      'Saved in secure vault — leave blank to keep';
+
+  @override
+  String get wireguardShowSecretTooltip => 'Show key';
+
+  @override
+  String get wireguardHideSecretTooltip => 'Hide key';
+
+  @override
+  String get wireguardAddressLabel => 'Tunnel Address (CIDR)';
+
+  @override
+  String get wireguardAddressHint => '10.8.0.2/32, fd42:42:42::2/64';
+
+  @override
+  String get wireguardDnsLabel => 'Tunnel DNS Servers (Optional)';
+
+  @override
+  String get wireguardDnsHint => '10.8.0.1';
+
+  @override
+  String get wireguardMtuLabel => 'MTU (1280–1500)';
+
+  @override
+  String get wireguardMtuHint => '1420';
+
+  @override
+  String get wireguardPeerSectionTitle => 'Server Peer';
+
+  @override
+  String get wireguardPublicKeyLabel => 'Server Public Key';
+
+  @override
+  String get wireguardPublicKeyHint => '44-character base64 Curve25519 key';
+
+  @override
+  String get wireguardPresharedKeyLabel => 'Preshared Key (Optional)';
+
+  @override
+  String get wireguardPresharedKeyHint =>
+      'Optional 44-character base64 symmetric key';
+
+  @override
+  String get wireguardPresharedKeyEditPlaceholder =>
+      'Saved in secure vault — leave blank to keep';
+
+  @override
+  String get wireguardEndpointLabel => 'Peer Endpoint (host:port)';
+
+  @override
+  String get wireguardEndpointHint => 'vpn.example.com:51820';
+
+  @override
+  String get wireguardAllowedIpsLabel => 'Allowed IPs (CIDR)';
+
+  @override
+  String get wireguardAllowedIpsHint => '10.8.0.0/24, 192.168.1.0/24';
+
+  @override
+  String get wireguardKeepaliveLabel =>
+      'Persistent Keepalive (Seconds, Optional)';
+
+  @override
+  String get wireguardKeepaliveHint => '25';
+
+  @override
+  String get wireguardSaveAndConnectAction => 'Save & Connect';
+
+  @override
+  String get wireguardConnectingVerifyingHandshakeLabel =>
+      'Verifying Handshake…';
+
+  @override
+  String get wireguardCancelEditAction => 'Cancel';
+
+  @override
+  String get wireguardStatusWebDirect => 'Web • Direct HTTPS';
+
+  @override
+  String get wireguardStatusConnected => 'VPN • Connected';
+
+  @override
+  String get wireguardStatusConnecting => 'VPN • Connecting…';
+
+  @override
+  String get wireguardStatusReconnecting => 'VPN • Reconnecting…';
+
+  @override
+  String get wireguardStatusHandshakeFailed => 'VPN • Handshake Failed';
+
+  @override
+  String get wireguardStatusDisconnected => 'VPN • Disconnected';
+
+  @override
+  String get wireguardStatusSetupRequired => 'VPN • Setup Required';
+
+  @override
+  String get wireguardStatusVaultError => 'VPN • Keyring Error';
+
+  @override
+  String get wireguardSummaryProfileNameLabel => 'Profile';
+
+  @override
+  String get wireguardSummaryPeerEndpointLabel => 'Peer Endpoint';
+
+  @override
+  String get wireguardSummaryTunnelIpLabel => 'Client Tunnel IP';
+
+  @override
+  String get wireguardSummaryLastHandshakeLabel => 'Last Handshake';
+
+  @override
+  String wireguardSummaryHandshakeVerifiedValue(String timestamp) {
+    return 'Verified ($timestamp)';
+  }
+
+  @override
+  String get wireguardSummaryHandshakePendingValue => 'Not verified yet';
+
+  @override
+  String get wireguardSummaryTrafficLabel => 'Tunnel Traffic';
+
+  @override
+  String wireguardSummaryTrafficValue(String rxFormatted, String txFormatted) {
+    return '↓ $rxFormatted • ↑ $txFormatted';
+  }
+
+  @override
+  String get wireguardActionConnect => 'Connect Tunnel';
+
+  @override
+  String get wireguardActionReconnect => 'Reconnect';
+
+  @override
+  String get wireguardActionTestTunnel => 'Test Tunnel';
+
+  @override
+  String get wireguardActionEditProfile => 'Edit Profile';
+
+  @override
+  String get wireguardActionDisconnect => 'Disconnect Tunnel';
+
+  @override
+  String get wireguardActionDeleteProfile => 'Delete Profile';
+
+  @override
+  String get wireguardActionSwitchToWeb => 'Switch to Web Mode';
+
+  @override
+  String get wireguardDeleteDialogTitle => 'Delete WireGuard Profile?';
+
+  @override
+  String get wireguardDeleteDialogMessage =>
+      'This permanently erases the encrypted WireGuard profile and keys from this device. Jellyfin and Seerr credentials remain untouched.';
+
+  @override
+  String get wireguardDeleteDialogConfirm => 'Delete Profile';
+
+  @override
+  String get wireguardDeleteDialogCancel => 'Cancel';
+
+  @override
+  String get wireguardVaultErrorBannerTitle =>
+      'Encrypted VPN keyring unavailable';
+
+  @override
+  String get wireguardVaultErrorRetryButton => 'Retry Keyring';
+
+  @override
+  String get wireguardHandshakeTimeoutBannerTitle =>
+      'WireGuard handshake failed';
+
+  @override
+  String get serverUrlUseSameForVpnTitle => 'Use same URL as Web mode';
+
+  @override
+  String get serverUrlUseSameForVpnSubtitle =>
+      'Turn off when your server uses a different private IP or hostname inside your WireGuard tunnel.';
+
+  @override
+  String get serverUrlWebModeLabel => 'Web Mode Server URL (HTTPS)';
+
+  @override
+  String get serverUrlWebModeOptionalLabel =>
+      'Web Mode Server URL (HTTPS, Optional for VPN-only)';
+
+  @override
+  String get serverUrlWebModeHint =>
+      'media.example.com or https://media.example.com/jellyfin';
+
+  @override
+  String get serverUrlWebModeHelper =>
+      'HTTPS is required in Web mode. Leave blank only for pure VPN-only servers.';
+
+  @override
+  String get serverUrlVpnModeLabel => 'VPN Mode Server URL';
+
+  @override
+  String get serverUrlVpnModeHint =>
+      'https://media.internal or http://10.8.0.10:8096';
+
+  @override
+  String get serverUrlVpnModeHelper =>
+      'Supports HTTPS or private tunnel HTTP (RFC1918, CGNAT, IPv6 ULA, AllowedIPs, or tunnel DNS).';
+
+  @override
+  String get serverSummaryActiveEndpointLabel => 'Active Endpoint';
+
+  @override
+  String get serverSummaryWebEndpointLabel => 'Web Mode URL';
+
+  @override
+  String get serverSummaryVpnEndpointLabel => 'VPN Mode URL';
+
+  @override
+  String get serverSummarySameAsWebValue => 'Same as Web mode';
+
+  @override
+  String get serverSummaryNotConfiguredValue => 'Not configured (VPN-only)';
+
+  @override
+  String get serverActionEditEndpoints => 'Edit Server URLs';
+
+  @override
+  String get serverEditEndpointsDialogTitle => 'Edit Server URLs';
+
+  @override
+  String get serverEditEndpointsCloseTooltip => 'Close dialog';
+
+  @override
+  String get serverEditEndpointsSaveAction => 'Save URLs';
+
+  @override
+  String get serverEditEndpointsCancelAction => 'Cancel';
+
+  @override
+  String get serverMissingWebUrlBannerTitle => 'Web Mode URL required';
+
+  @override
+  String get serverMissingWebUrlBannerMessage =>
+      'This server is configured for VPN-only access. Add a Web Mode HTTPS URL or switch back to VPN mode.';
+
+  @override
+  String get serverMissingVpnUrlBannerTitle => 'VPN Mode URL required';
+
+  @override
+  String get serverMissingVpnUrlBannerMessage =>
+      'No VPN Mode URL is configured for this server. Set a VPN endpoint or enable \'Use same URL as Web mode\'.';
+
+  @override
+  String get errorInvalidNetworkTransportMode =>
+      'The selected network transport mode is invalid.';
+
+  @override
+  String get errorWireguardInvalidConfigFormat =>
+      'Invalid WireGuard configuration. Ensure both [Interface] and [Peer] sections are present.';
+
+  @override
+  String get errorWireguardInvalidPrivateKey =>
+      'Client PrivateKey must be a valid 44-character base64 Curve25519 key.';
+
+  @override
+  String get errorWireguardInvalidPublicKey =>
+      'Server PublicKey must be a valid 44-character base64 Curve25519 key.';
+
+  @override
+  String get errorWireguardDuplicateClientAndPeerKey =>
+      'Server PublicKey cannot match your client key. Verify your [Interface] and [Peer] keys.';
+
+  @override
+  String get errorWireguardInvalidPresharedKey =>
+      'PresharedKey must be a valid 44-character base64 key when provided.';
+
+  @override
+  String get errorWireguardInvalidAddressCidr =>
+      'Enter at least one valid IPv4 or IPv6 CIDR tunnel address (e.g., 10.8.0.2/32).';
+
+  @override
+  String get errorWireguardInvalidDnsAddress =>
+      'Tunnel DNS servers must be valid IPv4 or IPv6 address literals (e.g., 10.8.0.1).';
+
+  @override
+  String get errorWireguardInvalidMtu =>
+      'MTU must be an integer between 1280 and 1500 bytes.';
+
+  @override
+  String get errorWireguardInvalidEndpoint =>
+      'Peer Endpoint must be a valid host:port or [ipv6]:port with port 1–65535.';
+
+  @override
+  String get errorWireguardInvalidAllowedIps =>
+      'AllowedIPs requires at least one valid IPv4 or IPv6 CIDR block (e.g., 10.8.0.0/24).';
+
+  @override
+  String get errorWireguardInvalidKeepalive =>
+      'PersistentKeepalive must be between 0 and 65535 seconds.';
+
+  @override
+  String get errorWireguardProfileNotConfigured =>
+      'No WireGuard profile is configured yet. Set up a tunnel in Network & VPN first.';
+
+  @override
+  String get errorWireguardNotConnected =>
+      'WireGuard tunnel is not connected. Connect the tunnel or switch to Web mode.';
+
+  @override
+  String get errorWireguardHandshakeTimeout =>
+      'WireGuard peer did not complete a cryptographic handshake in time. Verify your endpoint, keys, and UDP reachability.';
+
+  @override
+  String get errorWireguardNativeEngineUnavailable =>
+      'The native WireGuard userspace engine is not bundled for this platform build. All VPN traffic remains blocked.';
+
+  @override
+  String get errorWireguardTunnelConnectionFailed =>
+      'Unable to establish or proxy through the WireGuard tunnel. All server traffic remains safely blocked.';
+
+  @override
+  String get errorWireguardTunnelDnsResolutionFailed =>
+      'Could not resolve the server hostname inside the WireGuard tunnel. Configure [Interface] DNS or use the server\'s private IP.';
+
+  @override
+  String get errorWireguardUnsupportedOnWeb =>
+      'Embedded userspace WireGuard tunneling is unavailable in web browsers.';
+
+  @override
+  String get errorWireguardImportCancelled =>
+      'WireGuard configuration import was cancelled.';
+
+  @override
+  String get errorWireguardImportFailed =>
+      'Could not read the selected WireGuard configuration. Ensure it is a valid UTF-8 .conf file or QR code.';
+
+  @override
+  String get errorWireguardCameraPermissionDenied =>
+      'Camera access was denied. Allow camera permission or import/paste a .conf configuration instead.';
+
+  @override
+  String get errorWireguardQrScannerUnavailable =>
+      'Camera QR scanning is unavailable on this device. Import or paste a .conf configuration instead.';
+
+  @override
+  String get errorDisallowedVpnServerUrl =>
+      'Enter a valid VPN Server URL (HTTPS, or private HTTP within RFC1918, CGNAT, IPv6 ULA, AllowedIPs, or tunnel DNS). Public cleartext HTTP is blocked.';
+
+  @override
+  String get errorMissingWebModeServerUrl =>
+      'No Web Mode HTTPS URL is configured for this server. Edit Server URLs or switch to VPN mode.';
+
+  @override
+  String get errorMissingVpnModeServerUrl =>
+      'No VPN Mode Server URL is configured for this server. Edit Server URLs to add one.';
 }

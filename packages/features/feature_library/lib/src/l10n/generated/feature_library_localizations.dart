@@ -901,6 +901,48 @@ abstract class FeatureLibraryLocalizations {
   /// In en, this message translates to:
   /// **'Unmute trailer preview'**
   String get libraryDetailTooltipUnmuteTrailer;
+
+  /// No description provided for @libraryVpnSetupRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard VPN setup required'**
+  String get libraryVpnSetupRequiredTitle;
+
+  /// No description provided for @libraryVpnSetupRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN mode is active without a configured WireGuard profile. All Jellyfin traffic is blocked until you configure a tunnel or switch to Web mode.'**
+  String get libraryVpnSetupRequiredMessage;
+
+  /// No description provided for @libraryVpnDisconnectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard VPN disconnected'**
+  String get libraryVpnDisconnectedTitle;
+
+  /// No description provided for @libraryVpnDisconnectedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your WireGuard tunnel is currently disconnected. Connect the tunnel in Network & VPN or switch to Web mode to browse your library.'**
+  String get libraryVpnDisconnectedMessage;
+
+  /// No description provided for @libraryMissingModeUrlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL required for active mode'**
+  String get libraryMissingModeUrlTitle;
+
+  /// No description provided for @libraryMissingModeUrlMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No Jellyfin server URL is configured for the current transport mode. Edit your server URLs in Settings → Integrations.'**
+  String get libraryMissingModeUrlMessage;
+
+  /// No description provided for @libraryOpenNetworkVpnAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Network & VPN Settings'**
+  String get libraryOpenNetworkVpnAction;
 }
 
 class _FeatureLibraryLocalizationsDelegate

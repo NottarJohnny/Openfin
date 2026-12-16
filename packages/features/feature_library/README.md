@@ -21,5 +21,5 @@ Exported exclusively through `package:feature_library/feature_library.dart`:
 - UI Slot: `UiSlotIds.libraryDetail` (`library.detail`).
 
 ## Allowed Dependencies & Invariants
-- **Allowed internal Openfin dependencies**: `openfin_core`, `openfin_design_system` only (zero horizontal imports to `feature_catalogue` or `feature_settings`, zero concrete connector imports).
+- **Allowed internal Openfin dependencies**: `openfin_core`, `openfin_design_system` only (zero horizontal imports to `feature_catalogue` or `feature_settings`, zero concrete connector imports). Supports fail-closed VPN transport recovery states (`isVpnSetupRequired`, `isVpnDisconnected`, `isMissingActiveModeUrl`) via `LibraryJellyfinSessionState` and `LibraryConnectionRecoveryWidget`.
 - **Blur & Accessibility**: Respects `<= 2` stacked `BackdropFilter` layers, zero blur inside scrolling poster cards, Reduced Transparency, Reduced Motion, and full-bleed dock underlay (`openfinDockBottomInset`).

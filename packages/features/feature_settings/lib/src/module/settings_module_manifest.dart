@@ -1,14 +1,16 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:openfin_core/openfin_core.dart';
 
 /// Module manifest registering `feature_settings` inside Openfin's
 /// `ModuleRegistry`.
 ///
 /// Marks `settings` as `isCoreRequired: true` (Dock #4, `/settings`) and
-/// contributes five toggleable Level-2 UI sections plus the Spotlight Backdrop
-/// capability flag:
+/// contributes toggleable Level-2 UI sections plus capability flags:
 /// - **Runtime Diagnostics** (`section.settings.diagnostics`, default ON)
 /// - **Glass Surface Gallery** (`section.settings.glass_gallery`, experimental,
 ///   default OFF)
+/// - **Network & VPN Transport** (`section.settings.network_transport.enabled`,
+///   default ON on native targets, `priority: 5`)
 /// - **Jellyfin Integration** (`settings.integration.jellyfin`, default ON,
 ///   `priority: 10`)
 /// - **Seerr Integration** (`settings.integration.seerr`, default ON,
@@ -17,6 +19,9 @@ import 'package:openfin_core/openfin_core.dart';
 ///   default ON, `priority: 10`)
 /// - **Spotlight Backdrop Carousel (`16:9`)**
 ///   (`component.carousel.spotlight_backdrop`, capability, default ON)
+/// - **Isolated WireGuard VPN Transport**
+///   (`capability.vpn.wireguard.enabled`, capability, default ON on native
+///   targets and OFF on Web)
 abstract final class SettingsModuleManifest {
   /// Semantic version of the Settings module.
   static const String moduleVersion = '0.1.0';
@@ -31,6 +36,11 @@ abstract final class SettingsModuleManifest {
   /// Stable section identifier for the Glass Surface Gallery Level-2 section.
   static const String glassSurfaceGallerySectionId =
       'settings.section.glass_surface_gallery';
+
+  /// Stable section identifier for Tab #1 (`Network & VPN`, `priority: 5`)
+  /// inside `UiSlotIds.settingsIntegrations`.
+  static const String networkTransportIntegrationSectionId =
+      'settings.section.integration_network_transport';
 
   /// Stable section identifier for the Jellyfin Integration Level-2 section.
   static const String jellyfinIntegrationSectionId =
@@ -85,6 +95,26 @@ abstract final class SettingsModuleManifest {
           titleKey: 'flagSectionSettingsGlassGalleryTitle',
           descriptionKey: 'flagSectionSettingsGlassGalleryDescription',
           dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
+        ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.capabilityVpnWireguardEnabled,
+          scope: FeatureFlagScope.capability,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: !kIsWeb,
+          titleKey: 'flagCapabilityVpnWireguardTitle',
+          descriptionKey: 'flagCapabilityVpnWireguardDescription',
+        ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.sectionSettingsNetworkTransportEnabled,
+          scope: FeatureFlagScope.section,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagSectionSettingsNetworkTransportTitle',
+          descriptionKey: 'flagSectionSettingsNetworkTransportDescription',
+          dependsOnFlags: const <String>[
+            FeatureFlagIds.moduleSettings,
+            FeatureFlagIds.capabilityVpnWireguardEnabled,
+          ],
         ),
         FeatureFlagDefinition(
           id: FeatureFlagIds.settingsIntegrationJellyfin,
@@ -158,6 +188,13 @@ abstract final class SettingsModuleManifest {
           featureFlagId: FeatureFlagIds.sectionSettingsGlassGallery,
           priority: 10,
           titleKey: 'flagSectionSettingsGlassGalleryTitle',
+        ),
+        OpenfinSectionDescriptor(
+          id: networkTransportIntegrationSectionId,
+          slotId: UiSlotIds.settingsIntegrations,
+          featureFlagId: FeatureFlagIds.sectionSettingsNetworkTransportEnabled,
+          priority: 5,
+          titleKey: 'flagSectionSettingsNetworkTransportTitle',
         ),
         OpenfinSectionDescriptor(
           id: jellyfinIntegrationSectionId,

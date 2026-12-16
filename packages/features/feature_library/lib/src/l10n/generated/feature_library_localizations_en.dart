@@ -480,4 +480,29 @@ class FeatureLibraryLocalizationsEn extends FeatureLibraryLocalizations {
 
   @override
   String get libraryDetailTooltipUnmuteTrailer => 'Unmute trailer preview';
+
+  @override
+  String get libraryVpnSetupRequiredTitle => 'WireGuard VPN setup required';
+
+  @override
+  String get libraryVpnSetupRequiredMessage =>
+      'VPN mode is active without a configured WireGuard profile. All Jellyfin traffic is blocked until you configure a tunnel or switch to Web mode.';
+
+  @override
+  String get libraryVpnDisconnectedTitle => 'WireGuard VPN disconnected';
+
+  @override
+  String get libraryVpnDisconnectedMessage =>
+      'Your WireGuard tunnel is currently disconnected. Connect the tunnel in Network & VPN or switch to Web mode to browse your library.';
+
+  @override
+  String get libraryMissingModeUrlTitle =>
+      'Server URL required for active mode';
+
+  @override
+  String get libraryMissingModeUrlMessage =>
+      'No Jellyfin server URL is configured for the current transport mode. Edit your server URLs in Settings → Integrations.';
+
+  @override
+  String get libraryOpenNetworkVpnAction => 'Open Network & VPN Settings';
 }

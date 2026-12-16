@@ -5,19 +5,27 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../../l10n/generated/feature_settings_localizations.dart';
 import '../../../l10n/settings_error_message_resolver.dart';
+import '../../providers/integrations/network_transport_notifier.dart';
 import '../../providers/integrations/seerr_connection_notifier.dart';
+import '../../state/network_transport_view_state.dart';
 import '../../state/seerr_connection_view_state.dart';
 import '../../state/seerr_status_badge_descriptor.dart';
+import 'network/integration_active_transport_banner_widget.dart';
+import 'network/server_endpoint_edit_dialog_widget.dart';
 import 'seerr_connected_summary_widget.dart';
 import 'seerr_connection_form_widget.dart';
 import 'seerr_status_badge_resolver.dart';
 
-/// Level-2 modular Settings section (`settings.integration.seerr`) mounted
-/// inside `UiSlotIds.settingsIntegrations` allowing users to connect, test,
-/// reconnect, and disconnect their Seerr server.
+/// Level-2 modular Settings section (`settings.integration.seerr`,
+/// `priority: 20`) mounted inside `UiSlotIds.settingsIntegrations` allowing
+/// users to connect, edit dual Web/VPN endpoints, test, reconnect, and
+/// disconnect their Seerr server.
 final class SeerrIntegrationSectionWidget extends ConsumerWidget {
   /// Creates a [SeerrIntegrationSectionWidget].
-  const SeerrIntegrationSectionWidget({super.key});
+  const SeerrIntegrationSectionWidget({this.onNavigateToNetworkTab, super.key});
+
+  /// Optional callback jumping directly to Tab #1 (`Network & VPN`).
+  final VoidCallback? onNavigateToNetworkTab;
 
   Future<void> _confirmDisconnect(BuildContext context, WidgetRef ref) async {
     final FeatureSettingsLocalizations localizations =
@@ -35,6 +43,22 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
     }
   }
 
+  Future<void> _openEditEndpointsDialog(
+    BuildContext context,
+    WidgetRef ref,
+    SeerrSessionCredentials credentials,
+    NetworkTransportViewState transportState,
+  ) async {
+    await ServerEndpointEditDialogWidget.show(
+      context: context,
+      initialWebServerUrl: credentials.serverUrl,
+      initialVpnServerUrl: credentials.vpnServerUrl,
+      initialUseSameUrlForVpn: credentials.useSameUrlForVpn,
+      allowedIpBlocks: transportState.allowedIpBlocks,
+      onSave: ref.read(seerrConnectionProvider.notifier).updateServerEndpoints,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final FeatureSettingsLocalizations localizations =
@@ -44,6 +68,9 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
     );
     final SeerrConnectionNotifier connectionNotifier = ref.read(
       seerrConnectionProvider.notifier,
+    );
+    final NetworkTransportViewState transportState = ref.watch(
+      networkTransportProvider,
     );
     final SeerrStatusBadgeDescriptor badgeDescriptor =
         SeerrStatusBadgeResolver.resolve(
@@ -56,6 +83,8 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
         (connectionState.status == SeerrConnectionStatus.connected ||
             connectionState.status == SeerrConnectionStatus.offline ||
             connectionState.status == SeerrConnectionStatus.connecting);
+    final bool isMissingActiveModeUrl = connectionState
+        .isMissingServerUrlForMode(transportState.effectiveMode);
 
     return GlassCardWidget(
       key: const ValueKey<String>('seerr_integration_section_card'),
@@ -74,7 +103,37 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
               icon: badgeDescriptor.icon,
             ),
           ),
-          if (connectionState.status ==
+          if (transportState.isWireguardCapabilityEnabled) ...<Widget>[
+            const SizedBox(height: OpenfinSpacing.medium),
+            IntegrationActiveTransportBannerWidget(
+              key: const ValueKey<String>('seerr_active_transport_banner'),
+              onNavigateToNetworkTab: onNavigateToNetworkTab,
+            ),
+          ],
+          if (isMissingActiveModeUrl &&
+              connectionState.credentials != null) ...<Widget>[
+            const SizedBox(height: OpenfinSpacing.medium),
+            GlassNoticeBannerWidget(
+              key: const ValueKey<String>('seerr_missing_mode_url_banner'),
+              icon: Icons.edit_location_alt_outlined,
+              tone: GlassStatusTone.warning,
+              title: transportState.effectiveMode == NetworkTransportMode.web
+                  ? localizations.serverMissingWebUrlBannerTitle
+                  : localizations.serverMissingVpnUrlBannerTitle,
+              message: transportState.effectiveMode == NetworkTransportMode.web
+                  ? localizations.serverMissingWebUrlBannerMessage
+                  : localizations.serverMissingVpnUrlBannerMessage,
+              dismissLabel: localizations.serverActionEditEndpoints,
+              onDismiss: connectionState.isActionInFlight
+                  ? null
+                  : () => _openEditEndpointsDialog(
+                      context,
+                      ref,
+                      connectionState.credentials!,
+                      transportState,
+                    ),
+            ),
+          ] else if (connectionState.status ==
               SeerrConnectionStatus.sessionExpired) ...<Widget>[
             const SizedBox(height: OpenfinSpacing.medium),
             GlassNoticeBannerWidget(
@@ -124,10 +183,19 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
             SeerrConnectedSummaryWidget(
               credentials: connectionState.credentials!,
               status: connectionState.status,
+              activeTransportMode: transportState.effectiveMode,
+              isVpnCapabilityEnabled:
+                  transportState.isWireguardCapabilityEnabled,
               isActionInFlight: connectionState.isActionInFlight,
               serverStatus: connectionState.serverStatus,
               userProfile: connectionState.userProfile,
               onTestConnectionPressed: connectionNotifier.testConnection,
+              onEditEndpointsPressed: () => _openEditEndpointsDialog(
+                context,
+                ref,
+                connectionState.credentials!,
+                transportState,
+              ),
               onDisconnectConfirmed: connectionNotifier.disconnect,
             )
           else
@@ -136,6 +204,9 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
                   connectionState.status ==
                   SeerrConnectionStatus.sessionExpired,
               isSubmitting: connectionState.isActionInFlight,
+              isVpnCapabilityEnabled:
+                  transportState.isWireguardCapabilityEnabled,
+              allowedIpBlocks: transportState.allowedIpBlocks,
               initialCredentials: connectionState.credentials,
               onSubmit: connectionNotifier.connect,
               onDisconnectPressed:

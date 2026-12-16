@@ -133,5 +133,12 @@
   "libraryDetailVersionTooltip": "Choisir la version du média",
   "libraryDetailActionWatchTrailer": "Voir la bande-annonce",
   "libraryDetailTooltipMuteTrailer": "Couper le son de l'aperçu",
-  "libraryDetailTooltipUnmuteTrailer": "Activer le son de l'aperçu"
+  "libraryDetailTooltipUnmuteTrailer": "Activer le son de l'aperçu",
+  "libraryVpnSetupRequiredTitle": "Configuration VPN WireGuard requise",
+  "libraryVpnSetupRequiredMessage": "Le mode VPN est actif sans profil WireGuard configuré. Tout le trafic Jellyfin est bloqué jusqu'à la configuration d'un tunnel ou le passage en mode Web.",
+  "libraryVpnDisconnectedTitle": "VPN WireGuard déconnecté",
+  "libraryVpnDisconnectedMessage": "Votre tunnel WireGuard est déconnecté. Connectez le tunnel dans Réseau & VPN ou passez en mode Web pour accéder à votre bibliothèque.",
+  "libraryMissingModeUrlTitle": "URL du serveur requise pour le mode actif",
+  "libraryMissingModeUrlMessage": "Aucune URL Jellyfin n'est configurée pour le mode de transport actuel. Modifiez les URL du serveur dans Paramètres → Intégrations.",
+  "libraryOpenNetworkVpnAction": "Ouvrir Réseau & VPN"
 }

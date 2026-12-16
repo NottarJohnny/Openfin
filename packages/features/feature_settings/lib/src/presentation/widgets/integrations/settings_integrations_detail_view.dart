@@ -9,22 +9,27 @@ import '../../providers/feature_flags/feature_flags_notifier.dart';
 import '../../providers/feature_flags/settings_slot_entries_provider.dart';
 import '../../state/feature_flags_view_state.dart';
 import 'jellyfin_integration_section_widget.dart';
+import 'network/network_transport_integration_section_widget.dart';
 import 'seerr_integration_section_widget.dart';
 
-/// Settings Detail view for **Integrations** organizing enabled server
-/// connectors (**Jellyfin**, **Seerr**, and any external `settings.integrations`
-/// slot entries) into dynamic Glass pill tabs.
+/// Settings Detail view for **Integrations** organizing enabled transport and
+/// server connectors (**Network & VPN** at `priority: 5`, **Jellyfin** at
+/// `priority: 10`, **Seerr** at `priority: 20`, and any external
+/// `settings.integrations` slot entries) into dynamic Glass pill tabs.
 ///
-/// - When zero integrations are active, displays the localized
-///   [GlassEmptyStateWidget].
-/// - When exactly one integration is active, hides the redundant single-item
-///   tab bar via `GlassTabbedDetailScaffoldWidget(hideTabBarWhenSingleTab: true)`.
-/// - When two or more integrations are active, renders a pill tab bar and
-///   safely falls back to the first active entry if the currently selected
-///   integration is disabled live via feature flags.
+/// - Honors optional [initialIntegrationTab] deep links (for example
+///   `?tab=network`).
+/// - Wraps every rendered tab entry inside [ModuleErrorBoundaryWidget] so any
+///   failure inside `Network & VPN` never affects `Jellyfin` or `Seerr`.
+/// - Falls back gracefully to the first remaining enabled tab when the active
+///   section's feature flag is toggled `OFF` live.
 final class SettingsIntegrationsDetailView extends ConsumerStatefulWidget {
   /// Creates a [SettingsIntegrationsDetailView].
-  const SettingsIntegrationsDetailView({super.key});
+  const SettingsIntegrationsDetailView({this.initialIntegrationTab, super.key});
+
+  /// Optional deep-linked sub-tab identifier (`'network'`, `'jellyfin'`,
+  /// `'seerr'`, or an explicit section ID).
+  final String? initialIntegrationTab;
 
   @override
   ConsumerState<SettingsIntegrationsDetailView> createState() =>
@@ -35,8 +40,60 @@ final class _SettingsIntegrationsDetailViewState
     extends ConsumerState<SettingsIntegrationsDetailView> {
   String? _selectedEntryId;
 
+  @override
+  void initState() {
+    super.initState();
+    _selectedEntryId = _resolveInitialEntryId(widget.initialIntegrationTab);
+  }
+
+  @override
+  void didUpdateWidget(covariant SettingsIntegrationsDetailView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialIntegrationTab != oldWidget.initialIntegrationTab) {
+      final String? deepLinkedEntryId = _resolveInitialEntryId(
+        widget.initialIntegrationTab,
+      );
+      if (deepLinkedEntryId != null && deepLinkedEntryId != _selectedEntryId) {
+        setState(() {
+          _selectedEntryId = deepLinkedEntryId;
+        });
+      }
+    }
+  }
+
+  static String? _resolveInitialEntryId(String? rawTabParam) {
+    if (rawTabParam == null) {
+      return null;
+    }
+    final String normalized = rawTabParam.trim().toLowerCase();
+    if (normalized.isEmpty) {
+      return null;
+    }
+    return switch (normalized) {
+      OpenfinRoutePaths.settingsIntegrationsNetworkTabValue ||
+      SettingsModuleManifest.networkTransportIntegrationSectionId =>
+        SettingsModuleManifest.networkTransportIntegrationSectionId,
+      'jellyfin' || SettingsModuleManifest.jellyfinIntegrationSectionId =>
+        SettingsModuleManifest.jellyfinIntegrationSectionId,
+      'seerr' || SettingsModuleManifest.seerrIntegrationSectionId =>
+        SettingsModuleManifest.seerrIntegrationSectionId,
+      _ => rawTabParam.trim(),
+    };
+  }
+
+  void _selectEntry(String targetEntryId) {
+    if (_selectedEntryId == targetEntryId) {
+      return;
+    }
+    setState(() {
+      _selectedEntryId = targetEntryId;
+    });
+  }
+
   IconData _resolveTabIcon(String entryId) {
     return switch (entryId) {
+      SettingsModuleManifest.networkTransportIntegrationSectionId =>
+        Icons.vpn_lock_outlined,
       SettingsModuleManifest.jellyfinIntegrationSectionId =>
         Icons.play_circle_outline_rounded,
       SettingsModuleManifest.seerrIntegrationSectionId =>
@@ -47,6 +104,8 @@ final class _SettingsIntegrationsDetailViewState
 
   IconData _resolveSelectedTabIcon(String entryId) {
     return switch (entryId) {
+      SettingsModuleManifest.networkTransportIntegrationSectionId =>
+        Icons.vpn_lock_rounded,
       SettingsModuleManifest.jellyfinIntegrationSectionId =>
         Icons.play_circle_rounded,
       SettingsModuleManifest.seerrIntegrationSectionId =>
@@ -70,6 +129,16 @@ final class _SettingsIntegrationsDetailViewState
     final List<GlassSlotEntry> activeEntries =
         <GlassSlotEntry>[
           if (featureFlagsState.isEffectiveEnabled(
+            FeatureFlagIds.sectionSettingsNetworkTransportEnabled,
+          ))
+            GlassSlotEntry(
+              id: SettingsModuleManifest.networkTransportIntegrationSectionId,
+              title: localizations.networkTransportIntegrationTitle,
+              priority: 5,
+              builder: (BuildContext sectionContext) =>
+                  const NetworkTransportIntegrationSectionWidget(),
+            ),
+          if (featureFlagsState.isEffectiveEnabled(
             FeatureFlagIds.settingsIntegrationJellyfin,
           ))
             GlassSlotEntry(
@@ -77,7 +146,12 @@ final class _SettingsIntegrationsDetailViewState
               title: localizations.jellyfinIntegrationTitle,
               priority: 10,
               builder: (BuildContext sectionContext) =>
-                  const JellyfinIntegrationSectionWidget(),
+                  JellyfinIntegrationSectionWidget(
+                    onNavigateToNetworkTab: () => _selectEntry(
+                      SettingsModuleManifest
+                          .networkTransportIntegrationSectionId,
+                    ),
+                  ),
             ),
           if (featureFlagsState.isEffectiveEnabled(
             FeatureFlagIds.settingsIntegrationSeerr,
@@ -87,7 +161,12 @@ final class _SettingsIntegrationsDetailViewState
               title: localizations.seerrIntegrationTitle,
               priority: 20,
               builder: (BuildContext sectionContext) =>
-                  const SeerrIntegrationSectionWidget(),
+                  SeerrIntegrationSectionWidget(
+                    onNavigateToNetworkTab: () => _selectEntry(
+                      SettingsModuleManifest
+                          .networkTransportIntegrationSectionId,
+                    ),
+                  ),
             ),
           ...externalEntries,
         ]..sort(
@@ -115,10 +194,8 @@ final class _SettingsIntegrationsDetailViewState
     }
 
     // WHY: Integration flags can be toggled OFF live while this view is
-    // mounted (or while preserved in the widget tree). Always resolve the
-    // active entry against the current enabled list and fall back safely to
-    // the first remaining entry so a disabled tab never throws or leaves a
-    // stale selection.
+    // mounted. Resolve the active entry against the currently enabled list and
+    // fall back safely to the first remaining entry.
     final GlassSlotEntry activeEntry = activeEntries.firstWhere(
       (GlassSlotEntry entry) => entry.id == _selectedEntryId,
       orElse: () => activeEntries.first,
@@ -142,14 +219,7 @@ final class _SettingsIntegrationsDetailViewState
       tabBarKey: const ValueKey<String>('settings_integrations_tab_bar'),
       selectedTab: activeEntry.id,
       tabs: tabOptions,
-      onTabSelected: (String selectedId) {
-        if (selectedId == _selectedEntryId) {
-          return;
-        }
-        setState(() {
-          _selectedEntryId = selectedId;
-        });
-      },
+      onTabSelected: _selectEntry,
       body: ListView(
         key: ValueKey<String>('settings_integrations_body_${activeEntry.id}'),
         padding: EdgeInsets.fromLTRB(

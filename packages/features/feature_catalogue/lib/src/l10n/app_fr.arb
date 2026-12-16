@@ -177,5 +177,12 @@
   "catalogueDetailWishlistError": "Impossible de mettre à jour votre liste d'envies Seerr. Veuillez réessayer.",
   "catalogueDetailActionWatchTrailer": "Voir la bande-annonce",
   "catalogueDetailTooltipMuteTrailer": "Couper le son de l'aperçu",
-  "catalogueDetailTooltipUnmuteTrailer": "Activer le son de l'aperçu"
+  "catalogueDetailTooltipUnmuteTrailer": "Activer le son de l'aperçu",
+  "catalogueVpnSetupRequiredTitle": "Configuration VPN WireGuard requise",
+  "catalogueVpnSetupRequiredMessage": "Le mode VPN est actif sans profil WireGuard configuré. Tout le trafic Seerr est bloqué jusqu'à la configuration d'un tunnel ou le passage en mode Web.",
+  "catalogueVpnDisconnectedTitle": "VPN WireGuard déconnecté",
+  "catalogueVpnDisconnectedMessage": "Votre tunnel WireGuard est déconnecté. Connectez le tunnel dans Réseau & VPN ou passez en mode Web pour parcourir le catalogue.",
+  "catalogueMissingModeUrlTitle": "URL du serveur requise pour le mode actif",
+  "catalogueMissingModeUrlMessage": "Aucune URL Seerr n'est configurée pour le mode de transport actuel. Modifiez les URL du serveur dans Paramètres → Intégrations.",
+  "catalogueOpenNetworkVpnAction": "Ouvrir Réseau & VPN"
 }

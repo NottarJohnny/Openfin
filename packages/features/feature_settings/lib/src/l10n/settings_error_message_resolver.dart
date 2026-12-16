@@ -85,6 +85,58 @@ abstract final class SettingsErrorMessageResolver {
         localizations.errorInvalidComponentSlotId,
       OpenfinErrorLocalizationKeys.invalidComponentVariantId =>
         localizations.errorInvalidComponentVariantId,
+      OpenfinErrorLocalizationKeys.invalidNetworkTransportMode =>
+        localizations.errorInvalidNetworkTransportMode,
+      OpenfinErrorLocalizationKeys.wireguardInvalidConfigFormat =>
+        localizations.errorWireguardInvalidConfigFormat,
+      OpenfinErrorLocalizationKeys.wireguardInvalidPrivateKey =>
+        localizations.errorWireguardInvalidPrivateKey,
+      OpenfinErrorLocalizationKeys.wireguardInvalidPublicKey =>
+        localizations.errorWireguardInvalidPublicKey,
+      OpenfinErrorLocalizationKeys.wireguardDuplicateClientAndPeerKey =>
+        localizations.errorWireguardDuplicateClientAndPeerKey,
+      OpenfinErrorLocalizationKeys.wireguardInvalidPresharedKey =>
+        localizations.errorWireguardInvalidPresharedKey,
+      OpenfinErrorLocalizationKeys.wireguardInvalidAddressCidr =>
+        localizations.errorWireguardInvalidAddressCidr,
+      OpenfinErrorLocalizationKeys.wireguardInvalidDnsAddress =>
+        localizations.errorWireguardInvalidDnsAddress,
+      OpenfinErrorLocalizationKeys.wireguardInvalidMtu =>
+        localizations.errorWireguardInvalidMtu,
+      OpenfinErrorLocalizationKeys.wireguardInvalidEndpoint =>
+        localizations.errorWireguardInvalidEndpoint,
+      OpenfinErrorLocalizationKeys.wireguardInvalidAllowedIps =>
+        localizations.errorWireguardInvalidAllowedIps,
+      OpenfinErrorLocalizationKeys.wireguardInvalidKeepalive =>
+        localizations.errorWireguardInvalidKeepalive,
+      OpenfinErrorLocalizationKeys.wireguardProfileNotConfigured =>
+        localizations.errorWireguardProfileNotConfigured,
+      OpenfinErrorLocalizationKeys.wireguardNotConnected =>
+        localizations.errorWireguardNotConnected,
+      OpenfinErrorLocalizationKeys.wireguardHandshakeTimeout =>
+        localizations.errorWireguardHandshakeTimeout,
+      OpenfinErrorLocalizationKeys.wireguardNativeEngineUnavailable =>
+        localizations.errorWireguardNativeEngineUnavailable,
+      OpenfinErrorLocalizationKeys.wireguardTunnelConnectionFailed =>
+        localizations.errorWireguardTunnelConnectionFailed,
+      OpenfinErrorLocalizationKeys.wireguardTunnelDnsResolutionFailed =>
+        localizations.errorWireguardTunnelDnsResolutionFailed,
+      OpenfinErrorLocalizationKeys.wireguardUnsupportedOnWeb =>
+        localizations.errorWireguardUnsupportedOnWeb,
+      OpenfinErrorLocalizationKeys.wireguardImportCancelled =>
+        localizations.errorWireguardImportCancelled,
+      OpenfinErrorLocalizationKeys.wireguardImportFailed =>
+        localizations.errorWireguardImportFailed,
+      OpenfinErrorLocalizationKeys.wireguardCameraPermissionDenied =>
+        localizations.errorWireguardCameraPermissionDenied,
+      OpenfinErrorLocalizationKeys.wireguardQrScannerUnavailable =>
+        localizations.errorWireguardQrScannerUnavailable,
+      OpenfinErrorLocalizationKeys.disallowedVpnServerUrl =>
+        localizations.errorDisallowedVpnServerUrl,
+      OpenfinErrorLocalizationKeys.missingWebModeServerUrl =>
+        localizations.errorMissingWebModeServerUrl,
+      OpenfinErrorLocalizationKeys.missingVpnModeServerUrl =>
+        localizations.errorMissingVpnModeServerUrl,
       _ => localizations.errorUnexpected,
     };
   }

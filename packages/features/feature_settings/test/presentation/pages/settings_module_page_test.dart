@@ -77,7 +77,9 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey<String>('jellyfin_integration_section_card')),
+        find.byKey(
+          const ValueKey<String>('network_transport_integration_section_card'),
+        ),
         findsOneWidget,
       );
 

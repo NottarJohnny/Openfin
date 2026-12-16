@@ -245,6 +245,9 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
     if (!session.isRestoring && !session.hasUsableCredentials) {
       return LibraryConnectionRecoveryWidget(
         onOpenIntegrations: widget.onOpenIntegrations,
+        isVpnSetupRequired: session.isVpnSetupRequired,
+        isVpnDisconnected: session.isVpnDisconnected,
+        isMissingActiveModeUrl: session.isMissingActiveModeUrl,
       );
     }
 
