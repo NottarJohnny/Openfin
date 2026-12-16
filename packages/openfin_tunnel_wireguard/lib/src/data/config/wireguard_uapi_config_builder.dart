@@ -12,8 +12,14 @@ final class WireguardUapiConfigBuilder {
   /// Builds the newline-terminated WireGuard UAPI `IpcSet` payload for
   /// [profile], returning `ResultStatus.validationError` if [profile] fails
   /// validation.
+  ///
+  /// When [resolvedNumericEndpoint] is supplied (for example after resolving a
+  /// domain-name `[Peer] Endpoint` to an IP literal for `wireguard-go`'s
+  /// `netip.ParseAddrPort`), it overrides `endpoint=` in the UAPI payload
+  /// without mutating [profile].
   ObjectResult<String> buildUapiConfig(
     WireguardTunnelProfile profile, {
+    String? resolvedNumericEndpoint,
     ResultActionType actionType = ResultActionType.command,
   }) {
     final ObjectResult<WireguardTunnelProfile> validationResult =
@@ -57,7 +63,9 @@ final class WireguardUapiConfigBuilder {
       buffer.writeln('preshared_key=${_encodeLowerHex(pskBytes)}');
     }
 
-    buffer.writeln('endpoint=${normalized.peerConfig.endpoint}');
+    final String effectiveEndpoint =
+        (resolvedNumericEndpoint ?? normalized.peerConfig.endpoint).trim();
+    buffer.writeln('endpoint=$effectiveEndpoint');
 
     final int? keepalive = normalized.peerConfig.persistentKeepaliveSeconds;
     if (keepalive != null && keepalive >= 0) {

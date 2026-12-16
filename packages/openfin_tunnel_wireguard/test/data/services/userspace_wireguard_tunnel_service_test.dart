@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:openfin_core/openfin_core.dart';
@@ -33,15 +34,26 @@ void main() {
       );
     }
 
+    WireguardEndpointResolver buildStubEndpointResolver() {
+      return WireguardEndpointResolver(
+        dnsLookup: (String host) async => <InternetAddress>[
+          InternetAddress('203.0.113.10'),
+        ],
+      );
+    }
+
     // Context: WireguardNativeEngine completes a real Noise_IKpsk2 handshake (lastHandshakeEpochSeconds > 0), then origins and stats are updated.
-    // Expected result: Emits connecting then connected telemetry, starts the 127.0.0.1 capability bridge, updates allowlisted origins, and refreshes RX/TX counters.
+    // Expected result: Resolves domain endpoint to numeric IP in UAPI while preserving hostname in telemetry, emits connecting then connected, starts the 127.0.0.1 capability bridge, updates allowlisted origins, and refreshes RX/TX counters.
     test(
       'connectTunnel_handshakeVerified_startsLoopbackBridgeAndEmitsConnected',
       () async {
         final FakeWireguardNativeEngine fakeEngine =
             FakeWireguardNativeEngine();
         final UserspaceWireguardTunnelService tunnelService =
-            UserspaceWireguardTunnelService(nativeEngine: fakeEngine);
+            UserspaceWireguardTunnelService(
+              nativeEngine: fakeEngine,
+              endpointResolver: buildStubEndpointResolver(),
+            );
         addTearDown(tunnelService.dispose);
 
         final List<WireguardConnectionStatus> observedStatuses =
@@ -67,6 +79,11 @@ void main() {
         await Future<void>(() {});
         final WireguardTunnelTelemetry connected = connectResult.data!;
         expect(connected.status, WireguardConnectionStatus.connected);
+        expect(connected.peerEndpoint, 'vpn.example.com:51820');
+        expect(
+          fakeEngine.lastUapiConfiguration,
+          contains('endpoint=203.0.113.10:51820'),
+        );
         expect(connected.hasVerifiedConnection, isTrue);
         expect(
           connected.loopbackBridgeBaseUrl,
@@ -125,7 +142,10 @@ void main() {
                   ),
             );
         final UserspaceWireguardTunnelService tunnelService =
-            UserspaceWireguardTunnelService(nativeEngine: zeroHandshakeEngine);
+            UserspaceWireguardTunnelService(
+              nativeEngine: zeroHandshakeEngine,
+              endpointResolver: buildStubEndpointResolver(),
+            );
         addTearDown(tunnelService.dispose);
 
         final ObjectResult<WireguardTunnelTelemetry> connectResult =
@@ -153,7 +173,10 @@ void main() {
     test('disconnectTunnel_activeSession_rotatesTokenAndStopsBridge', () async {
       final FakeWireguardNativeEngine fakeEngine = FakeWireguardNativeEngine();
       final UserspaceWireguardTunnelService tunnelService =
-          UserspaceWireguardTunnelService(nativeEngine: fakeEngine);
+          UserspaceWireguardTunnelService(
+            nativeEngine: fakeEngine,
+            endpointResolver: buildStubEndpointResolver(),
+          );
       addTearDown(tunnelService.dispose);
 
       final ObjectResult<WireguardTunnelTelemetry> firstSession =

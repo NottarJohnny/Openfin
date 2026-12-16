@@ -9,6 +9,7 @@ library;
 export 'src/data/bridge/constant_time_token_comparator.dart';
 export 'src/data/bridge/hls_playlist_loopback_rewriter.dart';
 export 'src/data/bridge/loopback_capability_bridge_server.dart';
+export 'src/data/config/wireguard_endpoint_resolver.dart';
 export 'src/data/config/wireguard_quick_config_parser.dart';
 export 'src/data/config/wireguard_uapi_config_builder.dart';
 export 'src/data/ffi/ffi_wireguard_native_engine.dart';

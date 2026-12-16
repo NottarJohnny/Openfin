@@ -6,6 +6,7 @@ import '../../domain/loopback_origin_target.dart';
 import '../../domain/wireguard_engine_stats_snapshot.dart';
 import '../../domain/wireguard_native_engine.dart';
 import '../bridge/loopback_capability_bridge_server.dart';
+import '../config/wireguard_endpoint_resolver.dart';
 import '../config/wireguard_quick_config_parser.dart';
 import '../config/wireguard_uapi_config_builder.dart';
 import '../ffi/ffi_wireguard_native_engine.dart';
@@ -33,14 +34,18 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
     WireguardQuickConfigParser configParser =
         const WireguardQuickConfigParser(),
     WireguardUapiConfigBuilder uapiBuilder = const WireguardUapiConfigBuilder(),
+    WireguardEndpointResolver endpointResolver =
+        const WireguardEndpointResolver(),
   }) : _configParser = configParser,
        _uapiBuilder = uapiBuilder,
+       _endpointResolver = endpointResolver,
        _nativeEngine = nativeEngine ?? FfiWireguardNativeEngine() {
     _bridgeServer = LoopbackCapabilityBridgeServer(nativeEngine: _nativeEngine);
   }
 
   final WireguardQuickConfigParser _configParser;
   final WireguardUapiConfigBuilder _uapiBuilder;
+  final WireguardEndpointResolver _endpointResolver;
   final WireguardNativeEngine _nativeEngine;
   late final LoopbackCapabilityBridgeServer _bridgeServer;
 
@@ -224,19 +229,6 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
       );
     }
 
-    final ObjectResult<String> uapiResult = _uapiBuilder.buildUapiConfig(
-      normalizedProfile,
-      actionType: actionType,
-    );
-    final String? uapiConfiguration = uapiResult.data;
-    if (uapiResult.isFailure || uapiConfiguration == null) {
-      return ObjectResult<WireguardTunnelTelemetry>.failure(
-        actionType: actionType,
-        status: uapiResult.status,
-        error: uapiResult.error!,
-      );
-    }
-
     final int generation = ++_operationGeneration;
     _activeProfile = normalizedProfile;
 
@@ -252,6 +244,111 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
         clientTunnelAddresses: normalizedProfile.interfaceConfig.addresses,
       ),
     );
+
+    // Fail fast before performing DNS lookup when the native engine binary is
+    // absent on the current host ABI.
+    if (!_nativeEngine.isNativeLibraryAvailable) {
+      final ObjectResult<WireguardEngineStatsSnapshot> unavailableResult =
+          await _nativeEngine.startTunnel(
+            profile: normalizedProfile,
+            uapiConfiguration: '',
+            handshakeTimeout: handshakeTimeout,
+          );
+      final OpenfinError unavailableError =
+          unavailableResult.error ??
+          const OpenfinError(
+            code: OpenfinErrorCodes.wireguardNativeEngineUnavailable,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.wireguardNativeEngineUnavailable,
+            technicalMessage:
+                'Userspace WireGuard native library is not available on this host.',
+          );
+      _emitTelemetry(
+        WireguardTunnelTelemetry(
+          status: WireguardConnectionStatus.disconnected,
+          profileName: normalizedProfile.profileName,
+          peerEndpoint: normalizedProfile.peerConfig.endpoint,
+          clientTunnelAddresses: normalizedProfile.interfaceConfig.addresses,
+          lastError: unavailableError,
+        ),
+      );
+      return ObjectResult<WireguardTunnelTelemetry>.failure(
+        actionType: actionType,
+        status: unavailableResult.status,
+        error: unavailableError,
+      );
+    }
+
+    // WHY: `wireguard-go`'s UAPI `IpcSet` parses `endpoint=` strictly via
+    // `netip.ParseAddrPort` and rejects domain names. Resolve hostnames using
+    // the platform's native DNS resolver in Dart while keeping the original
+    // hostname stored in `normalizedProfile` for DynDNS re-resolution.
+    final ObjectResult<String> resolvedEndpointResult = await _endpointResolver
+        .resolveNumericEndpoint(
+          normalizedProfile.peerConfig.endpoint,
+          actionType: actionType,
+        );
+    if (generation != _operationGeneration) {
+      return ObjectResult<WireguardTunnelTelemetry>.failure(
+        actionType: actionType,
+        status: ResultStatus.cancelled,
+        error: const OpenfinError(
+          code: OpenfinErrorCodes.wireguardNotConnected,
+          localizationKey: OpenfinErrorLocalizationKeys.wireguardNotConnected,
+          technicalMessage:
+              'WireGuard connection attempt was superseded by a newer command.',
+        ),
+      );
+    }
+    final String? resolvedNumericEndpoint = resolvedEndpointResult.data;
+    if (resolvedEndpointResult.isFailure || resolvedNumericEndpoint == null) {
+      final OpenfinError dnsError =
+          resolvedEndpointResult.error ??
+          const OpenfinError(
+            code: OpenfinErrorCodes.wireguardTunnelConnectionFailed,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.wireguardTunnelConnectionFailed,
+            technicalMessage:
+                'Unable to resolve WireGuard peer endpoint hostname.',
+          );
+      _emitTelemetry(
+        WireguardTunnelTelemetry(
+          status: WireguardConnectionStatus.disconnected,
+          profileName: normalizedProfile.profileName,
+          peerEndpoint: normalizedProfile.peerConfig.endpoint,
+          clientTunnelAddresses: normalizedProfile.interfaceConfig.addresses,
+          lastError: dnsError,
+        ),
+      );
+      return ObjectResult<WireguardTunnelTelemetry>.failure(
+        actionType: actionType,
+        status: resolvedEndpointResult.status,
+        error: dnsError,
+      );
+    }
+
+    final ObjectResult<String> uapiResult = _uapiBuilder.buildUapiConfig(
+      normalizedProfile,
+      resolvedNumericEndpoint: resolvedNumericEndpoint,
+      actionType: actionType,
+    );
+    final String? uapiConfiguration = uapiResult.data;
+    if (uapiResult.isFailure || uapiConfiguration == null) {
+      _emitTelemetry(
+        WireguardTunnelTelemetry(
+          status: WireguardConnectionStatus.disconnected,
+          profileName: normalizedProfile.profileName,
+          peerEndpoint: normalizedProfile.peerConfig.endpoint,
+          clientTunnelAddresses: normalizedProfile.interfaceConfig.addresses,
+          lastError: uapiResult.error,
+        ),
+      );
+      return ObjectResult<WireguardTunnelTelemetry>.failure(
+        actionType: actionType,
+        status: uapiResult.status,
+        error: uapiResult.error!,
+      );
+    }
 
     final ObjectResult<WireguardEngineStatsSnapshot> startResult =
         await _nativeEngine.startTunnel(
