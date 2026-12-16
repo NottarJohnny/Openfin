@@ -277,10 +277,19 @@ func openfin_wg_http_open(
 
 	resp, err := rt.httpClient.Do(httpReq)
 	if err != nil {
+		lowerErr := strings.ToLower(err.Error())
 		errorCode := "OPENFIN_WIREGUARD_TUNNEL_CONNECTION_FAILED"
-		if strings.Contains(strings.ToLower(err.Error()), "lookup") ||
-			strings.Contains(strings.ToLower(err.Error()), "no such host") {
+		if strings.Contains(lowerErr, "lookup") ||
+			strings.Contains(lowerErr, "no such host") ||
+			strings.Contains(lowerErr, "no [interface] dns") {
 			errorCode = "OPENFIN_WIREGUARD_TUNNEL_DNS_RESOLUTION_FAILED"
+		} else if strings.Contains(lowerErr, "x509:") ||
+			strings.Contains(lowerErr, "tls:") ||
+			strings.Contains(lowerErr, "certificate") {
+			errorCode = "OPENFIN_WIREGUARD_TLS_ERROR"
+		} else if strings.Contains(lowerErr, "timeout") ||
+			strings.Contains(lowerErr, "deadline exceeded") {
+			errorCode = "OPENFIN_WIREGUARD_TIMEOUT"
 		}
 		return encodeJSONCString(httpOpenResponsePayload{
 			Ok:        false,
@@ -400,6 +409,9 @@ func buildNetstackHTTPClient(tunnelNet *netstack.Net, dnsServers []netip.Addr) *
 	}
 
 	dialTunnel := func(ctx context.Context, network, address string) (net.Conn, error) {
+		dialCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+
 		host, port, err := net.SplitHostPort(address)
 		if err != nil {
 			return nil, err
@@ -408,13 +420,13 @@ func buildNetstackHTTPClient(tunnelNet *netstack.Net, dnsServers []netip.Addr) *
 			if customResolver == nil {
 				return nil, fmt.Errorf("lookup %s: no [Interface] DNS configured in WireGuard profile", host)
 			}
-			resolvedAddrs, lookupErr := customResolver.LookupIPAddr(ctx, host)
+			resolvedAddrs, lookupErr := customResolver.LookupIPAddr(dialCtx, host)
 			if lookupErr != nil || len(resolvedAddrs) == 0 {
 				return nil, fmt.Errorf("lookup %s over WireGuard DNS failed: %v", host, lookupErr)
 			}
-			return tunnelNet.DialContext(ctx, network, net.JoinHostPort(resolvedAddrs[0].IP.String(), port))
+			return tunnelNet.DialContext(dialCtx, network, net.JoinHostPort(resolvedAddrs[0].IP.String(), port))
 		}
-		return tunnelNet.DialContext(ctx, network, address)
+		return tunnelNet.DialContext(dialCtx, network, address)
 	}
 
 	transport := &http.Transport{

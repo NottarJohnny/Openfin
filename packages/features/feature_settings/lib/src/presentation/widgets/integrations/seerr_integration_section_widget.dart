@@ -204,6 +204,7 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
                   connectionState.status ==
                   SeerrConnectionStatus.sessionExpired,
               isSubmitting: connectionState.isActionInFlight,
+              activeTransportMode: transportState.effectiveMode,
               isVpnCapabilityEnabled:
                   transportState.isWireguardCapabilityEnabled,
               allowedIpBlocks: transportState.allowedIpBlocks,

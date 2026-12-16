@@ -8,6 +8,10 @@ import 'package:openfin_core/openfin_core.dart';
 abstract final class SeerrDioErrorMapper {
   static const int _httpUnauthorized = 401;
   static const int _httpForbidden = 403;
+  static const int _httpBadGateway = 502;
+  static const String _bridgeErrorHeaderName = 'x-openfin-bridge-error';
+  static const String _bridgeTlsErrorCode = 'OPENFIN_WIREGUARD_TLS_ERROR';
+  static const String _bridgeTimeoutErrorCode = 'OPENFIN_WIREGUARD_TIMEOUT';
 
   /// Maps a caught [dioException] into a typed `({ResultStatus status, OpenfinError error})`.
   ///
@@ -103,8 +107,12 @@ abstract final class SeerrDioErrorMapper {
 
       case DioExceptionType.badResponse:
         final int? statusCode = dioException.response?.statusCode;
+        final String? bridgeErrorCode = dioException.response?.headers.value(
+          _bridgeErrorHeaderName,
+        );
         return _mapHttpStatusCode(
           statusCode: statusCode,
+          bridgeErrorCode: bridgeErrorCode,
           isAuthenticationAttempt: isAuthenticationAttempt,
           cause: dioException,
           stackTrace: effectiveStackTrace,
@@ -158,10 +166,20 @@ abstract final class SeerrDioErrorMapper {
   /// Maps non-2xx HTTP status codes returned by Seerr.
   static ({ResultStatus status, OpenfinError error}) _mapHttpStatusCode({
     required int? statusCode,
+    required String? bridgeErrorCode,
     required bool isAuthenticationAttempt,
     required Object cause,
     StackTrace? stackTrace,
   }) {
+    if (statusCode == _httpBadGateway &&
+        bridgeErrorCode != null &&
+        bridgeErrorCode.isNotEmpty) {
+      return _mapLoopbackBridgeError(
+        bridgeErrorCode: bridgeErrorCode,
+        cause: cause,
+        stackTrace: stackTrace,
+      );
+    }
     if (statusCode == _httpUnauthorized || statusCode == _httpForbidden) {
       if (isAuthenticationAttempt) {
         return (
@@ -213,6 +231,67 @@ abstract final class SeerrDioErrorMapper {
         localizationKey: OpenfinErrorLocalizationKeys.seerrUnexpectedResponse,
         technicalMessage:
             'Seerr returned unexpected HTTP status code ${statusCode ?? 'unknown'}.',
+        cause: cause,
+        stackTrace: stackTrace,
+      ),
+    );
+  }
+
+  static ({ResultStatus status, OpenfinError error}) _mapLoopbackBridgeError({
+    required String bridgeErrorCode,
+    required Object cause,
+    StackTrace? stackTrace,
+  }) {
+    if (bridgeErrorCode ==
+        OpenfinErrorCodes.wireguardTunnelDnsResolutionFailed) {
+      return (
+        status: ResultStatus.offline,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.wireguardTunnelDnsResolutionFailed,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.wireguardTunnelDnsResolutionFailed,
+          technicalMessage:
+              'Tunnel DNS failed to resolve the Seerr hostname inside VPN.',
+          cause: cause,
+          stackTrace: stackTrace,
+        ),
+      );
+    }
+    if (bridgeErrorCode == _bridgeTlsErrorCode) {
+      return (
+        status: ResultStatus.offline,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.seerrTlsCertificateError,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.seerrTlsCertificateError,
+          technicalMessage:
+              'TLS verification failed inside the VPN tunnel while connecting '
+              'to Seerr.',
+          cause: cause,
+          stackTrace: stackTrace,
+        ),
+      );
+    }
+    if (bridgeErrorCode == _bridgeTimeoutErrorCode) {
+      return (
+        status: ResultStatus.offline,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.seerrServerTimeout,
+          localizationKey: OpenfinErrorLocalizationKeys.seerrServerTimeout,
+          technicalMessage:
+              'Timed out connecting to Seerr inside the VPN tunnel.',
+          cause: cause,
+          stackTrace: stackTrace,
+        ),
+      );
+    }
+    return (
+      status: ResultStatus.offline,
+      error: OpenfinError(
+        code: OpenfinErrorCodes.seerrServerUnreachable,
+        localizationKey: OpenfinErrorLocalizationKeys.seerrServerUnreachable,
+        technicalMessage:
+            'Unable to reach Seerr inside the VPN tunnel ($bridgeErrorCode).',
         cause: cause,
         stackTrace: stackTrace,
       ),

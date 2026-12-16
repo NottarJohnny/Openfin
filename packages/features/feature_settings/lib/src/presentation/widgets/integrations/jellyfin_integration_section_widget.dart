@@ -209,6 +209,7 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
                   connectionState.status ==
                   JellyfinConnectionStatus.sessionExpired,
               isSubmitting: connectionState.isActionInFlight,
+              activeTransportMode: transportState.effectiveMode,
               isVpnCapabilityEnabled:
                   transportState.isWireguardCapabilityEnabled,
               allowedIpBlocks: transportState.allowedIpBlocks,

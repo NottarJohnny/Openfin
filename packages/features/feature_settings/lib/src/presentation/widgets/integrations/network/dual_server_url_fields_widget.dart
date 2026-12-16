@@ -24,6 +24,7 @@ final class DualServerUrlFieldsWidget extends StatelessWidget {
     required this.sharedUrlHint,
     required this.sharedUrlHelper,
     this.isVpnCapabilityEnabled = true,
+    this.preferVpnUrlFirst = false,
     this.enabled = true,
     this.webUrlErrorText,
     this.vpnUrlErrorText,
@@ -63,6 +64,10 @@ final class DualServerUrlFieldsWidget extends StatelessWidget {
   /// Hides the dual-URL toggle when `capability.vpn.wireguard.enabled` is OFF.
   final bool isVpnCapabilityEnabled;
 
+  /// Places the dedicated VPN Mode Server URL input above the optional Web Mode
+  /// HTTPS input when separate URLs are active in VPN transport mode.
+  final bool preferVpnUrlFirst;
+
   /// Disables all inputs while an async request is in flight.
   final bool enabled;
 
@@ -97,6 +102,35 @@ final class DualServerUrlFieldsWidget extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
+        if (isVpnCapabilityEnabled) ...<Widget>[
+          GlassSwitchTileWidget(
+            key: useSameUrlSwitchKey,
+            icon: Icons.vpn_lock_outlined,
+            title: localizations.serverUrlUseSameForVpnTitle,
+            subtitle: localizations.serverUrlUseSameForVpnSubtitle,
+            value: useSameUrlForVpn,
+            onChanged: enabled ? onUseSameUrlChanged : null,
+          ),
+          const SizedBox(height: OpenfinSpacing.medium),
+        ],
+        if (showSeparateVpnUrl && preferVpnUrlFirst) ...<Widget>[
+          GlassTextFieldWidget(
+            key: vpnUrlFieldKey,
+            controller: vpnUrlController,
+            label: localizations.serverUrlVpnModeLabel,
+            hintText: localizations.serverUrlVpnModeHint,
+            helperText: localizations.serverUrlVpnModeHelper,
+            errorText: vpnUrlErrorText,
+            prefixIcon: Icons.shield_outlined,
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.next,
+            autocorrect: false,
+            enableSuggestions: false,
+            enabled: enabled,
+            onChanged: onVpnUrlChanged,
+          ),
+          const SizedBox(height: OpenfinSpacing.medium),
+        ],
         GlassTextFieldWidget(
           key: webUrlFieldKey,
           controller: webUrlController,
@@ -118,18 +152,7 @@ final class DualServerUrlFieldsWidget extends StatelessWidget {
           enabled: enabled,
           onChanged: onWebUrlChanged,
         ),
-        if (isVpnCapabilityEnabled) ...<Widget>[
-          const SizedBox(height: OpenfinSpacing.small),
-          GlassSwitchTileWidget(
-            key: useSameUrlSwitchKey,
-            icon: Icons.vpn_lock_outlined,
-            title: localizations.serverUrlUseSameForVpnTitle,
-            subtitle: localizations.serverUrlUseSameForVpnSubtitle,
-            value: useSameUrlForVpn,
-            onChanged: enabled ? onUseSameUrlChanged : null,
-          ),
-        ],
-        if (showSeparateVpnUrl) ...<Widget>[
+        if (showSeparateVpnUrl && !preferVpnUrlFirst) ...<Widget>[
           const SizedBox(height: OpenfinSpacing.medium),
           GlassTextFieldWidget(
             key: vpnUrlFieldKey,

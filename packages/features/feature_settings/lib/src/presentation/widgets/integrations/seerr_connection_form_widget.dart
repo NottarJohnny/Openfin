@@ -26,6 +26,7 @@ final class SeerrConnectionFormWidget extends StatefulWidget {
     required this.isReconnectMode,
     required this.isSubmitting,
     required this.onSubmit,
+    this.activeTransportMode = NetworkTransportMode.web,
     this.isVpnCapabilityEnabled = true,
     this.allowedIpBlocks = const <IpCidrBlock>[],
     this.initialCredentials,
@@ -38,6 +39,9 @@ final class SeerrConnectionFormWidget extends StatefulWidget {
 
   /// Disables editing and shows progress copy while authentication is active.
   final bool isSubmitting;
+
+  /// Currently active network transport mode (`web` or `vpn`).
+  final NetworkTransportMode activeTransportMode;
 
   /// Whether `capability.vpn.wireguard.enabled` is currently enabled.
   final bool isVpnCapabilityEnabled;
@@ -90,7 +94,9 @@ final class _SeerrConnectionFormWidgetState
     );
     _passwordController = TextEditingController();
     _selectedAuthMode = initial?.authMode ?? SeerrAuthMode.jellyfin;
-    _useSameUrlForVpn = initial?.useSameUrlForVpn ?? true;
+    _useSameUrlForVpn =
+        initial?.useSameUrlForVpn ??
+        (widget.activeTransportMode != NetworkTransportMode.vpn);
   }
 
   @override
@@ -231,6 +237,8 @@ final class _SeerrConnectionFormWidgetState
           vpnUrlController: _vpnServerUrlController,
           useSameUrlForVpn: _useSameUrlForVpn,
           isVpnCapabilityEnabled: widget.isVpnCapabilityEnabled,
+          preferVpnUrlFirst:
+              widget.activeTransportMode == NetworkTransportMode.vpn,
           enabled: !widget.isSubmitting,
           sharedUrlLabel: localizations.seerrServerUrlLabel,
           sharedUrlHint: localizations.seerrServerUrlHint,

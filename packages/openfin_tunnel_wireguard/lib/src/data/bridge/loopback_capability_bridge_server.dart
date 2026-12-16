@@ -268,9 +268,23 @@ final class LoopbackCapabilityBridgeServer {
 
       final WireguardHttpProxyResponse? proxyResponse = proxyResult.data;
       if (proxyResult.isFailure || proxyResponse == null) {
+        final String bridgeErrorCode =
+            proxyResult.error?.code ??
+            OpenfinErrorCodes.wireguardTunnelConnectionFailed;
+        final String sanitizedDetail =
+            OpenfinServerUrlValidator.redactLoopbackBridgeToken(
+              proxyResult.error?.technicalMessage ??
+                  'Upstream tunnel request failed.',
+            );
+        stderr.writeln(
+          '[OpenfinVPN] Bridge ${slot.pathSegment} -> '
+          '${originTarget.canonicalOrigin} failed '
+          '($bridgeErrorCode): $sanitizedDetail',
+        );
         await _respondSimpleStatus(
           incomingRequest.response,
           HttpStatus.badGateway,
+          bridgeErrorCode: bridgeErrorCode,
         );
         return;
       }
@@ -575,9 +589,13 @@ final class LoopbackCapabilityBridgeServer {
 
   static Future<void> _respondSimpleStatus(
     HttpResponse response,
-    int statusCode,
-  ) async {
+    int statusCode, {
+    String? bridgeErrorCode,
+  }) async {
     response.statusCode = statusCode;
+    if (bridgeErrorCode != null && bridgeErrorCode.isNotEmpty) {
+      response.headers.set('X-Openfin-Bridge-Error', bridgeErrorCode);
+    }
     response.headers.contentType = ContentType.text;
     response.write('HTTP $statusCode');
     await response.close();
