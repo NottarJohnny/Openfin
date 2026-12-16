@@ -17,6 +17,8 @@ doc/api/
 
 # Android
 **/android/**/gradle-wrapper.jar
+**/android/**/jniLibs/**/libopenfin_wg_netstack.so
+**/native/openfin_wg_netstack/prebuilt/
 **/android/.gradle
 **/android/captures/
 **/android/gradlew
