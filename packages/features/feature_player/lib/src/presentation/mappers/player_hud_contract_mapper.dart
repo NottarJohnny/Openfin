@@ -481,6 +481,10 @@ abstract final class PlayerHudContractMapper {
         l10n.playerNoticeCastPermissionDenied,
       PlayerTransientNoticeKind.castDisabledResumedLocally =>
         l10n.playerNoticeCastDisabledResumedLocally,
+      PlayerTransientNoticeKind.castUnavailableInVpnMode =>
+        l10n.playerNoticeCastUnavailableInVpnMode,
+      PlayerTransientNoticeKind.castDisconnectedForVpnMode =>
+        l10n.playerNoticeCastDisconnectedForVpnMode,
     };
   }
 

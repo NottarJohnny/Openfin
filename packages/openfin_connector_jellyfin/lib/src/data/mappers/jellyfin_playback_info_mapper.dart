@@ -275,12 +275,14 @@ abstract final class JellyfinPlaybackInfoMapper {
 
   /// Resolves a Jellyfin-returned relative or absolute URL against
   /// [canonicalServerUrl] while strictly preserving reverse-proxy subpaths
-  /// (such as `https://media.example.com:8920/jellyfin`) and enforcing ADR-0005
-  /// mandatory HTTPS (`https://` only).
+  /// (such as `https://media.example.com:8920/jellyfin` or
+  /// `http://127.0.0.1:<port>/t/<token>/jellyfin/jellyfin`) and enforcing
+  /// ADR-0005 / ADR-0013 wire-URL security invariants.
   ///
-  /// Returns `null` for cleartext `http://`, arbitrary schemes (`file://`,
-  /// `ftp://`, etc.), or protocol-relative (`//host/...`, `///host/...`)
-  /// payloads so `libmpv`'s native sockets can never bypass OS HTTPS policies.
+  /// Returns `null` for unverified cleartext `http://`, arbitrary schemes
+  /// (`file://`, `ftp://`, etc.), or protocol-relative (`//host/...`,
+  /// `///host/...`) payloads so `libmpv`'s native sockets can never bypass OS
+  /// HTTPS / loopback-bridge policies.
   static String? resolveSubpathSafeUrl({
     required String canonicalServerUrl,
     required String relativeOrAbsoluteUrl,
@@ -290,25 +292,77 @@ abstract final class JellyfinPlaybackInfoMapper {
       return null;
     }
 
+    final String? normalizedBase =
+        OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(canonicalServerUrl);
+    if (normalizedBase == null) {
+      return null;
+    }
+    final bool isLoopbackBridge =
+        OpenfinServerUrlValidator.isVerifiedLoopbackBridgeUrl(normalizedBase);
+
     if (trimmed.contains('://')) {
       final Uri? absoluteUri = Uri.tryParse(trimmed);
-      if (absoluteUri == null ||
-          absoluteUri.scheme.toLowerCase() != 'https' ||
-          absoluteUri.host.isEmpty) {
+      if (absoluteUri == null || absoluteUri.host.isEmpty) {
+        return null;
+      }
+      if (isLoopbackBridge) {
+        return OpenfinServerUrlValidator.isVerifiedLoopbackBridgeUrl(trimmed)
+            ? absoluteUri.toString()
+            : null;
+      }
+      if (absoluteUri.scheme.toLowerCase() != 'https') {
         return null;
       }
       return absoluteUri.toString();
     }
 
-    final String baseUrlWithSlash = canonicalServerUrl.endsWith('/')
-        ? canonicalServerUrl
-        : '$canonicalServerUrl/';
+    final String baseUrlWithSlash = '$normalizedBase/';
     final Uri? baseUri = Uri.tryParse(baseUrlWithSlash);
-    if (baseUri == null ||
-        baseUri.scheme.toLowerCase() != 'https' ||
-        baseUri.host.isEmpty) {
+    if (baseUri == null || baseUri.host.isEmpty) {
       return null;
     }
+
+    // WHY (ADR-0013 Loopback Bridge + Reverse-Proxy Subpath Deduplication):
+    // When `normalizedBase` is a loopback capability-bridge wire URL such as
+    // `http://127.0.0.1:54123/t/<64-hex>/jellyfin/jellyfin`, the first 3 path
+    // segments (`/t/<64-hex>/jellyfin`) belong to the local capability bridge
+    // while any trailing segments (`/jellyfin/`) represent the upstream
+    // reverse-proxy subpath. If Jellyfin returns `/jellyfin/Videos/.../master.m3u8`,
+    // we prepend `/t/<64-hex>/jellyfin` rather than resolving from `127.0.0.1`
+    // root (which would drop `/t/<64-hex>/jellyfin`) or appending a duplicate
+    // `/jellyfin/jellyfin/Videos/...`.
+    if (isLoopbackBridge) {
+      final List<String> baseSegments = Uri.parse(normalizedBase).pathSegments;
+      final String bridgeSlotPrefix =
+          '/${baseSegments[0]}/${baseSegments[1]}/${baseSegments[2]}';
+      final String upstreamSubpathWithSlash = baseSegments.length > 3
+          ? '/${baseSegments.sublist(3).join('/')}/'
+          : '/';
+
+      final Uri resolvedBridgeUri;
+      if (upstreamSubpathWithSlash.length > 1 &&
+          trimmed.startsWith(upstreamSubpathWithSlash)) {
+        final Uri slotRootUri = Uri.parse(
+          '${baseUri.scheme}://${baseUri.host}:${baseUri.port}$bridgeSlotPrefix/',
+        );
+        resolvedBridgeUri = slotRootUri.resolve(trimmed.substring(1));
+      } else {
+        final String relativeWithoutLeadingSlash = trimmed.startsWith('/')
+            ? trimmed.substring(1)
+            : trimmed;
+        if (relativeWithoutLeadingSlash.startsWith('/')) {
+          return null;
+        }
+        resolvedBridgeUri = baseUri.resolve(relativeWithoutLeadingSlash);
+      }
+
+      return OpenfinServerUrlValidator.isVerifiedLoopbackBridgeUrl(
+            resolvedBridgeUri.toString(),
+          )
+          ? resolvedBridgeUri.toString()
+          : null;
+    }
+
     final String basePath = baseUri.path;
 
     // If Jellyfin already prefixed the returned URL with the reverse-proxy
@@ -336,9 +390,10 @@ abstract final class JellyfinPlaybackInfoMapper {
     return resolvedUri.toString();
   }
 
-  /// Appends `api_key` to a Jellyfin subtitle delivery URL **only** when the
-  /// resolved URL is strictly same-origin with [canonicalServerUrl] (`https`,
-  /// matching host and port) and does not already carry an `api_key` parameter.
+  /// Appends `api_key` to a Jellyfin HLS or subtitle delivery URL **only** when
+  /// the resolved URL is strictly same-origin with [canonicalServerUrl] (either
+  /// same-origin `https://` or the exact same verified `127.0.0.1` loopback
+  /// capability token and slot) and does not already carry an `api_key`.
   static String _appendApiKeyIfMissing({
     required String url,
     required String canonicalServerUrl,
@@ -358,7 +413,18 @@ abstract final class JellyfinPlaybackInfoMapper {
         serverUri.scheme.toLowerCase() == 'https' &&
         parsed.host.toLowerCase() == serverUri.host.toLowerCase() &&
         parsed.port == serverUri.port;
-    if (!isSameOriginHttps) {
+    final bool isSameVerifiedLoopbackBridge =
+        OpenfinServerUrlValidator.isVerifiedLoopbackBridgeUrl(url) &&
+        OpenfinServerUrlValidator.isVerifiedLoopbackBridgeUrl(
+          canonicalServerUrl,
+        ) &&
+        parsed.host == serverUri.host &&
+        parsed.port == serverUri.port &&
+        parsed.pathSegments.length >= 3 &&
+        serverUri.pathSegments.length >= 3 &&
+        parsed.pathSegments[1] == serverUri.pathSegments[1] &&
+        parsed.pathSegments[2] == serverUri.pathSegments[2];
+    if (!isSameOriginHttps && !isSameVerifiedLoopbackBridge) {
       return url;
     }
     final bool hasApiKey = parsed.queryParameters.keys.any(

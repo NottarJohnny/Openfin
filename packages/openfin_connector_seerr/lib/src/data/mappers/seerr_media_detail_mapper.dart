@@ -22,6 +22,7 @@ abstract final class SeerrMediaDetailMapper {
   static SeerrMediaDetail toDomain({
     required SeerrMediaDetailDto dto,
     required SeerrMediaType mediaType,
+    String? canonicalServerUrl,
   }) {
     final bool isSeries = mediaType == SeerrMediaType.tv;
     final String? resolvedTitle = isSeries
@@ -71,13 +72,15 @@ abstract final class SeerrMediaDetailMapper {
       title: resolvedTitle.trim(),
       tagline: dto.tagline,
       overview: dto.overview,
-      posterUrl: _normalizeTmdbImageUrl(
+      posterUrl: SeerrCatalogueItemMapper.resolveArtworkUrl(
         rawPath: dto.posterPath,
-        baseUrl: SeerrCatalogueItemMapper.tmdbPosterBaseUrl,
+        tmdbBaseUrl: SeerrCatalogueItemMapper.tmdbPosterBaseUrl,
+        canonicalServerUrl: canonicalServerUrl,
       ),
-      backdropUrl: _normalizeTmdbImageUrl(
+      backdropUrl: SeerrCatalogueItemMapper.resolveArtworkUrl(
         rawPath: dto.backdropPath,
-        baseUrl: SeerrCatalogueItemMapper.tmdbBackdropBaseUrl,
+        tmdbBaseUrl: SeerrCatalogueItemMapper.tmdbBackdropBaseUrl,
+        canonicalServerUrl: canonicalServerUrl,
       ),
       releaseYear: releaseYear,
       endYear: endYear,
@@ -188,26 +191,6 @@ abstract final class SeerrMediaDetailMapper {
     }
     final int average = (totalMinutes / runtimes.length).round();
     return average > 0 ? average : null;
-  }
-
-  static String? _normalizeTmdbImageUrl({
-    required String? rawPath,
-    required String baseUrl,
-  }) {
-    if (rawPath == null) {
-      return null;
-    }
-    final String trimmed = rawPath.trim();
-    if (trimmed.isEmpty) {
-      return null;
-    }
-    if (trimmed.startsWith('https://')) {
-      return trimmed;
-    }
-    if (trimmed.startsWith('/')) {
-      return '$baseUrl$trimmed';
-    }
-    return null;
   }
 
   static int? _parseYear(String? rawDate) {

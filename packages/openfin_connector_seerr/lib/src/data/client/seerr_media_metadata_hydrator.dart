@@ -39,6 +39,7 @@ abstract final class SeerrMediaMetadataHydrator {
       })
     >
     targets,
+    String? canonicalServerUrl,
   }) async {
     if (targets.isEmpty) {
       return const <SeerrCatalogueItem>[];
@@ -81,6 +82,7 @@ abstract final class SeerrMediaMetadataHydrator {
                 tmdbId: target.tmdbId,
                 mediaType: target.mediaType,
                 fallbackStatus: target.fallbackStatus,
+                canonicalServerUrl: canonicalServerUrl,
               ),
             ),
           );
@@ -102,6 +104,7 @@ abstract final class SeerrMediaMetadataHydrator {
     required int tmdbId,
     required SeerrMediaType mediaType,
     required SeerrMediaAvailabilityStatus fallbackStatus,
+    String? canonicalServerUrl,
   }) async {
     final String endpointPath = mediaType == SeerrMediaType.movie
         ? SeerrApiPaths.movieDetail(tmdbId)
@@ -123,6 +126,7 @@ abstract final class SeerrMediaMetadataHydrator {
       final SeerrMediaDetail detail = SeerrMediaDetailMapper.toDomain(
         dto: detailDto,
         mediaType: mediaType,
+        canonicalServerUrl: canonicalServerUrl,
       );
       // WHY: Drop hydrated entries that resolve without a usable display title
       // so a partial or corrupted TMDB detail response never renders a blank

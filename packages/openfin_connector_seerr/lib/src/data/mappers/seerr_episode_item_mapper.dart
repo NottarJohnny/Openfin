@@ -13,6 +13,7 @@ abstract final class SeerrEpisodeItemMapper {
   static List<SeerrEpisodeItem> fromSeasonJson(
     Object? rawJson, {
     required int fallbackSeasonNumber,
+    String? canonicalServerUrl,
   }) {
     if (rawJson is! Map<Object?, Object?>) {
       throw const FormatException(
@@ -34,7 +35,7 @@ abstract final class SeerrEpisodeItemMapper {
       if (dto == null) {
         continue;
       }
-      episodes.add(toDomain(dto));
+      episodes.add(toDomain(dto, canonicalServerUrl: canonicalServerUrl));
     }
 
     episodes.sort(
@@ -46,7 +47,10 @@ abstract final class SeerrEpisodeItemMapper {
   }
 
   /// Converts a single [SeerrEpisodeItemDto] into a [SeerrEpisodeItem].
-  static SeerrEpisodeItem toDomain(SeerrEpisodeItemDto dto) {
+  static SeerrEpisodeItem toDomain(
+    SeerrEpisodeItemDto dto, {
+    String? canonicalServerUrl,
+  }) {
     final DateTime? parsedAirDate = dto.airDate != null
         ? DateTime.tryParse(dto.airDate!)
         : null;
@@ -58,24 +62,11 @@ abstract final class SeerrEpisodeItemMapper {
       overview: dto.overview,
       runtimeMinutes: dto.runtime,
       airDate: parsedAirDate,
-      stillUrl: _normalizeStillUrl(dto.stillPath),
+      stillUrl: SeerrCatalogueItemMapper.resolveArtworkUrl(
+        rawPath: dto.stillPath,
+        tmdbBaseUrl: SeerrCatalogueItemMapper.tmdbPosterBaseUrl,
+        canonicalServerUrl: canonicalServerUrl,
+      ),
     );
-  }
-
-  static String? _normalizeStillUrl(String? rawStillPath) {
-    if (rawStillPath == null) {
-      return null;
-    }
-    final String trimmed = rawStillPath.trim();
-    if (trimmed.isEmpty) {
-      return null;
-    }
-    if (trimmed.startsWith('https://')) {
-      return trimmed;
-    }
-    if (trimmed.startsWith('/')) {
-      return '${SeerrCatalogueItemMapper.tmdbPosterBaseUrl}$trimmed';
-    }
-    return null;
   }
 }

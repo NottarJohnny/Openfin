@@ -318,13 +318,15 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
               tmdbId: row.tmdbId,
               mediaType: mediaType,
               title: row.title!,
-              posterUrl: _normalizeTmdbImageUrl(
+              posterUrl: SeerrCatalogueItemMapper.resolveArtworkUrl(
                 rawPath: row.posterPath,
-                baseUrl: SeerrCatalogueItemMapper.tmdbPosterBaseUrl,
+                tmdbBaseUrl: SeerrCatalogueItemMapper.tmdbPosterBaseUrl,
+                canonicalServerUrl: validation.canonicalUrl,
               ),
-              backdropUrl: _normalizeTmdbImageUrl(
+              backdropUrl: SeerrCatalogueItemMapper.resolveArtworkUrl(
                 rawPath: row.backdropPath,
-                baseUrl: SeerrCatalogueItemMapper.tmdbBackdropBaseUrl,
+                tmdbBaseUrl: SeerrCatalogueItemMapper.tmdbBackdropBaseUrl,
+                canonicalServerUrl: validation.canonicalUrl,
               ),
               voteAverage: row.voteAverage,
               releaseYear: _parseYear(
@@ -364,6 +366,7 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
               sessionCookie: validation.sessionCookie!,
               languageCode: request.languageCode,
               targets: hydrationTargets,
+              canonicalServerUrl: validation.canonicalUrl,
             );
         final Map<String, SeerrCatalogueItem> hydratedByKey =
             <String, SeerrCatalogueItem>{
@@ -537,6 +540,7 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
             sessionCookie: validation.sessionCookie!,
             languageCode: request.languageCode,
             targets: hydrationTargets,
+            canonicalServerUrl: validation.canonicalUrl,
           );
 
       return CollectionResult<SeerrCatalogueItem>.success(
@@ -856,6 +860,7 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
             responseDto.results,
             fallbackMediaType: fallbackMediaType,
             requiredMediaType: requiredMediaType,
+            canonicalServerUrl: canonicalServerUrl,
           );
       return CollectionResult<SeerrCatalogueItem>.success(
         actionType: actionType,
@@ -892,9 +897,8 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
     required String serverUrl,
     required String sessionCredential,
   }) {
-    final String? canonicalUrl = OpenfinServerUrlValidator.tryNormalizeBaseUrl(
-      serverUrl,
-    );
+    final String? canonicalUrl =
+        OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(serverUrl);
     if (canonicalUrl == null) {
       return (
         canonicalUrl: null,
@@ -903,7 +907,8 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
           code: OpenfinErrorCodes.invalidServerUrl,
           localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
           technicalMessage:
-              'Seerr catalogue query requires a valid canonical HTTPS URL.',
+              'Seerr catalogue query requires a valid canonical HTTPS or '
+              'verified loopback wire URL.',
         ),
       );
     }
@@ -975,26 +980,6 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
       2 => SeerrMediaAvailabilityStatus.requested,
       _ => SeerrMediaAvailabilityStatus.unknown,
     };
-  }
-
-  static String? _normalizeTmdbImageUrl({
-    required String? rawPath,
-    required String baseUrl,
-  }) {
-    if (rawPath == null) {
-      return null;
-    }
-    final String trimmed = rawPath.trim();
-    if (trimmed.isEmpty) {
-      return null;
-    }
-    if (trimmed.startsWith('https://')) {
-      return trimmed;
-    }
-    if (trimmed.startsWith('/')) {
-      return '$baseUrl$trimmed';
-    }
-    return null;
   }
 
   static int? _parseYear(String? rawDate) {

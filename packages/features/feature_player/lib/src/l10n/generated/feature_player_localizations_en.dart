@@ -286,6 +286,14 @@ class FeaturePlayerLocalizationsEn extends FeaturePlayerLocalizations {
       'Video casting was disabled. Resumed playback locally.';
 
   @override
+  String get playerNoticeCastUnavailableInVpnMode =>
+      'Chromecast and AirPlay are unavailable while WireGuard VPN mode is active because LAN receivers cannot access private tunnel streams.';
+
+  @override
+  String get playerNoticeCastDisconnectedForVpnMode =>
+      'WireGuard VPN mode enabled. Disconnected Cast session and resumed playback locally.';
+
+  @override
   String get trailerPlayerBadgeLabel => 'Trailer';
 
   @override

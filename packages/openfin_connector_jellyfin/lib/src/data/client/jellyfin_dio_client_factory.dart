@@ -23,16 +23,19 @@ final class JellyfinDioClientFactory {
 
   /// Creates a configured [Dio] client bound to [canonicalServerUrl].
   ///
-  /// Throws an [ArgumentError] if [canonicalServerUrl] is not a valid canonical
-  /// `https://` URL per [OpenfinServerUrlValidator.tryNormalizeBaseUrl].
+  /// Throws an [ArgumentError] if [canonicalServerUrl] is neither a valid
+  /// canonical `https://` URL nor a verified `127.0.0.1` loopback
+  /// capability-bridge wire URL per
+  /// [OpenfinServerUrlValidator.tryNormalizeWireBaseUrl].
   Dio createClient(String canonicalServerUrl) {
     final String? verifiedBaseUrl =
-        OpenfinServerUrlValidator.tryNormalizeBaseUrl(canonicalServerUrl);
+        OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(canonicalServerUrl);
     if (verifiedBaseUrl == null) {
       throw ArgumentError.value(
         canonicalServerUrl,
         'canonicalServerUrl',
-        'JellyfinDioClientFactory only accepts valid HTTPS base URLs.',
+        'JellyfinDioClientFactory only accepts valid HTTPS or verified '
+            'loopback capability-bridge base URLs.',
       );
     }
 

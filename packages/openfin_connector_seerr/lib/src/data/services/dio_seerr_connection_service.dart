@@ -269,7 +269,7 @@ final class DioSeerrConnectionService implements SeerrConnectionService {
     ValidateSeerrSessionRequest request,
   ) async {
     final String? canonicalServerUrl =
-        OpenfinServerUrlValidator.tryNormalizeBaseUrl(request.serverUrl);
+        OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(request.serverUrl);
     if (canonicalServerUrl == null) {
       return ObjectResult<SeerrSessionValidationResult>.failure(
         actionType: request.actionType,
@@ -278,7 +278,8 @@ final class DioSeerrConnectionService implements SeerrConnectionService {
           code: OpenfinErrorCodes.invalidServerUrl,
           localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
           technicalMessage:
-              'Persisted Seerr server URL is not a valid canonical HTTPS URL.',
+              'Persisted Seerr server URL is not a valid canonical HTTPS or '
+              'verified loopback wire URL.',
         ),
       );
     }
@@ -347,7 +348,7 @@ final class DioSeerrConnectionService implements SeerrConnectionService {
   @override
   Future<ActionResult> logout(LogoutSeerrRequest request) async {
     final String? canonicalServerUrl =
-        OpenfinServerUrlValidator.tryNormalizeBaseUrl(request.serverUrl);
+        OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(request.serverUrl);
     if (canonicalServerUrl == null) {
       return ActionResult.failure(
         actionType: request.actionType,
@@ -356,7 +357,8 @@ final class DioSeerrConnectionService implements SeerrConnectionService {
           code: OpenfinErrorCodes.invalidServerUrl,
           localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
           technicalMessage:
-              'Logout target Seerr server URL is not a valid HTTPS URL.',
+              'Logout target Seerr server URL is not a valid HTTPS or verified '
+              'loopback wire URL.',
         ),
       );
     }
@@ -421,6 +423,12 @@ final class DioSeerrConnectionService implements SeerrConnectionService {
 
   ({String? normalizedUrl, OpenfinError? validationError})
   _validateUserInputServerUrl(String rawServerUrl) {
+    final String? verifiedWireUrl =
+        OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(rawServerUrl);
+    if (verifiedWireUrl != null) {
+      return (normalizedUrl: verifiedWireUrl, validationError: null);
+    }
+
     if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(rawServerUrl)) {
       return (
         normalizedUrl: null,

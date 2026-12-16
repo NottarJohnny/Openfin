@@ -40,10 +40,13 @@ final class DirectTrailerStreamResolverService
     if (trailer.isJellyfinLocal) {
       final String? directUrl = trailer.directStreamUrl?.trim();
       final Uri? parsedUri = directUrl != null ? Uri.tryParse(directUrl) : null;
-      if (directUrl == null ||
-          directUrl.isEmpty ||
-          parsedUri == null ||
-          parsedUri.scheme.toLowerCase() != 'https') {
+      final bool isAllowedWireStreamUrl =
+          directUrl != null &&
+          directUrl.isNotEmpty &&
+          parsedUri != null &&
+          (parsedUri.scheme.toLowerCase() == 'https' ||
+              OpenfinServerUrlValidator.isVerifiedLoopbackBridgeUrl(directUrl));
+      if (!isAllowedWireStreamUrl) {
         return ObjectResult<ResolvedTrailerStream>.failure(
           actionType: request.actionType,
           status: ResultStatus.validationError,
@@ -52,7 +55,8 @@ final class DirectTrailerStreamResolverService
             localizationKey:
                 OpenfinErrorLocalizationKeys.trailerStreamResolutionFailed,
             technicalMessage:
-                'Jellyfin local trailer is missing a valid HTTPS stream URL.',
+                'Jellyfin local trailer is missing a valid HTTPS or verified '
+                'loopback capability-bridge stream URL.',
           ),
         );
       }

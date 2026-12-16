@@ -23,5 +23,5 @@ Exported exclusively through `package:feature_player/feature_player.dart`:
 
 ## Allowed Dependencies & Invariants
 - **Allowed internal Openfin dependencies**: `openfin_core` and `openfin_design_system` only.
-- **Strict engine decoupling**: Never imports `openfin_player` or `openfin_connector_jellyfin`; both are injected via overridable Riverpod providers at the composition root (`apps/openfin_mobile`).
+- **Strict engine decoupling**: Never imports `openfin_player`, `openfin_tunnel_wireguard`, or `openfin_connector_jellyfin`; engines and sessions are injected via overridable Riverpod providers at the composition root (`apps/openfin_mobile`). Degrades Chromecast/AirPlay gracefully with a localized HUD notice when `VPN (WireGuard)` transport is active (`ADR-0013`) so private loopback/tunnel URLs never leak to LAN receivers.
 - **Localization**: Complete English (`en`) and French (`fr`) ARB coverage with zero hardcoded UI strings.

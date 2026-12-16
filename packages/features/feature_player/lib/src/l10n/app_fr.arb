@@ -85,6 +85,8 @@
   "playerNoticeCastDisconnectedResumedLocally": "Session Cast terminée. Lecture reprise en local.",
   "playerNoticeCastPermissionDenied": "L'autorisation d'accès au réseau local est requise pour détecter les appareils Cast.",
   "playerNoticeCastDisabledResumedLocally": "La diffusion vidéo a été désactivée. Lecture reprise en local.",
+  "playerNoticeCastUnavailableInVpnMode": "Chromecast et AirPlay sont indisponibles lorsque le mode VPN WireGuard est actif, car les récepteurs du réseau local ne peuvent pas accéder aux flux privés du tunnel.",
+  "playerNoticeCastDisconnectedForVpnMode": "Mode VPN WireGuard activé. Session Cast interrompue et lecture reprise en local.",
   "trailerPlayerBadgeLabel": "Bande-annonce",
   "trailerPlayerLoadingLabel": "Chargement de la bande-annonce…",
   "trailerTooltipMute": "Couper le son de la bande-annonce",

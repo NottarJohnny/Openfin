@@ -22,4 +22,4 @@ Exported exclusively through `package:openfin_connector_seerr/openfin_connector_
 
 ## Allowed Dependencies & Invariants
 - **Allowed internal Openfin dependencies**: `openfin_core` only.
-- **Pure-Dart & Transport invariants**: Zero Flutter SDK imports; zero cleartext `http://` transport; raw user passwords are never persisted or logged; all API paths are strictly relative (`api/v1/...`) so reverse-proxy subpaths are preserved.
+- **Pure-Dart & Transport invariants**: Zero Flutter SDK imports; zero WireGuard or `openfin_tunnel_wireguard` imports; validates wire base URLs via `OpenfinServerUrlValidator.tryNormalizeWireBaseUrl` (accepting canonical `https://` Web URLs and verified `http://127.0.0.1:<port>/t/<64-hex-token>/seerr` capability-bridge URLs while strictly rejecting arbitrary cleartext `http://` URLs on raw OS sockets, `ADR-0005` / `ADR-0013`), and resolves self-hosted `/imageproxy/` & `/avatarproxy/` artwork paths against the active wire base URL; raw user passwords are never persisted or logged; all API paths are strictly relative (`api/v1/...`) so reverse-proxy subpaths and loopback bridge prefixes are preserved.
