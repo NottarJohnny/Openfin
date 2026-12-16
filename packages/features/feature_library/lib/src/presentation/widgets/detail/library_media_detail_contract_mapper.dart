@@ -149,6 +149,7 @@ abstract final class LibraryMediaDetailContractMapper {
                     detail.id,
                     detail.mediaSources,
                   ),
+                  backdropUrl: detail.backdropUrl,
                 ),
               ),
             ),
@@ -447,6 +448,7 @@ abstract final class LibraryMediaDetailContractMapper {
               detail.id,
               detail.mediaSources,
             ),
+            backdropUrl: detail.backdropUrl,
           ),
         ),
       );
@@ -483,6 +485,7 @@ abstract final class LibraryMediaDetailContractMapper {
               targetEpisode.id,
               targetEpisode.mediaSources,
             ),
+            backdropUrl: detail.backdropUrl,
           ),
         ),
       );
@@ -496,6 +499,7 @@ abstract final class LibraryMediaDetailContractMapper {
           itemId: detail.id,
           title: detail.title,
           isSeries: true,
+          backdropUrl: detail.backdropUrl,
         ),
       ),
     );
@@ -672,6 +676,7 @@ abstract final class LibraryMediaDetailContractMapper {
                   episodeNumber: episode.episodeNumber,
                   restartFromBeginning: true,
                   mediaSourceId: selectedSourceId,
+                  backdropUrl: detail.backdropUrl,
                 ),
               ),
             ),
@@ -717,6 +722,7 @@ abstract final class LibraryMediaDetailContractMapper {
                     ? episode.playbackPositionTicks
                     : 0,
                 mediaSourceId: selectedSourceId,
+                backdropUrl: detail.backdropUrl,
               ),
             ),
       moreActionsTooltip: localizations.libraryDetailTooltipEpisodeMoreOptions,
