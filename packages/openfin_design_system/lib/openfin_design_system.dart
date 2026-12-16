@@ -8,6 +8,7 @@
 library;
 
 export 'src/components/controls/glass_action_button_widget.dart';
+export 'src/components/controls/glass_action_tile_widget.dart';
 export 'src/components/controls/glass_anchored_popover_controller.dart';
 export 'src/components/controls/glass_anchored_popover_trigger_widget.dart';
 export 'src/components/controls/glass_browse_top_control_bar_widget.dart';
@@ -35,6 +36,7 @@ export 'src/components/feedback/glass_notice_banner_widget.dart';
 export 'src/components/feedback/glass_pagination_footer_widget.dart';
 export 'src/components/feedback/glass_progress_bar_widget.dart';
 export 'src/components/feedback/glass_shimmer_box_widget.dart';
+export 'src/components/feedback/glass_status_action_banner_widget.dart';
 export 'src/components/feedback/glass_status_badge_widget.dart';
 export 'src/components/media/classic_poster_rail_carousel_widget.dart';
 export 'src/components/media/full_bleed_media_poster_card_widget.dart';
