@@ -323,6 +323,7 @@ final class LoopbackCapabilityBridgeServer {
         targetHeaders: clientResponse.headers,
         rewrittenLocationHeader: rewrittenLocationHeader,
         overrideContentLength: null,
+        statusCode: proxyResponse.statusCode,
       );
 
       if (incomingRequest.method.toUpperCase() == 'HEAD') {
@@ -391,6 +392,7 @@ final class LoopbackCapabilityBridgeServer {
       targetHeaders: clientResponse.headers,
       rewrittenLocationHeader: null,
       overrideContentLength: rewrittenBytes.length,
+      statusCode: proxyResponse.statusCode,
     );
     clientResponse.add(rewrittenBytes);
     await clientResponse.close();
@@ -510,8 +512,37 @@ final class LoopbackCapabilityBridgeServer {
     required HttpHeaders targetHeaders,
     required String? rewrittenLocationHeader,
     required int? overrideContentLength,
+    required int statusCode,
   }) {
-    targetHeaders.chunkedTransferEncoding = false;
+    final String? rawSourceContentLength = _findFirstHeaderValue(
+      sourceHeaders,
+      HttpHeaders.contentLengthHeader,
+    );
+    final int? parsedSourceContentLength = rawSourceContentLength == null
+        ? null
+        : int.tryParse(rawSourceContentLength.trim());
+    final int? knownContentLength =
+        overrideContentLength ?? parsedSourceContentLength;
+    final bool isBodylessStatus =
+        (statusCode >= 100 && statusCode < 200) ||
+        statusCode == HttpStatus.noContent ||
+        statusCode == HttpStatus.notModified;
+
+    // WHY: Only disable HTTP/1.1 chunked transfer encoding when an explicit
+    // Content-Length is known (such as HTTP 206 Range media streams or
+    // rewritten HLS manifests) or the status code forbids a body. When upstream
+    // omits Content-Length (chunked JSON API responses or 3xx redirects),
+    // keeping chunked framing enabled ensures keep-alive loopback clients
+    // observe end-of-stream immediately without waiting for socket EOF.
+    if (knownContentLength != null && knownContentLength >= 0) {
+      targetHeaders.chunkedTransferEncoding = false;
+      targetHeaders.contentLength = knownContentLength;
+    } else if (isBodylessStatus) {
+      targetHeaders.chunkedTransferEncoding = false;
+    } else {
+      targetHeaders.chunkedTransferEncoding = true;
+    }
+
     for (final MapEntry<String, List<String>> entry in sourceHeaders.entries) {
       final String lowerName = entry.key.toLowerCase();
       if (_hopByHopResponseHeaders.contains(lowerName)) {
@@ -521,8 +552,7 @@ final class LoopbackCapabilityBridgeServer {
           rewrittenLocationHeader != null) {
         continue;
       }
-      if (lowerName == HttpHeaders.contentLengthHeader &&
-          overrideContentLength != null) {
+      if (lowerName == HttpHeaders.contentLengthHeader) {
         continue;
       }
       for (final String value in entry.value) {
@@ -532,9 +562,6 @@ final class LoopbackCapabilityBridgeServer {
 
     if (rewrittenLocationHeader != null) {
       targetHeaders.set(HttpHeaders.locationHeader, rewrittenLocationHeader);
-    }
-    if (overrideContentLength != null) {
-      targetHeaders.contentLength = overrideContentLength;
     }
   }
 
