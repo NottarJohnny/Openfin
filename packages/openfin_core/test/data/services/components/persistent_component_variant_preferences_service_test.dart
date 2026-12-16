@@ -198,29 +198,35 @@ void main() {
 
     // Context: The stored component variants payload contains malformed JSON.
     // Expected result: Recovers cleanly with ResultStatus.partialSuccess, empty defaults, and preferencesStorageCorrupted.
-    test('getComponentVariantPreferences_corruptedPayload_returnsPartialSuccessWithDefaults', () async {
-      final InMemoryKeyValueStore store = InMemoryKeyValueStore(
-        initialEntries: const <String, String>{
-          OpenfinStorageKeys.componentVariants: '{corrupted-json',
-        },
-      );
-      final PersistentComponentVariantPreferencesService service =
-          PersistentComponentVariantPreferencesService(keyValueStore: store);
+    test(
+      'getComponentVariantPreferences_corruptedPayload_returnsPartialSuccessWithDefaults',
+      () async {
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore(
+          initialEntries: const <String, String>{
+            OpenfinStorageKeys.componentVariants: '{corrupted-json',
+          },
+        );
+        final PersistentComponentVariantPreferencesService service =
+            PersistentComponentVariantPreferencesService(keyValueStore: store);
 
-      final ObjectResult<ComponentVariantPreferences> result = await service
-          .getComponentVariantPreferences(
-            const GetComponentVariantPreferencesRequest(),
-          );
+        final ObjectResult<ComponentVariantPreferences> result = await service
+            .getComponentVariantPreferences(
+              const GetComponentVariantPreferencesRequest(),
+            );
 
-      expect(result.isSuccess, isTrue);
-      expect(result.status, ResultStatus.partialSuccess);
-      expect(result.data, ComponentVariantPreferences.empty);
-      expect(result.error?.code, OpenfinErrorCodes.preferencesStorageCorrupted);
-      expect(
-        result.error?.localizationKey,
-        OpenfinErrorLocalizationKeys.preferencesStorageCorrupted,
-      );
-    });
+        expect(result.isSuccess, isTrue);
+        expect(result.status, ResultStatus.partialSuccess);
+        expect(result.data, ComponentVariantPreferences.empty);
+        expect(
+          result.error?.code,
+          OpenfinErrorCodes.preferencesStorageCorrupted,
+        );
+        expect(
+          result.error?.localizationKey,
+          OpenfinErrorLocalizationKeys.preferencesStorageCorrupted,
+        );
+      },
+    );
 
     // Context: The underlying LocalKeyValueStore throws during writeString.
     // Expected result: Returns failure with OpenfinErrorCodes.preferencesStorageWriteFailed.

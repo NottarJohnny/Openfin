@@ -38,45 +38,48 @@ void main() {
 
     // Context: Audio languages toggle is disabled while subtitle languages remains enabled, then re-read from a fresh service instance.
     // Expected result: Audio and subtitle language toggles persist independently across restarts without affecting each other.
-    test('updateMediaDetailPreferences_audioAndSubtitleIndependent_persistsSeparately', () async {
-      final InMemoryKeyValueStore store = InMemoryKeyValueStore();
-      final PersistentMediaDetailPreferencesService service =
-          PersistentMediaDetailPreferencesService(keyValueStore: store);
+    test(
+      'updateMediaDetailPreferences_audioAndSubtitleIndependent_persistsSeparately',
+      () async {
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore();
+        final PersistentMediaDetailPreferencesService service =
+            PersistentMediaDetailPreferencesService(keyValueStore: store);
 
-      final ObjectResult<MediaDetailDisplayPreferences> disableAudio =
-          await service.updateMediaDetailPreferences(
-            const UpdateMediaDetailPreferencesRequest(
-              showAudioLanguages: false,
-            ),
-          );
+        final ObjectResult<MediaDetailDisplayPreferences> disableAudio =
+            await service.updateMediaDetailPreferences(
+              const UpdateMediaDetailPreferencesRequest(
+                showAudioLanguages: false,
+              ),
+            );
 
-      expect(disableAudio.isSuccess, isTrue);
-      expect(disableAudio.data?.showAudioLanguages, isFalse);
-      expect(disableAudio.data?.showSubtitleLanguages, isTrue);
+        expect(disableAudio.isSuccess, isTrue);
+        expect(disableAudio.data?.showAudioLanguages, isFalse);
+        expect(disableAudio.data?.showSubtitleLanguages, isTrue);
 
-      final PersistentMediaDetailPreferencesService restartedService =
-          PersistentMediaDetailPreferencesService(keyValueStore: store);
-      final ObjectResult<MediaDetailDisplayPreferences> reloaded =
-          await restartedService.getMediaDetailPreferences(
-            const GetMediaDetailPreferencesRequest(),
-          );
+        final PersistentMediaDetailPreferencesService restartedService =
+            PersistentMediaDetailPreferencesService(keyValueStore: store);
+        final ObjectResult<MediaDetailDisplayPreferences> reloaded =
+            await restartedService.getMediaDetailPreferences(
+              const GetMediaDetailPreferencesRequest(),
+            );
 
-      expect(reloaded.isSuccess, isTrue);
-      expect(reloaded.data?.showAudioLanguages, isFalse);
-      expect(reloaded.data?.showSubtitleLanguages, isTrue);
+        expect(reloaded.isSuccess, isTrue);
+        expect(reloaded.data?.showAudioLanguages, isFalse);
+        expect(reloaded.data?.showSubtitleLanguages, isTrue);
 
-      final ObjectResult<MediaDetailDisplayPreferences> flipSubtitles =
-          await restartedService.updateMediaDetailPreferences(
-            const UpdateMediaDetailPreferencesRequest(
-              showAudioLanguages: true,
-              showSubtitleLanguages: false,
-            ),
-          );
+        final ObjectResult<MediaDetailDisplayPreferences> flipSubtitles =
+            await restartedService.updateMediaDetailPreferences(
+              const UpdateMediaDetailPreferencesRequest(
+                showAudioLanguages: true,
+                showSubtitleLanguages: false,
+              ),
+            );
 
-      expect(flipSubtitles.isSuccess, isTrue);
-      expect(flipSubtitles.data?.showAudioLanguages, isTrue);
-      expect(flipSubtitles.data?.showSubtitleLanguages, isFalse);
-    });
+        expect(flipSubtitles.isSuccess, isTrue);
+        expect(flipSubtitles.data?.showAudioLanguages, isTrue);
+        expect(flipSubtitles.data?.showSubtitleLanguages, isFalse);
+      },
+    );
 
     // Context: UpdateMediaDetailPreferencesRequest is submitted with no fields specified.
     // Expected result: Returns ResultStatus.validationError with emptyMediaDetailPreferencesUpdate without writing to storage.

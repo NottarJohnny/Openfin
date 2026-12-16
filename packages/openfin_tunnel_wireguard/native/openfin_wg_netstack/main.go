@@ -1,0 +1,549 @@
+// Package main compiles Openfin's embedded userspace WireGuard + gVisor netstack
+// C-ABI shared/static library (`openfin_wg_netstack`).
+//
+// Per ADR-0013, all WireGuard packet framing, DNS resolution, and TCP/TLS media
+// sockets run strictly inside application userspace over a standard outbound UDP
+// socket — requiring zero Android VpnService prompts, zero Apple
+// NEPacketTunnelProvider entitlements, and zero Windows Wintun kernel drivers.
+package main
+
+/*
+#include <stdint.h>
+#include <stdlib.h>
+*/
+import "C"
+
+import (
+	"bytes"
+	"context"
+	"crypto/tls"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/netip"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+	"unsafe"
+
+	"golang.zx2c4.com/wireguard/conn"
+	"golang.zx2c4.com/wireguard/device"
+	"golang.zx2c4.com/wireguard/tun/netstack"
+)
+
+type activeTunnelRuntime struct {
+	wgDevice   *device.Device
+	tunnelNet  *netstack.Net
+	httpClient *http.Client
+	dnsServers []netip.Addr
+}
+
+type openStreamEntry struct {
+	body io.ReadCloser
+}
+
+var (
+	runtimeMutex  sync.RWMutex
+	activeRuntime *activeTunnelRuntime
+
+	streamsMutex   sync.Mutex
+	nextStreamID   int64
+	activeStreams  = make(map[int64]*openStreamEntry)
+)
+
+type statsResponsePayload struct {
+	Ok               bool   `json:"ok"`
+	LastHandshakeSec int64  `json:"lastHandshakeSec"`
+	RxBytes          int64  `json:"rxBytes"`
+	TxBytes          int64  `json:"txBytes"`
+	ErrorCode        string `json:"errorCode,omitempty"`
+	Message          string `json:"message,omitempty"`
+}
+
+type httpOpenRequestPayload struct {
+	Method  string              `json:"method"`
+	URL     string              `json:"url"`
+	Headers map[string][]string `json:"headers"`
+}
+
+type httpOpenResponsePayload struct {
+	Ok         bool                `json:"ok"`
+	Handle     int64               `json:"handle"`
+	StatusCode int                 `json:"statusCode"`
+	Headers    map[string][]string `json:"headers"`
+	ErrorCode  string              `json:"errorCode,omitempty"`
+	Message    string              `json:"message,omitempty"`
+}
+
+func encodeJSONCString(payload any) *C.char {
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return C.CString(`{"ok":false,"errorCode":"OPENFIN_UNEXPECTED_ERROR","message":"JSON marshal failure"}`)
+	}
+	return C.CString(string(encoded))
+}
+
+//export openfin_wg_start
+func openfin_wg_start(
+	uapiConfigCStr *C.char,
+	addressesCsvCStr *C.char,
+	dnsCsvCStr *C.char,
+	mtu C.int,
+	handshakeTimeoutMs C.int,
+) *C.char {
+	uapiConfig := C.GoString(uapiConfigCStr)
+	addressesCsv := C.GoString(addressesCsvCStr)
+	dnsCsv := C.GoString(dnsCsvCStr)
+
+	localAddresses, err := parseTunnelPrefixes(addressesCsv)
+	if err != nil {
+		return encodeJSONCString(statsResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_INVALID_ADDRESS_CIDR",
+			Message:   err.Error(),
+		})
+	}
+
+	dnsAddrs, err := parseDNSAddrs(dnsCsv)
+	if err != nil {
+		return encodeJSONCString(statsResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_INVALID_DNS_ADDRESS",
+			Message:   err.Error(),
+		})
+	}
+
+	// Tear down any previous userspace tunnel instance before starting a new one.
+	stopActiveRuntime()
+
+	tunDevice, tunnelNet, err := netstack.CreateNetTUN(localAddresses, dnsAddrs, int(mtu))
+	if err != nil {
+		return encodeJSONCString(statsResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_TUNNEL_CONNECTION_FAILED",
+			Message:   fmt.Sprintf("failed to initialize userspace netstack TUN: %v", err),
+		})
+	}
+
+	// Silent logger ensures PrivateKey / PresharedKey / UAPI material never
+	// prints to stdout or platform logcat.
+	wgDevice := device.NewDevice(tunDevice, conn.NewDefaultBind(), device.NewLogger(device.LogLevelSilent, ""))
+
+	// WHY: Keys and peer configuration are applied strictly in memory via UAPI
+	// IpcSet so zero plaintext .conf files ever touch the filesystem.
+	if err := wgDevice.IpcSet(uapiConfig); err != nil {
+		wgDevice.Close()
+		return encodeJSONCString(statsResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_INVALID_CONFIG_FORMAT",
+			Message:   "failed to apply in-memory WireGuard UAPI configuration",
+		})
+	}
+
+	if err := wgDevice.Up(); err != nil {
+		wgDevice.Close()
+		return encodeJSONCString(statsResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_TUNNEL_CONNECTION_FAILED",
+			Message:   fmt.Sprintf("failed to bring WireGuard device up: %v", err),
+		})
+	}
+
+	httpClient := buildNetstackHTTPClient(tunnelNet, dnsAddrs)
+
+	// WHY: WireGuard initiates its Noise_IKpsk2 handshake lazily upon outbound
+	// packet egress (or PersistentKeepalive). We trigger a lightweight tunnel
+	// probe and poll IpcGet() until `last_handshake_time_sec > 0` within the
+	// caller's bounded timeout so wrong keys, blocked UDP ports, or offline peers
+	// never report false-positive `Connected` status.
+	timeoutDuration := time.Duration(int(handshakeTimeoutMs)) * time.Millisecond
+	if timeoutDuration <= 0 {
+		timeoutDuration = 12 * time.Second
+	}
+	stats, verified := awaitVerifiedHandshake(wgDevice, tunnelNet, dnsAddrs, localAddresses, timeoutDuration)
+	if !verified {
+		wgDevice.Close()
+		return encodeJSONCString(statsResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_HANDSHAKE_TIMEOUT",
+			Message:   "WireGuard Noise_IKpsk2 peer handshake did not complete before timeout",
+		})
+	}
+
+	runtimeMutex.Lock()
+	activeRuntime = &activeTunnelRuntime{
+		wgDevice:   wgDevice,
+		tunnelNet:  tunnelNet,
+		httpClient: httpClient,
+		dnsServers: dnsAddrs,
+	}
+	runtimeMutex.Unlock()
+
+	stats.Ok = true
+	return encodeJSONCString(stats)
+}
+
+//export openfin_wg_stop
+func openfin_wg_stop() {
+	stopActiveRuntime()
+}
+
+//export openfin_wg_get_stats
+func openfin_wg_get_stats() *C.char {
+	runtimeMutex.RLock()
+	rt := activeRuntime
+	runtimeMutex.RUnlock()
+
+	if rt == nil || rt.wgDevice == nil {
+		return encodeJSONCString(statsResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_NOT_CONNECTED",
+			Message:   "WireGuard userspace engine is not running",
+		})
+	}
+
+	stats, err := readUapiStats(rt.wgDevice)
+	if err != nil {
+		return encodeJSONCString(statsResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_TUNNEL_CONNECTION_FAILED",
+			Message:   err.Error(),
+		})
+	}
+	stats.Ok = true
+	return encodeJSONCString(stats)
+}
+
+//export openfin_wg_http_open
+func openfin_wg_http_open(
+	requestJSONCStr *C.char,
+	bodyPtr *C.uint8_t,
+	bodyLen C.int,
+) *C.char {
+	runtimeMutex.RLock()
+	rt := activeRuntime
+	runtimeMutex.RUnlock()
+
+	if rt == nil || rt.httpClient == nil {
+		return encodeJSONCString(httpOpenResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_NOT_CONNECTED",
+			Message:   "WireGuard tunnel is not active",
+		})
+	}
+
+	var reqSpec httpOpenRequestPayload
+	if err := json.Unmarshal([]byte(C.GoString(requestJSONCStr)), &reqSpec); err != nil {
+		return encodeJSONCString(httpOpenResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_UNEXPECTED_ERROR",
+			Message:   "invalid proxy request descriptor",
+		})
+	}
+
+	var bodyReader io.Reader
+	if bodyPtr != nil && int(bodyLen) > 0 {
+		rawBytes := C.GoBytes(unsafe.Pointer(bodyPtr), bodyLen)
+		bodyReader = bytes.NewReader(rawBytes)
+	}
+
+	httpReq, err := http.NewRequest(reqSpec.Method, reqSpec.URL, bodyReader)
+	if err != nil {
+		return encodeJSONCString(httpOpenResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_TUNNEL_CONNECTION_FAILED",
+			Message:   err.Error(),
+		})
+	}
+
+	for headerName, values := range reqSpec.Headers {
+		for _, value := range values {
+			httpReq.Header.Add(headerName, value)
+		}
+	}
+
+	resp, err := rt.httpClient.Do(httpReq)
+	if err != nil {
+		errorCode := "OPENFIN_WIREGUARD_TUNNEL_CONNECTION_FAILED"
+		if strings.Contains(strings.ToLower(err.Error()), "lookup") ||
+			strings.Contains(strings.ToLower(err.Error()), "no such host") {
+			errorCode = "OPENFIN_WIREGUARD_TUNNEL_DNS_RESOLUTION_FAILED"
+		}
+		return encodeJSONCString(httpOpenResponsePayload{
+			Ok:        false,
+			ErrorCode: errorCode,
+			Message:   err.Error(),
+		})
+	}
+
+	handle := atomic.AddInt64(&nextStreamID, 1)
+	streamsMutex.Lock()
+	activeStreams[handle] = &openStreamEntry{body: resp.Body}
+	streamsMutex.Unlock()
+
+	return encodeJSONCString(httpOpenResponsePayload{
+		Ok:         true,
+		Handle:     handle,
+		StatusCode: resp.StatusCode,
+		Headers:    resp.Header,
+	})
+}
+
+//export openfin_wg_http_read_chunk
+func openfin_wg_http_read_chunk(
+	handle C.int64_t,
+	bufferPtr *C.uint8_t,
+	bufferCapacity C.int,
+) C.int {
+	if bufferPtr == nil || int(bufferCapacity) <= 0 {
+		return -1
+	}
+
+	streamsMutex.Lock()
+	entry := activeStreams[int64(handle)]
+	streamsMutex.Unlock()
+	if entry == nil || entry.body == nil {
+		return -1
+	}
+
+	targetSlice := unsafe.Slice((*byte)(unsafe.Pointer(bufferPtr)), int(bufferCapacity))
+	bytesRead, err := entry.body.Read(targetSlice)
+	if bytesRead > 0 {
+		return C.int(bytesRead)
+	}
+	if err == io.EOF {
+		return 0
+	}
+	return -1
+}
+
+//export openfin_wg_http_close
+func openfin_wg_http_close(handle C.int64_t) {
+	streamsMutex.Lock()
+	entry, exists := activeStreams[int64(handle)]
+	if exists {
+		delete(activeStreams, int64(handle))
+	}
+	streamsMutex.Unlock()
+
+	if exists && entry != nil && entry.body != nil {
+		_ = entry.body.Close()
+	}
+}
+
+//export openfin_wg_free_string
+func openfin_wg_free_string(strPtr *C.char) {
+	if strPtr != nil {
+		C.free(unsafe.Pointer(strPtr))
+	}
+}
+
+func stopActiveRuntime() {
+	streamsMutex.Lock()
+	openEntries := make([]*openStreamEntry, 0, len(activeStreams))
+	for key, entry := range activeStreams {
+		openEntries = append(openEntries, entry)
+		delete(activeStreams, key)
+	}
+	streamsMutex.Unlock()
+
+	for _, entry := range openEntries {
+		if entry != nil && entry.body != nil {
+			_ = entry.body.Close()
+		}
+	}
+
+	runtimeMutex.Lock()
+	rt := activeRuntime
+	activeRuntime = nil
+	runtimeMutex.Unlock()
+
+	if rt != nil {
+		if rt.httpClient != nil {
+			rt.httpClient.CloseIdleConnections()
+		}
+		if rt.wgDevice != nil {
+			rt.wgDevice.Close()
+		}
+	}
+}
+
+func buildNetstackHTTPClient(tunnelNet *netstack.Net, dnsServers []netip.Addr) *http.Client {
+	// WHY: Resolve hostnames strictly inside gVisor netstack against configured
+	// `[Interface] DNS` servers so private LAN/VPN names never leak to ISP or
+	// host OS DNS resolvers.
+	var customResolver *net.Resolver
+	if len(dnsServers) > 0 {
+		dnsTarget := net.JoinHostPort(dnsServers[0].String(), "53")
+		customResolver = &net.Resolver{
+			PreferGo: true,
+			Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
+				if strings.HasPrefix(network, "tcp") {
+					return tunnelNet.DialContext(ctx, "tcp", dnsTarget)
+				}
+				return tunnelNet.DialContext(ctx, "udp", dnsTarget)
+			},
+		}
+	}
+
+	dialTunnel := func(ctx context.Context, network, address string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(address)
+		if err != nil {
+			return nil, err
+		}
+		if _, parseErr := netip.ParseAddr(host); parseErr != nil {
+			if customResolver == nil {
+				return nil, fmt.Errorf("lookup %s: no [Interface] DNS configured in WireGuard profile", host)
+			}
+			resolvedAddrs, lookupErr := customResolver.LookupIPAddr(ctx, host)
+			if lookupErr != nil || len(resolvedAddrs) == 0 {
+				return nil, fmt.Errorf("lookup %s over WireGuard DNS failed: %v", host, lookupErr)
+			}
+			return tunnelNet.DialContext(ctx, network, net.JoinHostPort(resolvedAddrs[0].IP.String(), port))
+		}
+		return tunnelNet.DialContext(ctx, network, address)
+	}
+
+	transport := &http.Transport{
+		DialContext:           dialTunnel,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          32,
+		IdleConnTimeout:       60 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ExpectContinueTimeout: 1 * time.Second,
+		DisableCompression:    true,
+		TLSClientConfig: &tls.Config{
+			MinVersion: tls.VersionTLS12,
+		},
+	}
+
+	return &http.Client{
+		Transport: transport,
+		// WHY: Never follow 3xx redirects automatically inside Go; return the raw
+		// 3xx response to LoopbackCapabilityBridgeServer so it can enforce the
+		// registered-origin anti-SSRF allowlist before rewriting Location headers.
+		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+}
+
+func awaitVerifiedHandshake(
+	wgDevice *device.Device,
+	tunnelNet *netstack.Net,
+	dnsServers []netip.Addr,
+	localAddresses []netip.Addr,
+	timeout time.Duration,
+) (statsResponsePayload, bool) {
+	deadline := time.Now().Add(timeout)
+
+	triggerTunnelInitiationPacket(tunnelNet, dnsServers, localAddresses)
+
+	ticker := time.NewTicker(120 * time.Millisecond)
+	defer ticker.Stop()
+
+	probeCounter := 0
+	for {
+		stats, err := readUapiStats(wgDevice)
+		if err == nil && stats.LastHandshakeSec > 0 {
+			return stats, true
+		}
+		if time.Now().After(deadline) {
+			return stats, false
+		}
+		<-ticker.C
+		probeCounter++
+		if probeCounter%8 == 0 {
+			triggerTunnelInitiationPacket(tunnelNet, dnsServers, localAddresses)
+		}
+	}
+}
+
+func triggerTunnelInitiationPacket(
+	tunnelNet *netstack.Net,
+	dnsServers []netip.Addr,
+	localAddresses []netip.Addr,
+) {
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 350*time.Millisecond)
+		defer cancel()
+
+		targetAddr := "10.255.255.254:53"
+		if len(dnsServers) > 0 {
+			targetAddr = net.JoinHostPort(dnsServers[0].String(), "53")
+		} else if len(localAddresses) > 0 && localAddresses[0].Is6() {
+			targetAddr = "[fd00::1]:53"
+		}
+		connHandle, err := tunnelNet.DialContext(ctx, "udp", targetAddr)
+		if err == nil && connHandle != nil {
+			_, _ = connHandle.Write([]byte{0})
+			_ = connHandle.Close()
+		}
+	}()
+}
+
+func readUapiStats(wgDevice *device.Device) (statsResponsePayload, error) {
+	uapiOutput, err := wgDevice.IpcGet()
+	if err != nil {
+		return statsResponsePayload{}, err
+	}
+
+	var result statsResponsePayload
+	for _, line := range strings.Split(uapiOutput, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "last_handshake_time_sec=") {
+			val, _ := strconv.ParseInt(strings.TrimPrefix(trimmed, "last_handshake_time_sec="), 10, 64)
+			if val > result.LastHandshakeSec {
+				result.LastHandshakeSec = val
+			}
+		} else if strings.HasPrefix(trimmed, "rx_bytes=") {
+			val, _ := strconv.ParseInt(strings.TrimPrefix(trimmed, "rx_bytes="), 10, 64)
+			result.RxBytes += val
+		} else if strings.HasPrefix(trimmed, "tx_bytes=") {
+			val, _ := strconv.ParseInt(strings.TrimPrefix(trimmed, "tx_bytes="), 10, 64)
+			result.TxBytes += val
+		}
+	}
+	return result, nil
+}
+
+func parseTunnelPrefixes(addressesCsv string) ([]netip.Addr, error) {
+	var addrs []netip.Addr
+	for _, token := range strings.Split(addressesCsv, ",") {
+		trimmed := strings.TrimSpace(token)
+		if trimmed == "" {
+			continue
+		}
+		prefix, err := netip.ParsePrefix(trimmed)
+		if err != nil {
+			return nil, fmt.Errorf("invalid tunnel CIDR %q: %w", trimmed, err)
+		}
+		addrs = append(addrs, prefix.Addr())
+	}
+	if len(addrs) == 0 {
+		return nil, fmt.Errorf("at least one [Interface] Address CIDR is required")
+	}
+	return addrs, nil
+}
+
+func parseDNSAddrs(dnsCsv string) ([]netip.Addr, error) {
+	var addrs []netip.Addr
+	for _, token := range strings.Split(dnsCsv, ",") {
+		trimmed := strings.TrimSpace(token)
+		if trimmed == "" {
+			continue
+		}
+		addr, err := netip.ParseAddr(trimmed)
+		if err != nil {
+			return nil, fmt.Errorf("invalid [Interface] DNS IP %q: %w", trimmed, err)
+		}
+		addrs = append(addrs, addr)
+	}
+	return addrs, nil
+}
+
+func main() {}

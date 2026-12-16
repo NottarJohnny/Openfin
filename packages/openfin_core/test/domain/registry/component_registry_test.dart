@@ -232,50 +232,53 @@ void main() {
 
     // Context: Available variants are queried under enabled, variant-disabled, and master-disabled flag maps.
     // Expected result: Default variant is always present; non-default variants appear only when both flags are enabled.
-    test('resolveAvailableVariants_flagFiltering_excludesDisabledNonDefaultVariants', () {
-      final ComponentRegistry registry =
-          DefaultComponentCatalog.buildRegistry();
+    test(
+      'resolveAvailableVariants_flagFiltering_excludesDisabledNonDefaultVariants',
+      () {
+        final ComponentRegistry registry =
+            DefaultComponentCatalog.buildRegistry();
 
-      final List<ComponentVariantDescriptor> allEnabled = registry
-          .resolveAvailableVariants(
-            slotId: ComponentSlotIds.mediaCarousel,
-            effectiveFlags: const <String, bool>{
-              FeatureFlagIds.settingsSectionComponentVariants: true,
-              FeatureFlagIds.componentCarouselSpotlightBackdrop: true,
-            },
-          );
-      final List<ComponentVariantDescriptor> spotlightDisabled = registry
-          .resolveAvailableVariants(
-            slotId: ComponentSlotIds.mediaCarousel,
-            effectiveFlags: const <String, bool>{
-              FeatureFlagIds.settingsSectionComponentVariants: true,
-              FeatureFlagIds.componentCarouselSpotlightBackdrop: false,
-            },
-          );
-      final List<ComponentVariantDescriptor> masterDisabled = registry
-          .resolveAvailableVariants(
-            slotId: ComponentSlotIds.mediaCarousel,
-            effectiveFlags: const <String, bool>{
-              FeatureFlagIds.settingsSectionComponentVariants: false,
-              FeatureFlagIds.componentCarouselSpotlightBackdrop: true,
-            },
-          );
+        final List<ComponentVariantDescriptor> allEnabled = registry
+            .resolveAvailableVariants(
+              slotId: ComponentSlotIds.mediaCarousel,
+              effectiveFlags: const <String, bool>{
+                FeatureFlagIds.settingsSectionComponentVariants: true,
+                FeatureFlagIds.componentCarouselSpotlightBackdrop: true,
+              },
+            );
+        final List<ComponentVariantDescriptor> spotlightDisabled = registry
+            .resolveAvailableVariants(
+              slotId: ComponentSlotIds.mediaCarousel,
+              effectiveFlags: const <String, bool>{
+                FeatureFlagIds.settingsSectionComponentVariants: true,
+                FeatureFlagIds.componentCarouselSpotlightBackdrop: false,
+              },
+            );
+        final List<ComponentVariantDescriptor> masterDisabled = registry
+            .resolveAvailableVariants(
+              slotId: ComponentSlotIds.mediaCarousel,
+              effectiveFlags: const <String, bool>{
+                FeatureFlagIds.settingsSectionComponentVariants: false,
+                FeatureFlagIds.componentCarouselSpotlightBackdrop: true,
+              },
+            );
 
-      expect(
-        allEnabled.map((ComponentVariantDescriptor v) => v.variantId),
-        <String>[
-          ComponentVariantIds.carouselClassicPosterRail,
-          ComponentVariantIds.carouselSpotlightBackdrop,
-        ],
-      );
-      expect(
-        spotlightDisabled.map((ComponentVariantDescriptor v) => v.variantId),
-        <String>[ComponentVariantIds.carouselClassicPosterRail],
-      );
-      expect(
-        masterDisabled.map((ComponentVariantDescriptor v) => v.variantId),
-        <String>[ComponentVariantIds.carouselClassicPosterRail],
-      );
-    });
+        expect(
+          allEnabled.map((ComponentVariantDescriptor v) => v.variantId),
+          <String>[
+            ComponentVariantIds.carouselClassicPosterRail,
+            ComponentVariantIds.carouselSpotlightBackdrop,
+          ],
+        );
+        expect(
+          spotlightDisabled.map((ComponentVariantDescriptor v) => v.variantId),
+          <String>[ComponentVariantIds.carouselClassicPosterRail],
+        );
+        expect(
+          masterDisabled.map((ComponentVariantDescriptor v) => v.variantId),
+          <String>[ComponentVariantIds.carouselClassicPosterRail],
+        );
+      },
+    );
   });
 }

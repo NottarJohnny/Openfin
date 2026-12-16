@@ -28,7 +28,8 @@ final class NoopPlayerDeviceControlService
     code: OpenfinErrorCodes.playerDeviceControlUnsupported,
     localizationKey:
         OpenfinErrorLocalizationKeys.playerDeviceControlUnsupported,
-    technicalMessage: 'Picture-in-Picture is not supported by NoopPlayerDeviceControlService.',
+    technicalMessage:
+        'Picture-in-Picture is not supported by NoopPlayerDeviceControlService.',
   );
 
   @override

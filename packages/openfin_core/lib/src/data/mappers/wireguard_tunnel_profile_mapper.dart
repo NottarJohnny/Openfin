@@ -106,7 +106,7 @@ final class WireguardTunnelProfileMapper {
       final List<String>? dnsServers = interfaceRaw[_dnsServersField] == null
           ? const <String>[]
           : _tryReadStringList(interfaceRaw[_dnsServersField]);
-      final Object? mtuRaw =
+      final Object mtuRaw =
           interfaceRaw[_mtuField] ?? WireguardInterfaceConfig.defaultMtu;
 
       final Object? publicKeyRaw = peerRaw[_publicKeyField];

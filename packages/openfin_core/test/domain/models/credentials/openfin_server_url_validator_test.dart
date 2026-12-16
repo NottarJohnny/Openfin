@@ -172,24 +172,29 @@ void main() {
 
     // Context: User enters schemeless hostnames with optional custom ports, reverse-proxy subpaths, and trailing slashes.
     // Expected result: Prepends https://, preserves ports and subpaths, and strips trailing slashes and surrounding whitespace.
-    test('tryNormalizeUserInputUrl_schemelessHostWithPortAndSubpath_prependsHttpsAndTrimsSlash', () {
-      expect(
-        OpenfinServerUrlValidator.tryNormalizeUserInputUrl('seerr.example.com'),
-        'https://seerr.example.com',
-      );
-      expect(
-        OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
-          '  seerr.example.com:5055/seerr/  ',
-        ),
-        'https://seerr.example.com:5055/seerr',
-      );
-      expect(
-        OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
-          '192.168.1.25:8443/apps/seerr///',
-        ),
-        'https://192.168.1.25:8443/apps/seerr',
-      );
-    });
+    test(
+      'tryNormalizeUserInputUrl_schemelessHostWithPortAndSubpath_prependsHttpsAndTrimsSlash',
+      () {
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
+            'seerr.example.com',
+          ),
+          'https://seerr.example.com',
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
+            '  seerr.example.com:5055/seerr/  ',
+          ),
+          'https://seerr.example.com:5055/seerr',
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
+            '192.168.1.25:8443/apps/seerr///',
+          ),
+          'https://192.168.1.25:8443/apps/seerr',
+        );
+      },
+    );
 
     // Context: User explicitly enters a cleartext http:// or http: server URL.
     // Expected result: Returns null without silently upgrading to https://.
@@ -247,28 +252,31 @@ void main() {
 
     // Context: User enters non-HTTPS schemes, embedded credentials, query strings, fragments, leading slashes, or whitespace.
     // Expected result: Rejects every invalid input and returns null.
-    test('tryNormalizeUserInputUrl_ftpOrEmbeddedCredentialsOrQueryOrFragment_returnsNull', () {
-      const List<String> invalidUserInputs = <String>[
-        '',
-        '   ',
-        'ftp://seerr.example.com',
-        'ws://seerr.example.com',
-        'user:pass@seerr.example.com',
-        'https://user:pass@seerr.example.com',
-        'seerr.example.com?token=secret',
-        'seerr.example.com/seerr#section',
-        '//seerr.example.com',
-        '/seerr',
-        'seerr example.com',
-      ];
+    test(
+      'tryNormalizeUserInputUrl_ftpOrEmbeddedCredentialsOrQueryOrFragment_returnsNull',
+      () {
+        const List<String> invalidUserInputs = <String>[
+          '',
+          '   ',
+          'ftp://seerr.example.com',
+          'ws://seerr.example.com',
+          'user:pass@seerr.example.com',
+          'https://user:pass@seerr.example.com',
+          'seerr.example.com?token=secret',
+          'seerr.example.com/seerr#section',
+          '//seerr.example.com',
+          '/seerr',
+          'seerr example.com',
+        ];
 
-      for (final String invalidInput in invalidUserInputs) {
-        expect(
-          OpenfinServerUrlValidator.tryNormalizeUserInputUrl(invalidInput),
-          isNull,
-          reason: invalidInput,
-        );
-      }
-    });
+        for (final String invalidInput in invalidUserInputs) {
+          expect(
+            OpenfinServerUrlValidator.tryNormalizeUserInputUrl(invalidInput),
+            isNull,
+            reason: invalidInput,
+          );
+        }
+      },
+    );
   });
 }
