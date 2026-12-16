@@ -6,7 +6,10 @@ import 'package:openfin_core/openfin_core.dart';
 /// tests without native `libmpv` FFI calls.
 final class FakeOpenfinPlayerEngine implements OpenfinPlayerEngine {
   /// Creates a [FakeOpenfinPlayerEngine].
-  FakeOpenfinPlayerEngine({this.openMediaHandler});
+  FakeOpenfinPlayerEngine({
+    this.openMediaHandler,
+    this.autoRenderFirstFrame = true,
+  });
 
   final StreamController<PlayerEngineState> _controller =
       StreamController<PlayerEngineState>.broadcast();
@@ -15,6 +18,13 @@ final class FakeOpenfinPlayerEngine implements OpenfinPlayerEngine {
   /// Direct Play open failures triggering HLS fallback).
   final Future<ActionResult> Function(OpenPlayerMediaRequest request)?
   openMediaHandler;
+
+  /// Whether [openMedia] immediately emits
+  /// `PlayerEngineState.hasRenderedFirstFrame = true`.
+  ///
+  /// Defaults to `true` so existing playback tests proceed directly to active
+  /// playback without needing to emit a synthetic first-frame event.
+  final bool autoRenderFirstFrame;
 
   /// Recorded [OpenPlayerMediaRequest] calls.
   final List<OpenPlayerMediaRequest> openMediaRequests =
@@ -86,6 +96,7 @@ final class FakeOpenfinPlayerEngine implements OpenfinPlayerEngine {
         duration: _state.duration > Duration.zero
             ? _state.duration
             : const Duration(minutes: 30),
+        hasRenderedFirstFrame: autoRenderFirstFrame,
       ),
     );
     return ActionResult.success(actionType: request.actionType);
@@ -156,7 +167,12 @@ final class FakeOpenfinPlayerEngine implements OpenfinPlayerEngine {
   @override
   Future<ActionResult> stop(PlayerPlaybackCommandRequest request) async {
     stopCount += 1;
-    emitState(_state.copyWith(status: PlayerEngineStatus.idle));
+    emitState(
+      _state.copyWith(
+        status: PlayerEngineStatus.idle,
+        hasRenderedFirstFrame: false,
+      ),
+    );
     return ActionResult.success(actionType: request.actionType);
   }
 

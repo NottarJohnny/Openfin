@@ -11,6 +11,7 @@ export 'src/domain/player_cast_artwork_url_builder.dart';
 export 'src/domain/player_cast_load_request_builder.dart';
 export 'src/domain/player_feature_flags_state.dart';
 export 'src/domain/player_jellyfin_session_state.dart';
+export 'src/domain/player_launch_backdrop_url_builder.dart';
 export 'src/domain/player_quality_preset.dart';
 export 'src/domain/player_quality_preset_catalog.dart';
 export 'src/domain/player_session_error_kind.dart';

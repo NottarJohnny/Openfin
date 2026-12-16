@@ -14,6 +14,7 @@ final class PlayerSessionViewState {
   PlayerSessionViewState({
     required this.activeIntent,
     this.isInitializing = true,
+    this.isAwaitingFirstFrame = true,
     this.isAwaitingVideoLoad = false,
     this.engineState,
     this.playbackInfo,
@@ -64,6 +65,16 @@ final class PlayerSessionViewState {
 
   /// Whether initial `PlaybackInfo` negotiation or stream opening is underway.
   final bool isInitializing;
+
+  /// Whether the player is waiting for the first video frame of the currently
+  /// launched movie or TV episode to render before dismissing the fullscreen
+  /// launch backdrop.
+  ///
+  /// Set to `true` only on initial playback launch, Next/Previous Episode
+  /// transitions, retry after a fatal error, and initial Direct Play -> HLS
+  /// fallback. Never re-enabled on mid-playback pause, rebuffering, or
+  /// quality/version switches.
+  final bool isAwaitingFirstFrame;
 
   /// Whether the player has issued a stream open/switch/cast load and is
   /// waiting for the active stream to become ready (eliminates dead-gap
@@ -250,10 +261,24 @@ final class PlayerSessionViewState {
   /// Alias for [effectiveIsBuffering] preserving backward compatibility.
   bool get isBuffering => effectiveIsBuffering;
 
+  /// Whether the fullscreen horizontal launch backdrop overlay should cover
+  /// the player viewport.
+  ///
+  /// Remains `true` continuously across initial `PlaybackInfo` negotiation and
+  /// initial decoder buffering until the first video frame is ready, while
+  /// yielding immediately to fatal error overlays, active Cast playback, and
+  /// Picture-in-Picture windows.
+  bool get isLaunchBackdropVisible =>
+      (isInitializing || isAwaitingFirstFrame) &&
+      errorKind == null &&
+      !isCasting &&
+      !isInPipMode;
+
   /// Returns a copy of this state with selectively overridden fields.
   PlayerSessionViewState copyWith({
     MediaPlaybackIntent? activeIntent,
     bool? isInitializing,
+    bool? isAwaitingFirstFrame,
     bool? isAwaitingVideoLoad,
     PlayerEngineState? engineState,
     JellyfinPlaybackInfo? playbackInfo,
@@ -311,6 +336,7 @@ final class PlayerSessionViewState {
     return PlayerSessionViewState(
       activeIntent: activeIntent ?? this.activeIntent,
       isInitializing: isInitializing ?? this.isInitializing,
+      isAwaitingFirstFrame: isAwaitingFirstFrame ?? this.isAwaitingFirstFrame,
       isAwaitingVideoLoad: isAwaitingVideoLoad ?? this.isAwaitingVideoLoad,
       engineState: engineState ?? this.engineState,
       playbackInfo: clearPlaybackInfo

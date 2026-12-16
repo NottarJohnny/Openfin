@@ -164,10 +164,12 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final PlayerFeatureFlagsState initialFlags = ref.read(
       playerFeatureFlagsProvider,
     );
+    final CastSessionState initialCastState = _castService.currentSessionState;
     _latestState = PlayerSessionViewState(
       activeIntent: initialIntent,
+      isAwaitingFirstFrame: !initialCastState.isConnected,
       isCastFeatureEnabled: initialFlags.isCastEnabled,
-      castSessionState: _castService.currentSessionState,
+      castSessionState: initialCastState,
       discoveredCastDevices: _castService.currentDiscoveredDevices,
     );
     _engineSubscription = _engine.stateStream.listen(_handleEngineState);
@@ -212,6 +214,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
           resumeTicks <= 0 && state.activeIntent.restartFromBeginning,
       mediaSourceId:
           state.activeSource?.mediaSourceId ?? state.activeIntent.mediaSourceId,
+      backdropUrl: state.activeIntent.backdropUrl,
     );
     await _loadIntent(retryIntent);
   }
@@ -909,6 +912,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         seasonNumber: targetEpisode.seasonNumber,
         episodeNumber: targetEpisode.episodeNumber,
         restartFromBeginning: true,
+        backdropUrl: state.activeIntent.backdropUrl,
       );
       await _loadIntent(targetIntent);
     } finally {
@@ -1052,9 +1056,14 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     // WHY: Reset every transient per-episode HUD state (segments, Up Next,
     // open popovers, gesture pills, scrubbing preview, and errors) upfront so
     // switching episodes never leaks stale overlays from the departing episode.
+    // `isAwaitingFirstFrame` is armed exclusively here (initial launch,
+    // Next/Previous Episode transition, retry after error, and initial Direct
+    // Play -> HLS fallback) so mid-playback pause, rebuffering, or
+    // quality/version switches never re-cover active video with the backdrop.
     state = state.copyWith(
       activeIntent: intent,
       isInitializing: true,
+      isAwaitingFirstFrame: !state.isCasting,
       isAwaitingVideoLoad: true,
       clearPlaybackInfo: true,
       clearActiveSource: true,
@@ -1083,6 +1092,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (!session.hasCompleteCredentials) {
       state = state.copyWith(
         isInitializing: false,
+        isAwaitingFirstFrame: false,
         errorKind: PlayerSessionErrorKind.unconfiguredServer,
       );
       return;
@@ -1119,6 +1129,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (infoResult.isFailure || infoResult.data?.primarySource == null) {
       state = state.copyWith(
         isInitializing: false,
+        isAwaitingFirstFrame: false,
         errorKind: _classifyErrorKind(infoResult.status),
         errorTechnicalMessage: infoResult.error?.technicalMessage,
       );
@@ -1246,6 +1257,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       if (state.isCasting) {
         state = state.copyWith(
           isInitializing: false,
+          isAwaitingFirstFrame: false,
           isAwaitingVideoLoad: false,
         );
         _showTransientNotice(PlayerTransientNoticeKind.castMediaLoadFailed);
@@ -1257,7 +1269,18 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
 
-    state = state.copyWith(isInitializing: false);
+    // WHY: Checking `_engine.currentState.hasRenderedFirstFrame` synchronously
+    // right after `openMedia` handles fast or stubbed engines that already
+    // signalled first-frame readiness before `openMedia` returned, while real
+    // decoders keep `isAwaitingFirstFrame` true until their first frame paints.
+    final bool hasRenderedFirstFrameSynchronously =
+        state.isCasting || _engine.currentState.hasRenderedFirstFrame;
+    state = state.copyWith(
+      isInitializing: false,
+      isAwaitingFirstFrame: hasRenderedFirstFrameSynchronously
+          ? false
+          : state.isAwaitingFirstFrame,
+    );
     _resetHudAutoHideTimer();
     if (!state.isCasting) {
       await _applyInitialTracksToEngineIfReady();
@@ -1957,6 +1980,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (!_isDisposed) {
       state = state.copyWith(
         isInitializing: false,
+        isAwaitingFirstFrame: false,
         errorKind: PlayerSessionErrorKind.playbackFailed,
         errorTechnicalMessage: failureMessage,
       );
@@ -1971,7 +1995,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     // While actively casting, local engine emissions must not overwrite remote
     // playback telemetry, skip segments, or Up Next triggers.
     if (state.isCasting) {
-      state = state.copyWith(engineState: engineState);
+      state = state.copyWith(
+        engineState: engineState,
+        isAwaitingFirstFrame: false,
+      );
       return;
     }
 
@@ -1998,17 +2025,34 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         engineState.status == PlayerEngineStatus.error ||
         engineState.status == PlayerEngineStatus.completed;
 
+    final bool wasAwaitingFirstFrame = state.isAwaitingFirstFrame;
+    final bool isFirstFrameResolved =
+        engineState.hasRenderedFirstFrame ||
+        engineState.status == PlayerEngineStatus.error ||
+        engineState.status == PlayerEngineStatus.completed;
+    final bool nextAwaitingFirstFrame = isFirstFrameResolved
+        ? false
+        : state.isAwaitingFirstFrame;
+
     state = state.copyWith(
       engineState: engineState,
       isInitializing:
           engineState.status == PlayerEngineStatus.loading &&
           state.isInitializing,
+      isAwaitingFirstFrame: nextAwaitingFirstFrame,
       isAwaitingVideoLoad: isLocalStreamReady
           ? false
           : state.isAwaitingVideoLoad,
       activeSkipSegment: activeSkipSegment,
       clearActiveSkipSegment: activeSkipSegment == null,
     );
+
+    // WHY: Restart the 5-second HUD auto-hide countdown when the launch
+    // backdrop dismisses (`true -> false`) so the HUD stays legible for its
+    // full initial window after video playback becomes visible.
+    if (wasAwaitingFirstFrame && !nextAwaitingFirstFrame) {
+      _resetHudAutoHideTimer();
+    }
 
     if (engineState.status == PlayerEngineStatus.error) {
       unawaited(
@@ -2984,6 +3028,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
 
     state = state.copyWith(
       castSessionState: nextCastState,
+      isAwaitingFirstFrame: isNowConnected ? false : state.isAwaitingFirstFrame,
       isAwaitingVideoLoad: isRemoteReady ? false : state.isAwaitingVideoLoad,
       activeSkipSegment: activeSkipSegment,
       clearActiveSkipSegment: isNowConnected && activeSkipSegment == null,

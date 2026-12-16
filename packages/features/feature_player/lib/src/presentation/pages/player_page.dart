@@ -8,6 +8,7 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../domain/player_cast_artwork_url_builder.dart';
 import '../../domain/player_jellyfin_session_state.dart';
+import '../../domain/player_launch_backdrop_url_builder.dart';
 import '../../domain/player_quality_preset.dart';
 import '../../domain/player_video_surface_builder.dart';
 import '../../l10n/generated/feature_player_localizations.dart';
@@ -21,6 +22,7 @@ import '../providers/player_video_surface_builder_provider.dart';
 import '../state/player_session_view_state.dart';
 import '../widgets/player_error_recovery_widget.dart';
 import '../widgets/player_gesture_overlay_widget.dart';
+import '../widgets/player_launch_backdrop_transition_widget.dart';
 import '../widgets/player_loading_overlay_widget.dart';
 
 /// Top-level fullscreen video player page mounted outside the Floating Glass
@@ -209,6 +211,12 @@ final class _PlayerPageState extends ConsumerState<PlayerPage>
       seasonNumber: sessionState.activeIntent.seasonNumber,
       episodeNumber: sessionState.activeIntent.episodeNumber,
     );
+    final List<String> launchBackdropUrls =
+        PlayerLaunchBackdropUrlBuilder.buildBackdropCandidateUrls(
+          serverUrl: jellyfinSession.serverUrl,
+          intent: sessionState.activeIntent,
+          accessToken: jellyfinSession.accessToken,
+        );
 
     return PopScope(
       canPop: false,
@@ -289,7 +297,7 @@ final class _PlayerPageState extends ConsumerState<PlayerPage>
             // isolated inside ComponentVariantHostWidget's error boundary.
             if (!sessionState.isInPipMode &&
                 sessionState.errorKind == null &&
-                !sessionState.isInitializing)
+                !sessionState.isLaunchBackdropVisible)
               ComponentVariantHostWidget(
                 slotId: ComponentSlotIds.videoPlayerHud,
                 variantId: activeHudVariant.variantId,
@@ -303,12 +311,18 @@ final class _PlayerPageState extends ConsumerState<PlayerPage>
                 },
               ),
 
-            // Layer 3: Initial stream negotiation loading overlay.
-            if (sessionState.isInitializing && sessionState.errorKind == null)
-              PlayerLoadingOverlayWidget(
+            // Layer 3: Fullscreen horizontal launch backdrop & loading overlay
+            // (persists across PlaybackInfo negotiation and initial video
+            // buffering until the first video frame renders, then fades out).
+            PlayerLaunchBackdropTransitionWidget(
+              isVisible: sessionState.isLaunchBackdropVisible,
+              child: PlayerLoadingOverlayWidget(
                 title: formattedTitle,
+                backdropUrls: launchBackdropUrls,
+                showBackdropLayer: true,
                 onClose: () => unawaited(_handleClose()),
               ),
+            ),
 
             // Layer 3b: Elevated Liquid Glass Cast device picker sheet.
             if (sessionState.isCastPickerOpen &&
