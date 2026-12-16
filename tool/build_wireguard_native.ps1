@@ -67,6 +67,10 @@ try {
             if ($LASTEXITCODE -ne 0) {
                 exit $LASTEXITCODE
             }
+            $GeneratedHeader = Join-Path $AbiDir 'libopenfin_wg_netstack.h'
+            if (Test-Path $GeneratedHeader) {
+                Remove-Item -Force $GeneratedHeader
+            }
         }
         Write-Host 'Successfully built Android libopenfin_wg_netstack.so binaries.'
     }
