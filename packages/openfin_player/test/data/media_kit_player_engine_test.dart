@@ -89,5 +89,28 @@ void main() {
         expect(reset, equals(initial));
       },
     );
+
+    // Context: libmpv emits a diagnostic error containing a 256-bit loopback capability token path segment and api_key query parameter.
+    // Expected result: sanitizeDiagnosticMessage scrubs /t/<64-hex>/ to /t/<redacted-bridge-token>/ alongside api_key=[REDACTED].
+    test('sanitizeDiagnosticMessage_loopbackBridgeToken_redactsTokenSegment', () {
+      const String liveBridgeToken =
+          '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+      const String rawDiagnostic =
+          'tcp: Connection refused for http://127.0.0.1:54321/t/$liveBridgeToken/jellyfin/Videos/99/stream?api_key=jf-secret';
+
+      final String sanitized = MediaKitPlayerEngine.sanitizeDiagnosticMessage(
+        rawDiagnostic,
+      );
+
+      expect(sanitized, isNot(contains(liveBridgeToken)));
+      expect(sanitized, isNot(contains('jf-secret')));
+      expect(
+        sanitized,
+        contains(
+          'http://127.0.0.1:54321/t/<redacted-bridge-token>/jellyfin/Videos/99/stream',
+        ),
+      );
+      expect(sanitized, contains('api_key=[REDACTED]'));
+    });
   });
 }

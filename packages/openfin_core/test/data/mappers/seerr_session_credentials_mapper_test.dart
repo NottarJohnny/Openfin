@@ -122,5 +122,107 @@ void main() {
         }
       },
     );
+
+    // Context: A v1 stored Seerr JSON payload omits useSameUrlForVpn and vpnServerUrl.
+    // Expected result: decodeFromJson hydrates it losslessly with useSameUrlForVpn true and resolves serverUrl in both modes.
+    test('decodeFromJson_v1LegacyPayload_hydratesWithUseSameUrlForVpnTrue', () {
+      const String legacyV1Payload =
+          '{"serverUrl":"https://seerr.example.com","authMode":"jellyfin","userId":"u7","username":"alice","sessionCredential":"connect.sid=123"}';
+
+      final ObjectResult<SeerrSessionCredentials?> decodedResult = mapper
+          .decodeFromJson(legacyV1Payload, ResultActionType.fetch);
+
+      expect(decodedResult.isSuccess, isTrue);
+      final SeerrSessionCredentials hydrated = decodedResult.data!;
+      expect(hydrated.useSameUrlForVpn, isTrue);
+      expect(hydrated.vpnServerUrl, isNull);
+      expect(
+        hydrated.resolveLogicalServerUrl(NetworkTransportMode.web),
+        'https://seerr.example.com',
+      );
+      expect(
+        hydrated.resolveLogicalServerUrl(NetworkTransportMode.vpn),
+        'https://seerr.example.com',
+      );
+    });
+
+    // Context: v2 dual-URL and pure VPN-only Seerr credentials are validated, encoded, and decoded.
+    // Expected result: Both configurations round-trip losslessly and enforce private-subnet rules on cleartext VPN URLs.
+    test(
+      'encodeAndDecode_dualModeAndPureVpnOnlyPayloads_roundTripsLosslessly',
+      () {
+        const SeerrSessionCredentials dualModeCredentials =
+            SeerrSessionCredentials(
+              serverUrl: 'https://seerr.example.com/',
+              vpnServerUrl: 'http://10.8.0.1:5055/seerr/',
+              useSameUrlForVpn: false,
+              authMode: SeerrAuthMode.jellyfin,
+              userId: 'user-7',
+              username: 'alice',
+              sessionCredential: 'connect.sid=cookie',
+            );
+
+        final ObjectResult<SeerrSessionCredentials> dualValidated = mapper
+            .validateAndNormalize(dualModeCredentials, ResultActionType.update);
+        expect(dualValidated.isSuccess, isTrue);
+        final SeerrSessionCredentials dualDecoded = mapper
+            .decodeFromJson(
+              mapper.encodeToJson(dualValidated.data!),
+              ResultActionType.fetch,
+            )
+            .data!;
+        expect(dualDecoded.useSameUrlForVpn, isFalse);
+        expect(
+          dualDecoded.resolveLogicalServerUrl(NetworkTransportMode.web),
+          'https://seerr.example.com',
+        );
+        expect(
+          dualDecoded.resolveLogicalServerUrl(NetworkTransportMode.vpn),
+          'http://10.8.0.1:5055/seerr',
+        );
+
+        const SeerrSessionCredentials pureVpnCredentials =
+            SeerrSessionCredentials(
+              serverUrl: '',
+              vpnServerUrl: 'http://seerr.internal:5055',
+              useSameUrlForVpn: false,
+              authMode: SeerrAuthMode.local,
+              userId: 'user-7',
+              username: 'alice',
+              sessionCredential: 'connect.sid=cookie',
+            );
+
+        final ObjectResult<SeerrSessionCredentials> pureVpnValidated = mapper
+            .validateAndNormalize(pureVpnCredentials, ResultActionType.update);
+        expect(pureVpnValidated.isSuccess, isTrue);
+        final SeerrSessionCredentials pureVpnDecoded = mapper
+            .decodeFromJson(
+              mapper.encodeToJson(pureVpnValidated.data!),
+              ResultActionType.fetch,
+            )
+            .data!;
+        expect(
+          pureVpnDecoded.isMissingUrlForMode(NetworkTransportMode.web),
+          isTrue,
+        );
+        expect(
+          pureVpnDecoded.resolveLogicalServerUrl(NetworkTransportMode.vpn),
+          'http://seerr.internal:5055',
+        );
+
+        final ObjectResult<SeerrSessionCredentials> disallowedVpnUrlResult =
+            mapper.validateAndNormalize(
+              pureVpnCredentials.copyWith(
+                vpnServerUrl: 'http://203.0.113.50:5055',
+              ),
+              ResultActionType.update,
+            );
+        expect(disallowedVpnUrlResult.status, ResultStatus.validationError);
+        expect(
+          disallowedVpnUrlResult.error?.code,
+          OpenfinErrorCodes.disallowedVpnServerUrl,
+        );
+      },
+    );
   });
 }

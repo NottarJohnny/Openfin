@@ -43,6 +43,7 @@ void main() {
       FeatureFlagService? featureFlagService,
       ComponentVariantPreferencesService? componentVariantPreferencesService,
       SubtitlePreferencesService? subtitlePreferencesService,
+      NetworkTransportPreferencesService? networkTransportPreferencesService,
     }) {
       return LocalStartupPreferencesHydrationService(
         themePreferencesService: PersistentThemePreferencesService(
@@ -63,6 +64,7 @@ void main() {
         subtitlePreferencesService:
             subtitlePreferencesService ??
             PersistentSubtitlePreferencesService(keyValueStore: store),
+        networkTransportPreferencesService: networkTransportPreferencesService,
       );
     }
 
@@ -517,6 +519,65 @@ void main() {
         expect(snapshot.featureFlagsRecoveryError, isNull);
         expect(snapshot.languagePreference, OpenfinLanguagePreference.french);
         expect(result.error, snapshot.subtitlePreferencesRecoveryError);
+      },
+    );
+
+    // Context: Persisted network transport mode is VPN (or corrupted while a WireGuard profile exists in SecureKeyValueStore).
+    // Expected result: Pre-Frame-1 hydration populates StartupPreferencesSnapshot.networkTransportMode as NetworkTransportMode.vpn synchronously.
+    test(
+      'hydrateStartupPreferences_persistedVpnMode_armsSnapshotBeforeFrame1',
+      () async {
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore();
+        final InMemorySecureKeyValueStore secureStore =
+            InMemorySecureKeyValueStore(
+              initialEntries: <String, String>{
+                OpenfinSecureStorageKeys.wireguardTunnelProfile:
+                    '{"profileName":"Home"}',
+              },
+            );
+        final PersistentNetworkTransportPreferencesService transportService =
+            PersistentNetworkTransportPreferencesService(
+              keyValueStore: store,
+              secureKeyValueStore: secureStore,
+            );
+        await transportService.setTransportMode(
+          const SetNetworkTransportModeRequest(mode: NetworkTransportMode.vpn),
+        );
+
+        final ObjectResult<StartupPreferencesSnapshot> cleanVpnResult =
+            await hydrate(
+              buildService(
+                store,
+                networkTransportPreferencesService: transportService,
+              ),
+            );
+        expect(cleanVpnResult.status, ResultStatus.success);
+        expect(
+          cleanVpnResult.data!.networkTransportMode,
+          NetworkTransportMode.vpn,
+        );
+        expect(cleanVpnResult.data!.networkTransportRecoveryError, isNull);
+
+        await store.writeString(
+          OpenfinStorageKeys.networkTransportMode,
+          'corrupted-transport',
+        );
+        final ObjectResult<StartupPreferencesSnapshot> corruptedVpnResult =
+            await hydrate(
+              buildService(
+                store,
+                networkTransportPreferencesService: transportService,
+              ),
+            );
+        expect(corruptedVpnResult.status, ResultStatus.partialSuccess);
+        expect(
+          corruptedVpnResult.data!.networkTransportMode,
+          NetworkTransportMode.vpn,
+        );
+        expect(
+          corruptedVpnResult.data!.networkTransportRecoveryError?.code,
+          OpenfinErrorCodes.preferencesStorageCorrupted,
+        );
       },
     );
   });

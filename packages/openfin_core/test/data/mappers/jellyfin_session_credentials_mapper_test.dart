@@ -124,5 +124,107 @@ void main() {
         }
       },
     );
+
+    // Context: A v1 stored Jellyfin JSON payload lacks useSameUrlForVpn and vpnServerUrl keys.
+    // Expected result: decodeFromJson migrates it losslessly with useSameUrlForVpn true and resolves the Web URL in both Web and VPN modes.
+    test('decodeFromJson_v1LegacyPayload_hydratesWithUseSameUrlForVpnTrue', () {
+      const String legacyV1Payload =
+          '{"serverUrl":"https://jellyfin.example.com","serverId":"s1","userId":"u1","deviceId":"d1","username":"alice","accessToken":"tok-1"}';
+
+      final ObjectResult<JellyfinSessionCredentials?> decodedResult = mapper
+          .decodeFromJson(legacyV1Payload, ResultActionType.fetch);
+
+      expect(decodedResult.isSuccess, isTrue);
+      final JellyfinSessionCredentials hydrated = decodedResult.data!;
+      expect(hydrated.useSameUrlForVpn, isTrue);
+      expect(hydrated.vpnServerUrl, isNull);
+      expect(
+        hydrated.resolveLogicalServerUrl(NetworkTransportMode.web),
+        'https://jellyfin.example.com',
+      );
+      expect(
+        hydrated.resolveLogicalServerUrl(NetworkTransportMode.vpn),
+        'https://jellyfin.example.com',
+      );
+    });
+
+    // Context: v2 dual-URL and pure VPN-only Jellyfin credentials are validated, encoded, and decoded.
+    // Expected result: Both payloads round-trip losslessly, resolve per-mode logical URLs accurately, and reject public HTTP VPN URLs.
+    test(
+      'encodeAndDecode_dualModeAndPureVpnOnlyPayloads_roundTripsLosslessly',
+      () {
+        const JellyfinSessionCredentials dualModeCredentials =
+            JellyfinSessionCredentials(
+              serverUrl: 'https://jellyfin.example.com/',
+              vpnServerUrl: 'http://10.8.0.1:8096/jellyfin/',
+              useSameUrlForVpn: false,
+              serverId: 'server-1',
+              userId: 'user-1',
+              deviceId: 'device-1',
+              username: 'alice',
+              accessToken: 'jellyfin-token',
+            );
+
+        final ObjectResult<JellyfinSessionCredentials> dualValidated = mapper
+            .validateAndNormalize(dualModeCredentials, ResultActionType.update);
+        expect(dualValidated.isSuccess, isTrue);
+        final String dualJson = mapper.encodeToJson(dualValidated.data!);
+        final JellyfinSessionCredentials dualDecoded = mapper
+            .decodeFromJson(dualJson, ResultActionType.fetch)
+            .data!;
+        expect(dualDecoded.useSameUrlForVpn, isFalse);
+        expect(
+          dualDecoded.resolveLogicalServerUrl(NetworkTransportMode.web),
+          'https://jellyfin.example.com',
+        );
+        expect(
+          dualDecoded.resolveLogicalServerUrl(NetworkTransportMode.vpn),
+          'http://10.8.0.1:8096/jellyfin',
+        );
+
+        const JellyfinSessionCredentials pureVpnCredentials =
+            JellyfinSessionCredentials(
+              serverUrl: '',
+              vpnServerUrl: 'http://192.168.1.50:8096',
+              useSameUrlForVpn: false,
+              serverId: 'server-1',
+              userId: 'user-1',
+              deviceId: 'device-1',
+              username: 'alice',
+              accessToken: 'jellyfin-token',
+            );
+
+        final ObjectResult<JellyfinSessionCredentials> pureVpnValidated = mapper
+            .validateAndNormalize(pureVpnCredentials, ResultActionType.update);
+        expect(pureVpnValidated.isSuccess, isTrue);
+        final JellyfinSessionCredentials pureVpnDecoded = mapper
+            .decodeFromJson(
+              mapper.encodeToJson(pureVpnValidated.data!),
+              ResultActionType.fetch,
+            )
+            .data!;
+        expect(
+          pureVpnDecoded.isMissingUrlForMode(NetworkTransportMode.web),
+          isTrue,
+        );
+        expect(
+          pureVpnDecoded.resolveLogicalServerUrl(NetworkTransportMode.vpn),
+          'http://192.168.1.50:8096',
+        );
+
+        final ObjectResult<JellyfinSessionCredentials> disallowedVpnUrlResult =
+            mapper.validateAndNormalize(
+              pureVpnCredentials.copyWith(
+                vpnServerUrl: 'http://public.example.com:8096',
+              ),
+              ResultActionType.update,
+            );
+        expect(disallowedVpnUrlResult.status, ResultStatus.validationError);
+        expect(
+          disallowedVpnUrlResult.error?.code,
+          OpenfinErrorCodes.disallowedVpnServerUrl,
+        );
+      },
+    );
   });
 }
