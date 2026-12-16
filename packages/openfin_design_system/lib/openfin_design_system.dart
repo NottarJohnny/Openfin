@@ -41,6 +41,7 @@ export 'src/components/media/full_bleed_media_poster_card_widget.dart';
 export 'src/components/media/full_bleed_media_poster_skeleton_card_widget.dart';
 export 'src/components/media/full_bleed_media_poster_skeleton_grid_widget.dart';
 export 'src/components/media/media_artwork_surface_widget.dart';
+export 'src/components/media/media_backdrop_image_widget.dart';
 export 'src/components/media/media_carousel_contract.dart';
 export 'src/components/media/media_carousel_item_data.dart';
 export 'src/components/media/media_poster_card_widget.dart';

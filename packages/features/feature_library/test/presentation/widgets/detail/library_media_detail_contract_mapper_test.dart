@@ -514,5 +514,117 @@ void main() {
         expect(triggeredIntents.last.mediaSourceId, 'src-1080p');
       },
     );
+
+    // Context: Movie and TV Series details include a pre-resolved HTTPS
+    // backdropUrl and expose Watch, Resume, Restart, and Episode playback CTAs.
+    // Expected result: Every emitted MediaPlaybackIntent carries detail.backdropUrl
+    // so the fullscreen player launch overlay can paint from Flutter's warm cache.
+    test(
+      'mapToContract_watchResumeRestartAndEpisodeIntents_carryDetailBackdropUrl',
+      () {
+        const String movieBackdrop =
+            'https://media.example.com/jellyfin/Items/movie-bg/Images/Backdrop/0';
+        const String seriesBackdrop =
+            'https://media.example.com/jellyfin/Items/series-bg/Images/Backdrop/0';
+
+        // 1. Unwatched movie -> Watch action carries backdropUrl.
+        final JellyfinMediaDetail unwatchedMovie = JellyfinMediaDetail(
+          id: 'movie-bg',
+          title: 'Blade Runner 2049',
+          isSeries: false,
+          backdropUrl: movieBackdrop,
+        );
+        final List<MediaPlaybackIntent> movieWatchIntents =
+            <MediaPlaybackIntent>[];
+        final MediaDetailContract unwatchedContract =
+            LibraryMediaDetailContractMapper.mapToContract(
+              state: LibraryMediaDetailViewState(detail: unwatchedMovie),
+              preferences: defaultPrefs,
+              localizations: en,
+              onTriggerPlayback: movieWatchIntents.add,
+              onToggleFavorite: () {},
+              onTogglePlayed: () {},
+              onSelectSeason: (_) {},
+              onRetryEpisodes: () {},
+              onToggleEpisodePlayed: (_) {},
+            );
+        unwatchedContract.primaryAction!.onPressed!();
+        expect(movieWatchIntents, hasLength(1));
+        expect(movieWatchIntents.single.backdropUrl, movieBackdrop);
+
+        // 2. In-progress movie -> Resume and Restart both carry backdropUrl.
+        final JellyfinMediaDetail inProgressMovie = JellyfinMediaDetail(
+          id: 'movie-bg',
+          title: 'Blade Runner 2049',
+          isSeries: false,
+          backdropUrl: movieBackdrop,
+          runtimeTicks: 90000000000,
+          playbackPositionTicks: 18000000000,
+          playbackProgressFraction: 0.2,
+        );
+        final List<MediaPlaybackIntent> resumeAndRestartIntents =
+            <MediaPlaybackIntent>[];
+        final MediaDetailContract inProgressContract =
+            LibraryMediaDetailContractMapper.mapToContract(
+              state: LibraryMediaDetailViewState(detail: inProgressMovie),
+              preferences: defaultPrefs,
+              localizations: en,
+              onTriggerPlayback: resumeAndRestartIntents.add,
+              onToggleFavorite: () {},
+              onTogglePlayed: () {},
+              onSelectSeason: (_) {},
+              onRetryEpisodes: () {},
+              onToggleEpisodePlayed: (_) {},
+            );
+        inProgressContract.primaryAction!.onPressed!();
+        inProgressContract.secondaryActions.last.onPressed!();
+        expect(resumeAndRestartIntents, hasLength(2));
+        expect(resumeAndRestartIntents[0].backdropUrl, movieBackdrop);
+        expect(resumeAndRestartIntents[0].restartFromBeginning, isFalse);
+        expect(resumeAndRestartIntents[1].backdropUrl, movieBackdrop);
+        expect(resumeAndRestartIntents[1].restartFromBeginning, isTrue);
+
+        // 3. Series -> Primary CTA, Episode Watch, and Episode Restart all carry
+        // the parent series backdropUrl.
+        final JellyfinMediaDetail seriesWithBackdrop = JellyfinMediaDetail(
+          id: 'series-bg',
+          title: 'Severance',
+          isSeries: true,
+          backdropUrl: seriesBackdrop,
+          seasonCount: 1,
+        );
+        final List<MediaPlaybackIntent> seriesIntents = <MediaPlaybackIntent>[];
+        final MediaDetailContract seriesContract =
+            LibraryMediaDetailContractMapper.mapToContract(
+              state: LibraryMediaDetailViewState(
+                detail: seriesWithBackdrop,
+                seasons: const <JellyfinSeasonItem>[seasonOne],
+                selectedSeasonNumber: 1,
+                episodesBySeasonNumber: <int, List<JellyfinEpisodeItem>>{
+                  1: <JellyfinEpisodeItem>[inProgressEpisode],
+                },
+              ),
+              preferences: defaultPrefs,
+              localizations: en,
+              onTriggerPlayback: seriesIntents.add,
+              onToggleFavorite: () {},
+              onTogglePlayed: () {},
+              onSelectSeason: (_) {},
+              onRetryEpisodes: () {},
+              onToggleEpisodePlayed: (_) {},
+            );
+
+        seriesContract.primaryAction!.onPressed!();
+        final MediaDetailEpisodeData episodeData =
+            seriesContract.episodesSection!.episodes.single;
+        episodeData.onWatchPressed!();
+        episodeData.menuActions[1].onSelected!();
+
+        expect(seriesIntents, hasLength(3));
+        for (final MediaPlaybackIntent intent in seriesIntents) {
+          expect(intent.backdropUrl, seriesBackdrop);
+        }
+      },
+    );
   });
 }

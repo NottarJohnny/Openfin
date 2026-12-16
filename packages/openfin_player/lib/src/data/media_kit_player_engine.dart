@@ -35,10 +35,21 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
   PlayerEngineState _currentState = PlayerEngineState.initial;
   bool _isDisposed = false;
   int _openGeneration = 0;
+  int _firstFrameGeneration = 0;
   Duration? _pendingInitialSeekPosition;
   bool _isApplyingInitialSeek = false;
   bool _isAwaitingInitialMediaReady = false;
   bool _expectedAutoPlay = true;
+  bool _hasVideoControllerRenderedFirstFrame = false;
+  Timer? _firstFrameFallbackTimer;
+
+  /// Defensive safety timeout (`3 seconds`) after playback becomes active
+  /// before marking [PlayerEngineState.hasRenderedFirstFrame] `true` if the
+  /// platform video texture never completes `waitUntilFirstFrameRendered` (for
+  /// example audio-only streams or headless test controllers).
+  static const Duration firstFrameReadinessFallbackTimeout = Duration(
+    seconds: 3,
+  );
 
   /// Pattern matching sensitive key/value pairs (`api_key=...`, `Token="..."`,
   /// `access_token=...`, etc.) in URLs or comma-separated Jellyfin headers.
@@ -86,7 +97,9 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
     }
 
     try {
+      _cancelFirstFrameFallbackTimer();
       _openGeneration++;
+      final int firstFrameGeneration = ++_firstFrameGeneration;
       _pendingInitialSeekPosition = request.startPosition > Duration.zero
           ? request.startPosition
           : null;
@@ -99,9 +112,9 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
       _isAwaitingInitialMediaReady = true;
       _expectedAutoPlay = request.autoPlay;
 
-      // Clear stale duration, track lists, active tracks, and dimensions from
-      // any previously opened stream so episode transitions and HLS retries
-      // never match against outgoing metadata.
+      // Clear stale duration, track lists, active tracks, dimensions, and
+      // first-frame readiness from any previously opened stream so episode
+      // transitions and HLS retries never match against outgoing metadata.
       _emitState(
         _currentState.copyWith(
           status: PlayerEngineStatus.loading,
@@ -116,9 +129,11 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
           clearActiveAudioTrackId: true,
           clearActiveSubtitleTrackId: true,
           isActiveSubtitleText: true,
+          hasRenderedFirstFrame: false,
           clearError: true,
         ),
       );
+      _observeFirstFrameRendered(firstFrameGeneration);
 
       // Reset `start` on zero-offset opens so a previous resume timestamp
       // never leaks into a Restart or Next Episode open in `libmpv`, and reset
@@ -449,7 +464,9 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
       return ActionResult.success(actionType: request.actionType);
     }
     try {
+      _cancelFirstFrameFallbackTimer();
       _openGeneration++;
+      _firstFrameGeneration++;
       _pendingInitialSeekPosition = null;
       _isAwaitingInitialMediaReady = false;
       await _player.stop();
@@ -457,6 +474,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
         _currentState.copyWith(
           status: PlayerEngineStatus.idle,
           position: Duration.zero,
+          hasRenderedFirstFrame: false,
           clearError: true,
         ),
       );
@@ -479,6 +497,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
       return ActionResult.success(actionType: request.actionType);
     }
     _isDisposed = true;
+    _cancelFirstFrameFallbackTimer();
     for (final StreamSubscription<Object?> subscription in _subscriptions) {
       await subscription.cancel();
     }
@@ -509,6 +528,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
               clearError: true,
             ),
           );
+          _handleActivePlaybackForFirstFrame();
           unawaited(_applyPendingInitialSeekIfReady());
           return;
         }
@@ -541,6 +561,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
           _emitState(
             _currentState.copyWith(status: PlayerEngineStatus.playing),
           );
+          _handleActivePlaybackForFirstFrame();
           return;
         }
         if (_isAwaitingInitialMediaReady &&
@@ -585,6 +606,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
                   : _currentState.status,
             ),
           );
+          _handleActivePlaybackForFirstFrame();
         } else {
           _emitState(_currentState.copyWith(duration: duration));
         }
@@ -648,6 +670,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
         if (_player.state.playing && _currentState.duration > Duration.zero) {
           return;
         }
+        _cancelFirstFrameFallbackTimer();
         _isAwaitingInitialMediaReady = false;
         _emitState(
           _currentState.copyWith(
@@ -662,6 +685,81 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
         );
       }),
     ]);
+  }
+
+  void _observeFirstFrameRendered(int firstFrameGeneration) {
+    // WHY: `VideoController.waitUntilFirstFrameRendered` resolves when the
+    // native GPU surface has produced its first decoded frame. Guarding with
+    // `_firstFrameGeneration` and `_isDisposed` ensures a late completion from
+    // an outgoing stream can never mark a newly opened stream as ready.
+    unawaited(
+      _videoController.waitUntilFirstFrameRendered.then<void>(
+        (_) {
+          _hasVideoControllerRenderedFirstFrame = true;
+          _markFirstFrameReadyIfEligible(
+            firstFrameGeneration: firstFrameGeneration,
+          );
+        },
+        onError: (Object _, StackTrace _) {
+          // Non-fatal: the post-`playing` safety timer guarantees the launch
+          // backdrop still dismisses if a headless or audio-only backend fails
+          // to report GPU texture readiness.
+        },
+      ),
+    );
+  }
+
+  void _handleActivePlaybackForFirstFrame() {
+    if (_isDisposed || _currentState.hasRenderedFirstFrame) {
+      return;
+    }
+    final int activeGeneration = _firstFrameGeneration;
+    if (_hasVideoControllerRenderedFirstFrame) {
+      _markFirstFrameReadyIfEligible(firstFrameGeneration: activeGeneration);
+      return;
+    }
+    if (_firstFrameFallbackTimer != null) {
+      return;
+    }
+    // WHY: If playback is already active (`playing`, or paused with valid
+    // duration when `autoPlay == false`) but the video texture has not yet
+    // signalled `waitUntilFirstFrameRendered`, arm a defensive 3-second safety
+    // timer so audio-only streams or unusual hardware decoders never trap the
+    // fullscreen launch backdrop indefinitely.
+    _firstFrameFallbackTimer = Timer(firstFrameReadinessFallbackTimeout, () {
+      _firstFrameFallbackTimer = null;
+      if (_isDisposed ||
+          activeGeneration != _firstFrameGeneration ||
+          _currentState.hasRenderedFirstFrame) {
+        return;
+      }
+      if (_isPlaybackReadyForFirstFrame) {
+        _emitState(_currentState.copyWith(hasRenderedFirstFrame: true));
+      }
+    });
+  }
+
+  void _markFirstFrameReadyIfEligible({required int firstFrameGeneration}) {
+    if (_isDisposed ||
+        firstFrameGeneration != _firstFrameGeneration ||
+        _currentState.hasRenderedFirstFrame ||
+        !_isPlaybackReadyForFirstFrame) {
+      return;
+    }
+    _cancelFirstFrameFallbackTimer();
+    _emitState(_currentState.copyWith(hasRenderedFirstFrame: true));
+  }
+
+  bool get _isPlaybackReadyForFirstFrame {
+    return _currentState.status == PlayerEngineStatus.playing ||
+        (!_expectedAutoPlay &&
+            _currentState.status == PlayerEngineStatus.paused &&
+            _currentState.duration > Duration.zero);
+  }
+
+  void _cancelFirstFrameFallbackTimer() {
+    _firstFrameFallbackTimer?.cancel();
+    _firstFrameFallbackTimer = null;
   }
 
   Future<void> _applyPendingInitialSeekIfReady() async {

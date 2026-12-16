@@ -10,6 +10,7 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 import '../../support/fake_jellyfin_playback_service.dart';
 import '../../support/fake_openfin_player_engine.dart';
 import '../../support/fake_openfin_player_engine_factory.dart';
+import '../../support/fake_player_cast_service.dart';
 import '../../support/fake_player_device_control_service.dart';
 
 void main() {
@@ -26,6 +27,7 @@ void main() {
       required FakeOpenfinPlayerEngine engine,
       required FakeJellyfinPlaybackService playbackService,
       required FakePlayerDeviceControlService deviceControls,
+      FakePlayerCastService? castService,
       PlayerJellyfinSessionState session = validSession,
       PlayerFeatureFlagsState flags = const PlayerFeatureFlagsState(),
     }) {
@@ -36,6 +38,8 @@ void main() {
           ),
           jellyfinPlaybackServiceProvider.overrideWithValue(playbackService),
           playerDeviceControlServiceProvider.overrideWithValue(deviceControls),
+          if (castService != null)
+            playerCastServiceProvider.overrideWithValue(castService),
           playerJellyfinSessionProvider.overrideWithValue(session),
           playerFeatureFlagsProvider.overrideWithValue(flags),
         ],
@@ -2443,5 +2447,518 @@ void main() {
         );
       },
     );
+
+    // Context: Playback launches with autoRenderFirstFrame=false so stream
+    // negotiation and openMedia complete before the decoder paints frame 1.
+    // Expected result: isLaunchBackdropVisible remains true after PlaybackInfo
+    // and openMedia until the engine emits hasRenderedFirstFrame=true, then
+    // flips to false.
+    testWidgets(
+      'loadIntent_deferredFirstFrame_keepsLaunchBackdropUntilFirstFrameRendered',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine(
+          autoRenderFirstFrame: false,
+        );
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService();
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent intent = MediaPlaybackIntent(
+          itemId: 'movie-launch',
+          title: 'Dune',
+          isSeries: false,
+          backdropUrl:
+              'https://media.example.com/jellyfin/Items/movie-launch/Images/Backdrop/0',
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionViewState awaitingState = container.read(
+          playerSessionProvider(intent),
+        );
+        expect(awaitingState.isInitializing, isFalse);
+        expect(awaitingState.isAwaitingFirstFrame, isTrue);
+        expect(awaitingState.isLaunchBackdropVisible, isTrue);
+
+        // Engine renders first video frame -> launch backdrop dismisses.
+        engine.emitState(
+          engine.currentState.copyWith(hasRenderedFirstFrame: true),
+        );
+        await tester.pump();
+
+        final PlayerSessionViewState readyState = container.read(
+          playerSessionProvider(intent),
+        );
+        expect(readyState.isAwaitingFirstFrame, isFalse);
+        expect(readyState.isLaunchBackdropVisible, isFalse);
+      },
+    );
+
+    // Context: User is playing a TV episode whose first frame has rendered,
+    // then triggers Next Episode and Previous Episode navigation.
+    // Expected result: Both transitions re-engage isLaunchBackdropVisible and
+    // preserve activeIntent.backdropUrl until the incoming episode renders its
+    // first video frame.
+    testWidgets(
+      'episodeNavigation_nextAndPreviousEpisode_reengagesLaunchBackdropAndPreservesBackdropUrl',
+      (WidgetTester tester) async {
+        const String seriesBackdropUrl =
+            'https://media.example.com/jellyfin/Items/series-nav/Images/Backdrop/0';
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine(
+          autoRenderFirstFrame: false,
+        );
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService(
+              previousEpisode: const JellyfinNextEpisodeTarget(
+                episodeId: 'ep-1',
+                seriesId: 'series-nav',
+                seriesTitle: 'Severance',
+                title: 'Good News About Hell',
+                seasonNumber: 1,
+                episodeNumber: 1,
+              ),
+              nextEpisode: const JellyfinNextEpisodeTarget(
+                episodeId: 'ep-3',
+                seriesId: 'series-nav',
+                seriesTitle: 'Severance',
+                title: 'In Perpetuity',
+                seasonNumber: 1,
+                episodeNumber: 3,
+              ),
+            );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent ep2Intent = MediaPlaybackIntent(
+          itemId: 'series-nav',
+          episodeId: 'ep-2',
+          title: 'Severance',
+          isSeries: true,
+          seasonNumber: 1,
+          episodeNumber: 2,
+          backdropUrl: seriesBackdropUrl,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(ep2Intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        // First episode renders frame 1.
+        engine.emitState(
+          engine.currentState.copyWith(hasRenderedFirstFrame: true),
+        );
+        await tester.pump();
+        expect(
+          container
+              .read(playerSessionProvider(ep2Intent))
+              .isLaunchBackdropVisible,
+          isFalse,
+        );
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(ep2Intent).notifier,
+        );
+
+        // Next Episode transition re-engages launch backdrop and preserves backdropUrl.
+        await notifier.playNextEpisodeNow();
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionViewState nextPendingState = container.read(
+          playerSessionProvider(ep2Intent),
+        );
+        expect(nextPendingState.activeIntent.episodeId, 'ep-3');
+        expect(nextPendingState.activeIntent.backdropUrl, seriesBackdropUrl);
+        expect(nextPendingState.isLaunchBackdropVisible, isTrue);
+
+        engine.emitState(
+          engine.currentState.copyWith(hasRenderedFirstFrame: true),
+        );
+        await tester.pump();
+        expect(
+          container
+              .read(playerSessionProvider(ep2Intent))
+              .isLaunchBackdropVisible,
+          isFalse,
+        );
+
+        // Previous Episode transition re-engages launch backdrop and preserves backdropUrl.
+        await notifier.playPreviousEpisodeNow();
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionViewState prevPendingState = container.read(
+          playerSessionProvider(ep2Intent),
+        );
+        expect(prevPendingState.activeIntent.episodeId, 'ep-1');
+        expect(prevPendingState.activeIntent.backdropUrl, seriesBackdropUrl);
+        expect(prevPendingState.isLaunchBackdropVisible, isTrue);
+
+        engine.emitState(
+          engine.currentState.copyWith(hasRenderedFirstFrame: true),
+        );
+        await tester.pump();
+        expect(
+          container
+              .read(playerSessionProvider(ep2Intent))
+              .isLaunchBackdropVisible,
+          isFalse,
+        );
+      },
+    );
+
+    // Context: Initial PlaybackInfo fails with an offline fatal error, and the
+    // user subsequently taps Retry once the server recovers.
+    // Expected result: Error state hides isLaunchBackdropVisible; Retry clears
+    // errorKind and re-engages isLaunchBackdropVisible until first frame renders.
+    testWidgets(
+      'retryPlayback_afterFatalError_clearsErrorAndReengagesLaunchBackdrop',
+      (WidgetTester tester) async {
+        int attempt = 0;
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine(
+          autoRenderFirstFrame: false,
+        );
+        final FakeJellyfinPlaybackService
+        playbackService = FakeJellyfinPlaybackService(
+          playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async {
+            attempt += 1;
+            if (attempt == 1) {
+              return ObjectResult<JellyfinPlaybackInfo>.failure(
+                actionType: request.actionType,
+                status: ResultStatus.offline,
+                error: const OpenfinError(
+                  code: OpenfinErrorCodes.jellyfinServerUnreachable,
+                  localizationKey:
+                      OpenfinErrorLocalizationKeys.jellyfinServerUnreachable,
+                  technicalMessage: 'Server offline',
+                ),
+              );
+            }
+            return ObjectResult<JellyfinPlaybackInfo>.success(
+              actionType: request.actionType,
+              data: JellyfinPlaybackInfo(
+                playSessionId: 'session-retry',
+                sources: <JellyfinPlaybackSource>[
+                  JellyfinPlaybackSource(
+                    mediaSourceId: 'src-retry',
+                    name: 'Direct Play',
+                    resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+                    resolvedStreamUrl:
+                        'https://media.example.com/Videos/movie-retry/stream',
+                    directPlayUrl:
+                        'https://media.example.com/Videos/movie-retry/stream',
+                    supportsDirectPlay: true,
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent intent = MediaPlaybackIntent(
+          itemId: 'movie-retry',
+          title: 'Retry Movie',
+          isSeries: false,
+          backdropUrl:
+              'https://media.example.com/jellyfin/Items/movie-retry/Images/Backdrop/0',
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionViewState errorState = container.read(
+          playerSessionProvider(intent),
+        );
+        expect(errorState.errorKind, PlayerSessionErrorKind.networkUnavailable);
+        expect(errorState.isLaunchBackdropVisible, isFalse);
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(intent).notifier,
+        );
+        await notifier.retryPlayback();
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionViewState retryingState = container.read(
+          playerSessionProvider(intent),
+        );
+        expect(retryingState.errorKind, isNull);
+        expect(retryingState.isLaunchBackdropVisible, isTrue);
+
+        engine.emitState(
+          engine.currentState.copyWith(hasRenderedFirstFrame: true),
+        );
+        await tester.pump();
+        expect(
+          container.read(playerSessionProvider(intent)).isLaunchBackdropVisible,
+          isFalse,
+        );
+      },
+    );
+
+    // Context: Video playback has rendered its first frame, then undergoes
+    // pause, mid-stream network rebuffering, and a quality/version switch.
+    // Expected result: None of these mid-playback transitions ever re-show
+    // isLaunchBackdropVisible.
+    testWidgets(
+      'midPlaybackEvents_pauseRebufferAndQualityVersionSwitch_neverReshowLaunchBackdrop',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine(
+          autoRenderFirstFrame: false,
+        );
+        final Completer<ObjectResult<JellyfinPlaybackInfo>> switchCompleter =
+            Completer<ObjectResult<JellyfinPlaybackInfo>>();
+        int infoCallCount = 0;
+        final JellyfinPlaybackSource source4k = JellyfinPlaybackSource(
+          mediaSourceId: 'src-4k',
+          name: '4K Remux',
+          resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+          resolvedStreamUrl: 'https://media.example.com/Videos/m/4k',
+          directPlayUrl: 'https://media.example.com/Videos/m/4k',
+          transcodingUrl: 'https://media.example.com/videos/m/4k.m3u8',
+          supportsDirectPlay: true,
+          supportsTranscoding: true,
+          videoWidth: 3840,
+          videoHeight: 2160,
+          bitrate: 40000000,
+        );
+        final JellyfinPlaybackSource source1080p = JellyfinPlaybackSource(
+          mediaSourceId: 'src-1080p',
+          name: '1080p Web-DL',
+          resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+          resolvedStreamUrl: 'https://media.example.com/Videos/m/1080p',
+          directPlayUrl: 'https://media.example.com/Videos/m/1080p',
+          transcodingUrl: 'https://media.example.com/videos/m/1080p.m3u8',
+          supportsDirectPlay: true,
+          supportsTranscoding: true,
+          videoWidth: 1920,
+          videoHeight: 1080,
+          bitrate: 10000000,
+        );
+
+        final FakeJellyfinPlaybackService
+        playbackService = FakeJellyfinPlaybackService(
+          playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async {
+            infoCallCount += 1;
+            if (infoCallCount == 2) {
+              return switchCompleter.future;
+            }
+            return ObjectResult<JellyfinPlaybackInfo>.success(
+              actionType: request.actionType,
+              data: JellyfinPlaybackInfo(
+                playSessionId: 'session-mid',
+                sources: <JellyfinPlaybackSource>[source4k, source1080p],
+              ),
+            );
+          },
+        );
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent intent = MediaPlaybackIntent(
+          itemId: 'movie-mid',
+          title: 'Mid Playback Movie',
+          isSeries: false,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        // First frame renders.
+        engine.emitState(
+          engine.currentState.copyWith(hasRenderedFirstFrame: true),
+        );
+        await tester.pump();
+        expect(
+          container.read(playerSessionProvider(intent)).isLaunchBackdropVisible,
+          isFalse,
+        );
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(intent).notifier,
+        );
+
+        // 1. Mid-playback pause.
+        await notifier.togglePlayPause();
+        await tester.pump();
+        expect(
+          container.read(playerSessionProvider(intent)).isLaunchBackdropVisible,
+          isFalse,
+        );
+
+        // 2. Mid-playback network rebuffering.
+        engine.emitState(
+          engine.currentState.copyWith(
+            status: PlayerEngineStatus.buffering,
+            hasRenderedFirstFrame: true,
+          ),
+        );
+        await tester.pump();
+        expect(
+          container.read(playerSessionProvider(intent)).isLaunchBackdropVisible,
+          isFalse,
+        );
+
+        // 3. In-flight quality/version switch (isSwitchingStream=true).
+        final Future<void> switchFuture = notifier.selectMediaSource(
+          'src-1080p',
+        );
+        await tester.pump();
+
+        final PlayerSessionViewState switchingState = container.read(
+          playerSessionProvider(intent),
+        );
+        expect(switchingState.isSwitchingStream, isTrue);
+        expect(switchingState.isLaunchBackdropVisible, isFalse);
+
+        switchCompleter.complete(
+          ObjectResult<JellyfinPlaybackInfo>.success(
+            actionType: ResultActionType.fetch,
+            data: JellyfinPlaybackInfo(
+              playSessionId: 'session-mid-2',
+              sources: <JellyfinPlaybackSource>[source4k, source1080p],
+            ),
+          ),
+        );
+        await switchFuture;
+        await tester.pump();
+        expect(
+          container.read(playerSessionProvider(intent)).isLaunchBackdropVisible,
+          isFalse,
+        );
+      },
+    );
+
+    // Context: Playback is launching while either an active Cast receiver is
+    // connected or the host OS enters Picture-in-Picture mode.
+    // Expected result: isLaunchBackdropVisible stays false in both Active Cast
+    // and Picture-in-Picture modes.
+    testWidgets('launchBackdropVisibility_activeCastAndPip_remainsFalse', (
+      WidgetTester tester,
+    ) async {
+      final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine(
+        autoRenderFirstFrame: false,
+      );
+      final FakeJellyfinPlaybackService playbackService =
+          FakeJellyfinPlaybackService();
+      final FakePlayerDeviceControlService deviceControls =
+          FakePlayerDeviceControlService();
+      final FakePlayerCastService castService = FakePlayerCastService();
+      final ProviderContainer container = createContainer(
+        engine: engine,
+        playbackService: playbackService,
+        deviceControls: deviceControls,
+        castService: castService,
+      );
+      addTearDown(() async {
+        container.dispose();
+        await deviceControls.dispose();
+        await castService.dispose();
+      });
+
+      const MediaPlaybackIntent intent = MediaPlaybackIntent(
+        itemId: 'movie-cast-pip',
+        title: 'Cast PiP Movie',
+        isSeries: false,
+      );
+      final ProviderSubscription<PlayerSessionViewState> sub = container.listen(
+        playerSessionProvider(intent),
+        (_, _) {},
+      );
+      addTearDown(sub.close);
+
+      await tester.pump();
+      await tester.pump();
+      expect(
+        container.read(playerSessionProvider(intent)).isLaunchBackdropVisible,
+        isTrue,
+      );
+
+      // Entering PiP hides launch backdrop immediately.
+      deviceControls.emitPipMode(true);
+      await tester.pump();
+      expect(
+        container.read(playerSessionProvider(intent)).isLaunchBackdropVisible,
+        isFalse,
+      );
+
+      // Exiting PiP restores launch backdrop while still awaiting first frame.
+      deviceControls.emitPipMode(false);
+      await tester.pump();
+      expect(
+        container.read(playerSessionProvider(intent)).isLaunchBackdropVisible,
+        isTrue,
+      );
+
+      // Connecting a Cast receiver clears launch backdrop so Cast ambient canvas owns Layer 0.
+      castService.emitSessionState(
+        const CastSessionState(
+          connectionState: CastConnectionState.connected,
+          connectedDevice: CastDeviceDescriptor(
+            id: 'cast-tv-1',
+            name: 'Living Room TV',
+            protocol: CastProtocolType.googleCast,
+          ),
+          playbackStatus: CastPlaybackStatus.playing,
+        ),
+      );
+      await tester.pump();
+      expect(container.read(playerSessionProvider(intent)).isCasting, isTrue);
+      expect(
+        container.read(playerSessionProvider(intent)).isLaunchBackdropVisible,
+        isFalse,
+      );
+    });
   });
 }
