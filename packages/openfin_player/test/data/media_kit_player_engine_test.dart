@@ -59,5 +59,35 @@ void main() {
         expect(reset.isActiveSubtitleText, isTrue);
       },
     );
+
+    // Context: PlayerEngineState tracks whether the video decoder has rendered
+    // the first frame of the currently opened media item.
+    // Expected result: hasRenderedFirstFrame defaults to false, updates via
+    // copyWith, and participates in value equality and hashCode.
+    test(
+      'playerEngineState_hasRenderedFirstFrame_defaultsFalseUpdatesCopyWithAndEquality',
+      () {
+        final PlayerEngineState initial = PlayerEngineState.initial;
+        expect(initial.hasRenderedFirstFrame, isFalse);
+
+        final PlayerEngineState rendered = initial.copyWith(
+          hasRenderedFirstFrame: true,
+        );
+        expect(rendered.hasRenderedFirstFrame, isTrue);
+        expect(rendered, isNot(equals(initial)));
+
+        final PlayerEngineState renderedDuplicate = initial.copyWith(
+          hasRenderedFirstFrame: true,
+        );
+        expect(rendered, equals(renderedDuplicate));
+        expect(rendered.hashCode, equals(renderedDuplicate.hashCode));
+
+        final PlayerEngineState reset = rendered.copyWith(
+          hasRenderedFirstFrame: false,
+        );
+        expect(reset.hasRenderedFirstFrame, isFalse);
+        expect(reset, equals(initial));
+      },
+    );
   });
 }
