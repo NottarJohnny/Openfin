@@ -40,6 +40,7 @@ final class PlayerLaunchBackdropTransitionWidget extends StatefulWidget {
 final class _PlayerLaunchBackdropTransitionWidgetState
     extends State<PlayerLaunchBackdropTransitionWidget> {
   late bool _shouldMountChild;
+  bool _isReducedMotionActive = false;
 
   @override
   void initState() {
@@ -54,13 +55,16 @@ final class _PlayerLaunchBackdropTransitionWidgetState
     super.didUpdateWidget(oldWidget);
     if (widget.isVisible && !_shouldMountChild) {
       _shouldMountChild = true;
+    } else if (!widget.isVisible && _isReducedMotionActive) {
+      _shouldMountChild = false;
     }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!widget.isVisible && context.isReducedMotionActive) {
+    _isReducedMotionActive = context.isReducedMotionActive;
+    if (!widget.isVisible && _isReducedMotionActive) {
       _shouldMountChild = false;
     }
   }
@@ -77,15 +81,12 @@ final class _PlayerLaunchBackdropTransitionWidgetState
   @override
   Widget build(BuildContext context) {
     final bool isReducedMotionActive = context.isReducedMotionActive;
+    final bool shouldRenderChild =
+        _shouldMountChild && (widget.isVisible || !isReducedMotionActive);
 
     // WHY: When Reduced Motion is active, dismiss the launch overlay
     // instantaneously (`0ms`) without mounting an AnimatedOpacity fade-out.
-    if (!widget.isVisible && isReducedMotionActive) {
-      _shouldMountChild = false;
-      return const SizedBox.shrink();
-    }
-
-    if (!_shouldMountChild && !widget.isVisible) {
+    if (!shouldRenderChild) {
       return const SizedBox.shrink();
     }
 
