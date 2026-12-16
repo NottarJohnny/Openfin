@@ -184,7 +184,7 @@ void main() {
     });
 
     // Context: FfiWireguardNativeEngine points to an absent shared library binary on an unbuilt host.
-    // Expected result: connectTunnel fails gracefully with OPENFIN_WIREGUARD_NATIVE_ENGINE_UNAVAILABLE without throwing or crashing.
+    // Expected result: connectTunnel fails gracefully with OPENFIN_WIREGUARD_NATIVE_ENGINE_UNAVAILABLE and classifies status as disconnected (not handshakeFailed).
     test(
       'connectTunnel_missingFfiLibrary_returnsNativeEngineUnavailableError',
       () async {
@@ -205,6 +205,7 @@ void main() {
             );
 
         expect(connectResult.isFailure, isTrue);
+        expect(connectResult.status, isNot(ResultStatus.offline));
         expect(
           connectResult.error?.code,
           OpenfinErrorCodes.wireguardNativeEngineUnavailable,

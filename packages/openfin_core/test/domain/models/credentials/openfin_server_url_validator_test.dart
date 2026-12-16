@@ -368,6 +368,44 @@ void main() {
       }
     });
 
+    // Context: Vault read hydration validates stored vpnServerUrl values after a WireGuard profile with narrow AllowedIPs has been rotated or deleted.
+    // Expected result: tryNormalizeStoredVpnServerUrl preserves structural non-loopback HTTP/HTTPS URLs while rejecting loopback, userInfo, query/fragment, and non-HTTP schemes.
+    test(
+      'tryNormalizeStoredVpnServerUrl_narrowSubnetHttpVsLoopbackAndDecorated_validatesStructurally',
+      () {
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeStoredVpnServerUrl(
+            '  http://198.51.100.25:8096/jellyfin/  ',
+          ),
+          'http://198.51.100.25:8096/jellyfin',
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeStoredVpnServerUrl(
+            'https://media.example.com:8443/',
+          ),
+          'https://media.example.com:8443',
+        );
+
+        for (final String invalidStoredVpnUrl in <String>[
+          'http://127.0.0.1:8096',
+          'https://localhost:8443',
+          'http://[::1]:8096',
+          'http://admin:secret@198.51.100.25:8096',
+          'http://198.51.100.25:8096?api_key=1',
+          'http://198.51.100.25:8096#frag',
+          'ftp://198.51.100.25:8096',
+        ]) {
+          expect(
+            OpenfinServerUrlValidator.tryNormalizeStoredVpnServerUrl(
+              invalidStoredVpnUrl,
+            ),
+            isNull,
+            reason: invalidStoredVpnUrl,
+          );
+        }
+      },
+    );
+
     // Context: Authenticated 127.0.0.1 loopback capability-bridge wire URLs, stream URLs with query strings, and diagnostic token strings.
     // Expected result: Valid capability URLs normalize, resource URLs pass isVerifiedLoopbackBridgeUrl, and redactLoopbackBridgeToken scrubs the 64-hex token.
     test(

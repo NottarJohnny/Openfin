@@ -712,6 +712,24 @@ void main() {
         );
         expect(reloadedSeerr.isSuccess, isTrue);
         expect(reloadedSeerr.data?.vpnServerUrl, 'http://198.51.100.25:5055');
+
+        final ObjectResult<JellyfinSessionCredentials> rejectedPostDeleteWrite =
+            await saveJellyfin(
+              credentialsVault,
+              jellyfinCredentials.copyWith(
+                vpnServerUrl: 'http://198.51.100.99:8096',
+                useSameUrlForVpn: false,
+              ),
+            );
+        expect(rejectedPostDeleteWrite.isFailure, isTrue);
+        expect(
+          rejectedPostDeleteWrite.error?.code,
+          OpenfinErrorCodes.disallowedVpnServerUrl,
+        );
+        expect(
+          (await readJellyfin(credentialsVault)).data?.vpnServerUrl,
+          'http://198.51.100.25:8096',
+        );
       },
     );
   });

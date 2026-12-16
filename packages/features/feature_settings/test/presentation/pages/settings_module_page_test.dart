@@ -11,6 +11,7 @@ void main() {
     Widget buildHarness({
       required Size viewportSize,
       String? initialCategoryId,
+      String? initialIntegrationTab,
       InMemoryKeyValueStore? store,
       List<GlassSlotEntry> integrationsSlotEntries = const <GlassSlotEntry>[],
     }) {
@@ -41,6 +42,7 @@ void main() {
                 child: SettingsModulePage(
                   requestedLocaleTag: 'en',
                   initialCategoryId: initialCategoryId,
+                  initialIntegrationTab: initialIntegrationTab,
                 ),
               ),
             ),
@@ -415,6 +417,117 @@ void main() {
             );
         expect(themeModeControl.isPill, isTrue);
         expect(themeModeControl.autoCollapseInactiveLabels, isTrue);
+      },
+    );
+
+    // Context: SettingsModulePage is already mounted on Integrations -> Seerr and then Appearance & Language when initialIntegrationTab updates to 'network'.
+    // Expected result: didUpdateWidget re-selects the Integrations category and opens Tab #1 (Network & VPN) both across category switches and in-place sub-tab switches.
+    testWidgets(
+      'didUpdateWidget_initialIntegrationTabUpdatesToNetwork_reselectsIntegrationsNetworkVpnTab',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1200, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final InMemoryKeyValueStore sharedStore = InMemoryKeyValueStore();
+
+        await tester.pumpWidget(
+          buildHarness(
+            viewportSize: const Size(1200, 800),
+            initialCategoryId: OpenfinSettingsCategoryIds.integrations,
+            store: sharedStore,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // User manually selects the Seerr tab inside Integrations, then switches to Appearance & Language.
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>(
+              'settings_integrations_tab_${SettingsModuleManifest.seerrIntegrationSectionId}',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('seerr_integration_section_card')),
+          findsOneWidget,
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey<String>('settings_category_appearance')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Theme Mode'), findsOneWidget);
+
+        // Deep link updates initialIntegrationTab to 'network' while initialCategoryId remains 'integrations'.
+        await tester.pumpWidget(
+          buildHarness(
+            viewportSize: const Size(1200, 800),
+            initialCategoryId: OpenfinSettingsCategoryIds.integrations,
+            initialIntegrationTab:
+                OpenfinRoutePaths.settingsIntegrationsNetworkTabValue,
+            store: sharedStore,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(
+            const ValueKey<String>(
+              'network_transport_integration_section_card',
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('seerr_integration_section_card')),
+          findsNothing,
+        );
+
+        // User switches manually to Seerr while Integrations stays mounted, then initialIntegrationTab transitions null -> 'network'.
+        await tester.pumpWidget(
+          buildHarness(
+            viewportSize: const Size(1200, 800),
+            initialCategoryId: OpenfinSettingsCategoryIds.integrations,
+            store: sharedStore,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>(
+              'settings_integrations_tab_${SettingsModuleManifest.seerrIntegrationSectionId}',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey<String>('seerr_integration_section_card')),
+          findsOneWidget,
+        );
+
+        await tester.pumpWidget(
+          buildHarness(
+            viewportSize: const Size(1200, 800),
+            initialCategoryId: OpenfinSettingsCategoryIds.integrations,
+            initialIntegrationTab:
+                OpenfinRoutePaths.settingsIntegrationsNetworkTabValue,
+            store: sharedStore,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(
+            const ValueKey<String>(
+              'network_transport_integration_section_card',
+            ),
+          ),
+          findsOneWidget,
+        );
       },
     );
   });
