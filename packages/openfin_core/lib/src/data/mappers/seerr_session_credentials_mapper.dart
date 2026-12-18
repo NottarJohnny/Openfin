@@ -4,6 +4,7 @@ import '../../domain/constants/openfin_error_codes.dart';
 import '../../domain/constants/openfin_error_localization_keys.dart';
 import '../../domain/models/credentials/openfin_server_url_validator.dart';
 import '../../domain/models/credentials/seerr_session_credentials.dart';
+import '../../domain/models/network/ip_cidr_block.dart';
 import '../../domain/models/seerr/seerr_auth_mode.dart';
 import '../../domain/results/object_result.dart';
 import '../../domain/results/openfin_error.dart';
@@ -20,8 +21,15 @@ final class SeerrSessionCredentialsMapper {
   /// Creates a stateless [SeerrSessionCredentialsMapper].
   const SeerrSessionCredentialsMapper();
 
-  /// JSON field holding the canonical Seerr server base URL.
+  /// JSON field holding the canonical Seerr Web Mode server base URL.
   static const String _serverUrlField = 'serverUrl';
+
+  /// Optional JSON field holding the dedicated VPN Mode server base URL.
+  static const String _vpnServerUrlField = 'vpnServerUrl';
+
+  /// Optional JSON boolean field controlling whether VPN mode shares
+  /// `serverUrl` (defaults to `true` when absent in v1 records).
+  static const String _useSameUrlForVpnField = 'useSameUrlForVpn';
 
   /// JSON field holding the [SeerrAuthMode.storageValue] identifier.
   static const String _authModeField = 'authMode';
@@ -40,17 +48,69 @@ final class SeerrSessionCredentialsMapper {
 
   /// Validates and trims [candidate] before any encrypted keyring write occurs.
   ///
+  /// Pass [allowedIpBlocks] from any configured WireGuard profile so explicit
+  /// non-wildcard `[Peer] AllowedIPs` subnets are permitted for cleartext VPN
+  /// server URLs alongside RFC 1918, CGNAT, IPv6 ULA, and tunnel-DNS targets.
+  ///
   /// Returns `ResultStatus.validationError` with
   /// [OpenfinErrorCodes.invalidServerUrl] when `serverUrl` is not a canonical
   /// HTTPS base URL, or [OpenfinErrorCodes.invalidServerCredentials] when
   /// `userId`, `username`, or `sessionCredential` is blank after trimming.
   ObjectResult<SeerrSessionCredentials> validateAndNormalize(
     SeerrSessionCredentials candidate,
-    ResultActionType actionType,
-  ) {
-    final String? normalizedServerUrl =
-        OpenfinServerUrlValidator.tryNormalizeBaseUrl(candidate.serverUrl);
-    if (normalizedServerUrl == null) {
+    ResultActionType actionType, {
+    Iterable<IpCidrBlock> allowedIpBlocks = const <IpCidrBlock>[],
+  }) {
+    final bool useSameUrlForVpn = candidate.useSameUrlForVpn;
+    final String trimmedWebUrl = candidate.serverUrl.trim();
+    final String trimmedVpnUrl = (candidate.vpnServerUrl ?? '').trim();
+
+    String normalizedServerUrl = '';
+    if (useSameUrlForVpn || trimmedWebUrl.isNotEmpty) {
+      final String? validatedWebUrl =
+          OpenfinServerUrlValidator.tryNormalizeBaseUrl(trimmedWebUrl);
+      if (validatedWebUrl == null) {
+        return ObjectResult<SeerrSessionCredentials>.failure(
+          actionType: actionType,
+          status: ResultStatus.validationError,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.invalidServerUrl,
+            localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
+            technicalMessage:
+                'Seerr serverUrl must be a valid HTTPS base URL without '
+                'userInfo, query parameters, or fragments.',
+          ),
+        );
+      }
+      normalizedServerUrl = validatedWebUrl;
+    }
+
+    String? normalizedVpnServerUrl;
+    if (trimmedVpnUrl.isNotEmpty) {
+      normalizedVpnServerUrl =
+          OpenfinServerUrlValidator.tryNormalizeVpnServerUrl(
+            trimmedVpnUrl,
+            allowedIpBlocks: allowedIpBlocks,
+          );
+      if (normalizedVpnServerUrl == null) {
+        return ObjectResult<SeerrSessionCredentials>.failure(
+          actionType: actionType,
+          status: ResultStatus.validationError,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.disallowedVpnServerUrl,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.disallowedVpnServerUrl,
+            technicalMessage:
+                'Seerr vpnServerUrl must be an HTTPS base URL or a '
+                'private-subnet / tunnel-DNS HTTP endpoint.',
+          ),
+        );
+      }
+    }
+
+    if (!useSameUrlForVpn &&
+        normalizedServerUrl.isEmpty &&
+        normalizedVpnServerUrl == null) {
       return ObjectResult<SeerrSessionCredentials>.failure(
         actionType: actionType,
         status: ResultStatus.validationError,
@@ -58,8 +118,8 @@ final class SeerrSessionCredentialsMapper {
           code: OpenfinErrorCodes.invalidServerUrl,
           localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
           technicalMessage:
-              'Seerr serverUrl must be a valid HTTPS base URL without '
-              'userInfo, query parameters, or fragments.',
+              'Seerr credentials require at least one valid Web or VPN server '
+              'URL.',
         ),
       );
     }
@@ -87,6 +147,8 @@ final class SeerrSessionCredentialsMapper {
       actionType: actionType,
       data: SeerrSessionCredentials(
         serverUrl: normalizedServerUrl,
+        vpnServerUrl: normalizedVpnServerUrl,
+        useSameUrlForVpn: useSameUrlForVpn,
         authMode: candidate.authMode,
         userId: userId,
         username: username,
@@ -96,9 +158,17 @@ final class SeerrSessionCredentialsMapper {
   }
 
   /// Serializes normalized [credentials] into a passwordless JSON payload.
+  ///
+  /// Omits `useSameUrlForVpn` when `true` (the v1 default) and `vpnServerUrl`
+  /// when `null` so default single-URL records remain byte-compatible with the
+  /// v1 JSON vault schema.
   String encodeToJson(SeerrSessionCredentials credentials) {
-    return jsonEncode(<String, Object>{
+    return jsonEncode(<String, Object?>{
       _serverUrlField: credentials.serverUrl,
+      if (!credentials.useSameUrlForVpn)
+        _useSameUrlForVpnField: credentials.useSameUrlForVpn,
+      if (credentials.vpnServerUrl != null)
+        _vpnServerUrlField: credentials.vpnServerUrl,
       _authModeField: credentials.authMode.storageValue,
       _userIdField: credentials.userId,
       _usernameField: credentials.username,
@@ -147,8 +217,57 @@ final class SeerrSessionCredentialsMapper {
         );
       }
 
-      final String? normalizedServerUrl =
-          OpenfinServerUrlValidator.tryNormalizeBaseUrl(serverUrlRaw);
+      final Object? useSameUrlRaw = decodedJson[_useSameUrlForVpnField];
+      if (useSameUrlRaw != null && useSameUrlRaw is! bool) {
+        return _buildCorruptedResult(
+          actionType: actionType,
+          technicalMessage:
+              'Stored Seerr credentials contained a non-boolean '
+              'useSameUrlForVpn field.',
+        );
+      }
+      final bool useSameUrlForVpn = (useSameUrlRaw as bool?) ?? true;
+
+      final Object? vpnServerUrlRaw = decodedJson[_vpnServerUrlField];
+      if (vpnServerUrlRaw != null && vpnServerUrlRaw is! String) {
+        return _buildCorruptedResult(
+          actionType: actionType,
+          technicalMessage:
+              'Stored Seerr credentials contained a non-string vpnServerUrl '
+              'field.',
+        );
+      }
+
+      String? normalizedVpnServerUrl;
+      if (vpnServerUrlRaw is String && vpnServerUrlRaw.trim().isNotEmpty) {
+        normalizedVpnServerUrl =
+            OpenfinServerUrlValidator.tryNormalizeStoredVpnServerUrl(
+              vpnServerUrlRaw,
+            );
+        if (normalizedVpnServerUrl == null) {
+          return _buildCorruptedResult(
+            actionType: actionType,
+            technicalMessage:
+                'Stored Seerr credentials contained an invalid vpnServerUrl.',
+          );
+        }
+      }
+
+      String normalizedServerUrl = '';
+      if (useSameUrlForVpn || serverUrlRaw.trim().isNotEmpty) {
+        final String? validatedWebUrl =
+            OpenfinServerUrlValidator.tryNormalizeBaseUrl(serverUrlRaw);
+        if (validatedWebUrl == null) {
+          return _buildCorruptedResult(
+            actionType: actionType,
+            technicalMessage:
+                'Stored Seerr credentials contained an invalid HTTPS '
+                'serverUrl.',
+          );
+        }
+        normalizedServerUrl = validatedWebUrl;
+      }
+
       final SeerrAuthMode? authMode = SeerrAuthMode.tryFromStorageValue(
         authModeRaw,
       );
@@ -156,7 +275,9 @@ final class SeerrSessionCredentialsMapper {
       final String username = usernameRaw.trim();
       final String sessionCredential = sessionCredentialRaw.trim();
 
-      if (normalizedServerUrl == null ||
+      if ((!useSameUrlForVpn &&
+              normalizedServerUrl.isEmpty &&
+              normalizedVpnServerUrl == null) ||
           authMode == null ||
           userId.isEmpty ||
           username.isEmpty ||
@@ -173,6 +294,8 @@ final class SeerrSessionCredentialsMapper {
         actionType: actionType,
         data: SeerrSessionCredentials(
           serverUrl: normalizedServerUrl,
+          vpnServerUrl: normalizedVpnServerUrl,
+          useSameUrlForVpn: useSameUrlForVpn,
           authMode: authMode,
           userId: userId,
           username: username,

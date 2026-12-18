@@ -57,6 +57,7 @@ void main() {
                 child: SettingsModulePage(
                   requestedLocaleTag: locale.languageCode,
                   initialCategoryId: OpenfinSettingsCategoryIds.integrations,
+                  initialIntegrationTab: 'jellyfin',
                 ),
               ),
             ),
@@ -433,6 +434,14 @@ void main() {
 
         await tester.tap(
           find.byKey(const ValueKey<String>('settings_category_integrations')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(
+            const ValueKey<String>(
+              'settings_integrations_tab_${SettingsModuleManifest.jellyfinIntegrationSectionId}',
+            ),
+          ),
         );
         await tester.pumpAndSettle();
 

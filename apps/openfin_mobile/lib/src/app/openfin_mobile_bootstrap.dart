@@ -8,12 +8,15 @@ import 'package:openfin_connector_jellyfin/openfin_connector_jellyfin.dart';
 import 'package:openfin_connector_seerr/openfin_connector_seerr.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_player/openfin_player.dart';
+import 'package:openfin_tunnel_wireguard/openfin_tunnel_wireguard.dart';
 
 import '../data/method_channel_player_cast_service.dart';
 import '../data/mobile_player_device_control_service.dart';
+import '../data/mobile_wireguard_profile_import_service.dart';
 import '../data/url_launcher_external_url_service.dart';
 import '../module/mobile_module_catalog.dart';
 import '../module/mobile_module_registry_provider.dart';
+import '../navigation/mobile_root_navigator_key_provider.dart';
 import '../navigation/openfin_mobile_router_provider.dart';
 import '../presentation/providers/ambient_trailer_focus_coordinator_provider.dart';
 import 'openfin_mobile_app.dart';
@@ -21,11 +24,12 @@ import 'openfin_mobile_app.dart';
 /// Pre-first-frame composition helper for `openfin_mobile`.
 ///
 /// Constructs Openfin Mobile's [ModuleRegistry], pre-warms persistent theme,
-/// language, and feature-flag services against [LocalKeyValueStore], executes
+/// language, feature-flag, and network-transport preference services, executes
 /// parallel startup hydration via [LocalStartupPreferencesHydrationService]
-/// before `runApp`, and returns a configured root [ProviderScope] so Frame 1
-/// renders immediately with persisted preferences, locale, dock items, and
-/// initial route without startup flashes.
+/// before `runApp`, wires isolated userspace WireGuard VPN tunneling
+/// (`openfin_tunnel_wireguard`), and returns a configured root [ProviderScope]
+/// so Frame 1 renders immediately with persisted preferences and fail-closed
+/// VPN gating armed before any connector restoration microtask runs.
 abstract final class OpenfinMobileBootstrap {
   /// Pure cinema black fallback surface color used when a non-`media_kit`
   /// fake player engine is injected in headless widget tests.
@@ -33,16 +37,13 @@ abstract final class OpenfinMobileBootstrap {
 
   /// Hydrates persisted non-sensitive startup preferences and returns a
   /// ready-to-mount root [ProviderScope] wrapping [OpenfinMobileApp].
-  ///
-  /// Injects pre-warmed [PersistentThemePreferencesService],
-  /// [PersistentLanguagePreferenceService], [PersistentFeatureFlagService], and
-  /// [PersistentComponentVariantPreferencesService] instances alongside
-  /// [startupPreferencesSnapshotProvider], [componentRegistryProvider], and an
-  /// isolated [SecureKeyValueStore] so runtime mutations post-hydration
-  /// continue on the exact same service caches.
   static Future<ProviderScope> createRootScope({
     required LocalKeyValueStore localKeyValueStore,
     SecureKeyValueStore? secureKeyValueStore,
+    NetworkTransportPreferencesService? networkTransportPreferencesService,
+    WireguardProfileVaultService? wireguardProfileVaultService,
+    WireguardTunnelService? wireguardTunnelService,
+    WireguardProfileImportService? wireguardProfileImportService,
     JellyfinConnectionService? jellyfinConnectionService,
     JellyfinMoviesService? jellyfinMoviesService,
     JellyfinSeriesService? jellyfinSeriesService,
@@ -68,6 +69,8 @@ abstract final class OpenfinMobileBootstrap {
       OpenfinPlayerBootstrap.ensureInitialized();
     }
 
+    final GlobalKey<NavigatorState> rootNavigatorKey =
+        GlobalKey<NavigatorState>(debugLabel: 'openfin_mobile_root_navigator');
     final ModuleRegistry resolvedRegistry =
         moduleRegistry ?? MobileModuleCatalog.buildRegistry();
     final ComponentRegistry resolvedComponentRegistry =
@@ -76,6 +79,18 @@ abstract final class OpenfinMobileBootstrap {
         resolvedRegistry.registeredFeatureFlags;
     final SecureKeyValueStore resolvedSecureStore =
         secureKeyValueStore ?? InMemorySecureKeyValueStore();
+    final WireguardProfileVaultService resolvedWireguardVaultService =
+        wireguardProfileVaultService ??
+        EncryptedWireguardProfileVaultService(
+          secureKeyValueStore: resolvedSecureStore,
+        );
+    final WireguardTunnelService resolvedWireguardTunnelService =
+        wireguardTunnelService ?? UserspaceWireguardTunnelService();
+    final WireguardProfileImportService resolvedWireguardImportService =
+        wireguardProfileImportService ??
+        MobileWireguardProfileImportService(
+          navigatorContextResolver: () => rootNavigatorKey.currentContext,
+        );
     final JellyfinConnectionService resolvedJellyfinConnectionService =
         jellyfinConnectionService ?? DioJellyfinConnectionService();
     final JellyfinMoviesService resolvedJellyfinMoviesService =
@@ -160,6 +175,13 @@ abstract final class OpenfinMobileBootstrap {
     );
     final PersistentSubtitlePreferencesService subtitlePreferencesService =
         PersistentSubtitlePreferencesService(keyValueStore: localKeyValueStore);
+    final NetworkTransportPreferencesService
+    resolvedNetworkTransportPreferencesService =
+        networkTransportPreferencesService ??
+        PersistentNetworkTransportPreferencesService(
+          keyValueStore: localKeyValueStore,
+          secureKeyValueStore: resolvedSecureStore,
+        );
 
     final LocalStartupPreferencesHydrationService hydrationService =
         LocalStartupPreferencesHydrationService(
@@ -170,6 +192,8 @@ abstract final class OpenfinMobileBootstrap {
               componentVariantPreferencesService,
           mediaDetailPreferencesService: mediaDetailPreferencesService,
           subtitlePreferencesService: subtitlePreferencesService,
+          networkTransportPreferencesService:
+              resolvedNetworkTransportPreferencesService,
         );
 
     final ObjectResult<StartupPreferencesSnapshot> hydrationResult =
@@ -189,8 +213,21 @@ abstract final class OpenfinMobileBootstrap {
     return ProviderScope(
       key: scopeKey,
       overrides: [
+        mobileRootNavigatorKeyProvider.overrideWithValue(rootNavigatorKey),
         localKeyValueStoreProvider.overrideWithValue(localKeyValueStore),
         secureKeyValueStoreProvider.overrideWithValue(resolvedSecureStore),
+        networkTransportPreferencesServiceProvider.overrideWithValue(
+          resolvedNetworkTransportPreferencesService,
+        ),
+        wireguardProfileVaultServiceProvider.overrideWithValue(
+          resolvedWireguardVaultService,
+        ),
+        wireguardTunnelServiceProvider.overrideWithValue(
+          resolvedWireguardTunnelService,
+        ),
+        wireguardProfileImportServiceProvider.overrideWithValue(
+          resolvedWireguardImportService,
+        ),
         jellyfinConnectionServiceProvider.overrideWithValue(
           resolvedJellyfinConnectionService,
         ),
@@ -221,20 +258,42 @@ abstract final class OpenfinMobileBootstrap {
           final JellyfinConnectionViewState connectionState = ref.watch(
             jellyfinConnectionProvider,
           );
+          final NetworkTransportViewState transportState = ref.watch(
+            networkTransportProvider,
+          );
           final JellyfinSessionCredentials? credentials =
               connectionState.credentials;
+          final bool isTunnelConnecting =
+              transportState.effectiveMode == NetworkTransportMode.vpn &&
+              (!transportState.hasHydrated ||
+                  transportState.telemetry.status.isConnectingOrReconnecting);
           final bool isRestoring =
-              connectionState.status == JellyfinConnectionStatus.connecting &&
-              credentials == null;
+              (connectionState.status == JellyfinConnectionStatus.connecting &&
+                  credentials == null) ||
+              (credentials != null && isTunnelConnecting);
+          final String? wireServerUrl = connectionState.resolveWireBaseUrl(
+            effectiveMode: transportState.effectiveMode,
+            telemetry: transportState.telemetry,
+            allowedIpBlocks: transportState.allowedIpBlocks,
+          );
+          final bool isMissingActiveModeUrl = connectionState
+              .isMissingServerUrlForMode(transportState.effectiveMode);
           return LibraryJellyfinSessionState(
             isConfigured:
                 credentials != null &&
                 connectionState.status != JellyfinConnectionStatus.unconfigured,
-            serverUrl: credentials?.serverUrl,
+            serverUrl: wireServerUrl,
             userId: credentials?.userId,
             deviceId: credentials?.deviceId,
             accessToken: credentials?.accessToken,
             isRestoring: isRestoring,
+            isVpnSetupRequired:
+                transportState.hasHydrated && transportState.isVpnSetupRequired,
+            isVpnDisconnected:
+                transportState.hasHydrated &&
+                !isTunnelConnecting &&
+                transportState.isVpnDisconnected,
+            isMissingActiveModeUrl: isMissingActiveModeUrl,
           );
         }),
         libraryFeatureFlagsProvider.overrideWith((Ref ref) {
@@ -343,13 +402,22 @@ abstract final class OpenfinMobileBootstrap {
           final JellyfinConnectionViewState connectionState = ref.watch(
             jellyfinConnectionProvider,
           );
+          final NetworkTransportViewState transportState = ref.watch(
+            networkTransportProvider,
+          );
           final JellyfinSessionCredentials? credentials =
               connectionState.credentials;
+          final String? wireServerUrl = connectionState.resolveWireBaseUrl(
+            effectiveMode: transportState.effectiveMode,
+            telemetry: transportState.telemetry,
+            allowedIpBlocks: transportState.allowedIpBlocks,
+          );
           return PlayerJellyfinSessionState(
             isConfigured:
+                wireServerUrl != null &&
                 credentials != null &&
                 connectionState.status != JellyfinConnectionStatus.unconfigured,
-            serverUrl: credentials?.serverUrl,
+            serverUrl: wireServerUrl,
             userId: credentials?.userId,
             deviceId: credentials?.deviceId,
             accessToken: credentials?.accessToken,
@@ -359,6 +427,9 @@ abstract final class OpenfinMobileBootstrap {
           final Map<String, bool> effectiveFlags = ref
               .watch(featureFlagsProvider)
               .effectiveFlagsMap;
+          final NetworkTransportViewState transportState = ref.watch(
+            networkTransportProvider,
+          );
           final bool isPlayerEnabled =
               effectiveFlags[FeatureFlagIds.capabilityPlayerEnabled] ?? true;
           return PlayerFeatureFlagsState(
@@ -375,6 +446,8 @@ abstract final class OpenfinMobileBootstrap {
             isCastEnabled:
                 isPlayerEnabled &&
                 (effectiveFlags[FeatureFlagIds.playerFeatureCast] ?? true),
+            isVpnTransportActive:
+                transportState.effectiveMode == NetworkTransportMode.vpn,
           );
         }),
         playerSubtitlePreferencesProvider.overrideWith(
@@ -430,9 +503,18 @@ abstract final class OpenfinMobileBootstrap {
           final JellyfinConnectionViewState jellyfinConnection = ref.watch(
             jellyfinConnectionProvider,
           );
+          final NetworkTransportViewState transportState = ref.watch(
+            networkTransportProvider,
+          );
           final JellyfinSessionCredentials? credentials =
               jellyfinConnection.credentials;
+          final String? wireServerUrl = jellyfinConnection.resolveWireBaseUrl(
+            effectiveMode: transportState.effectiveMode,
+            telemetry: transportState.telemetry,
+            allowedIpBlocks: transportState.allowedIpBlocks,
+          );
           if (!isRecommendationsAllowed ||
+              wireServerUrl == null ||
               credentials == null ||
               jellyfinConnection.status ==
                   JellyfinConnectionStatus.unconfigured) {
@@ -444,7 +526,7 @@ abstract final class OpenfinMobileBootstrap {
             return resolvedJellyfinRecommendationSeedService
                 .getRecommendationSeeds(
                   GetJellyfinRecommendationSeedsRequest(
-                    serverUrl: credentials.serverUrl,
+                    serverUrl: wireServerUrl,
                     userId: credentials.userId,
                     deviceId: credentials.deviceId,
                     accessToken: credentials.accessToken,
@@ -453,10 +535,6 @@ abstract final class OpenfinMobileBootstrap {
                 );
           };
         }),
-        // Cross-module Jellyfin enrichment bridge: connects Seerr Catalogue
-        // Detail to Jellyfin external-ID lookup strictly at the composition
-        // root (zero horizontal feature_catalogue -> feature_library imports)
-        // and reacts live to `section.detail.jellyfin_cross_link`.
         catalogueJellyfinCrossLinkResolverProvider.overrideWith((Ref ref) {
           final Map<String, bool> effectiveFlags = ref
               .watch(featureFlagsProvider)
@@ -469,9 +547,18 @@ abstract final class OpenfinMobileBootstrap {
           final JellyfinConnectionViewState jellyfinConnection = ref.watch(
             jellyfinConnectionProvider,
           );
+          final NetworkTransportViewState transportState = ref.watch(
+            networkTransportProvider,
+          );
           final JellyfinSessionCredentials? credentials =
               jellyfinConnection.credentials;
+          final String? wireServerUrl = jellyfinConnection.resolveWireBaseUrl(
+            effectiveMode: transportState.effectiveMode,
+            telemetry: transportState.telemetry,
+            allowedIpBlocks: transportState.allowedIpBlocks,
+          );
           if (!isCrossLinkAllowed ||
+              wireServerUrl == null ||
               credentials == null ||
               jellyfinConnection.status ==
                   JellyfinConnectionStatus.unconfigured) {
@@ -487,7 +574,7 @@ abstract final class OpenfinMobileBootstrap {
           }) {
             return jellyfinDetailService.findItemByExternalIds(
               FindJellyfinItemByExternalIdsRequest(
-                serverUrl: credentials.serverUrl,
+                serverUrl: wireServerUrl,
                 userId: credentials.userId,
                 deviceId: credentials.deviceId,
                 accessToken: credentials.accessToken,
@@ -549,6 +636,9 @@ abstract final class OpenfinMobileBootstrap {
           final SeerrConnectionViewState connectionState = ref.watch(
             seerrConnectionProvider,
           );
+          final NetworkTransportViewState transportState = ref.watch(
+            networkTransportProvider,
+          );
           final LanguagePreferenceViewState languageState = ref.watch(
             languagePreferenceProvider,
           );
@@ -560,13 +650,21 @@ abstract final class OpenfinMobileBootstrap {
               WidgetsBinding.instance.platformDispatcher.locale.languageCode;
           final String normalizedLanguageCode =
               resolvedLanguageCode.toLowerCase() == 'fr' ? 'fr' : 'en';
+          final bool isTunnelConnecting =
+              transportState.effectiveMode == NetworkTransportMode.vpn &&
+              (!transportState.hasHydrated ||
+                  transportState.telemetry.status.isConnectingOrReconnecting);
           final bool isRestoring =
-              connectionState.status == SeerrConnectionStatus.connecting &&
-              credentials == null;
-          // WHY: Prefer the freshly validated positive numeric `userProfile.userId`,
-          // falling back to `credentials.userId` when `userProfile` is not yet
-          // hydrated or carries a blank/invalid ID so user-scoped Seerr rails
-          // ("My Recent Requests", "My Watchlist") resolve reliably.
+              (connectionState.status == SeerrConnectionStatus.connecting &&
+                  credentials == null) ||
+              (credentials != null && isTunnelConnecting);
+          final String? wireServerUrl = connectionState.resolveWireBaseUrl(
+            effectiveMode: transportState.effectiveMode,
+            telemetry: transportState.telemetry,
+            allowedIpBlocks: transportState.allowedIpBlocks,
+          );
+          final bool isMissingActiveModeUrl = connectionState
+              .isMissingServerUrlForMode(transportState.effectiveMode);
           final int? parsedProfileUserId = int.tryParse(
             connectionState.userProfile?.userId.trim() ?? '',
           );
@@ -584,11 +682,18 @@ abstract final class OpenfinMobileBootstrap {
                 credentials != null &&
                 connectionState.status != SeerrConnectionStatus.unconfigured,
             languageCode: normalizedLanguageCode,
-            serverUrl: credentials?.serverUrl,
+            serverUrl: wireServerUrl,
             sessionCredential: credentials?.sessionCredential,
             userId: resolvedUserId,
             userPermissions: connectionState.userProfile?.permissions ?? 0,
             isRestoring: isRestoring,
+            isVpnSetupRequired:
+                transportState.hasHydrated && transportState.isVpnSetupRequired,
+            isVpnDisconnected:
+                transportState.hasHydrated &&
+                !isTunnelConnecting &&
+                transportState.isVpnDisconnected,
+            isMissingActiveModeUrl: isMissingActiveModeUrl,
           );
         }),
         catalogueFeatureFlagsProvider.overrideWith((Ref ref) {

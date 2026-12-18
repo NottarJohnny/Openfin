@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:feature_settings/feature_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openfin_core/openfin_core.dart';
 
 import '../../../support/fake_jellyfin_connection_service.dart';
+import '../../../support/fake_wireguard_tunnel_service.dart';
 
 void main() {
   group('JellyfinConnectionNotifierTest', () {
@@ -539,6 +542,233 @@ void main() {
             );
         expect(jellyfinAfter.data, isNull);
         expect(seerrAfter.data, sampleSeerrCredentials);
+      },
+    );
+
+    // Context: VPN mode is pre-hydrated before Frame 1 while the WireGuard tunnel is unconfigured or disconnected.
+    // Expected result: restoreSession dispatches zero Jellyfin network requests and keeps stored credentials intact in offline state.
+    test(
+      'restoreSession_vpnModeNotConnected_dispatchesZeroNetworkRequests',
+      () async {
+        final InMemorySecureKeyValueStore secureStore =
+            InMemorySecureKeyValueStore();
+        final EncryptedServerCredentialsVaultService vaultService =
+            EncryptedServerCredentialsVaultService(
+              secureKeyValueStore: secureStore,
+            );
+        await vaultService.saveJellyfinCredentials(
+          const SaveJellyfinCredentialsRequest(
+            credentials: sampleJellyfinCredentials,
+          ),
+        );
+        final FakeJellyfinConnectionService connectionService =
+            FakeJellyfinConnectionService();
+        final FakeWireguardTunnelService tunnelService =
+            FakeWireguardTunnelService();
+        addTearDown(tunnelService.dispose);
+
+        final ProviderContainer container = ProviderContainer(
+          overrides: [
+            localKeyValueStoreProvider.overrideWithValue(
+              InMemoryKeyValueStore(),
+            ),
+            secureKeyValueStoreProvider.overrideWithValue(secureStore),
+            serverCredentialsVaultServiceProvider.overrideWithValue(
+              vaultService,
+            ),
+            jellyfinConnectionServiceProvider.overrideWithValue(
+              connectionService,
+            ),
+            wireguardTunnelServiceProvider.overrideWithValue(tunnelService),
+            startupPreferencesSnapshotProvider.overrideWithValue(
+              StartupPreferencesSnapshot(
+                themePreferences: OpenfinThemePreferences.defaultPreferences,
+                languagePreference: OpenfinLanguagePreference.system,
+                featureFlags: const <FeatureFlagState>[],
+                networkTransportMode: NetworkTransportMode.vpn,
+              ),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        container.read(jellyfinConnectionProvider);
+        await pumpEventQueue();
+
+        final JellyfinConnectionViewState state = container.read(
+          jellyfinConnectionProvider,
+        );
+        expect(state.status, JellyfinConnectionStatus.offline);
+        expect(state.credentials, sampleJellyfinCredentials);
+        expect(connectionService.validateSessionCalls, isEmpty);
+      },
+    );
+
+    // Context: Jellyfin has dual Web (https://...) and VPN (http://10.8.0.1:8096) URLs configured and the user switches Web -> VPN -> Web.
+    // Expected result: Switches active wire endpoints automatically through the loopback capability bridge without erasing stored tokens.
+    test(
+      'switchTransportMode_dualUrlsConfigured_switchesActiveEndpointWithoutErasingTokens',
+      () async {
+        final String validPrivateKey = base64Encode(
+          Uint8List.fromList(List<int>.generate(32, (int index) => index + 1)),
+        );
+        final String validPeerPublicKey = base64Encode(
+          Uint8List.fromList(
+            List<int>.generate(32, (int index) => 220 - index),
+          ),
+        );
+
+        final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
+        final InMemorySecureKeyValueStore secureStore =
+            InMemorySecureKeyValueStore();
+        final EncryptedServerCredentialsVaultService vaultService =
+            EncryptedServerCredentialsVaultService(
+              secureKeyValueStore: secureStore,
+            );
+        const JellyfinSessionCredentials dualCredentials =
+            JellyfinSessionCredentials(
+              serverUrl: 'https://jellyfin.example.com',
+              vpnServerUrl: 'http://10.8.0.1:8096/jellyfin',
+              useSameUrlForVpn: false,
+              serverId: 'jf-server-1',
+              userId: 'jf-user-1',
+              deviceId: 'stable-device-id-001',
+              username: 'alice',
+              accessToken: 'jf-stored-token-123',
+            );
+        await vaultService.saveJellyfinCredentials(
+          const SaveJellyfinCredentialsRequest(credentials: dualCredentials),
+        );
+        final EncryptedWireguardProfileVaultService wgVault =
+            EncryptedWireguardProfileVaultService(
+              secureKeyValueStore: secureStore,
+            );
+        await wgVault.saveProfile(
+          SaveWireguardProfileRequest(
+            profile: WireguardTunnelProfile(
+              profileName: 'Home VPN',
+              interfaceConfig: WireguardInterfaceConfig(
+                privateKey: validPrivateKey,
+                addresses: const <String>['10.8.0.2/32'],
+              ),
+              peerConfig: WireguardPeerConfig(
+                publicKey: validPeerPublicKey,
+                endpoint: 'vpn.example.com:51820',
+                allowedIps: const <String>['10.8.0.0/24'],
+              ),
+            ),
+          ),
+        );
+
+        final FakeJellyfinConnectionService connectionService =
+            FakeJellyfinConnectionService();
+        final FakeWireguardTunnelService tunnelService =
+            FakeWireguardTunnelService();
+        addTearDown(tunnelService.dispose);
+
+        final ProviderContainer container = ProviderContainer(
+          overrides: [
+            localKeyValueStoreProvider.overrideWithValue(localStore),
+            secureKeyValueStoreProvider.overrideWithValue(secureStore),
+            serverCredentialsVaultServiceProvider.overrideWithValue(
+              vaultService,
+            ),
+            jellyfinConnectionServiceProvider.overrideWithValue(
+              connectionService,
+            ),
+            wireguardProfileVaultServiceProvider.overrideWithValue(wgVault),
+            wireguardTunnelServiceProvider.overrideWithValue(tunnelService),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final ProviderSubscription<JellyfinConnectionViewState> subscription =
+            container.listen(jellyfinConnectionProvider, (_, _) {});
+        addTearDown(subscription.close);
+
+        await pumpEventQueue();
+        expect(
+          connectionService.validateSessionCalls.last.serverUrl,
+          'https://jellyfin.example.com',
+        );
+
+        await container
+            .read(networkTransportProvider.notifier)
+            .selectTransportMode(NetworkTransportMode.vpn);
+        await pumpEventQueue();
+
+        expect(
+          connectionService.validateSessionCalls.last.serverUrl,
+          '${FakeWireguardTunnelService.sampleLoopbackBridgeBaseUrl}/jellyfin/jellyfin',
+        );
+        expect(
+          container.read(jellyfinConnectionProvider).credentials?.accessToken,
+          'jf-stored-token-123',
+        );
+
+        await container
+            .read(networkTransportProvider.notifier)
+            .selectTransportMode(NetworkTransportMode.web);
+        await pumpEventQueue();
+
+        expect(
+          connectionService.validateSessionCalls.last.serverUrl,
+          'https://jellyfin.example.com',
+        );
+      },
+    );
+
+    // Context: Jellyfin was configured as a pure VPN-only server (useSameUrlForVpn: false, empty Web serverUrl) and transport switches to Web mode.
+    // Expected result: Dispatches zero network calls in Web mode, flags missingWebModeServerUrl, and preserves stored credentials in the vault.
+    test(
+      'switchTransportMode_vpnOnlyServerSwitchedToWeb_preservesCredentialsAndFlagsMissingWebUrl',
+      () async {
+        final InMemorySecureKeyValueStore secureStore =
+            InMemorySecureKeyValueStore();
+        final EncryptedServerCredentialsVaultService vaultService =
+            EncryptedServerCredentialsVaultService(
+              secureKeyValueStore: secureStore,
+            );
+        const JellyfinSessionCredentials vpnOnlyCredentials =
+            JellyfinSessionCredentials(
+              serverUrl: '',
+              vpnServerUrl: 'http://10.8.0.1:8096',
+              useSameUrlForVpn: false,
+              serverId: 'jf-server-1',
+              userId: 'jf-user-1',
+              deviceId: 'stable-device-id-001',
+              username: 'alice',
+              accessToken: 'jf-stored-token-123',
+            );
+        await vaultService.saveJellyfinCredentials(
+          const SaveJellyfinCredentialsRequest(credentials: vpnOnlyCredentials),
+        );
+        final FakeJellyfinConnectionService connectionService =
+            FakeJellyfinConnectionService();
+
+        final ProviderContainer container = createContainer(
+          vaultService: vaultService,
+          connectionService: connectionService,
+        );
+        addTearDown(container.dispose);
+
+        container.read(jellyfinConnectionProvider);
+        await pumpEventQueue();
+
+        final JellyfinConnectionViewState state = container.read(
+          jellyfinConnectionProvider,
+        );
+        expect(state.status, JellyfinConnectionStatus.offline);
+        expect(
+          state.lastError?.code,
+          OpenfinErrorCodes.missingWebModeServerUrl,
+        );
+        expect(
+          state.isMissingServerUrlForMode(NetworkTransportMode.web),
+          isTrue,
+        );
+        expect(state.credentials, vpnOnlyCredentials);
+        expect(connectionService.validateSessionCalls, isEmpty);
       },
     );
   });

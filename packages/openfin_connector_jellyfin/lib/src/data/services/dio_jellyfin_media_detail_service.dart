@@ -737,26 +737,26 @@ final class DioJellyfinMediaDetailService
     String? requiredIdentifier,
     String? identifierName,
   }) {
-    if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(serverUrl)) {
-      return (
-        canonicalServerUrl: null,
-        userId: null,
-        deviceId: null,
-        accessToken: null,
-        requiredIdentifier: null,
-        validationError: const OpenfinError(
-          code: OpenfinErrorCodes.insecureHttpUrlRejected,
-          localizationKey: OpenfinErrorLocalizationKeys.insecureHttpUrlRejected,
-          technicalMessage:
-              'Cleartext http:// Jellyfin server URLs are prohibited by '
-              'ADR-0005.',
-        ),
-      );
-    }
-
     final String? canonicalServerUrl =
-        OpenfinServerUrlValidator.tryNormalizeBaseUrl(serverUrl);
+        OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(serverUrl);
     if (canonicalServerUrl == null) {
+      if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(serverUrl)) {
+        return (
+          canonicalServerUrl: null,
+          userId: null,
+          deviceId: null,
+          accessToken: null,
+          requiredIdentifier: null,
+          validationError: const OpenfinError(
+            code: OpenfinErrorCodes.insecureHttpUrlRejected,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.insecureHttpUrlRejected,
+            technicalMessage:
+                'Cleartext http:// Jellyfin server URLs are prohibited by '
+                'ADR-0005.',
+          ),
+        );
+      }
       return (
         canonicalServerUrl: null,
         userId: null,
@@ -767,7 +767,8 @@ final class DioJellyfinMediaDetailService
           code: OpenfinErrorCodes.invalidServerUrl,
           localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
           technicalMessage:
-              'Jellyfin server URL is not a valid canonical HTTPS URL.',
+              'Jellyfin server URL is not a valid canonical HTTPS or verified '
+              'loopback wire URL.',
         ),
       );
     }

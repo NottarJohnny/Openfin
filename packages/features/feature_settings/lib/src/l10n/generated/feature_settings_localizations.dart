@@ -2323,6 +2323,888 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'Enable Media Detail Trailers in Modules & Feature Flags to turn on ambient background previews.'**
   String get settingsMediaDetailTrailersCapabilityDisabledHint;
+
+  /// Display title for capability.vpn.wireguard.enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Isolated WireGuard VPN Transport'**
+  String get flagCapabilityVpnWireguardTitle;
+
+  /// Description for capability.vpn.wireguard.enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enables the embedded userspace WireGuard client, fail-closed VPN routing, and dual Web/VPN server URLs.'**
+  String get flagCapabilityVpnWireguardDescription;
+
+  /// Display title for section.settings.network_transport.enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Network & VPN'**
+  String get flagSectionSettingsNetworkTransportTitle;
+
+  /// Description for section.settings.network_transport.enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the Network & VPN transport tab in Settings → Integrations.'**
+  String get flagSectionSettingsNetworkTransportDescription;
+
+  /// Heading and tab label for Tab #1 in Settings → Integrations.
+  ///
+  /// In en, this message translates to:
+  /// **'Network & VPN'**
+  String get networkTransportIntegrationTitle;
+
+  /// Subtitle explaining Web vs isolated WireGuard VPN routing.
+  ///
+  /// In en, this message translates to:
+  /// **'Route Jellyfin and Seerr directly over HTTPS or exclusively through an isolated in-app WireGuard tunnel.'**
+  String get networkTransportIntegrationSubtitle;
+
+  /// Label above the Web vs VPN segmented transport selector.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Transport Mode'**
+  String get networkTransportModeLabel;
+
+  /// Segmented option label for direct Web HTTPS transport.
+  ///
+  /// In en, this message translates to:
+  /// **'Web (Direct HTTPS)'**
+  String get networkTransportModeWeb;
+
+  /// Segmented option label for isolated WireGuard VPN transport.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN (WireGuard)'**
+  String get networkTransportModeVpn;
+
+  /// Info card title displayed in Network & VPN when Web mode is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct Web HTTPS Active'**
+  String get networkTransportWebModeCardTitle;
+
+  /// Info card body displayed in Network & VPN when Web mode is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Openfin connects directly to your Jellyfin and Seerr servers over HTTPS without routing traffic through a VPN tunnel.'**
+  String get networkTransportWebModeCardDescription;
+
+  /// Active transport banner summary on Jellyfin/Seerr tabs when Web mode is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct HTTPS transport is active. Server requests use your Web Mode URL.'**
+  String get integrationTransportBannerWebActive;
+
+  /// Active transport banner summary when VPN mode is connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Isolated WireGuard tunnel connected ({profileName}). All server traffic flows through the encrypted tunnel.'**
+  String integrationTransportBannerVpnConnected(String profileName);
+
+  /// Active transport banner summary while WireGuard handshake verification is running.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying WireGuard peer handshake… Direct network traffic is blocked until connected.'**
+  String get integrationTransportBannerVpnConnecting;
+
+  /// Active transport banner summary while WireGuard is reconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting WireGuard tunnel… Outbound requests remain safely paused.'**
+  String get integrationTransportBannerVpnReconnecting;
+
+  /// Active transport banner summary when WireGuard handshake failed.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard handshake timed out. All server traffic is blocked to prevent IP leaks.'**
+  String get integrationTransportBannerVpnHandshakeFailed;
+
+  /// Active transport banner summary when VPN mode is active and disconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN mode is active while the tunnel is disconnected. Connect WireGuard or switch to Web mode.'**
+  String get integrationTransportBannerVpnDisconnected;
+
+  /// Active transport banner summary when VPN mode is active without a saved profile.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN mode is active without a WireGuard profile. Configure a tunnel before connecting servers.'**
+  String get integrationTransportBannerVpnSetupRequired;
+
+  /// Trailing button on the active transport banner jumping to Tab #1 Network & VPN.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Network & VPN'**
+  String get integrationTransportBannerManageAction;
+
+  /// Section heading above the 4 WireGuard setup action tiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure WireGuard Tunnel'**
+  String get wireguardSetupTitle;
+
+  /// Section subtitle above the 4 WireGuard setup action tiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Your keys are encrypted exclusively inside your device keyring and never alter host OS routing.'**
+  String get wireguardSetupSubtitle;
+
+  /// Action tile title for importing a .conf file.
+  ///
+  /// In en, this message translates to:
+  /// **'Import .conf File'**
+  String get wireguardSetupImportFileTitle;
+
+  /// Action tile subtitle for importing a .conf file.
+  ///
+  /// In en, this message translates to:
+  /// **'Load a standard WireGuard configuration file directly into memory.'**
+  String get wireguardSetupImportFileSubtitle;
+
+  /// Action tile title for pasting a .conf text configuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste .conf Configuration'**
+  String get wireguardSetupPasteTitle;
+
+  /// Action tile subtitle for pasting a .conf text configuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a wg-quick text configuration from your clipboard.'**
+  String get wireguardSetupPasteSubtitle;
+
+  /// Action tile title for scanning a WireGuard QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR Code'**
+  String get wireguardSetupScanQrTitle;
+
+  /// Action tile subtitle when camera QR scanning is available.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a WireGuard client QR code using your device camera.'**
+  String get wireguardSetupScanQrSubtitle;
+
+  /// Action tile subtitle when camera QR scanning is unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera QR scanning is unavailable on this device. Import or paste a .conf configuration instead.'**
+  String get wireguardSetupScanQrUnavailableSubtitle;
+
+  /// Action tile title for opening the manual WireGuard profile form.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Manually'**
+  String get wireguardSetupManualTitle;
+
+  /// Action tile subtitle for opening the manual WireGuard profile form.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure [Interface] and [Peer] parameters field by field.'**
+  String get wireguardSetupManualSubtitle;
+
+  /// Modal dialog heading for pasting a WireGuard .conf text configuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste WireGuard Configuration'**
+  String get wireguardPasteDialogTitle;
+
+  /// Close button tooltip on the paste WireGuard dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Close dialog'**
+  String get wireguardPasteDialogCloseTooltip;
+
+  /// Multiline hint inside the paste WireGuard .conf text field.
+  ///
+  /// In en, this message translates to:
+  /// **'[Interface]\nPrivateKey = ...\nAddress = 10.8.0.2/32\n\n[Peer]\nPublicKey = ...\nEndpoint = vpn.example.com:51820\nAllowedIPs = 10.8.0.0/24'**
+  String get wireguardPasteDialogHint;
+
+  /// Helper text inside the paste WireGuard dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments and wg-quick hooks (PostUp/PostDown) are safely ignored. Temporary paste buffers are wiped on close.'**
+  String get wireguardPasteDialogHelper;
+
+  /// Button filling the multiline field from the system clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste from Clipboard'**
+  String get wireguardPasteFromClipboardAction;
+
+  /// Primary submit button inside the paste WireGuard dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & Connect'**
+  String get wireguardPasteImportAction;
+
+  /// Cancel button inside the paste WireGuard dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get wireguardPasteCancelAction;
+
+  /// Heading above the manual WireGuard profile creation form.
+  ///
+  /// In en, this message translates to:
+  /// **'New WireGuard Profile'**
+  String get wireguardFormCreateTitle;
+
+  /// Heading above the WireGuard profile edit form.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit WireGuard Profile'**
+  String get wireguardFormEditTitle;
+
+  /// Field label for the WireGuard profile display name.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile Name'**
+  String get wireguardProfileNameLabel;
+
+  /// Hint text for the WireGuard profile display name.
+  ///
+  /// In en, this message translates to:
+  /// **'Home Media VPN'**
+  String get wireguardProfileNameHint;
+
+  /// Subheading for [Interface] fields in the WireGuard form.
+  ///
+  /// In en, this message translates to:
+  /// **'Client Interface'**
+  String get wireguardInterfaceSectionTitle;
+
+  /// Field label for [Interface] PrivateKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Client Private Key'**
+  String get wireguardPrivateKeyLabel;
+
+  /// Hint text for [Interface] PrivateKey when creating a new profile.
+  ///
+  /// In en, this message translates to:
+  /// **'44-character base64 Curve25519 key'**
+  String get wireguardPrivateKeyHint;
+
+  /// Masked placeholder shown for PrivateKey when editing an existing profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved in secure vault — leave blank to keep'**
+  String get wireguardPrivateKeyEditPlaceholder;
+
+  /// Tooltip revealing obscured WireGuard secret key input.
+  ///
+  /// In en, this message translates to:
+  /// **'Show key'**
+  String get wireguardShowSecretTooltip;
+
+  /// Tooltip masking WireGuard secret key input.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide key'**
+  String get wireguardHideSecretTooltip;
+
+  /// Field label for [Interface] Address.
+  ///
+  /// In en, this message translates to:
+  /// **'Tunnel Address (CIDR)'**
+  String get wireguardAddressLabel;
+
+  /// Hint text for [Interface] Address.
+  ///
+  /// In en, this message translates to:
+  /// **'10.8.0.2/32, fd42:42:42::2/64'**
+  String get wireguardAddressHint;
+
+  /// Field label for [Interface] DNS.
+  ///
+  /// In en, this message translates to:
+  /// **'Tunnel DNS Servers (Optional)'**
+  String get wireguardDnsLabel;
+
+  /// Hint text for [Interface] DNS.
+  ///
+  /// In en, this message translates to:
+  /// **'10.8.0.1'**
+  String get wireguardDnsHint;
+
+  /// Field label for [Interface] MTU.
+  ///
+  /// In en, this message translates to:
+  /// **'MTU (1280–1500)'**
+  String get wireguardMtuLabel;
+
+  /// Hint text for [Interface] MTU.
+  ///
+  /// In en, this message translates to:
+  /// **'1420'**
+  String get wireguardMtuHint;
+
+  /// Subheading for [Peer] fields in the WireGuard form.
+  ///
+  /// In en, this message translates to:
+  /// **'Server Peer'**
+  String get wireguardPeerSectionTitle;
+
+  /// Field label for [Peer] PublicKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Server Public Key'**
+  String get wireguardPublicKeyLabel;
+
+  /// Hint text for [Peer] PublicKey.
+  ///
+  /// In en, this message translates to:
+  /// **'44-character base64 Curve25519 key'**
+  String get wireguardPublicKeyHint;
+
+  /// Field label for [Peer] PresharedKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Preshared Key (Optional)'**
+  String get wireguardPresharedKeyLabel;
+
+  /// Hint text for [Peer] PresharedKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional 44-character base64 symmetric key'**
+  String get wireguardPresharedKeyHint;
+
+  /// Masked placeholder shown for PresharedKey when editing a profile that has a stored PSK.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved in secure vault — leave blank to keep'**
+  String get wireguardPresharedKeyEditPlaceholder;
+
+  /// Field label for [Peer] Endpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Peer Endpoint (host:port)'**
+  String get wireguardEndpointLabel;
+
+  /// Hint text for [Peer] Endpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'vpn.example.com:51820'**
+  String get wireguardEndpointHint;
+
+  /// Field label for [Peer] AllowedIPs.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed IPs (CIDR)'**
+  String get wireguardAllowedIpsLabel;
+
+  /// Hint text for [Peer] AllowedIPs.
+  ///
+  /// In en, this message translates to:
+  /// **'10.8.0.0/24, 192.168.1.0/24'**
+  String get wireguardAllowedIpsHint;
+
+  /// Field label for [Peer] PersistentKeepalive.
+  ///
+  /// In en, this message translates to:
+  /// **'Persistent Keepalive (Seconds, Optional)'**
+  String get wireguardKeepaliveLabel;
+
+  /// Hint text for [Peer] PersistentKeepalive.
+  ///
+  /// In en, this message translates to:
+  /// **'25'**
+  String get wireguardKeepaliveHint;
+
+  /// Primary submit button on the WireGuard profile form.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & Connect'**
+  String get wireguardSaveAndConnectAction;
+
+  /// In-flight button label while WireGuard verifies the peer handshake.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying Handshake…'**
+  String get wireguardConnectingVerifyingHandshakeLabel;
+
+  /// Cancel button closing the WireGuard profile form.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get wireguardCancelEditAction;
+
+  /// Badge label when direct Web HTTPS mode is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Web • Direct HTTPS'**
+  String get wireguardStatusWebDirect;
+
+  /// Badge label when WireGuard handshake is verified and connected.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN • Connected'**
+  String get wireguardStatusConnected;
+
+  /// Badge label while WireGuard tunnel is connecting.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN • Connecting…'**
+  String get wireguardStatusConnecting;
+
+  /// Badge label while WireGuard tunnel is reconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN • Reconnecting…'**
+  String get wireguardStatusReconnecting;
+
+  /// Badge label when WireGuard peer handshake failed.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN • Handshake Failed'**
+  String get wireguardStatusHandshakeFailed;
+
+  /// Badge label when WireGuard tunnel is disconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN • Disconnected'**
+  String get wireguardStatusDisconnected;
+
+  /// Badge label when VPN mode has no stored profile.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN • Setup Required'**
+  String get wireguardStatusSetupRequired;
+
+  /// Badge label when encrypted WireGuard vault access failed.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN • Keyring Error'**
+  String get wireguardStatusVaultError;
+
+  /// Telemetry row label for the WireGuard profile name.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get wireguardSummaryProfileNameLabel;
+
+  /// Telemetry row label for the remote UDP peer endpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Peer Endpoint'**
+  String get wireguardSummaryPeerEndpointLabel;
+
+  /// Telemetry row label for client tunnel CIDR addresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Client Tunnel IP'**
+  String get wireguardSummaryTunnelIpLabel;
+
+  /// Telemetry row label for the latest verified handshake timestamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Handshake'**
+  String get wireguardSummaryLastHandshakeLabel;
+
+  /// Formatted handshake timestamp after Noise_IKpsk2 verification.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified ({timestamp})'**
+  String wireguardSummaryHandshakeVerifiedValue(String timestamp);
+
+  /// Value shown when no handshake has completed yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified yet'**
+  String get wireguardSummaryHandshakePendingValue;
+
+  /// Telemetry row label for cumulative RX/TX bytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Tunnel Traffic'**
+  String get wireguardSummaryTrafficLabel;
+
+  /// Formatted RX and TX byte counters.
+  ///
+  /// In en, this message translates to:
+  /// **'↓ {rxFormatted} • ↑ {txFormatted}'**
+  String wireguardSummaryTrafficValue(String rxFormatted, String txFormatted);
+
+  /// Button starting the stored WireGuard tunnel.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Tunnel'**
+  String get wireguardActionConnect;
+
+  /// Button retrying handshake after failure or disconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get wireguardActionReconnect;
+
+  /// Button re-verifying handshake and refreshing telemetry on an active tunnel.
+  ///
+  /// In en, this message translates to:
+  /// **'Test Tunnel'**
+  String get wireguardActionTestTunnel;
+
+  /// Button opening the existing WireGuard profile in edit mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Profile'**
+  String get wireguardActionEditProfile;
+
+  /// Button stopping the active WireGuard tunnel without deleting the profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect Tunnel'**
+  String get wireguardActionDisconnect;
+
+  /// Button opening confirmation to delete the stored WireGuard profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Profile'**
+  String get wireguardActionDeleteProfile;
+
+  /// Recovery button switching transport mode from VPN to Web.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to Web Mode'**
+  String get wireguardActionSwitchToWeb;
+
+  /// Confirmation dialog title before deleting the WireGuard profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete WireGuard Profile?'**
+  String get wireguardDeleteDialogTitle;
+
+  /// Confirmation dialog message before deleting the WireGuard profile.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently erases the encrypted WireGuard profile and keys from this device. Jellyfin and Seerr credentials remain untouched.'**
+  String get wireguardDeleteDialogMessage;
+
+  /// Confirm button label inside the delete WireGuard profile dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Profile'**
+  String get wireguardDeleteDialogConfirm;
+
+  /// Cancel button label inside the delete WireGuard profile dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get wireguardDeleteDialogCancel;
+
+  /// Notice banner title when reading or writing the encrypted WireGuard vault fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted VPN keyring unavailable'**
+  String get wireguardVaultErrorBannerTitle;
+
+  /// Action button retrying WireGuard vault hydration.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry Keyring'**
+  String get wireguardVaultErrorRetryButton;
+
+  /// Notice banner title when WireGuard peer handshake times out.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard handshake failed'**
+  String get wireguardHandshakeTimeoutBannerTitle;
+
+  /// Switch title toggling shared vs separate Web and VPN server URLs.
+  ///
+  /// In en, this message translates to:
+  /// **'Use same URL as Web mode'**
+  String get serverUrlUseSameForVpnTitle;
+
+  /// Switch subtitle explaining separate Web and VPN server URLs.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off when your server uses a different private IP or hostname inside your WireGuard tunnel.'**
+  String get serverUrlUseSameForVpnSubtitle;
+
+  /// Field label for Web Mode HTTPS server URL when shared with VPN.
+  ///
+  /// In en, this message translates to:
+  /// **'Web Mode Server URL (HTTPS)'**
+  String get serverUrlWebModeLabel;
+
+  /// Field label for Web Mode HTTPS server URL when separate VPN URL is enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Web Mode Server URL (HTTPS, Optional for VPN-only)'**
+  String get serverUrlWebModeOptionalLabel;
+
+  /// Hint text for Web Mode server URL.
+  ///
+  /// In en, this message translates to:
+  /// **'media.example.com or https://media.example.com/jellyfin'**
+  String get serverUrlWebModeHint;
+
+  /// Helper text for Web Mode server URL.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTPS is required in Web mode. Leave blank only for pure VPN-only servers.'**
+  String get serverUrlWebModeHelper;
+
+  /// Field label for dedicated VPN Mode server URL.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN Mode Server URL'**
+  String get serverUrlVpnModeLabel;
+
+  /// Hint text for dedicated VPN Mode server URL.
+  ///
+  /// In en, this message translates to:
+  /// **'https://media.internal or http://10.8.0.10:8096'**
+  String get serverUrlVpnModeHint;
+
+  /// Helper text explaining allowed VPN Mode server URLs.
+  ///
+  /// In en, this message translates to:
+  /// **'Supports HTTPS or private tunnel HTTP (RFC1918, CGNAT, IPv6 ULA, AllowedIPs, or tunnel DNS).'**
+  String get serverUrlVpnModeHelper;
+
+  /// Connected summary row label for the currently active server URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Endpoint'**
+  String get serverSummaryActiveEndpointLabel;
+
+  /// Connected summary row label for the configured Web Mode URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Web Mode URL'**
+  String get serverSummaryWebEndpointLabel;
+
+  /// Connected summary row label for the configured VPN Mode URL.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN Mode URL'**
+  String get serverSummaryVpnEndpointLabel;
+
+  /// Summary value shown when VPN mode reuses the Web Mode URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as Web mode'**
+  String get serverSummarySameAsWebValue;
+
+  /// Summary value shown when Web Mode URL is omitted for a pure VPN-only server.
+  ///
+  /// In en, this message translates to:
+  /// **'Not configured (VPN-only)'**
+  String get serverSummaryNotConfiguredValue;
+
+  /// Button opening the passwordless Edit Server URLs modal dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Server URLs'**
+  String get serverActionEditEndpoints;
+
+  /// Modal dialog heading for editing Web and VPN server URLs.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Server URLs'**
+  String get serverEditEndpointsDialogTitle;
+
+  /// Close button tooltip on the Edit Server URLs dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Close dialog'**
+  String get serverEditEndpointsCloseTooltip;
+
+  /// Primary save button inside the Edit Server URLs dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Save URLs'**
+  String get serverEditEndpointsSaveAction;
+
+  /// Cancel button inside the Edit Server URLs dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get serverEditEndpointsCancelAction;
+
+  /// Banner title when Web mode is active on a VPN-only server configuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Web Mode URL required'**
+  String get serverMissingWebUrlBannerTitle;
+
+  /// Banner message when Web mode is active on a VPN-only server configuration.
+  ///
+  /// In en, this message translates to:
+  /// **'This server is configured for VPN-only access. Add a Web Mode HTTPS URL or switch back to VPN mode.'**
+  String get serverMissingWebUrlBannerMessage;
+
+  /// Banner title when VPN mode is active without a configured VPN endpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN Mode URL required'**
+  String get serverMissingVpnUrlBannerTitle;
+
+  /// Banner message when VPN mode is active without a configured VPN endpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'No VPN Mode URL is configured for this server. Set a VPN endpoint or enable \'Use same URL as Web mode\'.'**
+  String get serverMissingVpnUrlBannerMessage;
+
+  /// Localized error for unrecognized network transport mode values.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected network transport mode is invalid.'**
+  String get errorInvalidNetworkTransportMode;
+
+  /// Localized error when a WireGuard .conf or QR payload cannot be parsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid WireGuard configuration. Ensure both [Interface] and [Peer] sections are present.'**
+  String get errorWireguardInvalidConfigFormat;
+
+  /// Localized error for invalid WireGuard client PrivateKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Client PrivateKey must be a valid 44-character base64 Curve25519 key.'**
+  String get errorWireguardInvalidPrivateKey;
+
+  /// Localized error for invalid WireGuard peer PublicKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Server PublicKey must be a valid 44-character base64 Curve25519 key.'**
+  String get errorWireguardInvalidPublicKey;
+
+  /// Localized error when peer PublicKey collides with the client's derived public key.
+  ///
+  /// In en, this message translates to:
+  /// **'Server PublicKey cannot match your client key. Verify your [Interface] and [Peer] keys.'**
+  String get errorWireguardDuplicateClientAndPeerKey;
+
+  /// Localized error for invalid WireGuard PresharedKey.
+  ///
+  /// In en, this message translates to:
+  /// **'PresharedKey must be a valid 44-character base64 key when provided.'**
+  String get errorWireguardInvalidPresharedKey;
+
+  /// Localized error for invalid [Interface] Address CIDR.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one valid IPv4 or IPv6 CIDR tunnel address (e.g., 10.8.0.2/32).'**
+  String get errorWireguardInvalidAddressCidr;
+
+  /// Localized error for invalid [Interface] DNS IP literal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tunnel DNS servers must be valid IPv4 or IPv6 address literals (e.g., 10.8.0.1).'**
+  String get errorWireguardInvalidDnsAddress;
+
+  /// Localized error for out-of-range WireGuard MTU.
+  ///
+  /// In en, this message translates to:
+  /// **'MTU must be an integer between 1280 and 1500 bytes.'**
+  String get errorWireguardInvalidMtu;
+
+  /// Localized error for invalid [Peer] Endpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Peer Endpoint must be a valid host:port or [ipv6]:port with port 1–65535.'**
+  String get errorWireguardInvalidEndpoint;
+
+  /// Localized error for invalid [Peer] AllowedIPs.
+  ///
+  /// In en, this message translates to:
+  /// **'AllowedIPs requires at least one valid IPv4 or IPv6 CIDR block (e.g., 10.8.0.0/24).'**
+  String get errorWireguardInvalidAllowedIps;
+
+  /// Localized error for out-of-range PersistentKeepalive.
+  ///
+  /// In en, this message translates to:
+  /// **'PersistentKeepalive must be between 0 and 65535 seconds.'**
+  String get errorWireguardInvalidKeepalive;
+
+  /// Localized error when connecting in VPN mode without a stored profile.
+  ///
+  /// In en, this message translates to:
+  /// **'No WireGuard profile is configured yet. Set up a tunnel in Network & VPN first.'**
+  String get errorWireguardProfileNotConfigured;
+
+  /// Localized error when fail-closed VPN gate blocks an action while disconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard tunnel is not connected. Connect the tunnel or switch to Web mode.'**
+  String get errorWireguardNotConnected;
+
+  /// Localized error when Noise_IKpsk2 peer handshake times out.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard peer did not complete a cryptographic handshake in time. Verify your endpoint, keys, and UDP reachability.'**
+  String get errorWireguardHandshakeTimeout;
+
+  /// Localized error when openfin_wg_netstack shared library is absent.
+  ///
+  /// In en, this message translates to:
+  /// **'The native WireGuard userspace engine is not bundled for this platform build. All VPN traffic remains blocked.'**
+  String get errorWireguardNativeEngineUnavailable;
+
+  /// Localized error when starting or proxying over the WireGuard tunnel fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to establish or proxy through the WireGuard tunnel. All server traffic remains safely blocked.'**
+  String get errorWireguardTunnelConnectionFailed;
+
+  /// Localized error when tunnel-internal DNS resolution fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not resolve the server hostname inside the WireGuard tunnel. Configure [Interface] DNS or use the server\'s private IP.'**
+  String get errorWireguardTunnelDnsResolutionFailed;
+
+  /// Localized error when WireGuard capability is invoked on Web.
+  ///
+  /// In en, this message translates to:
+  /// **'Embedded userspace WireGuard tunneling is unavailable in web browsers.'**
+  String get errorWireguardUnsupportedOnWeb;
+
+  /// Localized notice when file picker or QR scanner is dismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard configuration import was cancelled.'**
+  String get errorWireguardImportCancelled;
+
+  /// Localized error when reading a .conf file or QR payload fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the selected WireGuard configuration. Ensure it is a valid UTF-8 .conf file or QR code.'**
+  String get errorWireguardImportFailed;
+
+  /// Localized error when camera permission is denied for QR scanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access was denied. Allow camera permission or import/paste a .conf configuration instead.'**
+  String get errorWireguardCameraPermissionDenied;
+
+  /// Localized error when QR scanning is invoked on a camera-less platform.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera QR scanning is unavailable on this device. Import or paste a .conf configuration instead.'**
+  String get errorWireguardQrScannerUnavailable;
+
+  /// Localized validation error for disallowed public cleartext or malformed VPN URLs.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid VPN Server URL (HTTPS, or private HTTP within RFC1918, CGNAT, IPv6 ULA, AllowedIPs, or tunnel DNS). Public cleartext HTTP is blocked.'**
+  String get errorDisallowedVpnServerUrl;
+
+  /// Localized error when Web mode is active on a VPN-only server.
+  ///
+  /// In en, this message translates to:
+  /// **'No Web Mode HTTPS URL is configured for this server. Edit Server URLs or switch to VPN mode.'**
+  String get errorMissingWebModeServerUrl;
+
+  /// Localized error when VPN mode is active without a VPN server URL.
+  ///
+  /// In en, this message translates to:
+  /// **'No VPN Mode Server URL is configured for this server. Edit Server URLs to add one.'**
+  String get errorMissingVpnModeServerUrl;
 }
 
 class _FeatureSettingsLocalizationsDelegate

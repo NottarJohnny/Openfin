@@ -626,4 +626,30 @@ class FeatureCatalogueLocalizationsFr extends FeatureCatalogueLocalizations {
   @override
   String get catalogueDetailTooltipUnmuteTrailer =>
       'Activer le son de l\'aperçu';
+
+  @override
+  String get catalogueVpnSetupRequiredTitle =>
+      'Configuration VPN WireGuard requise';
+
+  @override
+  String get catalogueVpnSetupRequiredMessage =>
+      'Le mode VPN est actif sans profil WireGuard configuré. Tout le trafic Seerr est bloqué jusqu\'à la configuration d\'un tunnel ou le passage en mode Web.';
+
+  @override
+  String get catalogueVpnDisconnectedTitle => 'VPN WireGuard déconnecté';
+
+  @override
+  String get catalogueVpnDisconnectedMessage =>
+      'Votre tunnel WireGuard est déconnecté. Connectez le tunnel dans Réseau & VPN ou passez en mode Web pour parcourir le catalogue.';
+
+  @override
+  String get catalogueMissingModeUrlTitle =>
+      'URL du serveur requise pour le mode actif';
+
+  @override
+  String get catalogueMissingModeUrlMessage =>
+      'Aucune URL Seerr n\'est configurée pour le mode de transport actuel. Modifiez les URL du serveur dans Paramètres → Intégrations.';
+
+  @override
+  String get catalogueOpenNetworkVpnAction => 'Ouvrir Réseau & VPN';
 }

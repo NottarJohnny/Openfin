@@ -30,6 +30,7 @@ abstract final class SeerrCatalogueItemMapper {
   static SeerrCatalogueItem? tryToDomain(
     SeerrCatalogueItemDto dto, {
     SeerrMediaType? fallbackMediaType,
+    String? canonicalServerUrl,
   }) {
     final SeerrMediaType? resolvedMediaType = _resolveMediaType(
       rawMediaType: dto.mediaType,
@@ -55,13 +56,15 @@ abstract final class SeerrCatalogueItemMapper {
       mediaType: resolvedMediaType,
       title: resolvedTitle.trim(),
       overview: dto.overview,
-      posterUrl: _normalizeTmdbImageUrl(
+      posterUrl: resolveArtworkUrl(
         rawPath: dto.posterPath,
-        baseUrl: tmdbPosterBaseUrl,
+        tmdbBaseUrl: tmdbPosterBaseUrl,
+        canonicalServerUrl: canonicalServerUrl,
       ),
-      backdropUrl: _normalizeTmdbImageUrl(
+      backdropUrl: resolveArtworkUrl(
         rawPath: dto.backdropPath,
-        baseUrl: tmdbBackdropBaseUrl,
+        tmdbBaseUrl: tmdbBackdropBaseUrl,
+        canonicalServerUrl: canonicalServerUrl,
       ),
       voteAverage: dto.voteAverage,
       voteCount: dto.voteCount,
@@ -79,12 +82,14 @@ abstract final class SeerrCatalogueItemMapper {
     Iterable<SeerrCatalogueItemDto> dtos, {
     SeerrMediaType? fallbackMediaType,
     SeerrMediaType? requiredMediaType,
+    String? canonicalServerUrl,
   }) {
     final List<SeerrCatalogueItem> mappedItems = <SeerrCatalogueItem>[];
     for (final SeerrCatalogueItemDto dto in dtos) {
       final SeerrCatalogueItem? item = tryToDomain(
         dto,
         fallbackMediaType: fallbackMediaType,
+        canonicalServerUrl: canonicalServerUrl,
       );
       if (item == null) {
         continue;
@@ -126,22 +131,56 @@ abstract final class SeerrCatalogueItemMapper {
     };
   }
 
-  static String? _normalizeTmdbImageUrl({
+  /// Resolves a Seerr poster, backdrop, episode still, or avatar path into a
+  /// concrete URL, routing self-hosted Seerr `/imageproxy/...` and
+  /// `/avatarproxy/...` paths through [canonicalServerUrl] (including verified
+  /// `127.0.0.1` loopback capability-bridge wire URLs in VPN mode) while
+  /// keeping standard `/path.jpg` references on the TMDB HTTPS CDN.
+  static String? resolveArtworkUrl({
     required String? rawPath,
-    required String baseUrl,
+    required String tmdbBaseUrl,
+    String? canonicalServerUrl,
   }) {
     if (rawPath == null) {
       return null;
     }
     final String trimmed = rawPath.trim();
-    if (trimmed.isEmpty) {
+    if (trimmed.isEmpty || trimmed.startsWith('//')) {
       return null;
     }
-    if (trimmed.startsWith('https://')) {
+    if (trimmed.startsWith('https://') ||
+        OpenfinServerUrlValidator.isVerifiedLoopbackBridgeUrl(trimmed)) {
       return trimmed;
     }
+
+    final String lowerTrimmed = trimmed.toLowerCase();
+    final bool isSelfHostedSeerrProxyPath =
+        lowerTrimmed.startsWith('/imageproxy/') ||
+        lowerTrimmed.startsWith('/avatarproxy/') ||
+        lowerTrimmed.startsWith('imageproxy/') ||
+        lowerTrimmed.startsWith('avatarproxy/');
+    if (isSelfHostedSeerrProxyPath) {
+      if (canonicalServerUrl == null) {
+        return null;
+      }
+      final String? verifiedWireBase =
+          OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(canonicalServerUrl);
+      if (verifiedWireBase == null) {
+        return null;
+      }
+      final String relativeProxyPath = trimmed.startsWith('/')
+          ? trimmed.substring(1)
+          : trimmed;
+      if (relativeProxyPath.startsWith('/')) {
+        return null;
+      }
+      return Uri.parse(
+        '$verifiedWireBase/',
+      ).resolve(relativeProxyPath).toString();
+    }
+
     if (trimmed.startsWith('/')) {
-      return '$baseUrl$trimmed';
+      return '$tmdbBaseUrl$trimmed';
     }
     return null;
   }

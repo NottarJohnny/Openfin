@@ -169,6 +169,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       activeIntent: initialIntent,
       isAwaitingFirstFrame: !initialCastState.isConnected,
       isCastFeatureEnabled: initialFlags.isCastEnabled,
+      isVpnTransportActive: initialFlags.isVpnTransportActive,
       castSessionState: initialCastState,
       discoveredCastDevices: _castService.currentDiscoveredDevices,
     );
@@ -2591,6 +2592,18 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         !state.isCastButtonVisible) {
       return;
     }
+    // WHY (ADR-0013): In VPN (WireGuard) mode, video streams transit an
+    // ephemeral device-local `127.0.0.1` loopback capability bridge into
+    // `gVisor netstack` over WireGuard. LAN Chromecast and AirPlay receivers
+    // cannot reach device-local `127.0.0.1` or private tunnel URLs, so tapping
+    // Cast explains why external casting is unavailable without starting LAN
+    // discovery or transmitting loopback/private URLs.
+    if (state.isVpnTransportActive) {
+      state = state.copyWith(isHudVisible: true, clearActivePopover: true);
+      _resetHudAutoHideTimer();
+      _showTransientNotice(PlayerTransientNoticeKind.castUnavailableInVpnMode);
+      return;
+    }
     _hudAutoHideTimer?.cancel();
     state = state.copyWith(
       isHudVisible: true,
@@ -2635,7 +2648,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
 
   /// Restarts local network discovery for Cast receiver devices.
   Future<void> rescanCastDevices() async {
-    if (_isDisposed || !state.isCastButtonVisible) {
+    if (_isDisposed ||
+        !state.isCastButtonVisible ||
+        state.isVpnTransportActive) {
       return;
     }
     state = state.copyWith(isCastScanning: true, clearCastErrorKind: true);
@@ -2669,6 +2684,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (_isDisposed || !state.isCastButtonVisible) {
       return;
     }
+    if (state.isVpnTransportActive) {
+      _showTransientNotice(PlayerTransientNoticeKind.castUnavailableInVpnMode);
+      return;
+    }
     _pendingCastHandoffPosition = state.effectivePosition;
     _pendingCastHandoffAutoPlay = state.effectiveIsPlaying;
     await _castService.openAirPlayRoutePicker(
@@ -2681,6 +2700,11 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   Future<void> connectCastDevice(String deviceId) async {
     final String trimmedId = deviceId.trim();
     if (_isDisposed || trimmedId.isEmpty || !state.isCastButtonVisible) {
+      return;
+    }
+    if (state.isVpnTransportActive) {
+      await closeCastPicker();
+      _showTransientNotice(PlayerTransientNoticeKind.castUnavailableInVpnMode);
       return;
     }
     _pendingCastHandoffPosition = state.effectivePosition;
@@ -2719,7 +2743,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
 
   /// Disconnects from the active Cast receiver and resumes local playback at
   /// the exact remote timestamp `T_remote`.
-  Future<void> disconnectCastSession({bool isFeatureDisabled = false}) async {
+  Future<void> disconnectCastSession({
+    bool isFeatureDisabled = false,
+    PlayerTransientNoticeKind? overrideNoticeKind,
+  }) async {
     if (_isDisposed) {
       return;
     }
@@ -2735,9 +2762,11 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     await _handoffCastToLocal(
       resumePosition: remotePosition,
       autoPlay: wasPlaying,
-      noticeKind: isFeatureDisabled
-          ? PlayerTransientNoticeKind.castDisabledResumedLocally
-          : null,
+      noticeKind:
+          overrideNoticeKind ??
+          (isFeatureDisabled
+              ? PlayerTransientNoticeKind.castDisabledResumedLocally
+              : null),
     );
   }
 
@@ -3035,6 +3064,17 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     );
 
     if (!wasConnected && isNowConnected && !_isCastHandoffInProgress) {
+      if (state.isVpnTransportActive) {
+        _isIntentionalCastDisconnect = true;
+        unawaited(
+          _castService.disconnect(const DisconnectCastSessionRequest()),
+        );
+        state = state.copyWith(castSessionState: CastSessionState.disconnected);
+        _showTransientNotice(
+          PlayerTransientNoticeKind.castUnavailableInVpnMode,
+        );
+        return;
+      }
       // WHY: Capture `previousPosition` before `state.castSessionState`
       // transitions to connected so external AirPlay connections initiated from
       // iOS Control Center (where `_pendingCastHandoffPosition == null`)
@@ -3113,11 +3153,41 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (_isDisposed) {
       return;
     }
-    if (previous?.isCastEnabled == next.isCastEnabled &&
-        state.isCastFeatureEnabled == next.isCastEnabled) {
+    final bool castFlagChanged =
+        previous?.isCastEnabled != next.isCastEnabled ||
+        state.isCastFeatureEnabled != next.isCastEnabled;
+    final bool vpnTransportChanged =
+        previous?.isVpnTransportActive != next.isVpnTransportActive ||
+        state.isVpnTransportActive != next.isVpnTransportActive;
+    if (!castFlagChanged && !vpnTransportChanged) {
       return;
     }
-    state = state.copyWith(isCastFeatureEnabled: next.isCastEnabled);
+
+    _cachedSession = ref.read(playerJellyfinSessionProvider);
+    state = state.copyWith(
+      isCastFeatureEnabled: next.isCastEnabled,
+      isVpnTransportActive: next.isVpnTransportActive,
+    );
+
+    if (next.isVpnTransportActive && (previous?.isVpnTransportActive != true)) {
+      if (state.isCasting || state.isCastConnecting) {
+        unawaited(
+          disconnectCastSession(
+            overrideNoticeKind:
+                PlayerTransientNoticeKind.castDisconnectedForVpnMode,
+          ),
+        );
+        return;
+      }
+      if (state.isCastPickerOpen || state.isCastScanning) {
+        unawaited(closeCastPicker());
+        _showTransientNotice(
+          PlayerTransientNoticeKind.castUnavailableInVpnMode,
+        );
+        return;
+      }
+    }
+
     if (!next.isCastEnabled) {
       if (state.isCasting || state.isCastConnecting) {
         unawaited(disconnectCastSession(isFeatureDisabled: true));

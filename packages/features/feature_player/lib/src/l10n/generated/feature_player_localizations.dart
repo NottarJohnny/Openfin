@@ -608,6 +608,18 @@ abstract class FeaturePlayerLocalizations {
   /// **'Video casting was disabled. Resumed playback locally.'**
   String get playerNoticeCastDisabledResumedLocally;
 
+  /// No description provided for @playerNoticeCastUnavailableInVpnMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Chromecast and AirPlay are unavailable while WireGuard VPN mode is active because LAN receivers cannot access private tunnel streams.'**
+  String get playerNoticeCastUnavailableInVpnMode;
+
+  /// No description provided for @playerNoticeCastDisconnectedForVpnMode.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard VPN mode enabled. Disconnected Cast session and resumed playback locally.'**
+  String get playerNoticeCastDisconnectedForVpnMode;
+
   /// No description provided for @trailerPlayerBadgeLabel.
   ///
   /// In en, this message translates to:

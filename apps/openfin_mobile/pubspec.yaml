@@ -13,6 +13,7 @@ dependencies:
   feature_library: any
   feature_player: any
   feature_settings: any
+  file_picker: ^12.0.0
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -22,11 +23,13 @@ dependencies:
   go_router: ^15.1.2
   intl: any
   material_ui: ^1.1.0
+  mobile_scanner: ^7.0.0
   openfin_connector_jellyfin: any
   openfin_connector_seerr: any
   openfin_core: any
   openfin_design_system: any
   openfin_player: any
+  openfin_tunnel_wireguard: any
   screen_brightness: ^2.1.2
   shared_preferences: ^2.5.3
   url_launcher: ^6.3.1

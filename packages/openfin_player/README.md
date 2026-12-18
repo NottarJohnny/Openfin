@@ -30,4 +30,4 @@ Exported exclusively through `package:openfin_player/openfin_player.dart`:
 
 ## Allowed Dependencies & Invariants
 - **Allowed internal Openfin dependencies**: `openfin_core` only.
-- **Strict isolation**: Never imports `openfin_connector_*`, `feature_*`, `openfin_design_system`, or `apps/*`. Wired into `feature_player` exclusively at the composition root (`apps/openfin_mobile`).
+- **Strict isolation**: Never imports `openfin_connector_*`, `openfin_tunnel_*`, `feature_*`, `openfin_design_system`, or `apps/*`. Supports verified `127.0.0.1` loopback capability-bridge stream URLs (`ADR-0013`) while redacting `/t/<64-hex-token>/` tokens in `MediaKitPlayerEngine.sanitizeDiagnosticMessage`. Wired into `feature_player` exclusively at the composition root (`apps/openfin_mobile`).

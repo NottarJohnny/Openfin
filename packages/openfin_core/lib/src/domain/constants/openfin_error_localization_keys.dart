@@ -233,6 +233,113 @@ abstract final class OpenfinErrorLocalizationKeys {
   static const String invalidComponentVariantId =
       'errorInvalidComponentVariantId';
 
+  /// Localization key for unrecognized network transport mode identifiers.
+  static const String invalidNetworkTransportMode =
+      'errorInvalidNetworkTransportMode';
+
+  /// Localization key for malformed WireGuard `.conf` or QR payloads.
+  static const String wireguardInvalidConfigFormat =
+      'errorWireguardInvalidConfigFormat';
+
+  /// Localization key for invalid 32-byte base64 WireGuard private keys.
+  static const String wireguardInvalidPrivateKey =
+      'errorWireguardInvalidPrivateKey';
+
+  /// Localization key for invalid 32-byte base64 WireGuard peer public keys.
+  static const String wireguardInvalidPublicKey =
+      'errorWireguardInvalidPublicKey';
+
+  /// Localization key when `[Peer] PublicKey` collides with the client's key.
+  static const String wireguardDuplicateClientAndPeerKey =
+      'errorWireguardDuplicateClientAndPeerKey';
+
+  /// Localization key for invalid 32-byte base64 WireGuard preshared keys.
+  static const String wireguardInvalidPresharedKey =
+      'errorWireguardInvalidPresharedKey';
+
+  /// Localization key for invalid `[Interface] Address` CIDR values.
+  static const String wireguardInvalidAddressCidr =
+      'errorWireguardInvalidAddressCidr';
+
+  /// Localization key for invalid `[Interface] DNS` IP literals.
+  static const String wireguardInvalidDnsAddress =
+      'errorWireguardInvalidDnsAddress';
+
+  /// Localization key for `[Interface] MTU` values outside `1280..1500`.
+  static const String wireguardInvalidMtu = 'errorWireguardInvalidMtu';
+
+  /// Localization key for invalid `[Peer] Endpoint` `host:port` values.
+  static const String wireguardInvalidEndpoint =
+      'errorWireguardInvalidEndpoint';
+
+  /// Localization key for invalid `[Peer] AllowedIPs` CIDR values.
+  static const String wireguardInvalidAllowedIps =
+      'errorWireguardInvalidAllowedIps';
+
+  /// Localization key for `[Peer] PersistentKeepalive` values outside
+  /// `0..65535`.
+  static const String wireguardInvalidKeepalive =
+      'errorWireguardInvalidKeepalive';
+
+  /// Localization key when VPN mode is active without a configured WireGuard
+  /// profile.
+  static const String wireguardProfileNotConfigured =
+      'errorWireguardProfileNotConfigured';
+
+  /// Localization key when VPN mode blocks traffic because the tunnel is
+  /// disconnected.
+  static const String wireguardNotConnected = 'errorWireguardNotConnected';
+
+  /// Localization key when the `Noise_IKpsk2` WireGuard peer handshake times
+  /// out.
+  static const String wireguardHandshakeTimeout =
+      'errorWireguardHandshakeTimeout';
+
+  /// Localization key when the native `openfin_wg_netstack` library is absent
+  /// on the current host ABI.
+  static const String wireguardNativeEngineUnavailable =
+      'errorWireguardNativeEngineUnavailable';
+
+  /// Localization key when starting or communicating over the WireGuard tunnel
+  /// fails.
+  static const String wireguardTunnelConnectionFailed =
+      'errorWireguardTunnelConnectionFailed';
+
+  /// Localization key when tunnel-internal DNS resolution fails for a private
+  /// server hostname.
+  static const String wireguardTunnelDnsResolutionFailed =
+      'errorWireguardTunnelDnsResolutionFailed';
+
+  /// Localization key when WireGuard tunneling is inspected on Web builds.
+  static const String wireguardUnsupportedOnWeb =
+      'errorWireguardUnsupportedOnWeb';
+
+  /// Localization key when `.conf` file picking or QR scanning is cancelled.
+  static const String wireguardImportCancelled =
+      'errorWireguardImportCancelled';
+
+  /// Localization key when `.conf` file reading or QR payload decoding fails.
+  static const String wireguardImportFailed = 'errorWireguardImportFailed';
+
+  /// Localization key when camera permission is denied for WireGuard QR scan.
+  static const String wireguardCameraPermissionDenied =
+      'errorWireguardCameraPermissionDenied';
+
+  /// Localization key when QR scanning is unavailable on camera-less devices.
+  static const String wireguardQrScannerUnavailable =
+      'errorWireguardQrScannerUnavailable';
+
+  /// Localization key for disallowed public cleartext or malformed VPN Server
+  /// URLs.
+  static const String disallowedVpnServerUrl = 'errorDisallowedVpnServerUrl';
+
+  /// Localization key when Web mode is active on a VPN-only server config.
+  static const String missingWebModeServerUrl = 'errorMissingWebModeServerUrl';
+
+  /// Localization key when VPN mode is active without a configured VPN Server
+  /// URL.
+  static const String missingVpnModeServerUrl = 'errorMissingVpnModeServerUrl';
+
   /// Localization key for unexpected fallback errors.
   static const String unexpected = 'errorUnexpected';
 }

@@ -23,6 +23,7 @@ final class SettingsCategoryDetailPaneWidget extends ConsumerWidget {
     required this.categoryId,
     required this.requestedLocaleTag,
     required this.onNavigateToCategory,
+    this.initialIntegrationTab,
     super.key,
   });
 
@@ -33,6 +34,10 @@ final class SettingsCategoryDetailPaneWidget extends ConsumerWidget {
   /// Originally requested OS or overridden locale tag forwarded to the
   /// Runtime Diagnostics section.
   final String requestedLocaleTag;
+
+  /// Optional deep-linked sub-tab forwarded to
+  /// [SettingsIntegrationsDetailView] (for example `'network'`).
+  final String? initialIntegrationTab;
 
   /// Callback allowing empty-state notices (such as disabled Diagnostics or UI
   /// Components) to jump directly to another Settings category (for example,
@@ -51,8 +56,9 @@ final class SettingsCategoryDetailPaneWidget extends ConsumerWidget {
       OpenfinSettingsCategoryIds.appearance =>
         const SettingsAppearanceDetailView(),
       OpenfinSettingsCategoryIds.modules => const SettingsModulesDetailView(),
-      OpenfinSettingsCategoryIds.integrations =>
-        const SettingsIntegrationsDetailView(),
+      OpenfinSettingsCategoryIds.integrations => SettingsIntegrationsDetailView(
+        initialIntegrationTab: initialIntegrationTab,
+      ),
       OpenfinSettingsCategoryIds.components => SettingsComponentsDetailView(
         onNavigateToCategory: onNavigateToCategory,
       ),

@@ -67,10 +67,13 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
   );
 
   /// Redacts embedded credentials (`api_key`, `token`, `Authorization`, etc.)
-  /// from raw `libmpv` or Dart diagnostic messages before storing them in
+  /// and `/t/<64-hex-token>/` loopback capability tokens from raw `libmpv` or
+  /// Dart diagnostic messages before storing them in
   /// [OpenfinError.technicalMessage].
   static String sanitizeDiagnosticMessage(String rawMessage) {
-    final String redactedQuery = rawMessage.replaceAllMapped(
+    final String redactedBridgeTokens =
+        OpenfinServerUrlValidator.redactLoopbackBridgeToken(rawMessage);
+    final String redactedQuery = redactedBridgeTokens.replaceAllMapped(
       _sensitiveQueryParamPattern,
       (Match match) => '${match.group(1)}[REDACTED]',
     );

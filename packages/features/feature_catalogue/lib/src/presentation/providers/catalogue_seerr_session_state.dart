@@ -1,8 +1,9 @@
 import 'package:meta/meta.dart';
 import 'package:openfin_core/openfin_core.dart';
 
-/// Immutable snapshot of the active Seerr session, user permissions, and app
-/// locale bridged into `feature_catalogue` from the host application shell.
+/// Immutable snapshot of the active Seerr session, user permissions, app
+/// locale, and fail-closed VPN transport gating flags bridged into
+/// `feature_catalogue` from the host application shell.
 @immutable
 final class CatalogueSeerrSessionState {
   /// Creates a [CatalogueSeerrSessionState].
@@ -14,20 +15,23 @@ final class CatalogueSeerrSessionState {
     this.userId,
     this.userPermissions = 0,
     this.isRestoring = false,
+    this.isVpnSetupRequired = false,
+    this.isVpnDisconnected = false,
+    this.isMissingActiveModeUrl = false,
   });
 
   /// Default unconfigured session snapshot used before bootstrap overrides.
   static const CatalogueSeerrSessionState unconfigured =
       CatalogueSeerrSessionState(isConfigured: false, languageCode: 'en');
 
-  /// Whether a valid Seerr server URL and session credential are currently
-  /// available.
+  /// Whether a Seerr server session is configured in Settings.
   final bool isConfigured;
 
   /// Active BCP-47 / ISO 639-1 app language code forwarded to Seerr (`en`, `fr`).
   final String languageCode;
 
-  /// Canonical HTTPS Seerr server base URL when configured.
+  /// Canonical wire base URL (`https://...` in Web mode or verified loopback
+  /// capability-bridge URL in VPN mode; `null` when gated fail-closed).
   final String? serverUrl;
 
   /// Persisted Seerr `connect.sid=<value>` cookie header value when configured.
@@ -43,6 +47,17 @@ final class CatalogueSeerrSessionState {
   /// `true` while the app shell is still restoring encrypted credentials on
   /// startup.
   final bool isRestoring;
+
+  /// `true` when VPN mode is active without a configured WireGuard profile.
+  final bool isVpnSetupRequired;
+
+  /// `true` when VPN mode is active with a stored profile, but the WireGuard
+  /// tunnel is currently disconnected or failed handshake verification.
+  final bool isVpnDisconnected;
+
+  /// `true` when Seerr credentials exist, but no server URL is configured for
+  /// the active transport mode (`Web` or `VPN`).
+  final bool isMissingActiveModeUrl;
 
   /// Returns `true` when [isConfigured] is `true` and both [serverUrl] and
   /// [sessionCredential] are non-empty.
@@ -73,7 +88,10 @@ final class CatalogueSeerrSessionState {
         other.sessionCredential == sessionCredential &&
         other.userId == userId &&
         other.userPermissions == userPermissions &&
-        other.isRestoring == isRestoring;
+        other.isRestoring == isRestoring &&
+        other.isVpnSetupRequired == isVpnSetupRequired &&
+        other.isVpnDisconnected == isVpnDisconnected &&
+        other.isMissingActiveModeUrl == isMissingActiveModeUrl;
   }
 
   @override
@@ -85,5 +103,8 @@ final class CatalogueSeerrSessionState {
     userId,
     userPermissions,
     isRestoring,
+    isVpnSetupRequired,
+    isVpnDisconnected,
+    isMissingActiveModeUrl,
   );
 }

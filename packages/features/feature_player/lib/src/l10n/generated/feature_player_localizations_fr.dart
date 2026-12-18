@@ -286,6 +286,14 @@ class FeaturePlayerLocalizationsFr extends FeaturePlayerLocalizations {
       'La diffusion vidéo a été désactivée. Lecture reprise en local.';
 
   @override
+  String get playerNoticeCastUnavailableInVpnMode =>
+      'Chromecast et AirPlay sont indisponibles lorsque le mode VPN WireGuard est actif, car les récepteurs du réseau local ne peuvent pas accéder aux flux privés du tunnel.';
+
+  @override
+  String get playerNoticeCastDisconnectedForVpnMode =>
+      'Mode VPN WireGuard activé. Session Cast interrompue et lecture reprise en local.';
+
+  @override
   String get trailerPlayerBadgeLabel => 'Bande-annonce';
 
   @override

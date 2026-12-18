@@ -60,6 +60,10 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagCapabilityDetailTrailersTitle,
       'flagDetailBackgroundTrailerAutoplayTitle' =>
         localizations.flagDetailBackgroundTrailerAutoplayTitle,
+      'flagCapabilityVpnWireguardTitle' =>
+        localizations.flagCapabilityVpnWireguardTitle,
+      'flagSectionSettingsNetworkTransportTitle' =>
+        localizations.flagSectionSettingsNetworkTransportTitle,
       _ => definition.id,
     };
   }
@@ -122,6 +126,10 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagCapabilityDetailTrailersDescription,
       'flagDetailBackgroundTrailerAutoplayDescription' =>
         localizations.flagDetailBackgroundTrailerAutoplayDescription,
+      'flagCapabilityVpnWireguardDescription' =>
+        localizations.flagCapabilityVpnWireguardDescription,
+      'flagSectionSettingsNetworkTransportDescription' =>
+        localizations.flagSectionSettingsNetworkTransportDescription,
       _ => definition.descriptionKey,
     };
   }

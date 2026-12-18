@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:feature_settings/feature_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openfin_core/openfin_core.dart';
 
 import '../../../support/fake_seerr_connection_service.dart';
+import '../../../support/fake_wireguard_tunnel_service.dart';
 
 void main() {
   group('SeerrConnectionNotifierTest', () {
@@ -487,6 +490,229 @@ void main() {
             );
         expect(seerrAfter.data, isNull);
         expect(jellyfinAfter.data, sampleJellyfinCredentials);
+      },
+    );
+
+    // Context: VPN mode is pre-hydrated before Frame 1 while the WireGuard tunnel is unconfigured or disconnected.
+    // Expected result: restoreSession dispatches zero Seerr network requests and keeps stored credentials intact in offline state.
+    test(
+      'restoreSession_vpnModeNotConnected_dispatchesZeroNetworkRequests',
+      () async {
+        final InMemorySecureKeyValueStore secureStore =
+            InMemorySecureKeyValueStore();
+        final EncryptedServerCredentialsVaultService vaultService =
+            EncryptedServerCredentialsVaultService(
+              secureKeyValueStore: secureStore,
+            );
+        await vaultService.saveSeerrCredentials(
+          const SaveSeerrCredentialsRequest(
+            credentials: sampleSeerrCredentials,
+          ),
+        );
+        final FakeSeerrConnectionService connectionService =
+            FakeSeerrConnectionService();
+        final FakeWireguardTunnelService tunnelService =
+            FakeWireguardTunnelService();
+        addTearDown(tunnelService.dispose);
+
+        final ProviderContainer container = ProviderContainer(
+          overrides: [
+            localKeyValueStoreProvider.overrideWithValue(
+              InMemoryKeyValueStore(),
+            ),
+            secureKeyValueStoreProvider.overrideWithValue(secureStore),
+            serverCredentialsVaultServiceProvider.overrideWithValue(
+              vaultService,
+            ),
+            seerrConnectionServiceProvider.overrideWithValue(connectionService),
+            wireguardTunnelServiceProvider.overrideWithValue(tunnelService),
+            startupPreferencesSnapshotProvider.overrideWithValue(
+              StartupPreferencesSnapshot(
+                themePreferences: OpenfinThemePreferences.defaultPreferences,
+                languagePreference: OpenfinLanguagePreference.system,
+                featureFlags: const <FeatureFlagState>[],
+                networkTransportMode: NetworkTransportMode.vpn,
+              ),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        container.read(seerrConnectionProvider);
+        await pumpEventQueue();
+
+        final SeerrConnectionViewState state = container.read(
+          seerrConnectionProvider,
+        );
+        expect(state.status, SeerrConnectionStatus.offline);
+        expect(state.credentials, sampleSeerrCredentials);
+        expect(connectionService.validateSessionCalls, isEmpty);
+      },
+    );
+
+    // Context: Seerr has dual Web (https://...) and VPN (http://10.8.0.1:5055) URLs configured and the user switches Web -> VPN -> Web.
+    // Expected result: Switches active wire endpoints automatically through the loopback capability bridge without erasing stored session cookies.
+    test(
+      'switchTransportMode_dualUrlsConfigured_switchesActiveEndpointWithoutErasingTokens',
+      () async {
+        final String validPrivateKey = base64Encode(
+          Uint8List.fromList(List<int>.generate(32, (int index) => index + 1)),
+        );
+        final String validPeerPublicKey = base64Encode(
+          Uint8List.fromList(
+            List<int>.generate(32, (int index) => 220 - index),
+          ),
+        );
+
+        final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
+        final InMemorySecureKeyValueStore secureStore =
+            InMemorySecureKeyValueStore();
+        final EncryptedServerCredentialsVaultService vaultService =
+            EncryptedServerCredentialsVaultService(
+              secureKeyValueStore: secureStore,
+            );
+        const SeerrSessionCredentials dualCredentials = SeerrSessionCredentials(
+          serverUrl: 'https://seerr.example.com',
+          vpnServerUrl: 'http://10.8.0.1:5055/seerr',
+          useSameUrlForVpn: false,
+          authMode: SeerrAuthMode.jellyfin,
+          userId: '42',
+          username: 'alice',
+          sessionCredential: 'connect.sid=s%3Astored-cookie',
+        );
+        await vaultService.saveSeerrCredentials(
+          const SaveSeerrCredentialsRequest(credentials: dualCredentials),
+        );
+        final EncryptedWireguardProfileVaultService wgVault =
+            EncryptedWireguardProfileVaultService(
+              secureKeyValueStore: secureStore,
+            );
+        await wgVault.saveProfile(
+          SaveWireguardProfileRequest(
+            profile: WireguardTunnelProfile(
+              profileName: 'Home VPN',
+              interfaceConfig: WireguardInterfaceConfig(
+                privateKey: validPrivateKey,
+                addresses: const <String>['10.8.0.2/32'],
+              ),
+              peerConfig: WireguardPeerConfig(
+                publicKey: validPeerPublicKey,
+                endpoint: 'vpn.example.com:51820',
+                allowedIps: const <String>['10.8.0.0/24'],
+              ),
+            ),
+          ),
+        );
+
+        final FakeSeerrConnectionService connectionService =
+            FakeSeerrConnectionService();
+        final FakeWireguardTunnelService tunnelService =
+            FakeWireguardTunnelService();
+        addTearDown(tunnelService.dispose);
+
+        final ProviderContainer container = ProviderContainer(
+          overrides: [
+            localKeyValueStoreProvider.overrideWithValue(localStore),
+            secureKeyValueStoreProvider.overrideWithValue(secureStore),
+            serverCredentialsVaultServiceProvider.overrideWithValue(
+              vaultService,
+            ),
+            seerrConnectionServiceProvider.overrideWithValue(connectionService),
+            wireguardProfileVaultServiceProvider.overrideWithValue(wgVault),
+            wireguardTunnelServiceProvider.overrideWithValue(tunnelService),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        final ProviderSubscription<SeerrConnectionViewState> subscription =
+            container.listen(seerrConnectionProvider, (_, _) {});
+        addTearDown(subscription.close);
+
+        await pumpEventQueue();
+        expect(
+          connectionService.validateSessionCalls.last.serverUrl,
+          'https://seerr.example.com',
+        );
+
+        await container
+            .read(networkTransportProvider.notifier)
+            .selectTransportMode(NetworkTransportMode.vpn);
+        await pumpEventQueue();
+
+        expect(
+          connectionService.validateSessionCalls.last.serverUrl,
+          '${FakeWireguardTunnelService.sampleLoopbackBridgeBaseUrl}/seerr/seerr',
+        );
+        expect(
+          container
+              .read(seerrConnectionProvider)
+              .credentials
+              ?.sessionCredential,
+          'connect.sid=s%3Astored-cookie',
+        );
+
+        await container
+            .read(networkTransportProvider.notifier)
+            .selectTransportMode(NetworkTransportMode.web);
+        await pumpEventQueue();
+
+        expect(
+          connectionService.validateSessionCalls.last.serverUrl,
+          'https://seerr.example.com',
+        );
+      },
+    );
+
+    // Context: Seerr was configured as a pure VPN-only server (useSameUrlForVpn: false, empty Web serverUrl) and transport switches to Web mode.
+    // Expected result: Dispatches zero network calls in Web mode, flags missingWebModeServerUrl, and preserves stored credentials in the vault.
+    test(
+      'switchTransportMode_vpnOnlyServerSwitchedToWeb_preservesCredentialsAndFlagsMissingWebUrl',
+      () async {
+        final InMemorySecureKeyValueStore secureStore =
+            InMemorySecureKeyValueStore();
+        final EncryptedServerCredentialsVaultService vaultService =
+            EncryptedServerCredentialsVaultService(
+              secureKeyValueStore: secureStore,
+            );
+        const SeerrSessionCredentials vpnOnlyCredentials =
+            SeerrSessionCredentials(
+              serverUrl: '',
+              vpnServerUrl: 'http://10.8.0.1:5055',
+              useSameUrlForVpn: false,
+              authMode: SeerrAuthMode.local,
+              userId: '42',
+              username: 'alice',
+              sessionCredential: 'connect.sid=s%3Astored-cookie',
+            );
+        await vaultService.saveSeerrCredentials(
+          const SaveSeerrCredentialsRequest(credentials: vpnOnlyCredentials),
+        );
+        final FakeSeerrConnectionService connectionService =
+            FakeSeerrConnectionService();
+
+        final ProviderContainer container = createContainer(
+          vaultService: vaultService,
+          connectionService: connectionService,
+        );
+        addTearDown(container.dispose);
+
+        container.read(seerrConnectionProvider);
+        await pumpEventQueue();
+
+        final SeerrConnectionViewState state = container.read(
+          seerrConnectionProvider,
+        );
+        expect(state.status, SeerrConnectionStatus.offline);
+        expect(
+          state.lastError?.code,
+          OpenfinErrorCodes.missingWebModeServerUrl,
+        );
+        expect(
+          state.isMissingServerUrlForMode(NetworkTransportMode.web),
+          isTrue,
+        );
+        expect(state.credentials, vpnOnlyCredentials);
+        expect(connectionService.validateSessionCalls, isEmpty);
       },
     );
   });

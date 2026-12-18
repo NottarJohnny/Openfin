@@ -25,6 +25,8 @@ final class GlassTextFieldWidget extends StatefulWidget {
     this.hidePasswordTooltip,
     this.keyboardType,
     this.textInputAction,
+    this.minLines,
+    this.maxLines = 1,
     this.autocorrect = true,
     this.enableSuggestions = true,
     this.enabled = true,
@@ -71,6 +73,14 @@ final class GlassTextFieldWidget extends StatefulWidget {
 
   /// Soft keyboard action button hint.
   final TextInputAction? textInputAction;
+
+  /// Optional minimum visible line count for multiline text fields (ignored
+  /// when [obscureText] is `true`).
+  final int? minLines;
+
+  /// Maximum visible line count (`1` by default; forced to `1` when
+  /// [obscureText] is `true`).
+  final int? maxLines;
 
   /// Enables platform autocorrect when `true`.
   final bool autocorrect;
@@ -129,6 +139,8 @@ final class _GlassTextFieldWidgetState extends State<GlassTextFieldWidget> {
         widget.errorText != null && widget.errorText!.trim().isNotEmpty;
     final bool effectiveObscureText =
         widget.obscureText && !_isObscureTextVisible;
+    final int? effectiveMinLines = widget.obscureText ? null : widget.minLines;
+    final int? effectiveMaxLines = widget.obscureText ? 1 : widget.maxLines;
 
     final OutlineInputBorder defaultBorder = OutlineInputBorder(
       borderRadius: OpenfinRadius.medium,
@@ -179,6 +191,8 @@ final class _GlassTextFieldWidgetState extends State<GlassTextFieldWidget> {
         TextField(
           controller: widget.controller,
           obscureText: effectiveObscureText,
+          minLines: effectiveMinLines,
+          maxLines: effectiveMaxLines,
           keyboardType: widget.keyboardType,
           textInputAction: widget.textInputAction,
           autocorrect: widget.autocorrect,

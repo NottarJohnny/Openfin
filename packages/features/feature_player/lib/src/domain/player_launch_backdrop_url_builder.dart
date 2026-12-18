@@ -38,7 +38,9 @@ abstract final class PlayerLaunchBackdropUrlBuilder {
     // WHY: Prioritizing the pre-resolved HTTPS backdrop URL passed from Media
     // Detail allows Flutter's warm ImageCache to paint the horizontal artwork
     // on frame 0 before any fresh network request completes.
-    final String? warmCacheUrl = _tryNormalizeHttpsUrl(intent.backdropUrl);
+    final String? warmCacheUrl = _tryNormalizeWireArtworkUrl(
+      intent.backdropUrl,
+    );
     if (warmCacheUrl != null) {
       candidates.add(warmCacheUrl);
     }
@@ -47,9 +49,8 @@ abstract final class PlayerLaunchBackdropUrlBuilder {
       return List<String>.unmodifiable(candidates);
     }
 
-    final String? canonicalBase = OpenfinServerUrlValidator.tryNormalizeBaseUrl(
-      serverUrl,
-    );
+    final String? canonicalBase =
+        OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(serverUrl);
     if (canonicalBase == null) {
       return List<String>.unmodifiable(candidates);
     }
@@ -124,13 +125,16 @@ abstract final class PlayerLaunchBackdropUrlBuilder {
         .toString();
   }
 
-  static String? _tryNormalizeHttpsUrl(String? rawUrl) {
+  static String? _tryNormalizeWireArtworkUrl(String? rawUrl) {
     if (rawUrl == null) {
       return null;
     }
     final String trimmed = rawUrl.trim();
     if (trimmed.isEmpty) {
       return null;
+    }
+    if (OpenfinServerUrlValidator.isVerifiedLoopbackBridgeUrl(trimmed)) {
+      return trimmed;
     }
     final Uri? parsed = Uri.tryParse(trimmed);
     if (parsed == null ||

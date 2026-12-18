@@ -7,6 +7,7 @@
 /// `package:feature_settings/src/...` directly.
 library;
 
+export 'src/domain/models/wireguard_byte_count_formatter.dart';
 export 'src/l10n/generated/feature_settings_localizations.dart';
 export 'src/l10n/settings_error_message_resolver.dart';
 export 'src/module/settings_module_manifest.dart';
@@ -26,8 +27,13 @@ export 'src/presentation/providers/feature_flags/settings_slot_entries_provider.
 export 'src/presentation/providers/integrations/jellyfin_connection_notifier.dart';
 export 'src/presentation/providers/integrations/jellyfin_connection_service_provider.dart';
 export 'src/presentation/providers/integrations/jellyfin_device_id_service_provider.dart';
+export 'src/presentation/providers/integrations/network_transport_notifier.dart';
+export 'src/presentation/providers/integrations/network_transport_preferences_service_provider.dart';
 export 'src/presentation/providers/integrations/seerr_connection_notifier.dart';
 export 'src/presentation/providers/integrations/seerr_connection_service_provider.dart';
+export 'src/presentation/providers/integrations/wireguard_profile_import_service_provider.dart';
+export 'src/presentation/providers/integrations/wireguard_profile_vault_service_provider.dart';
+export 'src/presentation/providers/integrations/wireguard_tunnel_service_provider.dart';
 export 'src/presentation/providers/preferences/language_preference_notifier.dart';
 export 'src/presentation/providers/preferences/language_preference_service_provider.dart';
 export 'src/presentation/providers/preferences/media_detail_preferences_notifier.dart';
@@ -44,12 +50,15 @@ export 'src/presentation/state/feature_flags_view_state.dart';
 export 'src/presentation/state/jellyfin_connection_view_state.dart';
 export 'src/presentation/state/language_preference_view_state.dart';
 export 'src/presentation/state/media_detail_preferences_view_state.dart';
+export 'src/presentation/state/network_transport_view_state.dart';
 export 'src/presentation/state/seerr_connection_view_state.dart';
 export 'src/presentation/state/subtitle_preferences_view_state.dart';
 export 'src/presentation/state/theme_preferences_view_state.dart';
+export 'src/presentation/state/wireguard_status_badge_descriptor.dart';
 export 'src/presentation/widgets/appearance/glass_surface_gallery_section_widget.dart';
 export 'src/presentation/widgets/components/component_variants_section_widget.dart';
 export 'src/presentation/widgets/components/media_carousel_variant_widget_factory.dart';
 export 'src/presentation/widgets/diagnostics/runtime_diagnostics_section_widget.dart';
 export 'src/presentation/widgets/integrations/jellyfin_integration_section_widget.dart';
+export 'src/presentation/widgets/integrations/network/network_transport_integration_section_widget.dart';
 export 'src/presentation/widgets/integrations/seerr_integration_section_widget.dart';

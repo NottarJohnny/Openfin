@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import '../../results/openfin_error.dart';
 import '../components/component_variant_preferences.dart';
 import '../feature_flags/feature_flag_state.dart';
+import '../network/network_transport_mode.dart';
 import '../preferences/media_detail_display_preferences.dart';
 import '../preferences/openfin_language_preference.dart';
 import '../preferences/openfin_theme_preferences.dart';
@@ -27,12 +28,14 @@ final class StartupPreferencesSnapshot {
     this.componentVariantPreferences = ComponentVariantPreferences.empty,
     this.mediaDetailPreferences = MediaDetailDisplayPreferences.defaults,
     this.subtitlePreferences = SubtitleAppearancePreferences.defaults,
+    this.networkTransportMode = NetworkTransportMode.web,
     this.themeRecoveryError,
     this.languageRecoveryError,
     this.featureFlagsRecoveryError,
     this.componentVariantRecoveryError,
     this.mediaDetailPreferencesRecoveryError,
     this.subtitlePreferencesRecoveryError,
+    this.networkTransportRecoveryError,
   }) : featureFlags = List<FeatureFlagState>.unmodifiable(featureFlags);
 
   /// Pre-hydrated appearance preferences (theme mode, 3-role accent palette,
@@ -79,6 +82,14 @@ final class StartupPreferencesSnapshot {
   /// preferences were corrupted and restored to defaults.
   final OpenfinError? subtitlePreferencesRecoveryError;
 
+  /// Pre-hydrated active network transport mode (`web` or `vpn`) arming the
+  /// fail-closed VPN gate before Frame 1 renders.
+  final NetworkTransportMode networkTransportMode;
+
+  /// Optional recovery error emitted when the persisted network transport mode
+  /// preference was corrupted and recovered safely.
+  final OpenfinError? networkTransportRecoveryError;
+
   /// Returns `true` when at least one preference group recovered from corrupted
   /// local storage during pre-first-frame hydration.
   bool get hasRecoveryErrors =>
@@ -87,14 +98,16 @@ final class StartupPreferencesSnapshot {
       featureFlagsRecoveryError != null ||
       componentVariantRecoveryError != null ||
       mediaDetailPreferencesRecoveryError != null ||
-      subtitlePreferencesRecoveryError != null;
+      subtitlePreferencesRecoveryError != null ||
+      networkTransportRecoveryError != null;
 
   /// First non-null recovery error in shell display priority order
-  /// (`featureFlags` -> `language` -> `theme` -> `componentVariants` ->
-  /// `mediaDetailPreferences` -> `subtitlePreferences`), or `null` when all
-  /// groups hydrated cleanly.
+  /// (`featureFlags` -> `networkTransport` -> `language` -> `theme` ->
+  /// `componentVariants` -> `mediaDetailPreferences` -> `subtitlePreferences`),
+  /// or `null` when all groups hydrated cleanly.
   OpenfinError? get primaryRecoveryError =>
       featureFlagsRecoveryError ??
+      networkTransportRecoveryError ??
       languageRecoveryError ??
       themeRecoveryError ??
       componentVariantRecoveryError ??
@@ -120,6 +133,8 @@ final class StartupPreferencesSnapshot {
         other.subtitlePreferences != subtitlePreferences ||
         other.subtitlePreferencesRecoveryError !=
             subtitlePreferencesRecoveryError ||
+        other.networkTransportMode != networkTransportMode ||
+        other.networkTransportRecoveryError != networkTransportRecoveryError ||
         other.featureFlags.length != featureFlags.length) {
       return false;
     }
@@ -145,6 +160,8 @@ final class StartupPreferencesSnapshot {
     mediaDetailPreferencesRecoveryError,
     subtitlePreferences,
     subtitlePreferencesRecoveryError,
+    networkTransportMode,
+    networkTransportRecoveryError,
   );
 
   @override
@@ -162,7 +179,9 @@ final class StartupPreferencesSnapshot {
         'mediaDetailPreferencesRecoveryError: '
         '$mediaDetailPreferencesRecoveryError, '
         'subtitlePreferences: $subtitlePreferences, '
-        'subtitlePreferencesRecoveryError: $subtitlePreferencesRecoveryError'
+        'subtitlePreferencesRecoveryError: $subtitlePreferencesRecoveryError, '
+        'networkTransportMode: $networkTransportMode, '
+        'networkTransportRecoveryError: $networkTransportRecoveryError'
         ')';
   }
 }

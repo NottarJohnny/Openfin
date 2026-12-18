@@ -155,6 +155,9 @@ final class _CatalogueModulePageState
     if (!session.isRestoring && !session.hasUsableCredentials) {
       return CatalogueConnectionRecoveryWidget(
         onOpenIntegrations: widget.onOpenIntegrations,
+        isVpnSetupRequired: session.isVpnSetupRequired,
+        isVpnDisconnected: session.isVpnDisconnected,
+        isMissingActiveModeUrl: session.isMissingActiveModeUrl,
       );
     }
 

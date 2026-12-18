@@ -118,7 +118,11 @@ void main() {
           'feature_flag_switch_${FeatureFlagIds.settingsIntegrationSeerr}',
         ),
       );
-      await tester.ensureVisible(seerrFlagSwitch);
+      await tester.scrollUntilVisible(
+        seerrFlagSwitch,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.tap(seerrFlagSwitch);
       await tester.pumpAndSettle();
 
@@ -147,7 +151,11 @@ void main() {
         find.byKey(const ValueKey<String>('settings_modules_tab_sections')),
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(seerrFlagSwitch);
+      await tester.scrollUntilVisible(
+        seerrFlagSwitch,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.tap(seerrFlagSwitch);
       await tester.pumpAndSettle();
 

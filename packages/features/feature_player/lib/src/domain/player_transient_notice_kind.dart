@@ -36,4 +36,13 @@ enum PlayerTransientNoticeKind {
   /// `player.feature.cast` was disabled live while casting; Cast disconnected
   /// cleanly and playback resumed locally.
   castDisabledResumedLocally,
+
+  /// User tapped Cast while `VPN (WireGuard)` mode is active; explains why LAN
+  /// Chromecast / AirPlay receivers cannot reach device-local private WireGuard
+  /// streams.
+  castUnavailableInVpnMode,
+
+  /// User switched transport `Web → VPN` while an active Cast session was
+  /// running; Cast disconnected cleanly and playback resumed locally.
+  castDisconnectedForVpnMode,
 }

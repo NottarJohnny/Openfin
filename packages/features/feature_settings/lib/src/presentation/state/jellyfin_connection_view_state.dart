@@ -38,6 +38,34 @@ final class JellyfinConnectionViewState {
   /// Whether initial vault hydration has completed at least once.
   final bool hasHydrated;
 
+  /// Returns `true` when [credentials] are configured but have no server URL
+  /// assigned for [mode] (for example, a pure VPN-only server when `Web` mode
+  /// is active).
+  bool isMissingServerUrlForMode(NetworkTransportMode mode) =>
+      credentials != null && credentials!.isMissingUrlForMode(mode);
+
+  /// Resolves the logical display server URL configured for [mode], or `null`
+  /// when unconfigured for [mode].
+  String? resolveActiveDisplayUrl(NetworkTransportMode mode) =>
+      credentials?.resolveLogicalServerUrl(mode);
+
+  /// Resolves the fail-closed wire base URL for Jellyfin under [effectiveMode]
+  /// and [telemetry], returning `null` whenever VPN mode is active without a
+  /// verified peer handshake and registered `jellyfin` origin slot.
+  String? resolveWireBaseUrl({
+    required NetworkTransportMode effectiveMode,
+    required WireguardTunnelTelemetry telemetry,
+    Iterable<IpCidrBlock> allowedIpBlocks = const <IpCidrBlock>[],
+  }) {
+    return NetworkTransportEndpointResolver.resolveWireBaseUrl(
+      effectiveMode: effectiveMode,
+      slot: VpnOriginSlot.jellyfin,
+      logicalServerUrl: credentials?.resolveLogicalServerUrl(effectiveMode),
+      telemetry: telemetry,
+      allowedIpBlocks: allowedIpBlocks,
+    );
+  }
+
   /// Returns a copy of this state with any supplied fields replaced.
   JellyfinConnectionViewState copyWith({
     JellyfinConnectionStatus? status,

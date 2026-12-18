@@ -23,6 +23,19 @@ abstract final class OpenfinRoutePaths {
   /// Direct deep-link path to Settings → Integrations.
   static const String settingsIntegrations = '/settings/integrations';
 
+  /// Query parameter name selecting a specific sub-tab inside Settings →
+  /// Integrations (for example, `?tab=network`).
+  static const String settingsIntegrationsTabQueryParameter = 'tab';
+
+  /// Query parameter value targeting Tab #1 (`Network & VPN`, `priority: 5`)
+  /// inside Settings → Integrations.
+  static const String settingsIntegrationsNetworkTabValue = 'network';
+
+  /// Direct deep-link path opening Settings → Integrations focused on the
+  /// `Network & VPN` tab.
+  static const String settingsIntegrationsNetwork =
+      '/settings/integrations?tab=network';
+
   /// Direct deep-link path to Settings → Modules & Feature Flags.
   static const String settingsModules = '/settings/modules';
 

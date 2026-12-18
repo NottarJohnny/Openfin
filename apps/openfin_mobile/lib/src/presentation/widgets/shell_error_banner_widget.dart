@@ -34,9 +34,18 @@ final class ShellErrorBannerWidget extends ConsumerWidget {
         (FeatureFlagsViewState state) => state.lastError,
       ),
     );
+    final OpenfinError? networkRecoveryError = ref.watch(
+      networkTransportProvider.select(
+        (NetworkTransportViewState state) =>
+            state.lastError?.code ==
+                OpenfinErrorCodes.preferencesStorageCorrupted
+            ? state.lastError
+            : null,
+      ),
+    );
 
     final OpenfinError? activeError =
-        featureFlagError ?? languageError ?? themeError;
+        featureFlagError ?? networkRecoveryError ?? languageError ?? themeError;
     if (activeError == null) {
       return const SizedBox.shrink();
     }
@@ -76,6 +85,10 @@ final class ShellErrorBannerWidget extends ConsumerWidget {
               if (featureFlagError?.code ==
                   OpenfinErrorCodes.preferencesStorageCorrupted) {
                 ref.read(featureFlagsProvider.notifier).dismissError();
+              }
+              if (networkRecoveryError?.code ==
+                  OpenfinErrorCodes.preferencesStorageCorrupted) {
+                ref.read(networkTransportProvider.notifier).dismissError();
               }
               if (languageError?.code ==
                   OpenfinErrorCodes.preferencesStorageCorrupted) {

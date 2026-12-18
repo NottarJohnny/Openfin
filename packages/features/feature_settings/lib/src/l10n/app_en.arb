@@ -1521,5 +1521,611 @@
   "settingsMediaDetailTrailersCapabilityDisabledHint": "Enable Media Detail Trailers in Modules & Feature Flags to turn on ambient background previews.",
   "@settingsMediaDetailTrailersCapabilityDisabledHint": {
     "description": "Hint shown on the disabled ambient trailer autoplay switch when capability.detail.trailers is turned off."
+  },
+  "flagCapabilityVpnWireguardTitle": "Isolated WireGuard VPN Transport",
+  "@flagCapabilityVpnWireguardTitle": {
+    "description": "Display title for capability.vpn.wireguard.enabled."
+  },
+  "flagCapabilityVpnWireguardDescription": "Enables the embedded userspace WireGuard client, fail-closed VPN routing, and dual Web/VPN server URLs.",
+  "@flagCapabilityVpnWireguardDescription": {
+    "description": "Description for capability.vpn.wireguard.enabled."
+  },
+  "flagSectionSettingsNetworkTransportTitle": "Network & VPN",
+  "@flagSectionSettingsNetworkTransportTitle": {
+    "description": "Display title for section.settings.network_transport.enabled."
+  },
+  "flagSectionSettingsNetworkTransportDescription": "Shows the Network & VPN transport tab in Settings → Integrations.",
+  "@flagSectionSettingsNetworkTransportDescription": {
+    "description": "Description for section.settings.network_transport.enabled."
+  },
+  "networkTransportIntegrationTitle": "Network & VPN",
+  "@networkTransportIntegrationTitle": {
+    "description": "Heading and tab label for Tab #1 in Settings → Integrations."
+  },
+  "networkTransportIntegrationSubtitle": "Route Jellyfin and Seerr directly over HTTPS or exclusively through an isolated in-app WireGuard tunnel.",
+  "@networkTransportIntegrationSubtitle": {
+    "description": "Subtitle explaining Web vs isolated WireGuard VPN routing."
+  },
+  "networkTransportModeLabel": "Active Transport Mode",
+  "@networkTransportModeLabel": {
+    "description": "Label above the Web vs VPN segmented transport selector."
+  },
+  "networkTransportModeWeb": "Web (Direct HTTPS)",
+  "@networkTransportModeWeb": {
+    "description": "Segmented option label for direct Web HTTPS transport."
+  },
+  "networkTransportModeVpn": "VPN (WireGuard)",
+  "@networkTransportModeVpn": {
+    "description": "Segmented option label for isolated WireGuard VPN transport."
+  },
+  "networkTransportWebModeCardTitle": "Direct Web HTTPS Active",
+  "@networkTransportWebModeCardTitle": {
+    "description": "Info card title displayed in Network & VPN when Web mode is active."
+  },
+  "networkTransportWebModeCardDescription": "Openfin connects directly to your Jellyfin and Seerr servers over HTTPS without routing traffic through a VPN tunnel.",
+  "@networkTransportWebModeCardDescription": {
+    "description": "Info card body displayed in Network & VPN when Web mode is active."
+  },
+  "integrationTransportBannerWebActive": "Direct HTTPS transport is active. Server requests use your Web Mode URL.",
+  "@integrationTransportBannerWebActive": {
+    "description": "Active transport banner summary on Jellyfin/Seerr tabs when Web mode is selected."
+  },
+  "integrationTransportBannerVpnConnected": "Isolated WireGuard tunnel connected ({profileName}). All server traffic flows through the encrypted tunnel.",
+  "@integrationTransportBannerVpnConnected": {
+    "description": "Active transport banner summary when VPN mode is connected.",
+    "placeholders": {
+      "profileName": {
+        "type": "String"
+      }
+    }
+  },
+  "integrationTransportBannerVpnConnecting": "Verifying WireGuard peer handshake… Direct network traffic is blocked until connected.",
+  "@integrationTransportBannerVpnConnecting": {
+    "description": "Active transport banner summary while WireGuard handshake verification is running."
+  },
+  "integrationTransportBannerVpnReconnecting": "Reconnecting WireGuard tunnel… Outbound requests remain safely paused.",
+  "@integrationTransportBannerVpnReconnecting": {
+    "description": "Active transport banner summary while WireGuard is reconnecting."
+  },
+  "integrationTransportBannerVpnHandshakeFailed": "WireGuard handshake timed out. All server traffic is blocked to prevent IP leaks.",
+  "@integrationTransportBannerVpnHandshakeFailed": {
+    "description": "Active transport banner summary when WireGuard handshake failed."
+  },
+  "integrationTransportBannerVpnDisconnected": "VPN mode is active while the tunnel is disconnected. Connect WireGuard or switch to Web mode.",
+  "@integrationTransportBannerVpnDisconnected": {
+    "description": "Active transport banner summary when VPN mode is active and disconnected."
+  },
+  "integrationTransportBannerVpnSetupRequired": "VPN mode is active without a WireGuard profile. Configure a tunnel before connecting servers.",
+  "@integrationTransportBannerVpnSetupRequired": {
+    "description": "Active transport banner summary when VPN mode is active without a saved profile."
+  },
+  "integrationTransportBannerManageAction": "Manage Network & VPN",
+  "@integrationTransportBannerManageAction": {
+    "description": "Trailing button on the active transport banner jumping to Tab #1 Network & VPN."
+  },
+  "wireguardSetupTitle": "Configure WireGuard Tunnel",
+  "@wireguardSetupTitle": {
+    "description": "Section heading above the 4 WireGuard setup action tiles."
+  },
+  "wireguardSetupSubtitle": "Your keys are encrypted exclusively inside your device keyring and never alter host OS routing.",
+  "@wireguardSetupSubtitle": {
+    "description": "Section subtitle above the 4 WireGuard setup action tiles."
+  },
+  "wireguardSetupImportFileTitle": "Import .conf File",
+  "@wireguardSetupImportFileTitle": {
+    "description": "Action tile title for importing a .conf file."
+  },
+  "wireguardSetupImportFileSubtitle": "Load a standard WireGuard configuration file directly into memory.",
+  "@wireguardSetupImportFileSubtitle": {
+    "description": "Action tile subtitle for importing a .conf file."
+  },
+  "wireguardSetupPasteTitle": "Paste .conf Configuration",
+  "@wireguardSetupPasteTitle": {
+    "description": "Action tile title for pasting a .conf text configuration."
+  },
+  "wireguardSetupPasteSubtitle": "Paste a wg-quick text configuration from your clipboard.",
+  "@wireguardSetupPasteSubtitle": {
+    "description": "Action tile subtitle for pasting a .conf text configuration."
+  },
+  "wireguardSetupScanQrTitle": "Scan QR Code",
+  "@wireguardSetupScanQrTitle": {
+    "description": "Action tile title for scanning a WireGuard QR code."
+  },
+  "wireguardSetupScanQrSubtitle": "Scan a WireGuard client QR code using your device camera.",
+  "@wireguardSetupScanQrSubtitle": {
+    "description": "Action tile subtitle when camera QR scanning is available."
+  },
+  "wireguardSetupScanQrUnavailableSubtitle": "Camera QR scanning is unavailable on this device. Import or paste a .conf configuration instead.",
+  "@wireguardSetupScanQrUnavailableSubtitle": {
+    "description": "Action tile subtitle when camera QR scanning is unavailable."
+  },
+  "wireguardSetupManualTitle": "Enter Manually",
+  "@wireguardSetupManualTitle": {
+    "description": "Action tile title for opening the manual WireGuard profile form."
+  },
+  "wireguardSetupManualSubtitle": "Configure [Interface] and [Peer] parameters field by field.",
+  "@wireguardSetupManualSubtitle": {
+    "description": "Action tile subtitle for opening the manual WireGuard profile form."
+  },
+  "wireguardPasteDialogTitle": "Paste WireGuard Configuration",
+  "@wireguardPasteDialogTitle": {
+    "description": "Modal dialog heading for pasting a WireGuard .conf text configuration."
+  },
+  "wireguardPasteDialogCloseTooltip": "Close dialog",
+  "@wireguardPasteDialogCloseTooltip": {
+    "description": "Close button tooltip on the paste WireGuard dialog."
+  },
+  "wireguardPasteDialogHint": "[Interface]\nPrivateKey = ...\nAddress = 10.8.0.2/32\n\n[Peer]\nPublicKey = ...\nEndpoint = vpn.example.com:51820\nAllowedIPs = 10.8.0.0/24",
+  "@wireguardPasteDialogHint": {
+    "description": "Multiline hint inside the paste WireGuard .conf text field."
+  },
+  "wireguardPasteDialogHelper": "Comments and wg-quick hooks (PostUp/PostDown) are safely ignored. Temporary paste buffers are wiped on close.",
+  "@wireguardPasteDialogHelper": {
+    "description": "Helper text inside the paste WireGuard dialog."
+  },
+  "wireguardPasteFromClipboardAction": "Paste from Clipboard",
+  "@wireguardPasteFromClipboardAction": {
+    "description": "Button filling the multiline field from the system clipboard."
+  },
+  "wireguardPasteImportAction": "Save & Connect",
+  "@wireguardPasteImportAction": {
+    "description": "Primary submit button inside the paste WireGuard dialog."
+  },
+  "wireguardPasteCancelAction": "Cancel",
+  "@wireguardPasteCancelAction": {
+    "description": "Cancel button inside the paste WireGuard dialog."
+  },
+  "wireguardFormCreateTitle": "New WireGuard Profile",
+  "@wireguardFormCreateTitle": {
+    "description": "Heading above the manual WireGuard profile creation form."
+  },
+  "wireguardFormEditTitle": "Edit WireGuard Profile",
+  "@wireguardFormEditTitle": {
+    "description": "Heading above the WireGuard profile edit form."
+  },
+  "wireguardProfileNameLabel": "Profile Name",
+  "@wireguardProfileNameLabel": {
+    "description": "Field label for the WireGuard profile display name."
+  },
+  "wireguardProfileNameHint": "Home Media VPN",
+  "@wireguardProfileNameHint": {
+    "description": "Hint text for the WireGuard profile display name."
+  },
+  "wireguardInterfaceSectionTitle": "Client Interface",
+  "@wireguardInterfaceSectionTitle": {
+    "description": "Subheading for [Interface] fields in the WireGuard form."
+  },
+  "wireguardPrivateKeyLabel": "Client Private Key",
+  "@wireguardPrivateKeyLabel": {
+    "description": "Field label for [Interface] PrivateKey."
+  },
+  "wireguardPrivateKeyHint": "44-character base64 Curve25519 key",
+  "@wireguardPrivateKeyHint": {
+    "description": "Hint text for [Interface] PrivateKey when creating a new profile."
+  },
+  "wireguardPrivateKeyEditPlaceholder": "Saved in secure vault — leave blank to keep",
+  "@wireguardPrivateKeyEditPlaceholder": {
+    "description": "Masked placeholder shown for PrivateKey when editing an existing profile."
+  },
+  "wireguardShowSecretTooltip": "Show key",
+  "@wireguardShowSecretTooltip": {
+    "description": "Tooltip revealing obscured WireGuard secret key input."
+  },
+  "wireguardHideSecretTooltip": "Hide key",
+  "@wireguardHideSecretTooltip": {
+    "description": "Tooltip masking WireGuard secret key input."
+  },
+  "wireguardAddressLabel": "Tunnel Address (CIDR)",
+  "@wireguardAddressLabel": {
+    "description": "Field label for [Interface] Address."
+  },
+  "wireguardAddressHint": "10.8.0.2/32, fd42:42:42::2/64",
+  "@wireguardAddressHint": {
+    "description": "Hint text for [Interface] Address."
+  },
+  "wireguardDnsLabel": "Tunnel DNS Servers (Optional)",
+  "@wireguardDnsLabel": {
+    "description": "Field label for [Interface] DNS."
+  },
+  "wireguardDnsHint": "10.8.0.1",
+  "@wireguardDnsHint": {
+    "description": "Hint text for [Interface] DNS."
+  },
+  "wireguardMtuLabel": "MTU (1280–1500)",
+  "@wireguardMtuLabel": {
+    "description": "Field label for [Interface] MTU."
+  },
+  "wireguardMtuHint": "1420",
+  "@wireguardMtuHint": {
+    "description": "Hint text for [Interface] MTU."
+  },
+  "wireguardPeerSectionTitle": "Server Peer",
+  "@wireguardPeerSectionTitle": {
+    "description": "Subheading for [Peer] fields in the WireGuard form."
+  },
+  "wireguardPublicKeyLabel": "Server Public Key",
+  "@wireguardPublicKeyLabel": {
+    "description": "Field label for [Peer] PublicKey."
+  },
+  "wireguardPublicKeyHint": "44-character base64 Curve25519 key",
+  "@wireguardPublicKeyHint": {
+    "description": "Hint text for [Peer] PublicKey."
+  },
+  "wireguardPresharedKeyLabel": "Preshared Key (Optional)",
+  "@wireguardPresharedKeyLabel": {
+    "description": "Field label for [Peer] PresharedKey."
+  },
+  "wireguardPresharedKeyHint": "Optional 44-character base64 symmetric key",
+  "@wireguardPresharedKeyHint": {
+    "description": "Hint text for [Peer] PresharedKey."
+  },
+  "wireguardPresharedKeyEditPlaceholder": "Saved in secure vault — leave blank to keep",
+  "@wireguardPresharedKeyEditPlaceholder": {
+    "description": "Masked placeholder shown for PresharedKey when editing a profile that has a stored PSK."
+  },
+  "wireguardEndpointLabel": "Peer Endpoint (host:port)",
+  "@wireguardEndpointLabel": {
+    "description": "Field label for [Peer] Endpoint."
+  },
+  "wireguardEndpointHint": "vpn.example.com:51820",
+  "@wireguardEndpointHint": {
+    "description": "Hint text for [Peer] Endpoint."
+  },
+  "wireguardAllowedIpsLabel": "Allowed IPs (CIDR)",
+  "@wireguardAllowedIpsLabel": {
+    "description": "Field label for [Peer] AllowedIPs."
+  },
+  "wireguardAllowedIpsHint": "10.8.0.0/24, 192.168.1.0/24",
+  "@wireguardAllowedIpsHint": {
+    "description": "Hint text for [Peer] AllowedIPs."
+  },
+  "wireguardKeepaliveLabel": "Persistent Keepalive (Seconds, Optional)",
+  "@wireguardKeepaliveLabel": {
+    "description": "Field label for [Peer] PersistentKeepalive."
+  },
+  "wireguardKeepaliveHint": "25",
+  "@wireguardKeepaliveHint": {
+    "description": "Hint text for [Peer] PersistentKeepalive."
+  },
+  "wireguardSaveAndConnectAction": "Save & Connect",
+  "@wireguardSaveAndConnectAction": {
+    "description": "Primary submit button on the WireGuard profile form."
+  },
+  "wireguardConnectingVerifyingHandshakeLabel": "Verifying Handshake…",
+  "@wireguardConnectingVerifyingHandshakeLabel": {
+    "description": "In-flight button label while WireGuard verifies the peer handshake."
+  },
+  "wireguardCancelEditAction": "Cancel",
+  "@wireguardCancelEditAction": {
+    "description": "Cancel button closing the WireGuard profile form."
+  },
+  "wireguardStatusWebDirect": "Web • Direct HTTPS",
+  "@wireguardStatusWebDirect": {
+    "description": "Badge label when direct Web HTTPS mode is active."
+  },
+  "wireguardStatusConnected": "VPN • Connected",
+  "@wireguardStatusConnected": {
+    "description": "Badge label when WireGuard handshake is verified and connected."
+  },
+  "wireguardStatusConnecting": "VPN • Connecting…",
+  "@wireguardStatusConnecting": {
+    "description": "Badge label while WireGuard tunnel is connecting."
+  },
+  "wireguardStatusReconnecting": "VPN • Reconnecting…",
+  "@wireguardStatusReconnecting": {
+    "description": "Badge label while WireGuard tunnel is reconnecting."
+  },
+  "wireguardStatusHandshakeFailed": "VPN • Handshake Failed",
+  "@wireguardStatusHandshakeFailed": {
+    "description": "Badge label when WireGuard peer handshake failed."
+  },
+  "wireguardStatusDisconnected": "VPN • Disconnected",
+  "@wireguardStatusDisconnected": {
+    "description": "Badge label when WireGuard tunnel is disconnected."
+  },
+  "wireguardStatusSetupRequired": "VPN • Setup Required",
+  "@wireguardStatusSetupRequired": {
+    "description": "Badge label when VPN mode has no stored profile."
+  },
+  "wireguardStatusVaultError": "VPN • Keyring Error",
+  "@wireguardStatusVaultError": {
+    "description": "Badge label when encrypted WireGuard vault access failed."
+  },
+  "wireguardSummaryProfileNameLabel": "Profile",
+  "@wireguardSummaryProfileNameLabel": {
+    "description": "Telemetry row label for the WireGuard profile name."
+  },
+  "wireguardSummaryPeerEndpointLabel": "Peer Endpoint",
+  "@wireguardSummaryPeerEndpointLabel": {
+    "description": "Telemetry row label for the remote UDP peer endpoint."
+  },
+  "wireguardSummaryTunnelIpLabel": "Client Tunnel IP",
+  "@wireguardSummaryTunnelIpLabel": {
+    "description": "Telemetry row label for client tunnel CIDR addresses."
+  },
+  "wireguardSummaryLastHandshakeLabel": "Last Handshake",
+  "@wireguardSummaryLastHandshakeLabel": {
+    "description": "Telemetry row label for the latest verified handshake timestamp."
+  },
+  "wireguardSummaryHandshakeVerifiedValue": "Verified ({timestamp})",
+  "@wireguardSummaryHandshakeVerifiedValue": {
+    "description": "Formatted handshake timestamp after Noise_IKpsk2 verification.",
+    "placeholders": {
+      "timestamp": {
+        "type": "String"
+      }
+    }
+  },
+  "wireguardSummaryHandshakePendingValue": "Not verified yet",
+  "@wireguardSummaryHandshakePendingValue": {
+    "description": "Value shown when no handshake has completed yet."
+  },
+  "wireguardSummaryTrafficLabel": "Tunnel Traffic",
+  "@wireguardSummaryTrafficLabel": {
+    "description": "Telemetry row label for cumulative RX/TX bytes."
+  },
+  "wireguardSummaryTrafficValue": "↓ {rxFormatted} • ↑ {txFormatted}",
+  "@wireguardSummaryTrafficValue": {
+    "description": "Formatted RX and TX byte counters.",
+    "placeholders": {
+      "rxFormatted": {
+        "type": "String"
+      },
+      "txFormatted": {
+        "type": "String"
+      }
+    }
+  },
+  "wireguardActionConnect": "Connect Tunnel",
+  "@wireguardActionConnect": {
+    "description": "Button starting the stored WireGuard tunnel."
+  },
+  "wireguardActionReconnect": "Reconnect",
+  "@wireguardActionReconnect": {
+    "description": "Button retrying handshake after failure or disconnect."
+  },
+  "wireguardActionTestTunnel": "Test Tunnel",
+  "@wireguardActionTestTunnel": {
+    "description": "Button re-verifying handshake and refreshing telemetry on an active tunnel."
+  },
+  "wireguardActionEditProfile": "Edit Profile",
+  "@wireguardActionEditProfile": {
+    "description": "Button opening the existing WireGuard profile in edit mode."
+  },
+  "wireguardActionDisconnect": "Disconnect Tunnel",
+  "@wireguardActionDisconnect": {
+    "description": "Button stopping the active WireGuard tunnel without deleting the profile."
+  },
+  "wireguardActionDeleteProfile": "Delete Profile",
+  "@wireguardActionDeleteProfile": {
+    "description": "Button opening confirmation to delete the stored WireGuard profile."
+  },
+  "wireguardActionSwitchToWeb": "Switch to Web Mode",
+  "@wireguardActionSwitchToWeb": {
+    "description": "Recovery button switching transport mode from VPN to Web."
+  },
+  "wireguardDeleteDialogTitle": "Delete WireGuard Profile?",
+  "@wireguardDeleteDialogTitle": {
+    "description": "Confirmation dialog title before deleting the WireGuard profile."
+  },
+  "wireguardDeleteDialogMessage": "This permanently erases the encrypted WireGuard profile and keys from this device. Jellyfin and Seerr credentials remain untouched.",
+  "@wireguardDeleteDialogMessage": {
+    "description": "Confirmation dialog message before deleting the WireGuard profile."
+  },
+  "wireguardDeleteDialogConfirm": "Delete Profile",
+  "@wireguardDeleteDialogConfirm": {
+    "description": "Confirm button label inside the delete WireGuard profile dialog."
+  },
+  "wireguardDeleteDialogCancel": "Cancel",
+  "@wireguardDeleteDialogCancel": {
+    "description": "Cancel button label inside the delete WireGuard profile dialog."
+  },
+  "wireguardVaultErrorBannerTitle": "Encrypted VPN keyring unavailable",
+  "@wireguardVaultErrorBannerTitle": {
+    "description": "Notice banner title when reading or writing the encrypted WireGuard vault fails."
+  },
+  "wireguardVaultErrorRetryButton": "Retry Keyring",
+  "@wireguardVaultErrorRetryButton": {
+    "description": "Action button retrying WireGuard vault hydration."
+  },
+  "wireguardHandshakeTimeoutBannerTitle": "WireGuard handshake failed",
+  "@wireguardHandshakeTimeoutBannerTitle": {
+    "description": "Notice banner title when WireGuard peer handshake times out."
+  },
+  "serverUrlUseSameForVpnTitle": "Use same URL as Web mode",
+  "@serverUrlUseSameForVpnTitle": {
+    "description": "Switch title toggling shared vs separate Web and VPN server URLs."
+  },
+  "serverUrlUseSameForVpnSubtitle": "Turn off when your server uses a different private IP or hostname inside your WireGuard tunnel.",
+  "@serverUrlUseSameForVpnSubtitle": {
+    "description": "Switch subtitle explaining separate Web and VPN server URLs."
+  },
+  "serverUrlWebModeLabel": "Web Mode Server URL (HTTPS)",
+  "@serverUrlWebModeLabel": {
+    "description": "Field label for Web Mode HTTPS server URL when shared with VPN."
+  },
+  "serverUrlWebModeOptionalLabel": "Web Mode Server URL (HTTPS, Optional for VPN-only)",
+  "@serverUrlWebModeOptionalLabel": {
+    "description": "Field label for Web Mode HTTPS server URL when separate VPN URL is enabled."
+  },
+  "serverUrlWebModeHint": "media.example.com or https://media.example.com/jellyfin",
+  "@serverUrlWebModeHint": {
+    "description": "Hint text for Web Mode server URL."
+  },
+  "serverUrlWebModeHelper": "HTTPS is required in Web mode. Leave blank only for pure VPN-only servers.",
+  "@serverUrlWebModeHelper": {
+    "description": "Helper text for Web Mode server URL."
+  },
+  "serverUrlVpnModeLabel": "VPN Mode Server URL",
+  "@serverUrlVpnModeLabel": {
+    "description": "Field label for dedicated VPN Mode server URL."
+  },
+  "serverUrlVpnModeHint": "https://media.internal or http://10.8.0.10:8096",
+  "@serverUrlVpnModeHint": {
+    "description": "Hint text for dedicated VPN Mode server URL."
+  },
+  "serverUrlVpnModeHelper": "Supports HTTPS or private tunnel HTTP (RFC1918, CGNAT, IPv6 ULA, AllowedIPs, or tunnel DNS).",
+  "@serverUrlVpnModeHelper": {
+    "description": "Helper text explaining allowed VPN Mode server URLs."
+  },
+  "serverSummaryActiveEndpointLabel": "Active Endpoint",
+  "@serverSummaryActiveEndpointLabel": {
+    "description": "Connected summary row label for the currently active server URL."
+  },
+  "serverSummaryWebEndpointLabel": "Web Mode URL",
+  "@serverSummaryWebEndpointLabel": {
+    "description": "Connected summary row label for the configured Web Mode URL."
+  },
+  "serverSummaryVpnEndpointLabel": "VPN Mode URL",
+  "@serverSummaryVpnEndpointLabel": {
+    "description": "Connected summary row label for the configured VPN Mode URL."
+  },
+  "serverSummarySameAsWebValue": "Same as Web mode",
+  "@serverSummarySameAsWebValue": {
+    "description": "Summary value shown when VPN mode reuses the Web Mode URL."
+  },
+  "serverSummaryNotConfiguredValue": "Not configured (VPN-only)",
+  "@serverSummaryNotConfiguredValue": {
+    "description": "Summary value shown when Web Mode URL is omitted for a pure VPN-only server."
+  },
+  "serverActionEditEndpoints": "Edit Server URLs",
+  "@serverActionEditEndpoints": {
+    "description": "Button opening the passwordless Edit Server URLs modal dialog."
+  },
+  "serverEditEndpointsDialogTitle": "Edit Server URLs",
+  "@serverEditEndpointsDialogTitle": {
+    "description": "Modal dialog heading for editing Web and VPN server URLs."
+  },
+  "serverEditEndpointsCloseTooltip": "Close dialog",
+  "@serverEditEndpointsCloseTooltip": {
+    "description": "Close button tooltip on the Edit Server URLs dialog."
+  },
+  "serverEditEndpointsSaveAction": "Save URLs",
+  "@serverEditEndpointsSaveAction": {
+    "description": "Primary save button inside the Edit Server URLs dialog."
+  },
+  "serverEditEndpointsCancelAction": "Cancel",
+  "@serverEditEndpointsCancelAction": {
+    "description": "Cancel button inside the Edit Server URLs dialog."
+  },
+  "serverMissingWebUrlBannerTitle": "Web Mode URL required",
+  "@serverMissingWebUrlBannerTitle": {
+    "description": "Banner title when Web mode is active on a VPN-only server configuration."
+  },
+  "serverMissingWebUrlBannerMessage": "This server is configured for VPN-only access. Add a Web Mode HTTPS URL or switch back to VPN mode.",
+  "@serverMissingWebUrlBannerMessage": {
+    "description": "Banner message when Web mode is active on a VPN-only server configuration."
+  },
+  "serverMissingVpnUrlBannerTitle": "VPN Mode URL required",
+  "@serverMissingVpnUrlBannerTitle": {
+    "description": "Banner title when VPN mode is active without a configured VPN endpoint."
+  },
+  "serverMissingVpnUrlBannerMessage": "No VPN Mode URL is configured for this server. Set a VPN endpoint or enable 'Use same URL as Web mode'.",
+  "@serverMissingVpnUrlBannerMessage": {
+    "description": "Banner message when VPN mode is active without a configured VPN endpoint."
+  },
+  "errorInvalidNetworkTransportMode": "The selected network transport mode is invalid.",
+  "@errorInvalidNetworkTransportMode": {
+    "description": "Localized error for unrecognized network transport mode values."
+  },
+  "errorWireguardInvalidConfigFormat": "Invalid WireGuard configuration. Ensure both [Interface] and [Peer] sections are present.",
+  "@errorWireguardInvalidConfigFormat": {
+    "description": "Localized error when a WireGuard .conf or QR payload cannot be parsed."
+  },
+  "errorWireguardInvalidPrivateKey": "Client PrivateKey must be a valid 44-character base64 Curve25519 key.",
+  "@errorWireguardInvalidPrivateKey": {
+    "description": "Localized error for invalid WireGuard client PrivateKey."
+  },
+  "errorWireguardInvalidPublicKey": "Server PublicKey must be a valid 44-character base64 Curve25519 key.",
+  "@errorWireguardInvalidPublicKey": {
+    "description": "Localized error for invalid WireGuard peer PublicKey."
+  },
+  "errorWireguardDuplicateClientAndPeerKey": "Server PublicKey cannot match your client key. Verify your [Interface] and [Peer] keys.",
+  "@errorWireguardDuplicateClientAndPeerKey": {
+    "description": "Localized error when peer PublicKey collides with the client's derived public key."
+  },
+  "errorWireguardInvalidPresharedKey": "PresharedKey must be a valid 44-character base64 key when provided.",
+  "@errorWireguardInvalidPresharedKey": {
+    "description": "Localized error for invalid WireGuard PresharedKey."
+  },
+  "errorWireguardInvalidAddressCidr": "Enter at least one valid IPv4 or IPv6 CIDR tunnel address (e.g., 10.8.0.2/32).",
+  "@errorWireguardInvalidAddressCidr": {
+    "description": "Localized error for invalid [Interface] Address CIDR."
+  },
+  "errorWireguardInvalidDnsAddress": "Tunnel DNS servers must be valid IPv4 or IPv6 address literals (e.g., 10.8.0.1).",
+  "@errorWireguardInvalidDnsAddress": {
+    "description": "Localized error for invalid [Interface] DNS IP literal."
+  },
+  "errorWireguardInvalidMtu": "MTU must be an integer between 1280 and 1500 bytes.",
+  "@errorWireguardInvalidMtu": {
+    "description": "Localized error for out-of-range WireGuard MTU."
+  },
+  "errorWireguardInvalidEndpoint": "Peer Endpoint must be a valid host:port or [ipv6]:port with port 1–65535.",
+  "@errorWireguardInvalidEndpoint": {
+    "description": "Localized error for invalid [Peer] Endpoint."
+  },
+  "errorWireguardInvalidAllowedIps": "AllowedIPs requires at least one valid IPv4 or IPv6 CIDR block (e.g., 10.8.0.0/24).",
+  "@errorWireguardInvalidAllowedIps": {
+    "description": "Localized error for invalid [Peer] AllowedIPs."
+  },
+  "errorWireguardInvalidKeepalive": "PersistentKeepalive must be between 0 and 65535 seconds.",
+  "@errorWireguardInvalidKeepalive": {
+    "description": "Localized error for out-of-range PersistentKeepalive."
+  },
+  "errorWireguardProfileNotConfigured": "No WireGuard profile is configured yet. Set up a tunnel in Network & VPN first.",
+  "@errorWireguardProfileNotConfigured": {
+    "description": "Localized error when connecting in VPN mode without a stored profile."
+  },
+  "errorWireguardNotConnected": "WireGuard tunnel is not connected. Connect the tunnel or switch to Web mode.",
+  "@errorWireguardNotConnected": {
+    "description": "Localized error when fail-closed VPN gate blocks an action while disconnected."
+  },
+  "errorWireguardHandshakeTimeout": "WireGuard peer did not complete a cryptographic handshake in time. Verify your endpoint, keys, and UDP reachability.",
+  "@errorWireguardHandshakeTimeout": {
+    "description": "Localized error when Noise_IKpsk2 peer handshake times out."
+  },
+  "errorWireguardNativeEngineUnavailable": "The native WireGuard userspace engine is not bundled for this platform build. All VPN traffic remains blocked.",
+  "@errorWireguardNativeEngineUnavailable": {
+    "description": "Localized error when openfin_wg_netstack shared library is absent."
+  },
+  "errorWireguardTunnelConnectionFailed": "Unable to establish or proxy through the WireGuard tunnel. All server traffic remains safely blocked.",
+  "@errorWireguardTunnelConnectionFailed": {
+    "description": "Localized error when starting or proxying over the WireGuard tunnel fails."
+  },
+  "errorWireguardTunnelDnsResolutionFailed": "Could not resolve the server hostname inside the WireGuard tunnel. Configure [Interface] DNS or use the server's private IP.",
+  "@errorWireguardTunnelDnsResolutionFailed": {
+    "description": "Localized error when tunnel-internal DNS resolution fails."
+  },
+  "errorWireguardUnsupportedOnWeb": "Embedded userspace WireGuard tunneling is unavailable in web browsers.",
+  "@errorWireguardUnsupportedOnWeb": {
+    "description": "Localized error when WireGuard capability is invoked on Web."
+  },
+  "errorWireguardImportCancelled": "WireGuard configuration import was cancelled.",
+  "@errorWireguardImportCancelled": {
+    "description": "Localized notice when file picker or QR scanner is dismissed."
+  },
+  "errorWireguardImportFailed": "Could not read the selected WireGuard configuration. Ensure it is a valid UTF-8 .conf file or QR code.",
+  "@errorWireguardImportFailed": {
+    "description": "Localized error when reading a .conf file or QR payload fails."
+  },
+  "errorWireguardCameraPermissionDenied": "Camera access was denied. Allow camera permission or import/paste a .conf configuration instead.",
+  "@errorWireguardCameraPermissionDenied": {
+    "description": "Localized error when camera permission is denied for QR scanning."
+  },
+  "errorWireguardQrScannerUnavailable": "Camera QR scanning is unavailable on this device. Import or paste a .conf configuration instead.",
+  "@errorWireguardQrScannerUnavailable": {
+    "description": "Localized error when QR scanning is invoked on a camera-less platform."
+  },
+  "errorDisallowedVpnServerUrl": "Enter a valid VPN Server URL (HTTPS, or private HTTP within RFC1918, CGNAT, IPv6 ULA, AllowedIPs, or tunnel DNS). Public cleartext HTTP is blocked.",
+  "@errorDisallowedVpnServerUrl": {
+    "description": "Localized validation error for disallowed public cleartext or malformed VPN URLs."
+  },
+  "errorMissingWebModeServerUrl": "No Web Mode HTTPS URL is configured for this server. Edit Server URLs or switch to VPN mode.",
+  "@errorMissingWebModeServerUrl": {
+    "description": "Localized error when Web mode is active on a VPN-only server."
+  },
+  "errorMissingVpnModeServerUrl": "No VPN Mode Server URL is configured for this server. Edit Server URLs to add one.",
+  "@errorMissingVpnModeServerUrl": {
+    "description": "Localized error when VPN mode is active without a VPN server URL."
   }
 }

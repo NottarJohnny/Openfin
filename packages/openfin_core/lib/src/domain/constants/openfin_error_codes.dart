@@ -272,6 +272,129 @@ abstract final class OpenfinErrorCodes {
   static const String invalidComponentVariantId =
       'OPENFIN_INVALID_COMPONENT_VARIANT_ID';
 
+  /// Persisted or requested network transport mode was unrecognized.
+  static const String invalidNetworkTransportMode =
+      'OPENFIN_INVALID_NETWORK_TRANSPORT_MODE';
+
+  /// WireGuard `.conf` or QR text was blank or lacked valid `[Interface]` and
+  /// `[Peer]` sections.
+  static const String wireguardInvalidConfigFormat =
+      'OPENFIN_WIREGUARD_INVALID_CONFIG_FORMAT';
+
+  /// WireGuard `[Interface] PrivateKey` failed canonical 32-byte Curve25519
+  /// base64 validation.
+  static const String wireguardInvalidPrivateKey =
+      'OPENFIN_WIREGUARD_INVALID_PRIVATE_KEY';
+
+  /// WireGuard `[Peer] PublicKey` failed canonical 32-byte Curve25519 base64
+  /// validation.
+  static const String wireguardInvalidPublicKey =
+      'OPENFIN_WIREGUARD_INVALID_PUBLIC_KEY';
+
+  /// WireGuard `[Peer] PublicKey` matched `[Interface] PrivateKey` or the
+  /// client public key derived from `[Interface] PrivateKey`.
+  static const String wireguardDuplicateClientAndPeerKey =
+      'OPENFIN_WIREGUARD_DUPLICATE_CLIENT_AND_PEER_KEY';
+
+  /// Optional WireGuard `[Peer] PresharedKey` failed canonical 32-byte base64
+  /// validation.
+  static const String wireguardInvalidPresharedKey =
+      'OPENFIN_WIREGUARD_INVALID_PRESHARED_KEY';
+
+  /// WireGuard `[Interface] Address` was empty or contained an invalid IPv4 or
+  /// IPv6 CIDR block.
+  static const String wireguardInvalidAddressCidr =
+      'OPENFIN_WIREGUARD_INVALID_ADDRESS_CIDR';
+
+  /// WireGuard `[Interface] DNS` contained an invalid IPv4 or IPv6 server
+  /// literal.
+  static const String wireguardInvalidDnsAddress =
+      'OPENFIN_WIREGUARD_INVALID_DNS_ADDRESS';
+
+  /// WireGuard `[Interface] MTU` fell outside the supported `1280..1500` byte
+  /// range.
+  static const String wireguardInvalidMtu = 'OPENFIN_WIREGUARD_INVALID_MTU';
+
+  /// WireGuard `[Peer] Endpoint` lacked a valid `host:port` UDP authority with
+  /// port in `1..65535`.
+  static const String wireguardInvalidEndpoint =
+      'OPENFIN_WIREGUARD_INVALID_ENDPOINT';
+
+  /// WireGuard `[Peer] AllowedIPs` was empty or contained an invalid IPv4 or
+  /// IPv6 CIDR block.
+  static const String wireguardInvalidAllowedIps =
+      'OPENFIN_WIREGUARD_INVALID_ALLOWED_IPS';
+
+  /// WireGuard `[Peer] PersistentKeepalive` fell outside `0..65535` seconds.
+  static const String wireguardInvalidKeepalive =
+      'OPENFIN_WIREGUARD_INVALID_KEEPALIVE';
+
+  /// VPN transport mode was requested while no WireGuard profile is stored in
+  /// the secure vault.
+  static const String wireguardProfileNotConfigured =
+      'OPENFIN_WIREGUARD_PROFILE_NOT_CONFIGURED';
+
+  /// Outbound server request was blocked by the fail-closed VPN gate because
+  /// the WireGuard tunnel is not currently connected.
+  static const String wireguardNotConnected = 'OPENFIN_WIREGUARD_NOT_CONNECTED';
+
+  /// WireGuard failed to complete a cryptographic `Noise_IKpsk2` peer handshake
+  /// (`lastHandshakeTime > 0`) within the connection timeout.
+  static const String wireguardHandshakeTimeout =
+      'OPENFIN_WIREGUARD_HANDSHAKE_TIMEOUT';
+
+  /// Prebuilt native userspace `openfin_wg_netstack` FFI shared library could
+  /// not be loaded on the current host ABI.
+  static const String wireguardNativeEngineUnavailable =
+      'OPENFIN_WIREGUARD_NATIVE_ENGINE_UNAVAILABLE';
+
+  /// Starting, reconnecting, or proxying over the userspace WireGuard tunnel
+  /// failed.
+  static const String wireguardTunnelConnectionFailed =
+      'OPENFIN_WIREGUARD_TUNNEL_CONNECTION_FAILED';
+
+  /// Tunnel-internal DNS resolution via `[Interface] DNS` inside `netstack`
+  /// failed to resolve the target media server hostname.
+  static const String wireguardTunnelDnsResolutionFailed =
+      'OPENFIN_WIREGUARD_TUNNEL_DNS_RESOLUTION_FAILED';
+
+  /// Embedded userspace UDP WireGuard tunneling is unsupported on browser-only
+  /// Web builds.
+  static const String wireguardUnsupportedOnWeb =
+      'OPENFIN_WIREGUARD_UNSUPPORTED_ON_WEB';
+
+  /// User dismissed the `.conf` file picker or QR scanner without selecting a
+  /// WireGuard configuration.
+  static const String wireguardImportCancelled =
+      'OPENFIN_WIREGUARD_IMPORT_CANCELLED';
+
+  /// Reading an imported `.conf` file or decoding a scanned QR code failed.
+  static const String wireguardImportFailed = 'OPENFIN_WIREGUARD_IMPORT_FAILED';
+
+  /// Host OS camera permission was denied when opening the WireGuard QR code
+  /// scanner.
+  static const String wireguardCameraPermissionDenied =
+      'OPENFIN_WIREGUARD_CAMERA_PERMISSION_DENIED';
+
+  /// WireGuard QR scanning is unavailable on camera-less devices or platforms.
+  static const String wireguardQrScannerUnavailable =
+      'OPENFIN_WIREGUARD_QR_SCANNER_UNAVAILABLE';
+
+  /// Supplied VPN Mode Server URL targeted a disallowed public cleartext
+  /// `http://` endpoint or contained malformed URL components.
+  static const String disallowedVpnServerUrl =
+      'OPENFIN_DISALLOWED_VPN_SERVER_URL';
+
+  /// Active transport mode is `Web`, but the connector is configured strictly
+  /// with a VPN-only endpoint (`useSameUrlForVpn == false` and empty Web URL).
+  static const String missingWebModeServerUrl =
+      'OPENFIN_MISSING_WEB_MODE_SERVER_URL';
+
+  /// Active transport mode is `VPN`, but the connector has
+  /// `useSameUrlForVpn == false` and no configured VPN Server URL.
+  static const String missingVpnModeServerUrl =
+      'OPENFIN_MISSING_VPN_MODE_SERVER_URL';
+
   /// Fallback code used when an unexpected internal failure occurs.
   static const String unexpected = 'OPENFIN_UNEXPECTED_ERROR';
 }

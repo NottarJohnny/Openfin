@@ -261,5 +261,59 @@ void main() {
       );
       expect(track.externalDeliveryUrl, isNot(contains('api_key')));
     });
+
+    // Context: Canonical server URL is a verified 127.0.0.1 loopback capability-bridge wire URL with an upstream /jellyfin reverse-proxy subpath.
+    // Expected result: Preserves /t/<64-hex>/jellyfin/jellyfin without duplicating /jellyfin/jellyfin on HLS TranscodingUrl and external subtitle DeliveryUrl.
+    test(
+      'toDomain_loopbackBridgeBaseUrlWithReverseProxySubpath_preservesTokenAndAvoidsDuplicateSubpath',
+      () {
+        const String bridgeToken =
+            '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+        const String loopbackSubpathBaseUrl =
+            'http://127.0.0.1:54123/t/$bridgeToken/jellyfin/jellyfin';
+
+        final JellyfinPlaybackInfo info = JellyfinPlaybackInfoMapper.toDomain(
+          dto: buildDto(
+            transcodingUrl:
+                '/jellyfin/videos/item-42/master.m3u8?MediaSourceId=src-1',
+            mediaStreams: const <Map<Object?, Object?>>[
+              <String, Object?>{
+                'Type': 'Subtitle',
+                'Index': 2,
+                'Language': 'fre',
+                'Codec': 'srt',
+                'IsExternal': true,
+                'DeliveryMethod': 'External',
+                'DeliveryUrl':
+                    '/jellyfin/Videos/item-42/src-1/Subtitles/2/Stream.srt',
+              },
+            ],
+          ),
+          canonicalServerUrl: loopbackSubpathBaseUrl,
+          itemId: itemId,
+          accessToken: accessToken,
+          forceTranscoding: true,
+        );
+
+        final JellyfinPlaybackSource source = info.sources.single;
+        expect(source.resolvedPlayMethod, JellyfinPlaybackMethod.transcode);
+        expect(
+          source.resolvedStreamUrl,
+          'http://127.0.0.1:54123/t/$bridgeToken/jellyfin/jellyfin/videos/item-42/master.m3u8'
+          '?MediaSourceId=src-1&api_key=secret-token-123',
+        );
+        expect(
+          source.directPlayUrl,
+          'http://127.0.0.1:54123/t/$bridgeToken/jellyfin/jellyfin/Videos/item-42/stream'
+          '?static=true&mediaSourceId=src-1&playSessionId=play-session-1'
+          '&api_key=secret-token-123',
+        );
+        expect(
+          source.subtitleTracks.single.externalDeliveryUrl,
+          'http://127.0.0.1:54123/t/$bridgeToken/jellyfin/jellyfin/Videos/item-42/src-1/Subtitles/2/Stream.srt'
+          '?api_key=secret-token-123',
+        );
+      },
+    );
   });
 }

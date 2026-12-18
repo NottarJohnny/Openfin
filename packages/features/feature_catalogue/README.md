@@ -17,5 +17,5 @@ Exported exclusively through `package:feature_catalogue/feature_catalogue.dart`:
 
 ## Allowed Dependencies & Invariants
 - **Allowed internal Openfin dependencies**: `openfin_core`, `openfin_design_system` only.
-- **Strict isolation**: Zero imports of `openfin_connector_seerr`, `feature_settings`, or `go_router`. Navigation intents are injected via callbacks from the app shell.
+- **Strict isolation**: Zero imports of `openfin_connector_seerr`, `feature_settings`, or `go_router`. Navigation intents and fail-closed VPN transport recovery flags (`isVpnSetupRequired`, `isVpnDisconnected`, `isMissingActiveModeUrl`) are injected via callbacks and `CatalogueSeerrSessionState` from the app shell.
 - **Zero blur on scrolling cards**: Poster cards and skeletons strictly omit `BackdropFilter`.

@@ -8,12 +8,15 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../../support/fake_jellyfin_connection_service.dart';
 import '../../../support/fake_seerr_connection_service.dart';
+import '../../../support/fake_wireguard_profile_import_service.dart';
+import '../../../support/fake_wireguard_tunnel_service.dart';
 
 void main() {
   group('SettingsIntegrationsDetailViewTest', () {
     Widget createHarness({
       required ProviderContainer container,
       Size viewportSize = const Size(1200, 800),
+      String? initialIntegrationTab,
     }) {
       final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
         configuration: const OpenfinThemeConfiguration(),
@@ -30,9 +33,11 @@ void main() {
             supportedLocales: FeatureSettingsLocalizations.supportedLocales,
             localizationsDelegates:
                 FeatureSettingsLocalizations.localizationsDelegates,
-            home: const Scaffold(
+            home: Scaffold(
               body: GlassAmbientBackdropWidget(
-                child: SettingsIntegrationsDetailView(),
+                child: SettingsIntegrationsDetailView(
+                  initialIntegrationTab: initialIntegrationTab,
+                ),
               ),
             ),
           ),
@@ -40,13 +45,22 @@ void main() {
       );
     }
 
-    ProviderContainer createContainer() {
+    ProviderContainer createContainer({
+      FakeWireguardTunnelService? tunnelService,
+    }) {
+      final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
+      final InMemorySecureKeyValueStore secureStore =
+          InMemorySecureKeyValueStore();
       return ProviderContainer(
         overrides: [
-          localKeyValueStoreProvider.overrideWithValue(InMemoryKeyValueStore()),
+          localKeyValueStoreProvider.overrideWithValue(localStore),
+          secureKeyValueStoreProvider.overrideWithValue(secureStore),
+          featureFlagDefinitionsProvider.overrideWithValue(
+            SettingsModuleManifest.buildDescriptor().featureFlags,
+          ),
           serverCredentialsVaultServiceProvider.overrideWithValue(
             EncryptedServerCredentialsVaultService(
-              secureKeyValueStore: InMemorySecureKeyValueStore(),
+              secureKeyValueStore: secureStore,
             ),
           ),
           jellyfinConnectionServiceProvider.overrideWithValue(
@@ -55,55 +69,165 @@ void main() {
           seerrConnectionServiceProvider.overrideWithValue(
             FakeSeerrConnectionService(),
           ),
+          wireguardTunnelServiceProvider.overrideWithValue(
+            tunnelService ?? FakeWireguardTunnelService(),
+          ),
+          wireguardProfileImportServiceProvider.overrideWithValue(
+            FakeWireguardProfileImportService(),
+          ),
         ],
       );
     }
 
-    // Context: Both Jellyfin and Seerr integration feature flags are enabled.
-    // Expected result: Renders the pill tab bar with both tabs, defaults to Jellyfin, and switches cleanly to the Seerr card when Seerr is tapped.
+    // Context: Default feature flags are enabled for Network & VPN, Jellyfin, and Seerr.
+    // Expected result: Renders Network & VPN as Tab #1 (priority 5) ahead of Jellyfin (10) and Seerr (20) and selects Network & VPN initially.
     testWidgets(
-      'build_bothIntegrationsEnabled_rendersJellyfinAndSeerrTabsAndSwitchesCleanly',
+      'build_defaultFlags_rendersNetworkVpnAsFirstTabAheadOfJellyfinAndSeerr',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(1200, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
 
-        final ProviderContainer container = createContainer();
+        final FakeWireguardTunnelService tunnelService =
+            FakeWireguardTunnelService();
+        addTearDown(tunnelService.dispose);
+        final ProviderContainer container = createContainer(
+          tunnelService: tunnelService,
+        );
         addTearDown(container.dispose);
 
         await tester.pumpWidget(createHarness(container: container));
         await tester.pumpAndSettle();
 
+        final Finder networkTab = find.byKey(
+          const ValueKey<String>(
+            'settings_integrations_tab_${SettingsModuleManifest.networkTransportIntegrationSectionId}',
+          ),
+        );
+        final Finder jellyfinTab = find.byKey(
+          const ValueKey<String>(
+            'settings_integrations_tab_${SettingsModuleManifest.jellyfinIntegrationSectionId}',
+          ),
+        );
+        final Finder seerrTab = find.byKey(
+          const ValueKey<String>(
+            'settings_integrations_tab_${SettingsModuleManifest.seerrIntegrationSectionId}',
+          ),
+        );
+
+        expect(networkTab, findsOneWidget);
+        expect(jellyfinTab, findsOneWidget);
+        expect(seerrTab, findsOneWidget);
         expect(
-          find.byKey(const ValueKey<String>('settings_integrations_tab_bar')),
-          findsOneWidget,
+          tester.getTopLeft(networkTab).dx,
+          lessThan(tester.getTopLeft(jellyfinTab).dx),
         );
         expect(
+          tester.getTopLeft(jellyfinTab).dx,
+          lessThan(tester.getTopLeft(seerrTab).dx),
+        );
+        expect(
+          find.byKey(
+            const ValueKey<String>(
+              'network_transport_integration_section_card',
+            ),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    // Context: SettingsIntegrationsDetailView receives initialIntegrationTab: 'network' across compact (390x844) and split (1280x800) viewports.
+    // Expected result: Selects and renders the Network & VPN section card cleanly on both compact and split viewport widths.
+    testWidgets(
+      'build_initialIntegrationTabNetwork_selectsNetworkVpnTabAcrossCompactAndSplit',
+      (WidgetTester tester) async {
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        tester.view.devicePixelRatio = 1.0;
+
+        for (final Size viewport in const <Size>[
+          Size(390, 844),
+          Size(1280, 800),
+        ]) {
+          tester.view.physicalSize = viewport;
+          final FakeWireguardTunnelService tunnelService =
+              FakeWireguardTunnelService();
+          final ProviderContainer container = createContainer(
+            tunnelService: tunnelService,
+          );
+
+          await tester.pumpWidget(
+            createHarness(
+              container: container,
+              viewportSize: viewport,
+              initialIntegrationTab: 'network',
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          expect(
+            find.byKey(
+              const ValueKey<String>(
+                'network_transport_integration_section_card',
+              ),
+            ),
+            findsOneWidget,
+          );
+
+          container.dispose();
+          await tunnelService.dispose();
+        }
+      },
+    );
+
+    // Context: User opens the Jellyfin and Seerr integration tabs and taps the Active Transport Status Banner CTA ("Manage Network & VPN").
+    // Expected result: Tapping the banner action on either Jellyfin or Seerr switches directly back to Tab #1 (Network & VPN).
+    testWidgets(
+      'build_activeTransportBannerOnJellyfinAndSeerr_switchesToNetworkVpnTabOnTap',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1200, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final FakeWireguardTunnelService tunnelService =
+            FakeWireguardTunnelService();
+        addTearDown(tunnelService.dispose);
+        final ProviderContainer container = createContainer(
+          tunnelService: tunnelService,
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(createHarness(container: container));
+        await tester.pumpAndSettle();
+
+        await tester.tap(
           find.byKey(
             const ValueKey<String>(
               'settings_integrations_tab_${SettingsModuleManifest.jellyfinIntegrationSectionId}',
             ),
           ),
-          findsOneWidget,
         );
-        expect(
-          find.byKey(
-            const ValueKey<String>(
-              'settings_integrations_tab_${SettingsModuleManifest.seerrIntegrationSectionId}',
-            ),
-          ),
-          findsOneWidget,
-        );
+        await tester.pumpAndSettle();
         expect(
           find.byKey(
             const ValueKey<String>('jellyfin_integration_section_card'),
           ),
           findsOneWidget,
         );
+
+        await tester.tap(find.text('Manage Network & VPN'));
+        await tester.pumpAndSettle();
         expect(
-          find.byKey(const ValueKey<String>('seerr_integration_section_card')),
-          findsNothing,
+          find.byKey(
+            const ValueKey<String>(
+              'network_transport_integration_section_card',
+            ),
+          ),
+          findsOneWidget,
         );
 
         await tester.tap(
@@ -114,65 +238,60 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-
         expect(
           find.byKey(const ValueKey<String>('seerr_integration_section_card')),
           findsOneWidget,
         );
+
+        await tester.tap(find.text('Manage Network & VPN'));
+        await tester.pumpAndSettle();
         expect(
           find.byKey(
-            const ValueKey<String>('jellyfin_integration_section_card'),
+            const ValueKey<String>(
+              'network_transport_integration_section_card',
+            ),
           ),
-          findsNothing,
+          findsOneWidget,
         );
       },
     );
 
-    // Context: Seerr tab is currently selected and settings.integration.seerr is disabled live via featureFlagsProvider.
-    // Expected result: Falls back cleanly to the Jellyfin card with zero error and hides the redundant single-item tab bar.
+    // Context: Network & VPN tab is currently active when section.settings.network_transport.enabled is toggled OFF live, and later all integration flags are disabled.
+    // Expected result: Immediately falls back to Jellyfin without crashing, and renders GlassEmptyStateWidget when all integration flags are OFF.
     testWidgets(
-      'disableActiveIntegrationFlag_seerrSelected_fallsBackToJellyfinWithoutTabBar',
+      'build_toggleNetworkTransportSectionFlagOffLive_fallsBackToJellyfinWithoutCrash',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(1200, 800);
         tester.view.devicePixelRatio = 1.0;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
 
-        final ProviderContainer container = createContainer();
+        final FakeWireguardTunnelService tunnelService =
+            FakeWireguardTunnelService();
+        addTearDown(tunnelService.dispose);
+        final ProviderContainer container = createContainer(
+          tunnelService: tunnelService,
+        );
         addTearDown(container.dispose);
 
         await tester.pumpWidget(createHarness(container: container));
         await tester.pumpAndSettle();
 
-        await tester.tap(
-          find.byKey(
-            const ValueKey<String>(
-              'settings_integrations_tab_${SettingsModuleManifest.seerrIntegrationSectionId}',
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(
-          find.byKey(const ValueKey<String>('seerr_integration_section_card')),
-          findsOneWidget,
-        );
-
         await container
             .read(featureFlagsProvider.notifier)
             .setFlag(
-              flagId: FeatureFlagIds.settingsIntegrationSeerr,
+              flagId: FeatureFlagIds.sectionSettingsNetworkTransportEnabled,
               isEnabled: false,
             );
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
         expect(
-          find.byKey(const ValueKey<String>('settings_integrations_tab_bar')),
-          findsNothing,
-        );
-        expect(
-          find.byKey(const ValueKey<String>('seerr_integration_section_card')),
+          find.byKey(
+            const ValueKey<String>(
+              'network_transport_integration_section_card',
+            ),
+          ),
           findsNothing,
         );
         expect(
@@ -181,24 +300,7 @@ void main() {
           ),
           findsOneWidget,
         );
-      },
-    );
-
-    // Context: Both Jellyfin and Seerr integration flags are disabled live with no external settings.integrations slot entries.
-    // Expected result: Renders the localized integrations empty state without a tab bar.
-    testWidgets(
-      'disableAllIntegrationFlags_noExternalEntries_rendersEmptyStateWithoutTabBar',
-      (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(1200, 800);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-
-        final ProviderContainer container = createContainer();
-        addTearDown(container.dispose);
-
-        await tester.pumpWidget(createHarness(container: container));
-        await tester.pumpAndSettle();
+        expect(find.text('Manage Network & VPN'), findsNothing);
 
         await container
             .read(featureFlagsProvider.notifier)
@@ -215,21 +317,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
-        expect(
-          find.byKey(const ValueKey<String>('settings_integrations_tab_bar')),
-          findsNothing,
-        );
         expect(find.text('No Integrations Installed Yet'), findsOneWidget);
-        expect(
-          find.byKey(
-            const ValueKey<String>('jellyfin_integration_section_card'),
-          ),
-          findsNothing,
-        );
-        expect(
-          find.byKey(const ValueKey<String>('seerr_integration_section_card')),
-          findsNothing,
-        );
       },
     );
   });

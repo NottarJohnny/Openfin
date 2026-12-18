@@ -625,5 +625,130 @@ void main() {
       expect(engine.stopCount, 1);
       expect(deviceControls.restoreBrightnessCount, 1);
     });
+
+    // Context: Player session runs with VPN (WireGuard) transport active and the user taps the Cast button.
+    // Expected result: Blocks LAN receiver discovery, keeps isCastPickerOpen false, and shows PlayerTransientNoticeKind.castUnavailableInVpnMode.
+    testWidgets(
+      'openCastPicker_vpnTransportActive_blocksDiscoveryAndShowsVpnCastNotice',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService();
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final FakePlayerCastService castService = FakePlayerCastService(
+          initialDevices: const <CastDeviceDescriptor>[livingRoomTv],
+        );
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+          castService: castService,
+          flagsReader: () =>
+              const PlayerFeatureFlagsState(isVpnTransportActive: true),
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+          await castService.dispose();
+        });
+
+        final ProviderSubscription<PlayerSessionViewState> subscription =
+            container.listen(playerSessionProvider(movieIntent), (_, _) {});
+        addTearDown(subscription.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(movieIntent).notifier,
+        );
+        await notifier.openCastPicker();
+        await tester.pump();
+
+        final PlayerSessionViewState viewState = container.read(
+          playerSessionProvider(movieIntent),
+        );
+        expect(viewState.isVpnTransportActive, isTrue);
+        expect(viewState.isCastPickerOpen, isFalse);
+        expect(viewState.isCastScanning, isFalse);
+        expect(castService.startDiscoveryCount, 0);
+        expect(
+          viewState.transientNoticeKind,
+          PlayerTransientNoticeKind.castUnavailableInVpnMode,
+        );
+      },
+    );
+
+    // Context: While casting in Web mode at 16:40, network transport switches live from Web to VPN (isVpnTransportActive becomes true).
+    // Expected result: Cleanly disconnects the active Cast session, resumes local playback at 16:40, and shows PlayerTransientNoticeKind.castDisconnectedForVpnMode.
+    testWidgets(
+      'featureFlagsChanged_webToVpnWhileCasting_disconnectsCastAndResumesLocally',
+      (WidgetTester tester) async {
+        PlayerFeatureFlagsState currentFlags = const PlayerFeatureFlagsState();
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService();
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final FakePlayerCastService castService = FakePlayerCastService(
+          initialDevices: const <CastDeviceDescriptor>[livingRoomTv],
+        );
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+          castService: castService,
+          flagsReader: () => currentFlags,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+          await castService.dispose();
+        });
+
+        final ProviderSubscription<PlayerSessionViewState> subscription =
+            container.listen(playerSessionProvider(movieIntent), (_, _) {});
+        addTearDown(subscription.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(movieIntent).notifier,
+        );
+        await notifier.connectCastDevice(livingRoomTv.id);
+        await tester.pump();
+        await tester.pump();
+
+        const Duration remotePosition = Duration(minutes: 16, seconds: 40);
+        castService.emitSessionState(
+          castService.currentSessionState.copyWith(
+            position: remotePosition,
+            playbackStatus: CastPlaybackStatus.playing,
+          ),
+        );
+        await tester.pump();
+
+        currentFlags = const PlayerFeatureFlagsState(
+          isVpnTransportActive: true,
+        );
+        container.refresh(playerFeatureFlagsProvider);
+        await tester.pump();
+        await tester.pump();
+
+        expect(castService.disconnectCount, 1);
+        expect(engine.openMediaRequests.last.startPosition, remotePosition);
+        final PlayerSessionViewState finalState = container.read(
+          playerSessionProvider(movieIntent),
+        );
+        expect(finalState.isCasting, isFalse);
+        expect(finalState.isVpnTransportActive, isTrue);
+        expect(
+          finalState.transientNoticeKind,
+          PlayerTransientNoticeKind.castDisconnectedForVpnMode,
+        );
+      },
+    );
   });
 }

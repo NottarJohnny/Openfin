@@ -23,6 +23,7 @@ final class SettingsModulePage extends StatefulWidget {
   const SettingsModulePage({
     required this.requestedLocaleTag,
     this.initialCategoryId,
+    this.initialIntegrationTab,
     super.key,
   });
 
@@ -33,6 +34,10 @@ final class SettingsModulePage extends StatefulWidget {
   /// Optional deep-linked Settings category identifier (see
   /// `OpenfinSettingsCategoryIds`).
   final String? initialCategoryId;
+
+  /// Optional deep-linked sub-tab inside **Settings → Integrations** (for
+  /// example `'network'` from `/settings/integrations?tab=network`).
+  final String? initialIntegrationTab;
 
   @override
   State<SettingsModulePage> createState() => _SettingsModulePageState();
@@ -66,10 +71,17 @@ final class _SettingsModulePageState extends State<SettingsModulePage> {
   @override
   void didUpdateWidget(covariant SettingsModulePage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialCategoryId != oldWidget.initialCategoryId) {
-      final String? deepLinkedCategory = _normalizeCategoryId(
-        widget.initialCategoryId,
-      );
+    final bool categoryChanged =
+        widget.initialCategoryId != oldWidget.initialCategoryId;
+    final bool integrationTabDeepLinkChanged =
+        widget.initialIntegrationTab != oldWidget.initialIntegrationTab &&
+        widget.initialIntegrationTab != null;
+    if (categoryChanged || integrationTabDeepLinkChanged) {
+      final String? deepLinkedCategory =
+          _normalizeCategoryId(widget.initialCategoryId) ??
+          (integrationTabDeepLinkChanged
+              ? OpenfinSettingsCategoryIds.integrations
+              : null);
       if (deepLinkedCategory != null) {
         setState(() {
           _selectedCategoryId = deepLinkedCategory;
@@ -139,6 +151,7 @@ final class _SettingsModulePageState extends State<SettingsModulePage> {
       detail: SettingsCategoryDetailPaneWidget(
         categoryId: _selectedCategoryId,
         requestedLocaleTag: widget.requestedLocaleTag,
+        initialIntegrationTab: widget.initialIntegrationTab,
         onNavigateToCategory: _selectCategory,
       ),
       emptyDetail: GlassEmptyStateWidget(

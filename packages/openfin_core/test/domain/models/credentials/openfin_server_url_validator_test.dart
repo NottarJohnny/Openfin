@@ -278,5 +278,203 @@ void main() {
         }
       },
     );
+
+    // Context: VPN server URLs using HTTPS, RFC 1918, CGNAT, IPv6 ULA, narrow AllowedIPs, internal tunnel-DNS hosts, or schemeless VPN inputs.
+    // Expected result: Every permitted VPN server URL normalizes cleanly while preserving explicit private HTTP or defaulting schemeless inputs to HTTPS.
+    test(
+      'tryNormalizeVpnServerUrl_httpsAndPrivateSubnets_returnsCanonicalUrl',
+      () {
+        final List<IpCidrBlock> explicitAllowedBlocks = <IpCidrBlock>[
+          IpCidrValidator.tryParseCidr('198.51.100.0/24')!,
+        ];
+
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeVpnServerUrl(
+            'https://jellyfin.example.com:8443/jellyfin/',
+          ),
+          'https://jellyfin.example.com:8443/jellyfin',
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeVpnServerUrl(
+            'http://10.8.0.1:8096/jellyfin/',
+          ),
+          'http://10.8.0.1:8096/jellyfin',
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeVpnServerUrl(
+            'http://100.64.10.5:5055/',
+          ),
+          'http://100.64.10.5:5055',
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeVpnServerUrl(
+            'http://[fd42:42:42::1]:8096/',
+          ),
+          'http://[fd42:42:42::1]:8096',
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeVpnServerUrl(
+            'http://jellyfin.lan:8096/',
+          ),
+          'http://jellyfin.lan:8096',
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeVpnServerUrl(
+            'http://198.51.100.25:8096/',
+            allowedIpBlocks: explicitAllowedBlocks,
+          ),
+          'http://198.51.100.25:8096',
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeVpnUserInputUrl(
+            'media.internal:8443/jellyfin/',
+          ),
+          'https://media.internal:8443/jellyfin',
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeVpnUserInputUrl(
+            'http://192.168.1.50:8096/',
+          ),
+          'http://192.168.1.50:8096',
+        );
+      },
+    );
+
+    // Context: VPN server URLs using cleartext HTTP toward public IPs/domains, loopback literals, or wildcard 0.0.0.0/0 AllowedIPs.
+    // Expected result: Every disallowed public or loopback VPN URL is rejected with null.
+    test('tryNormalizeVpnServerUrl_publicCleartextHttp_returnsNull', () {
+      final List<IpCidrBlock> wildcardBlocks = <IpCidrBlock>[
+        IpCidrValidator.tryParseCidr('0.0.0.0/0')!,
+      ];
+
+      for (final String disallowedVpnUrl in <String>[
+        'http://jellyfin.example.com',
+        'http://203.0.113.10:8096',
+        'http://127.0.0.1:8096',
+        'https://127.0.0.1:8443',
+        'https://localhost:8443',
+        'http://[2001:db8::1]:8096',
+        'http://admin:secret@10.8.0.1:8096',
+        'http://10.8.0.1:8096?api_key=1',
+      ]) {
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeVpnServerUrl(
+            disallowedVpnUrl,
+            allowedIpBlocks: wildcardBlocks,
+          ),
+          isNull,
+          reason: disallowedVpnUrl,
+        );
+      }
+    });
+
+    // Context: Vault read hydration validates stored vpnServerUrl values after a WireGuard profile with narrow AllowedIPs has been rotated or deleted.
+    // Expected result: tryNormalizeStoredVpnServerUrl preserves structural non-loopback HTTP/HTTPS URLs while rejecting loopback, userInfo, query/fragment, and non-HTTP schemes.
+    test(
+      'tryNormalizeStoredVpnServerUrl_narrowSubnetHttpVsLoopbackAndDecorated_validatesStructurally',
+      () {
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeStoredVpnServerUrl(
+            '  http://198.51.100.25:8096/jellyfin/  ',
+          ),
+          'http://198.51.100.25:8096/jellyfin',
+        );
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeStoredVpnServerUrl(
+            'https://media.example.com:8443/',
+          ),
+          'https://media.example.com:8443',
+        );
+
+        for (final String invalidStoredVpnUrl in <String>[
+          'http://127.0.0.1:8096',
+          'https://localhost:8443',
+          'http://[::1]:8096',
+          'http://admin:secret@198.51.100.25:8096',
+          'http://198.51.100.25:8096?api_key=1',
+          'http://198.51.100.25:8096#frag',
+          'ftp://198.51.100.25:8096',
+        ]) {
+          expect(
+            OpenfinServerUrlValidator.tryNormalizeStoredVpnServerUrl(
+              invalidStoredVpnUrl,
+            ),
+            isNull,
+            reason: invalidStoredVpnUrl,
+          );
+        }
+      },
+    );
+
+    // Context: Authenticated 127.0.0.1 loopback capability-bridge wire URLs, stream URLs with query strings, and diagnostic token strings.
+    // Expected result: Valid capability URLs normalize, resource URLs pass isVerifiedLoopbackBridgeUrl, and redactLoopbackBridgeToken scrubs the 64-hex token.
+    test(
+      'tryNormalizeWireBaseUrl_verifiedLoopbackCapabilityUrl_returnsCanonicalUrl',
+      () {
+        const String validToken =
+            'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789';
+        const String wireUrl =
+            'http://127.0.0.1:51234/t/$validToken/jellyfin/jellyfin/';
+
+        expect(
+          OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(wireUrl),
+          'http://127.0.0.1:51234/t/$validToken/jellyfin/jellyfin',
+        );
+        expect(
+          OpenfinServerUrlValidator.isVerifiedLoopbackBridgeUrl(
+            'http://127.0.0.1:51234/t/$validToken/jellyfin/Videos/1/stream.mkv?Static=true',
+          ),
+          isTrue,
+        );
+        expect(
+          OpenfinServerUrlValidator.extractCanonicalOrigin(
+            'http://10.8.0.1:80',
+          ),
+          'http://10.8.0.1',
+        );
+        expect(
+          OpenfinServerUrlValidator.extractCanonicalOrigin(
+            'https://[fd42:42:42::1]:8443/jellyfin',
+          ),
+          'https://[fd42:42:42::1]:8443',
+        );
+
+        final String
+        scrubbed = OpenfinServerUrlValidator.redactLoopbackBridgeToken(
+          'Failed loading http://127.0.0.1:51234/t/$validToken/jellyfin/Videos/1',
+        );
+        expect(scrubbed, isNot(contains(validToken)));
+        expect(
+          scrubbed,
+          'Failed loading http://127.0.0.1:51234/t/<redacted-bridge-token>/jellyfin/Videos/1',
+        );
+      },
+    );
+
+    // Context: Unauthenticated loopback HTTP URLs, wrong token lengths, unknown origin slots, or raw LAN cleartext HTTP URLs are passed as wire base URLs.
+    // Expected result: tryNormalizeWireBaseUrl rejects every unverified HTTP URL with null so raw OS sockets never dial cleartext servers.
+    test(
+      'tryNormalizeWireBaseUrl_unverifiedLoopbackOrRemoteHttp_returnsNull',
+      () {
+        const String validToken =
+            'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789';
+
+        for (final String rejectedWireUrl in <String>[
+          'http://10.8.0.1:8096',
+          'http://192.168.1.20:8096',
+          'http://127.0.0.1:51234/jellyfin',
+          'http://127.0.0.1:51234/t/short-token/jellyfin',
+          'http://127.0.0.1:51234/t/$validToken/unknownslot',
+          'http://localhost:51234/t/$validToken/jellyfin',
+          'http://127.0.0.1:51234/t/$validToken/jellyfin?query=1',
+        ]) {
+          expect(
+            OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(rejectedWireUrl),
+            isNull,
+            reason: rejectedWireUrl,
+          );
+        }
+      },
+    );
   });
 }

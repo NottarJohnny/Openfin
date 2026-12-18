@@ -241,7 +241,7 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
     ValidateJellyfinSessionRequest request,
   ) async {
     final String? canonicalServerUrl =
-        OpenfinServerUrlValidator.tryNormalizeBaseUrl(request.serverUrl);
+        OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(request.serverUrl);
     if (canonicalServerUrl == null) {
       return ObjectResult<JellyfinSessionValidationResult>.failure(
         actionType: request.actionType,
@@ -251,7 +251,7 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
           localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
           technicalMessage:
               'Persisted Jellyfin server URL is not a valid canonical HTTPS '
-              'URL.',
+              'or verified loopback wire URL.',
         ),
       );
     }
@@ -337,7 +337,7 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
   @override
   Future<ActionResult> logout(LogoutJellyfinRequest request) async {
     final String? canonicalServerUrl =
-        OpenfinServerUrlValidator.tryNormalizeBaseUrl(request.serverUrl);
+        OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(request.serverUrl);
     if (canonicalServerUrl == null) {
       return ActionResult.failure(
         actionType: request.actionType,
@@ -346,7 +346,8 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
           code: OpenfinErrorCodes.invalidServerUrl,
           localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
           technicalMessage:
-              'Logout target Jellyfin server URL is not a valid HTTPS URL.',
+              'Logout target Jellyfin server URL is not a valid HTTPS or '
+              'verified loopback wire URL.',
         ),
       );
     }
@@ -415,6 +416,12 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
 
   ({String? normalizedUrl, OpenfinError? validationError})
   _validateUserInputServerUrl(String rawServerUrl) {
+    final String? verifiedWireUrl =
+        OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(rawServerUrl);
+    if (verifiedWireUrl != null) {
+      return (normalizedUrl: verifiedWireUrl, validationError: null);
+    }
+
     if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(rawServerUrl)) {
       return (
         normalizedUrl: null,

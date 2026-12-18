@@ -1165,6 +1165,48 @@ abstract class FeatureCatalogueLocalizations {
   /// In en, this message translates to:
   /// **'Unmute trailer preview'**
   String get catalogueDetailTooltipUnmuteTrailer;
+
+  /// No description provided for @catalogueVpnSetupRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard VPN setup required'**
+  String get catalogueVpnSetupRequiredTitle;
+
+  /// No description provided for @catalogueVpnSetupRequiredMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN mode is active without a configured WireGuard profile. All Seerr traffic is blocked until you configure a tunnel or switch to Web mode.'**
+  String get catalogueVpnSetupRequiredMessage;
+
+  /// No description provided for @catalogueVpnDisconnectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard VPN disconnected'**
+  String get catalogueVpnDisconnectedTitle;
+
+  /// No description provided for @catalogueVpnDisconnectedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your WireGuard tunnel is currently disconnected. Connect the tunnel in Network & VPN or switch to Web mode to browse the catalogue.'**
+  String get catalogueVpnDisconnectedMessage;
+
+  /// No description provided for @catalogueMissingModeUrlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL required for active mode'**
+  String get catalogueMissingModeUrlTitle;
+
+  /// No description provided for @catalogueMissingModeUrlMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No Seerr server URL is configured for the current transport mode. Edit your server URLs in Settings → Integrations.'**
+  String get catalogueMissingModeUrlMessage;
+
+  /// No description provided for @catalogueOpenNetworkVpnAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Network & VPN Settings'**
+  String get catalogueOpenNetworkVpnAction;
 }
 
 class _FeatureCatalogueLocalizationsDelegate

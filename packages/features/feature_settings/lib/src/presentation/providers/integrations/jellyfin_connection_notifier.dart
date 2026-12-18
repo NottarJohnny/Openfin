@@ -4,13 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openfin_core/openfin_core.dart';
 
 import '../../state/jellyfin_connection_view_state.dart';
+import '../../state/network_transport_view_state.dart';
 import '../storage/server_credentials_vault_service_provider.dart';
 import 'jellyfin_connection_service_provider.dart';
 import 'jellyfin_device_id_service_provider.dart';
+import 'network_transport_notifier.dart';
 
 /// Riverpod provider exposing reactive [JellyfinConnectionViewState] and live
-/// Jellyfin authentication, session restoration, health check, and disconnect
-/// orchestration via [JellyfinConnectionNotifier].
+/// Jellyfin authentication, session restoration, dual-URL endpoint editing,
+/// health check, and disconnect orchestration via [JellyfinConnectionNotifier].
 final NotifierProvider<JellyfinConnectionNotifier, JellyfinConnectionViewState>
 jellyfinConnectionProvider =
     NotifierProvider<JellyfinConnectionNotifier, JellyfinConnectionViewState>(
@@ -18,24 +20,27 @@ jellyfinConnectionProvider =
     );
 
 /// Riverpod notifier orchestrating Jellyfin authentication, automatic startup
-/// session restoration from [ServerCredentialsVaultService], on-demand health
-/// checks, stable `DeviceId` reuse, and atomic sign-out.
+/// session restoration from [ServerCredentialsVaultService], fail-closed VPN
+/// transport gating, dual Web/VPN endpoint persistence, stable `DeviceId`
+/// reuse, and atomic sign-out.
 final class JellyfinConnectionNotifier
     extends Notifier<JellyfinConnectionViewState> {
   /// Monotonically increasing generation counter incremented at the start of
   /// every async lifecycle transition (`restoreSession`, `connect`,
-  /// `testConnection`, and `disconnect`).
+  /// `updateServerEndpoints`, `testConnection`, and `disconnect`).
   ///
-  /// WHY: A user can tap **Disconnect** while an automatic startup restoration
-  /// or **Test Connection** request is still in flight over a slow network.
-  /// Comparing the captured `activeEpoch` against `_sessionEpoch` after every
-  /// `await` guarantees that stale responses are discarded and can never
-  /// overwrite `JellyfinConnectionStatus.unconfigured` or re-persist
-  /// credentials.
+  /// WHY: A user can tap **Disconnect** or toggle `Web <-> VPN` while an
+  /// automatic startup restoration or **Test Connection** request is still in
+  /// flight. Comparing `activeEpoch` against `_sessionEpoch` after every
+  /// `await` guarantees stale responses are discarded.
   int _sessionEpoch = 0;
 
   @override
   JellyfinConnectionViewState build() {
+    ref.listen<NetworkTransportViewState>(
+      networkTransportProvider,
+      _handleNetworkTransportChanged,
+    );
     // Hydrate persisted Jellyfin credentials immediately after synchronous
     // construction without blocking Frame 1 paint.
     unawaited(Future<void>.microtask(restoreSession));
@@ -44,7 +49,8 @@ final class JellyfinConnectionNotifier
 
   /// Reads persisted Jellyfin credentials from [ServerCredentialsVaultService]
   /// and validates the session against `GET /Users/Me` and
-  /// `GET /System/Info/Public` when present.
+  /// `GET /System/Info/Public` strictly over the active transport's verified
+  /// wire URL.
   Future<void> restoreSession() async {
     final int activeEpoch = ++_sessionEpoch;
     final ServerCredentialsVaultService vaultService = ref.read(
@@ -89,37 +95,15 @@ final class JellyfinConnectionNotifier
       return;
     }
 
-    state = JellyfinConnectionViewState(
-      status: JellyfinConnectionStatus.connecting,
-      credentials: storedCredentials,
-      isActionInFlight: true,
-      hasHydrated: true,
-    );
-
-    final JellyfinConnectionService connectionService = ref.read(
-      jellyfinConnectionServiceProvider,
-    );
-    final ObjectResult<JellyfinSessionValidationResult> validationResult =
-        await connectionService.validateSession(
-          ValidateJellyfinSessionRequest(
-            serverUrl: storedCredentials.serverUrl,
-            accessToken: storedCredentials.accessToken,
-            deviceId: storedCredentials.deviceId,
-          ),
-        );
-    if (!ref.mounted || activeEpoch != _sessionEpoch) {
-      return;
-    }
-
-    _applyValidationResult(
+    await _validateStoredCredentialsForEpoch(
+      activeEpoch: activeEpoch,
       storedCredentials: storedCredentials,
-      validationResult: validationResult,
     );
   }
 
-  /// Authenticates against Jellyfin using [rawServerUrl], [username], and
-  /// transient [password], reusing Openfin's stable per-installation `DeviceId`
-  /// and persisting only passwordless credentials in
+  /// Authenticates against Jellyfin using [rawServerUrl] (and optional dual
+  /// [rawVpnServerUrl] when [useSameUrlForVpn] is `false`), [username], and
+  /// transient [password], persisting only passwordless logical credentials in
   /// [ServerCredentialsVaultService].
   ///
   /// Returns `true` when authentication and encrypted persistence both succeed.
@@ -127,14 +111,47 @@ final class JellyfinConnectionNotifier
     required String rawServerUrl,
     required String username,
     required String password,
+    String? rawVpnServerUrl,
+    bool useSameUrlForVpn = true,
   }) async {
     final int activeEpoch = ++_sessionEpoch;
     final JellyfinConnectionStatus previousStatus = state.status;
     final String? existingDeviceId = state.credentials?.deviceId.trim();
     state = state.copyWith(isActionInFlight: true, clearError: true);
 
-    // Reuse the existing session's `DeviceId` when re-authenticating an expired
-    // session; otherwise fetch or generate the stable installation `DeviceId`.
+    final ({
+      String normalizedWebUrl,
+      String? normalizedVpnUrl,
+      OpenfinError? error,
+    })
+    endpointValidation = _validateDualServerEndpoints(
+      rawWebServerUrl: rawServerUrl,
+      rawVpnServerUrl: rawVpnServerUrl,
+      useSameUrlForVpn: useSameUrlForVpn,
+    );
+    if (endpointValidation.error != null) {
+      state = state.copyWith(
+        status: previousStatus == JellyfinConnectionStatus.connecting
+            ? JellyfinConnectionStatus.unconfigured
+            : previousStatus,
+        lastError: endpointValidation.error,
+        isActionInFlight: false,
+        hasHydrated: true,
+      );
+      return false;
+    }
+
+    final String? wireBaseUrl = await _resolveActiveWireUrlForConnect(
+      activeEpoch: activeEpoch,
+      normalizedWebUrl: endpointValidation.normalizedWebUrl,
+      normalizedVpnUrl: endpointValidation.normalizedVpnUrl,
+      useSameUrlForVpn: useSameUrlForVpn,
+      previousStatus: previousStatus,
+    );
+    if (wireBaseUrl == null || !ref.mounted || activeEpoch != _sessionEpoch) {
+      return false;
+    }
+
     final String resolvedDeviceId;
     if (existingDeviceId != null && existingDeviceId.isNotEmpty) {
       resolvedDeviceId = existingDeviceId;
@@ -178,7 +195,7 @@ final class JellyfinConnectionNotifier
     final ObjectResult<JellyfinAuthenticationResult> authResult =
         await connectionService.authenticate(
           AuthenticateJellyfinRequest(
-            rawServerUrl: rawServerUrl,
+            rawServerUrl: wireBaseUrl,
             username: username,
             password: password,
             deviceId: resolvedDeviceId,
@@ -208,12 +225,26 @@ final class JellyfinConnectionNotifier
       return false;
     }
 
+    // WHY: In VPN mode, `wireBaseUrl` is an ephemeral `127.0.0.1` capability
+    // bridge URL whose 256-bit token rotates on every session. Persist only
+    // canonical logical Web and VPN server URLs inside the encrypted vault.
+    final JellyfinSessionCredentials logicalCredentials = authPayload
+        .credentials
+        .copyWith(
+          serverUrl: endpointValidation.normalizedWebUrl,
+          vpnServerUrl: useSameUrlForVpn
+              ? null
+              : endpointValidation.normalizedVpnUrl,
+          clearVpnServerUrl: useSameUrlForVpn,
+          useSameUrlForVpn: useSameUrlForVpn,
+        );
+
     final ServerCredentialsVaultService vaultService = ref.read(
       serverCredentialsVaultServiceProvider,
     );
     final ObjectResult<JellyfinSessionCredentials> saveResult =
         await vaultService.saveJellyfinCredentials(
-          SaveJellyfinCredentialsRequest(credentials: authPayload.credentials),
+          SaveJellyfinCredentialsRequest(credentials: logicalCredentials),
         );
     if (!ref.mounted || activeEpoch != _sessionEpoch) {
       return false;
@@ -239,7 +270,7 @@ final class JellyfinConnectionNotifier
 
     state = JellyfinConnectionViewState(
       status: JellyfinConnectionStatus.connected,
-      credentials: saveResult.data ?? authPayload.credentials,
+      credentials: saveResult.data ?? logicalCredentials,
       serverInfo: authPayload.serverInfo,
       userProfile: authPayload.userProfile,
       hasHydrated: true,
@@ -247,8 +278,81 @@ final class JellyfinConnectionNotifier
     return true;
   }
 
+  /// Non-destructively updates the Web and/or VPN server endpoints of an
+  /// existing Jellyfin session without requiring the user's password or losing
+  /// the stored `accessToken`.
+  Future<bool> updateServerEndpoints({
+    required String rawWebServerUrl,
+    required String? rawVpnServerUrl,
+    required bool useSameUrlForVpn,
+  }) async {
+    final JellyfinSessionCredentials? currentCredentials = state.credentials;
+    if (currentCredentials == null) {
+      return false;
+    }
+
+    final int activeEpoch = ++_sessionEpoch;
+    state = state.copyWith(isActionInFlight: true, clearError: true);
+
+    final ({
+      String normalizedWebUrl,
+      String? normalizedVpnUrl,
+      OpenfinError? error,
+    })
+    endpointValidation = _validateDualServerEndpoints(
+      rawWebServerUrl: rawWebServerUrl,
+      rawVpnServerUrl: rawVpnServerUrl,
+      useSameUrlForVpn: useSameUrlForVpn,
+    );
+    if (endpointValidation.error != null) {
+      state = state.copyWith(
+        lastError: endpointValidation.error,
+        isActionInFlight: false,
+      );
+      return false;
+    }
+
+    final JellyfinSessionCredentials updatedCredentials = currentCredentials
+        .copyWith(
+          serverUrl: endpointValidation.normalizedWebUrl,
+          vpnServerUrl: useSameUrlForVpn
+              ? null
+              : endpointValidation.normalizedVpnUrl,
+          clearVpnServerUrl: useSameUrlForVpn,
+          useSameUrlForVpn: useSameUrlForVpn,
+        );
+
+    final ServerCredentialsVaultService vaultService = ref.read(
+      serverCredentialsVaultServiceProvider,
+    );
+    final ObjectResult<JellyfinSessionCredentials> saveResult =
+        await vaultService.saveJellyfinCredentials(
+          SaveJellyfinCredentialsRequest(credentials: updatedCredentials),
+        );
+    if (!ref.mounted || activeEpoch != _sessionEpoch) {
+      return false;
+    }
+
+    if (saveResult.isFailure) {
+      state = state.copyWith(
+        status: JellyfinConnectionStatus.vaultError,
+        lastError: saveResult.error,
+        isActionInFlight: false,
+      );
+      return false;
+    }
+
+    final JellyfinSessionCredentials persistedCredentials =
+        saveResult.data ?? updatedCredentials;
+    await _validateStoredCredentialsForEpoch(
+      activeEpoch: activeEpoch,
+      storedCredentials: persistedCredentials,
+    );
+    return true;
+  }
+
   /// Runs an on-demand health and session validation check against the active
-  /// Jellyfin server while preserving the current UI state non-blockingly.
+  /// Jellyfin server over the current transport mode's wire URL.
   Future<void> testConnection() async {
     final JellyfinSessionCredentials? currentCredentials = state.credentials;
     if (currentCredentials == null) {
@@ -257,53 +361,55 @@ final class JellyfinConnectionNotifier
     }
 
     final int activeEpoch = ++_sessionEpoch;
-    state = state.copyWith(isActionInFlight: true, clearError: true);
-
-    final JellyfinConnectionService connectionService = ref.read(
-      jellyfinConnectionServiceProvider,
-    );
-    final ObjectResult<JellyfinSessionValidationResult> validationResult =
-        await connectionService.validateSession(
-          ValidateJellyfinSessionRequest(
-            serverUrl: currentCredentials.serverUrl,
-            accessToken: currentCredentials.accessToken,
-            deviceId: currentCredentials.deviceId,
-          ),
-        );
-    if (!ref.mounted || activeEpoch != _sessionEpoch) {
-      return;
-    }
-
-    _applyValidationResult(
+    await _validateStoredCredentialsForEpoch(
+      activeEpoch: activeEpoch,
       storedCredentials: currentCredentials,
-      validationResult: validationResult,
     );
   }
 
   /// Invalidates any in-flight Jellyfin requests, sends a best-effort server
-  /// logout (`POST /Sessions/Logout`), and atomically deletes only the Jellyfin
-  /// entry from [ServerCredentialsVaultService] without touching Seerr
-  /// credentials, user preferences, or the persisted `DeviceId`.
+  /// logout (`POST /Sessions/Logout`) when the active transport permits
+  /// outbound traffic, and atomically deletes only the Jellyfin entry from
+  /// [ServerCredentialsVaultService].
   Future<void> disconnect() async {
-    // Advance the epoch immediately so any in-flight startup restoration or
-    // health check cannot overwrite the unconfigured state once it resolves.
     final int activeEpoch = ++_sessionEpoch;
     final JellyfinSessionCredentials? activeCredentials = state.credentials;
     state = state.copyWith(isActionInFlight: true, clearError: true);
 
     if (activeCredentials != null) {
-      final JellyfinConnectionService connectionService = ref.read(
-        jellyfinConnectionServiceProvider,
+      final NetworkTransportViewState transportState = ref.read(
+        networkTransportProvider,
       );
-      // Best-effort remote sign-out: ignore offline/network errors because
-      // local vault erasure must still succeed when the server is unreachable.
-      await connectionService.logout(
-        LogoutJellyfinRequest(
-          serverUrl: activeCredentials.serverUrl,
-          accessToken: activeCredentials.accessToken,
-          deviceId: activeCredentials.deviceId,
+      final String? wireBaseUrl = transportState.resolveWireBaseUrl(
+        slot: VpnOriginSlot.jellyfin,
+        logicalServerUrl: activeCredentials.resolveLogicalServerUrl(
+          transportState.effectiveMode,
         ),
       );
+      // WHY: Enforce fail-closed VPN gating even during sign-out. If VPN mode
+      // is active and disconnected, `wireBaseUrl` is `null`, so we skip the
+      // remote HTTP logout rather than leaking a packet outside the tunnel.
+      if (wireBaseUrl != null) {
+        final JellyfinConnectionService connectionService = ref.read(
+          jellyfinConnectionServiceProvider,
+        );
+        await connectionService.logout(
+          LogoutJellyfinRequest(
+            serverUrl: wireBaseUrl,
+            accessToken: activeCredentials.accessToken,
+            deviceId: activeCredentials.deviceId,
+          ),
+        );
+        if (!ref.mounted || activeEpoch != _sessionEpoch) {
+          return;
+        }
+      }
+      await ref
+          .read(networkTransportProvider.notifier)
+          .registerAllowedOrigin(
+            slot: VpnOriginSlot.jellyfin,
+            logicalServerUrl: null,
+          );
       if (!ref.mounted || activeEpoch != _sessionEpoch) {
         return;
       }
@@ -344,6 +450,353 @@ final class JellyfinConnectionNotifier
     state = state.copyWith(clearError: true);
   }
 
+  Future<void> _validateStoredCredentialsForEpoch({
+    required int activeEpoch,
+    required JellyfinSessionCredentials storedCredentials,
+  }) async {
+    NetworkTransportViewState transportState = ref.read(
+      networkTransportProvider,
+    );
+    final NetworkTransportMode activeMode = transportState.effectiveMode;
+
+    if (storedCredentials.isMissingUrlForMode(activeMode)) {
+      final bool missingWebUrl = activeMode == NetworkTransportMode.web;
+      state = JellyfinConnectionViewState(
+        status: JellyfinConnectionStatus.offline,
+        credentials: storedCredentials,
+        serverInfo: state.serverInfo,
+        userProfile: state.userProfile,
+        lastError: OpenfinError(
+          code: missingWebUrl
+              ? OpenfinErrorCodes.missingWebModeServerUrl
+              : OpenfinErrorCodes.missingVpnModeServerUrl,
+          localizationKey: missingWebUrl
+              ? OpenfinErrorLocalizationKeys.missingWebModeServerUrl
+              : OpenfinErrorLocalizationKeys.missingVpnModeServerUrl,
+          technicalMessage:
+              'Jellyfin session has no configured server URL for $activeMode.',
+        ),
+        hasHydrated: true,
+      );
+      return;
+    }
+
+    final String? logicalUrl = storedCredentials.resolveLogicalServerUrl(
+      activeMode,
+    );
+
+    if (activeMode == NetworkTransportMode.vpn) {
+      await ref
+          .read(networkTransportProvider.notifier)
+          .registerAllowedOrigin(
+            slot: VpnOriginSlot.jellyfin,
+            logicalServerUrl: logicalUrl,
+          );
+      if (!ref.mounted || activeEpoch != _sessionEpoch) {
+        return;
+      }
+      transportState = ref.read(networkTransportProvider);
+      if (!transportState.isTunnelConnected) {
+        // Fail-closed: preserve stored credentials and zero network packets
+        // while the WireGuard tunnel is unconfigured, connecting, or stopped.
+        state = JellyfinConnectionViewState(
+          status: JellyfinConnectionStatus.offline,
+          credentials: storedCredentials,
+          serverInfo: state.serverInfo,
+          userProfile: state.userProfile,
+          hasHydrated: true,
+        );
+        return;
+      }
+    }
+
+    final String? wireBaseUrl = transportState.resolveWireBaseUrl(
+      slot: VpnOriginSlot.jellyfin,
+      logicalServerUrl: logicalUrl,
+    );
+    if (wireBaseUrl == null) {
+      state = JellyfinConnectionViewState(
+        status: JellyfinConnectionStatus.offline,
+        credentials: storedCredentials,
+        serverInfo: state.serverInfo,
+        userProfile: state.userProfile,
+        lastError: const OpenfinError(
+          code: OpenfinErrorCodes.disallowedVpnServerUrl,
+          localizationKey: OpenfinErrorLocalizationKeys.disallowedVpnServerUrl,
+          technicalMessage:
+              'Configured Jellyfin server URL could not be resolved into a '
+              'verified wire URL for the active transport mode.',
+        ),
+        hasHydrated: true,
+      );
+      return;
+    }
+
+    state = JellyfinConnectionViewState(
+      status: JellyfinConnectionStatus.connecting,
+      credentials: storedCredentials,
+      serverInfo: state.serverInfo,
+      userProfile: state.userProfile,
+      isActionInFlight: true,
+      hasHydrated: true,
+    );
+
+    final JellyfinConnectionService connectionService = ref.read(
+      jellyfinConnectionServiceProvider,
+    );
+    final ObjectResult<JellyfinSessionValidationResult> validationResult =
+        await connectionService.validateSession(
+          ValidateJellyfinSessionRequest(
+            serverUrl: wireBaseUrl,
+            accessToken: storedCredentials.accessToken,
+            deviceId: storedCredentials.deviceId,
+          ),
+        );
+    if (!ref.mounted || activeEpoch != _sessionEpoch) {
+      return;
+    }
+
+    _applyValidationResult(
+      storedCredentials: storedCredentials,
+      validationResult: validationResult,
+    );
+  }
+
+  ({String normalizedWebUrl, String? normalizedVpnUrl, OpenfinError? error})
+  _validateDualServerEndpoints({
+    required String rawWebServerUrl,
+    required String? rawVpnServerUrl,
+    required bool useSameUrlForVpn,
+  }) {
+    final NetworkTransportViewState transportState = ref.read(
+      networkTransportProvider,
+    );
+    final String trimmedWebUrl = rawWebServerUrl.trim();
+
+    if (useSameUrlForVpn) {
+      if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(trimmedWebUrl)) {
+        return (
+          normalizedWebUrl: '',
+          normalizedVpnUrl: null,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.insecureHttpUrlRejected,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.insecureHttpUrlRejected,
+            technicalMessage:
+                'Web Mode Server URL rejected explicit cleartext http://.',
+          ),
+        );
+      }
+      final String? normalizedWeb =
+          OpenfinServerUrlValidator.tryNormalizeUserInputUrl(trimmedWebUrl);
+      if (normalizedWeb == null) {
+        return (
+          normalizedWebUrl: '',
+          normalizedVpnUrl: null,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.invalidServerUrl,
+            localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
+            technicalMessage: 'Web Mode Server URL is blank or invalid.',
+          ),
+        );
+      }
+      return (
+        normalizedWebUrl: normalizedWeb,
+        normalizedVpnUrl: null,
+        error: null,
+      );
+    }
+
+    String normalizedWeb = '';
+    if (trimmedWebUrl.isNotEmpty) {
+      if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(trimmedWebUrl)) {
+        return (
+          normalizedWebUrl: '',
+          normalizedVpnUrl: null,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.insecureHttpUrlRejected,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.insecureHttpUrlRejected,
+            technicalMessage:
+                'Web Mode Server URL rejected explicit cleartext http://.',
+          ),
+        );
+      }
+      final String? parsedWeb =
+          OpenfinServerUrlValidator.tryNormalizeUserInputUrl(trimmedWebUrl);
+      if (parsedWeb == null) {
+        return (
+          normalizedWebUrl: '',
+          normalizedVpnUrl: null,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.invalidServerUrl,
+            localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
+            technicalMessage: 'Optional Web Mode Server URL is malformed.',
+          ),
+        );
+      }
+      normalizedWeb = parsedWeb;
+    }
+
+    final String trimmedVpnUrl = (rawVpnServerUrl ?? '').trim();
+    if (trimmedVpnUrl.isEmpty) {
+      return (
+        normalizedWebUrl: normalizedWeb,
+        normalizedVpnUrl: null,
+        error: const OpenfinError(
+          code: OpenfinErrorCodes.missingVpnModeServerUrl,
+          localizationKey: OpenfinErrorLocalizationKeys.missingVpnModeServerUrl,
+          technicalMessage:
+              'VPN Mode Server URL is required when useSameUrlForVpn is false.',
+        ),
+      );
+    }
+
+    final String? normalizedVpn =
+        OpenfinServerUrlValidator.tryNormalizeVpnUserInputUrl(
+          trimmedVpnUrl,
+          allowedIpBlocks: transportState.allowedIpBlocks,
+        );
+    if (normalizedVpn == null) {
+      return (
+        normalizedWebUrl: normalizedWeb,
+        normalizedVpnUrl: null,
+        error: const OpenfinError(
+          code: OpenfinErrorCodes.disallowedVpnServerUrl,
+          localizationKey: OpenfinErrorLocalizationKeys.disallowedVpnServerUrl,
+          technicalMessage:
+              'VPN Mode Server URL must be HTTPS or an RFC1918/CGNAT/ULA/'
+              'AllowedIPs/tunnel-DNS private host.',
+        ),
+      );
+    }
+
+    return (
+      normalizedWebUrl: normalizedWeb,
+      normalizedVpnUrl: normalizedVpn,
+      error: null,
+    );
+  }
+
+  Future<String?> _resolveActiveWireUrlForConnect({
+    required int activeEpoch,
+    required String normalizedWebUrl,
+    required String? normalizedVpnUrl,
+    required bool useSameUrlForVpn,
+    required JellyfinConnectionStatus previousStatus,
+  }) async {
+    NetworkTransportViewState transportState = ref.read(
+      networkTransportProvider,
+    );
+    if (transportState.effectiveMode == NetworkTransportMode.web) {
+      if (normalizedWebUrl.isEmpty) {
+        state = state.copyWith(
+          status: previousStatus == JellyfinConnectionStatus.connecting
+              ? JellyfinConnectionStatus.unconfigured
+              : previousStatus,
+          lastError: const OpenfinError(
+            code: OpenfinErrorCodes.missingWebModeServerUrl,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.missingWebModeServerUrl,
+            technicalMessage:
+                'Cannot connect in Web mode without a Web Mode Server URL.',
+          ),
+          isActionInFlight: false,
+          hasHydrated: true,
+        );
+        return null;
+      }
+      return normalizedWebUrl;
+    }
+
+    if (!transportState.isTunnelConnected) {
+      final bool hasProfile = transportState.hasStoredProfile;
+      state = state.copyWith(
+        status: previousStatus == JellyfinConnectionStatus.connecting
+            ? JellyfinConnectionStatus.unconfigured
+            : previousStatus,
+        lastError: OpenfinError(
+          code: hasProfile
+              ? OpenfinErrorCodes.wireguardNotConnected
+              : OpenfinErrorCodes.wireguardProfileNotConfigured,
+          localizationKey: hasProfile
+              ? OpenfinErrorLocalizationKeys.wireguardNotConnected
+              : OpenfinErrorLocalizationKeys.wireguardProfileNotConfigured,
+          technicalMessage:
+              'Fail-closed VPN gate blocked Jellyfin sign-in while WireGuard '
+              'tunnel is not connected.',
+        ),
+        isActionInFlight: false,
+        hasHydrated: true,
+      );
+      return null;
+    }
+
+    final String logicalVpnUrl = useSameUrlForVpn
+        ? normalizedWebUrl
+        : (normalizedVpnUrl ?? '');
+    await ref
+        .read(networkTransportProvider.notifier)
+        .registerAllowedOrigin(
+          slot: VpnOriginSlot.jellyfin,
+          logicalServerUrl: logicalVpnUrl,
+        );
+    if (!ref.mounted || activeEpoch != _sessionEpoch) {
+      return null;
+    }
+
+    transportState = ref.read(networkTransportProvider);
+    final String? wireBaseUrl = transportState.resolveWireBaseUrl(
+      slot: VpnOriginSlot.jellyfin,
+      logicalServerUrl: logicalVpnUrl,
+    );
+    if (wireBaseUrl == null) {
+      state = state.copyWith(
+        status: previousStatus == JellyfinConnectionStatus.connecting
+            ? JellyfinConnectionStatus.unconfigured
+            : previousStatus,
+        lastError: const OpenfinError(
+          code: OpenfinErrorCodes.disallowedVpnServerUrl,
+          localizationKey: OpenfinErrorLocalizationKeys.disallowedVpnServerUrl,
+          technicalMessage:
+              'Unable to register Jellyfin VPN origin on loopback bridge.',
+        ),
+        isActionInFlight: false,
+        hasHydrated: true,
+      );
+      return null;
+    }
+    return wireBaseUrl;
+  }
+
+  void _handleNetworkTransportChanged(
+    NetworkTransportViewState? previousTransport,
+    NetworkTransportViewState nextTransport,
+  ) {
+    final bool modeChanged =
+        previousTransport?.effectiveMode != nextTransport.effectiveMode;
+    final bool tunnelStateChanged =
+        previousTransport?.isTunnelConnected != nextTransport.isTunnelConnected;
+    final bool bridgeTokenRotated =
+        previousTransport?.telemetry.loopbackBridgeBaseUrl !=
+        nextTransport.telemetry.loopbackBridgeBaseUrl;
+
+    if (!modeChanged && !tunnelStateChanged && !bridgeTokenRotated) {
+      return;
+    }
+    final JellyfinSessionCredentials? currentCredentials = state.credentials;
+    if (!state.hasHydrated || currentCredentials == null) {
+      return;
+    }
+    final int activeEpoch = ++_sessionEpoch;
+    unawaited(
+      _validateStoredCredentialsForEpoch(
+        activeEpoch: activeEpoch,
+        storedCredentials: currentCredentials,
+      ),
+    );
+  }
+
   void _applyValidationResult({
     required JellyfinSessionCredentials storedCredentials,
     required ObjectResult<JellyfinSessionValidationResult> validationResult,
@@ -370,8 +823,6 @@ final class JellyfinConnectionNotifier
         );
 
     if (effectiveError.code == OpenfinErrorCodes.jellyfinSessionExpired) {
-      // Preserve `storedCredentials` metadata so Settings → Integrations can
-      // pre-fill server URL and username and reuse `deviceId` on reconnect.
       state = state.copyWith(
         status: JellyfinConnectionStatus.sessionExpired,
         credentials: storedCredentials,
@@ -384,7 +835,6 @@ final class JellyfinConnectionNotifier
 
     if (effectiveError.code ==
         OpenfinErrorCodes.jellyfinInsufficientPermissions) {
-      // Preserve the valid session without misclassifying 403 as expiry.
       state = state.copyWith(
         status: JellyfinConnectionStatus.connected,
         credentials: storedCredentials,
@@ -395,8 +845,6 @@ final class JellyfinConnectionNotifier
       return;
     }
 
-    // Offline, timeout, TLS, or unexpected 5xx: preserve stored credentials so
-    // the user can tap Retry once connectivity recovers.
     state = state.copyWith(
       status: JellyfinConnectionStatus.offline,
       credentials: storedCredentials,

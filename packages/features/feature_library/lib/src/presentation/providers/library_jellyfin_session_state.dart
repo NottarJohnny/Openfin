@@ -1,9 +1,10 @@
 import 'package:meta/meta.dart';
 import 'package:openfin_core/openfin_core.dart';
 
-/// Immutable bridge state conveying the active Jellyfin session credentials
-/// and startup restoration status into `feature_library` without introducing a
-/// horizontal import on `feature_settings`.
+/// Immutable bridge state conveying the active Jellyfin session credentials,
+/// startup restoration status, and fail-closed VPN transport gating flags into
+/// `feature_library` without introducing a horizontal import on
+/// `feature_settings`.
 @immutable
 final class LibraryJellyfinSessionState {
   /// Creates an immutable [LibraryJellyfinSessionState].
@@ -14,6 +15,9 @@ final class LibraryJellyfinSessionState {
     this.deviceId,
     this.accessToken,
     this.isRestoring = false,
+    this.isVpnSetupRequired = false,
+    this.isVpnDisconnected = false,
+    this.isMissingActiveModeUrl = false,
   });
 
   /// Default unconfigured Jellyfin session state.
@@ -23,7 +27,8 @@ final class LibraryJellyfinSessionState {
   /// Whether a Jellyfin server session is configured in Settings.
   final bool isConfigured;
 
-  /// Canonical HTTPS Jellyfin server base URL.
+  /// Canonical wire base URL (`https://...` in Web mode or verified loopback
+  /// capability-bridge URL in VPN mode; `null` when gated fail-closed).
   final String? serverUrl;
 
   /// Authenticated Jellyfin user identifier.
@@ -37,6 +42,17 @@ final class LibraryJellyfinSessionState {
 
   /// `true` while startup session restoration is still in flight.
   final bool isRestoring;
+
+  /// `true` when VPN mode is active without a configured WireGuard profile.
+  final bool isVpnSetupRequired;
+
+  /// `true` when VPN mode is active with a stored profile, but the WireGuard
+  /// tunnel is currently disconnected or failed handshake verification.
+  final bool isVpnDisconnected;
+
+  /// `true` when Jellyfin credentials exist, but no server URL is configured
+  /// for the active transport mode (`Web` or `VPN`).
+  final bool isMissingActiveModeUrl;
 
   /// Returns `true` when [isConfigured] is `true` and all required session
   /// fields ([serverUrl], [userId], [deviceId], [accessToken]) are non-empty.
@@ -62,7 +78,10 @@ final class LibraryJellyfinSessionState {
         other.userId == userId &&
         other.deviceId == deviceId &&
         other.accessToken == accessToken &&
-        other.isRestoring == isRestoring;
+        other.isRestoring == isRestoring &&
+        other.isVpnSetupRequired == isVpnSetupRequired &&
+        other.isVpnDisconnected == isVpnDisconnected &&
+        other.isMissingActiveModeUrl == isMissingActiveModeUrl;
   }
 
   @override
@@ -73,17 +92,26 @@ final class LibraryJellyfinSessionState {
     deviceId,
     accessToken,
     isRestoring,
+    isVpnSetupRequired,
+    isVpnDisconnected,
+    isMissingActiveModeUrl,
   );
 
   @override
   String toString() {
+    final String redactedUrl = serverUrl == null
+        ? 'null'
+        : OpenfinServerUrlValidator.redactLoopbackBridgeToken(serverUrl!);
     return 'LibraryJellyfinSessionState('
         'isConfigured: $isConfigured, '
-        'serverUrl: $serverUrl, '
+        'serverUrl: $redactedUrl, '
         'userId: $userId, '
         'deviceId: $deviceId, '
         'accessToken: ${JellyfinSessionCredentials.redactedSecretPlaceholder}, '
-        'isRestoring: $isRestoring'
+        'isRestoring: $isRestoring, '
+        'isVpnSetupRequired: $isVpnSetupRequired, '
+        'isVpnDisconnected: $isVpnDisconnected, '
+        'isMissingActiveModeUrl: $isMissingActiveModeUrl'
         ')';
   }
 }

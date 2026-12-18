@@ -3,6 +3,7 @@ import '../../../domain/constants/openfin_error_localization_keys.dart';
 import '../../../domain/models/bootstrap/startup_preferences_snapshot.dart';
 import '../../../domain/models/components/component_variant_preferences.dart';
 import '../../../domain/models/feature_flags/feature_flag_state.dart';
+import '../../../domain/models/network/network_transport_mode.dart';
 import '../../../domain/models/preferences/media_detail_display_preferences.dart';
 import '../../../domain/models/preferences/openfin_language_preference.dart';
 import '../../../domain/models/preferences/openfin_theme_preferences.dart';
@@ -10,6 +11,7 @@ import '../../../domain/models/preferences/subtitle_appearance_preferences.dart'
 import '../../../domain/requests/bootstrap/hydrate_startup_preferences_request.dart';
 import '../../../domain/requests/components/get_component_variant_preferences_request.dart';
 import '../../../domain/requests/feature_flags/get_feature_flags_request.dart';
+import '../../../domain/requests/network/get_network_transport_mode_request.dart';
 import '../../../domain/requests/preferences/get_language_preference_request.dart';
 import '../../../domain/requests/preferences/get_media_detail_preferences_request.dart';
 import '../../../domain/requests/preferences/get_subtitle_preferences_request.dart';
@@ -22,6 +24,7 @@ import '../../../domain/results/result_status.dart';
 import '../../../domain/services/bootstrap/startup_preferences_hydration_service.dart';
 import '../../../domain/services/components/component_variant_preferences_service.dart';
 import '../../../domain/services/feature_flags/feature_flag_service.dart';
+import '../../../domain/services/network/network_transport_preferences_service.dart';
 import '../../../domain/services/preferences/language_preference_service.dart';
 import '../../../domain/services/preferences/media_detail_preferences_service.dart';
 import '../../../domain/services/preferences/subtitle_preferences_service.dart';
@@ -54,12 +57,14 @@ final class LocalStartupPreferencesHydrationService
     ComponentVariantPreferencesService? componentVariantPreferencesService,
     MediaDetailPreferencesService? mediaDetailPreferencesService,
     SubtitlePreferencesService? subtitlePreferencesService,
+    NetworkTransportPreferencesService? networkTransportPreferencesService,
   }) : _themePreferencesService = themePreferencesService,
        _languagePreferenceService = languagePreferenceService,
        _featureFlagService = featureFlagService,
        _componentVariantPreferencesService = componentVariantPreferencesService,
        _mediaDetailPreferencesService = mediaDetailPreferencesService,
-       _subtitlePreferencesService = subtitlePreferencesService;
+       _subtitlePreferencesService = subtitlePreferencesService,
+       _networkTransportPreferencesService = networkTransportPreferencesService;
 
   /// Service loading persisted appearance preferences.
   final ThemePreferencesService _themePreferencesService;
@@ -79,6 +84,10 @@ final class LocalStartupPreferencesHydrationService
 
   /// Optional service loading persisted text subtitle appearance preferences.
   final SubtitlePreferencesService? _subtitlePreferencesService;
+
+  /// Optional service loading the persisted `Web` vs `VPN` network transport
+  /// mode prior to Frame 1 so the fail-closed VPN gate is armed synchronously.
+  final NetworkTransportPreferencesService? _networkTransportPreferencesService;
 
   @override
   Future<ObjectResult<StartupPreferencesSnapshot>> hydrateStartupPreferences(
@@ -145,6 +154,22 @@ final class LocalStartupPreferencesHydrationService
               ),
             );
 
+      final NetworkTransportPreferencesService? transportService =
+          _networkTransportPreferencesService;
+      final Future<ObjectResult<NetworkTransportMode>> networkTransportFuture =
+          transportService != null
+          ? transportService.getTransportMode(
+              GetNetworkTransportModeRequest(
+                correlationId: request.correlationId,
+              ),
+            )
+          : Future<ObjectResult<NetworkTransportMode>>.value(
+              const ObjectResult<NetworkTransportMode>.success(
+                actionType: ResultActionType.fetch,
+                data: NetworkTransportMode.web,
+              ),
+            );
+
       final (
         ObjectResult<OpenfinThemePreferences> themeResult,
         ObjectResult<OpenfinLanguagePreference> languageResult,
@@ -153,6 +178,7 @@ final class LocalStartupPreferencesHydrationService
         ObjectResult<MediaDetailDisplayPreferences>
         mediaDetailPreferencesResult,
         ObjectResult<SubtitleAppearancePreferences> subtitlePreferencesResult,
+        ObjectResult<NetworkTransportMode> networkTransportResult,
       ) = await (
         themeFuture,
         languageFuture,
@@ -160,6 +186,7 @@ final class LocalStartupPreferencesHydrationService
         componentVariantsFuture,
         mediaDetailPreferencesFuture,
         subtitlePreferencesFuture,
+        networkTransportFuture,
       ).wait;
 
       final OpenfinError? themeRecoveryError = _resolveGroupError(
@@ -211,6 +238,15 @@ final class LocalStartupPreferencesHydrationService
             'SubtitlePreferencesService failed during startup hydration; '
             'default subtitle appearance restored.',
       );
+      final OpenfinError? networkTransportRecoveryError = _resolveGroupError(
+        isSuccess:
+            networkTransportResult.isSuccess &&
+            networkTransportResult.data != null,
+        error: networkTransportResult.error,
+        fallbackTechnicalMessage:
+            'NetworkTransportPreferencesService failed during startup '
+            'hydration; fail-closed transport recovery applied.',
+      );
 
       final StartupPreferencesSnapshot snapshot = StartupPreferencesSnapshot(
         themePreferences:
@@ -233,6 +269,9 @@ final class LocalStartupPreferencesHydrationService
             subtitlePreferencesResult.data ??
             SubtitleAppearancePreferences.defaults,
         subtitlePreferencesRecoveryError: subtitlePreferencesRecoveryError,
+        networkTransportMode:
+            networkTransportResult.data ?? NetworkTransportMode.web,
+        networkTransportRecoveryError: networkTransportRecoveryError,
       );
 
       if (snapshot.hasRecoveryErrors) {

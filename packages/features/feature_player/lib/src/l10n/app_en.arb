@@ -113,6 +113,8 @@
   "playerNoticeCastDisconnectedResumedLocally": "Cast session ended. Resumed playback locally.",
   "playerNoticeCastPermissionDenied": "Local network permission is required to discover Cast devices.",
   "playerNoticeCastDisabledResumedLocally": "Video casting was disabled. Resumed playback locally.",
+  "playerNoticeCastUnavailableInVpnMode": "Chromecast and AirPlay are unavailable while WireGuard VPN mode is active because LAN receivers cannot access private tunnel streams.",
+  "playerNoticeCastDisconnectedForVpnMode": "WireGuard VPN mode enabled. Disconnected Cast session and resumed playback locally.",
   "trailerPlayerBadgeLabel": "Trailer",
   "trailerPlayerLoadingLabel": "Loading trailer…",
   "trailerTooltipMute": "Mute trailer",

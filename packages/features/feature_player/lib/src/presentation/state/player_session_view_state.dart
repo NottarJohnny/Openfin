@@ -47,6 +47,7 @@ final class PlayerSessionViewState {
     this.isUpNextCancelled = false,
     this.isCastFeatureEnabled = true,
     this.isCastSupported = false,
+    this.isVpnTransportActive = false,
     this.castSessionState = CastSessionState.disconnected,
     Iterable<CastDeviceDescriptor> discoveredCastDevices =
         const <CastDeviceDescriptor>[],
@@ -176,6 +177,11 @@ final class PlayerSessionViewState {
 
   /// Whether the host platform supports Chromecast or AirPlay casting.
   final bool isCastSupported;
+
+  /// Whether Openfin's active transport mode is `VPN (WireGuard)`, disabling
+  /// LAN Chromecast/AirPlay handoff while showing a localized HUD notice when
+  /// tapped.
+  final bool isVpnTransportActive;
 
   /// Latest remote Cast session snapshot from `PlayerCastService`.
   final CastSessionState castSessionState;
@@ -323,6 +329,7 @@ final class PlayerSessionViewState {
     bool? isUpNextCancelled,
     bool? isCastFeatureEnabled,
     bool? isCastSupported,
+    bool? isVpnTransportActive,
     CastSessionState? castSessionState,
     Iterable<CastDeviceDescriptor>? discoveredCastDevices,
     bool? isCastPickerOpen,
@@ -394,6 +401,7 @@ final class PlayerSessionViewState {
       isUpNextCancelled: isUpNextCancelled ?? this.isUpNextCancelled,
       isCastFeatureEnabled: isCastFeatureEnabled ?? this.isCastFeatureEnabled,
       isCastSupported: isCastSupported ?? this.isCastSupported,
+      isVpnTransportActive: isVpnTransportActive ?? this.isVpnTransportActive,
       castSessionState: castSessionState ?? this.castSessionState,
       discoveredCastDevices:
           discoveredCastDevices ?? this.discoveredCastDevices,

@@ -110,5 +110,49 @@ void main() {
         expect(mapWithStatus(5).releaseYear, 2008);
       },
     );
+
+    // Context: Seerr returns self-hosted /imageproxy/ and /avatarproxy/ paths alongside standard TMDB /poster.jpg paths while connected over the loopback capability bridge.
+    // Expected result: Self-hosted proxy paths resolve against the verified loopback capability wire URL while standard TMDB paths stay on the HTTPS TMDB CDN.
+    test(
+      'tryToDomain_seerrImageProxyPathInVpnMode_resolvesAgainstLoopbackBridgeUrl',
+      () {
+        const String bridgeToken =
+            'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789';
+        const String seerrWireUrl =
+            'http://127.0.0.1:54999/t/$bridgeToken/seerr/seerr';
+
+        const SeerrCatalogueItemDto proxiedDto = SeerrCatalogueItemDto(
+          id: 101,
+          mediaType: 'movie',
+          title: 'Interstellar',
+          posterPath: '/imageproxy/tmdb/t/p/w500/interstellar.jpg',
+          backdropPath: '/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg',
+          mediaInfoStatus: 5,
+        );
+
+        final SeerrCatalogueItem? mapped = SeerrCatalogueItemMapper.tryToDomain(
+          proxiedDto,
+          canonicalServerUrl: seerrWireUrl,
+        );
+
+        expect(mapped, isNotNull);
+        expect(
+          mapped!.posterUrl,
+          '$seerrWireUrl/imageproxy/tmdb/t/p/w500/interstellar.jpg',
+        );
+        expect(
+          mapped.backdropUrl,
+          'https://image.tmdb.org/t/p/w780/xOMo8BRK7PfcJv9JCnx7s5hj0PX.jpg',
+        );
+        expect(
+          SeerrCatalogueItemMapper.resolveArtworkUrl(
+            rawPath: '/avatarproxy/user-7.png',
+            tmdbBaseUrl: SeerrCatalogueItemMapper.tmdbPosterBaseUrl,
+            canonicalServerUrl: seerrWireUrl,
+          ),
+          '$seerrWireUrl/avatarproxy/user-7.png',
+        );
+      },
+    );
   });
 }

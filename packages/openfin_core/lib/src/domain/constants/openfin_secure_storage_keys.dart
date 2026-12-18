@@ -12,4 +12,9 @@ abstract final class OpenfinSecureStorageKeys {
   /// Encrypted JSON record storing passwordless `SeerrSessionCredentials`.
   static const String seerrSessionCredentials =
       'openfin.secure.seerr_session.v1';
+
+  /// Encrypted JSON record storing `WireguardTunnelProfile` (`PrivateKey`,
+  /// optional `PresharedKey`, `[Interface]`, and `[Peer]` parameters).
+  static const String wireguardTunnelProfile =
+      'openfin.secure.wireguard_profile.v1';
 }

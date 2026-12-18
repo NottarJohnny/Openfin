@@ -6,18 +6,29 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 import '../../../l10n/generated/feature_settings_localizations.dart';
 import '../../../l10n/settings_error_message_resolver.dart';
 import '../../providers/integrations/jellyfin_connection_notifier.dart';
+import '../../providers/integrations/network_transport_notifier.dart';
 import '../../state/jellyfin_connection_view_state.dart';
 import '../../state/jellyfin_status_badge_descriptor.dart';
+import '../../state/network_transport_view_state.dart';
 import 'jellyfin_connected_summary_widget.dart';
 import 'jellyfin_connection_form_widget.dart';
 import 'jellyfin_status_badge_resolver.dart';
+import 'network/integration_active_transport_banner_widget.dart';
+import 'network/server_endpoint_edit_dialog_widget.dart';
 
-/// Level-2 modular Settings section (`settings.integration.jellyfin`) mounted
-/// inside `UiSlotIds.settingsIntegrations` allowing users to connect, test,
-/// reconnect, and disconnect their Jellyfin server.
+/// Level-2 modular Settings section (`settings.integration.jellyfin`,
+/// `priority: 10`) mounted inside `UiSlotIds.settingsIntegrations` allowing
+/// users to connect, edit dual Web/VPN endpoints, test, reconnect, and
+/// disconnect their Jellyfin server.
 final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
   /// Creates a [JellyfinIntegrationSectionWidget].
-  const JellyfinIntegrationSectionWidget({super.key});
+  const JellyfinIntegrationSectionWidget({
+    this.onNavigateToNetworkTab,
+    super.key,
+  });
+
+  /// Optional callback jumping directly to Tab #1 (`Network & VPN`).
+  final VoidCallback? onNavigateToNetworkTab;
 
   Future<void> _confirmDisconnect(BuildContext context, WidgetRef ref) async {
     final FeatureSettingsLocalizations localizations =
@@ -35,6 +46,24 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
     }
   }
 
+  Future<void> _openEditEndpointsDialog(
+    BuildContext context,
+    WidgetRef ref,
+    JellyfinSessionCredentials credentials,
+    NetworkTransportViewState transportState,
+  ) async {
+    await ServerEndpointEditDialogWidget.show(
+      context: context,
+      initialWebServerUrl: credentials.serverUrl,
+      initialVpnServerUrl: credentials.vpnServerUrl,
+      initialUseSameUrlForVpn: credentials.useSameUrlForVpn,
+      allowedIpBlocks: transportState.allowedIpBlocks,
+      onSave: ref
+          .read(jellyfinConnectionProvider.notifier)
+          .updateServerEndpoints,
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final FeatureSettingsLocalizations localizations =
@@ -44,6 +73,9 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
     );
     final JellyfinConnectionNotifier connectionNotifier = ref.read(
       jellyfinConnectionProvider.notifier,
+    );
+    final NetworkTransportViewState transportState = ref.watch(
+      networkTransportProvider,
     );
     final JellyfinStatusBadgeDescriptor badgeDescriptor =
         JellyfinStatusBadgeResolver.resolve(
@@ -56,6 +88,8 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
         (connectionState.status == JellyfinConnectionStatus.connected ||
             connectionState.status == JellyfinConnectionStatus.offline ||
             connectionState.status == JellyfinConnectionStatus.connecting);
+    final bool isMissingActiveModeUrl = connectionState
+        .isMissingServerUrlForMode(transportState.effectiveMode);
 
     return GlassCardWidget(
       key: const ValueKey<String>('jellyfin_integration_section_card'),
@@ -74,7 +108,37 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
               icon: badgeDescriptor.icon,
             ),
           ),
-          if (connectionState.status ==
+          if (transportState.isWireguardCapabilityEnabled) ...<Widget>[
+            const SizedBox(height: OpenfinSpacing.medium),
+            IntegrationActiveTransportBannerWidget(
+              key: const ValueKey<String>('jellyfin_active_transport_banner'),
+              onNavigateToNetworkTab: onNavigateToNetworkTab,
+            ),
+          ],
+          if (isMissingActiveModeUrl &&
+              connectionState.credentials != null) ...<Widget>[
+            const SizedBox(height: OpenfinSpacing.medium),
+            GlassNoticeBannerWidget(
+              key: const ValueKey<String>('jellyfin_missing_mode_url_banner'),
+              icon: Icons.edit_location_alt_outlined,
+              tone: GlassStatusTone.warning,
+              title: transportState.effectiveMode == NetworkTransportMode.web
+                  ? localizations.serverMissingWebUrlBannerTitle
+                  : localizations.serverMissingVpnUrlBannerTitle,
+              message: transportState.effectiveMode == NetworkTransportMode.web
+                  ? localizations.serverMissingWebUrlBannerMessage
+                  : localizations.serverMissingVpnUrlBannerMessage,
+              dismissLabel: localizations.serverActionEditEndpoints,
+              onDismiss: connectionState.isActionInFlight
+                  ? null
+                  : () => _openEditEndpointsDialog(
+                      context,
+                      ref,
+                      connectionState.credentials!,
+                      transportState,
+                    ),
+            ),
+          ] else if (connectionState.status ==
               JellyfinConnectionStatus.sessionExpired) ...<Widget>[
             const SizedBox(height: OpenfinSpacing.medium),
             GlassNoticeBannerWidget(
@@ -124,10 +188,19 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
             JellyfinConnectedSummaryWidget(
               credentials: connectionState.credentials!,
               status: connectionState.status,
+              activeTransportMode: transportState.effectiveMode,
+              isVpnCapabilityEnabled:
+                  transportState.isWireguardCapabilityEnabled,
               isActionInFlight: connectionState.isActionInFlight,
               serverInfo: connectionState.serverInfo,
               userProfile: connectionState.userProfile,
               onTestConnectionPressed: connectionNotifier.testConnection,
+              onEditEndpointsPressed: () => _openEditEndpointsDialog(
+                context,
+                ref,
+                connectionState.credentials!,
+                transportState,
+              ),
               onDisconnectConfirmed: connectionNotifier.disconnect,
             )
           else
@@ -136,6 +209,10 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
                   connectionState.status ==
                   JellyfinConnectionStatus.sessionExpired,
               isSubmitting: connectionState.isActionInFlight,
+              activeTransportMode: transportState.effectiveMode,
+              isVpnCapabilityEnabled:
+                  transportState.isWireguardCapabilityEnabled,
+              allowedIpBlocks: transportState.allowedIpBlocks,
               initialCredentials: connectionState.credentials,
               onSubmit: connectionNotifier.connect,
               onDisconnectPressed:

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:feature_catalogue/feature_catalogue.dart';
 import 'package:feature_library/feature_library.dart';
 import 'package:feature_player/feature_player.dart';
@@ -13,15 +15,10 @@ import '../theme/openfin_mobile_theme_mapper.dart';
 
 /// Root Flutter widget composing `MaterialApp.router`, dynamic Light
 /// Pearlescent & Dark Cinema Liquid Glass themes from `openfin_design_system`,
-/// live language preference switching (`System` / `English` / `Français`), and
-/// dynamic `GoRouter` navigation driven by `ModuleRegistry` and
-/// `featureFlagsProvider`.
-///
-/// The enclosing composition root `ProviderScope` (for example, `main.dart` or
-/// a widget test harness) is responsible for supplying
-/// `featureFlagDefinitionsProvider` (aligned with the active `ModuleRegistry`)
-/// and `localKeyValueStoreProvider`.
-final class OpenfinMobileApp extends ConsumerWidget {
+/// live language preference switching (`System` / `English` / `Français`),
+/// foreground WireGuard UDP tunnel resume observation, and dynamic `GoRouter`
+/// navigation driven by `ModuleRegistry` and `featureFlagsProvider`.
+final class OpenfinMobileApp extends ConsumerStatefulWidget {
   /// Creates an [OpenfinMobileApp].
   ///
   /// Supplying [locale] simulates an operating system locale override when
@@ -37,7 +34,32 @@ final class OpenfinMobileApp extends ConsumerWidget {
   final Locale? locale;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OpenfinMobileApp> createState() => _OpenfinMobileAppState();
+}
+
+final class _OpenfinMobileAppState extends ConsumerState<OpenfinMobileApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
+    if (lifecycleState == AppLifecycleState.resumed && mounted) {
+      unawaited(ref.read(networkTransportProvider.notifier).handleAppResumed());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final ThemePreferencesViewState themeState = ref.watch(
       themePreferencesProvider,
     );
@@ -61,7 +83,7 @@ final class OpenfinMobileApp extends ConsumerWidget {
         );
 
     final Locale? effectiveLocale = switch (languageState.preference) {
-      OpenfinLanguagePreference.system => locale,
+      OpenfinLanguagePreference.system => widget.locale,
       OpenfinLanguagePreference.english => const Locale('en'),
       OpenfinLanguagePreference.french => const Locale('fr'),
     };
@@ -88,8 +110,8 @@ final class OpenfinMobileApp extends ConsumerWidget {
   }
 
   /// Matches [deviceLocale] against [supportedLocales] by primary language code
-  /// (`en` or `fr`), falling back cleanly to [fallbackLocale] (`en`) for any
-  /// unsupported device locale.
+  /// (`en` or `fr`), falling back cleanly to [OpenfinMobileApp.fallbackLocale]
+  /// (`en`) for any unsupported device locale.
   static Locale _resolveSupportedLocale(
     Locale? deviceLocale,
     Iterable<Locale> supportedLocales,
@@ -101,6 +123,6 @@ final class OpenfinMobileApp extends ConsumerWidget {
         }
       }
     }
-    return fallbackLocale;
+    return OpenfinMobileApp.fallbackLocale;
   }
 }

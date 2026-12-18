@@ -115,6 +115,7 @@ final class DioSeerrMediaDetailService implements SeerrMediaDetailService {
           SeerrEpisodeItemMapper.fromSeasonJson(
             response.data,
             fallbackSeasonNumber: request.seasonNumber,
+            canonicalServerUrl: validated.canonicalServerUrl,
           );
       return CollectionResult<SeerrEpisodeItem>.success(
         actionType: request.actionType,
@@ -529,6 +530,7 @@ final class DioSeerrMediaDetailService implements SeerrMediaDetailService {
       final SeerrMediaDetail detail = SeerrMediaDetailMapper.toDomain(
         dto: detailDto,
         mediaType: mediaType,
+        canonicalServerUrl: validated.canonicalServerUrl,
       );
       return ObjectResult<SeerrMediaDetail>.success(
         actionType: actionType,
@@ -596,22 +598,23 @@ final class DioSeerrMediaDetailService implements SeerrMediaDetailService {
     required String serverUrl,
     required String sessionCredential,
   }) {
-    if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(serverUrl)) {
-      return (
-        canonicalServerUrl: null,
-        sessionCookie: null,
-        validationError: const OpenfinError(
-          code: OpenfinErrorCodes.insecureHttpUrlRejected,
-          localizationKey: OpenfinErrorLocalizationKeys.insecureHttpUrlRejected,
-          technicalMessage:
-              'Cleartext http:// Seerr server URLs are prohibited by ADR-0005.',
-        ),
-      );
-    }
-
     final String? canonicalServerUrl =
-        OpenfinServerUrlValidator.tryNormalizeBaseUrl(serverUrl);
+        OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(serverUrl);
     if (canonicalServerUrl == null) {
+      if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(serverUrl)) {
+        return (
+          canonicalServerUrl: null,
+          sessionCookie: null,
+          validationError: const OpenfinError(
+            code: OpenfinErrorCodes.insecureHttpUrlRejected,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.insecureHttpUrlRejected,
+            technicalMessage:
+                'Cleartext http:// Seerr server URLs are prohibited by '
+                'ADR-0005.',
+          ),
+        );
+      }
       return (
         canonicalServerUrl: null,
         sessionCookie: null,
@@ -619,8 +622,8 @@ final class DioSeerrMediaDetailService implements SeerrMediaDetailService {
           code: OpenfinErrorCodes.invalidServerUrl,
           localizationKey: OpenfinErrorLocalizationKeys.invalidServerUrl,
           technicalMessage:
-              'Seerr media detail request requires a valid canonical HTTPS '
-              'URL.',
+              'Seerr media detail request requires a valid canonical HTTPS or '
+              'verified loopback wire URL.',
         ),
       );
     }
