@@ -5,6 +5,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
+import 'package:meta/meta.dart';
 import 'package:openfin_core/openfin_core.dart';
 
 import '../../domain/wireguard_engine_stats_snapshot.dart';
@@ -58,44 +59,14 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
     final int timeoutMilliseconds = handshakeTimeout.inMilliseconds;
 
     try {
-      final String rawJson = await Isolate.run<String>(() {
-        final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
-          overrideLibraryPath: libraryPath,
-        );
-        if (library == null) {
-          return '';
-        }
-        final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
-          library,
-        );
-        final Pointer<Utf8> uapiConfigPointer = uapiConfiguration
-            .toNativeUtf8();
-        final Pointer<Utf8> addressesCsvPointer = addressesCsv.toNativeUtf8();
-        final Pointer<Utf8> dnsCsvPointer = dnsCsv.toNativeUtf8();
-        try {
-          final Pointer<Utf8> nativeResultPointer = bindings.wgStart(
-            uapiConfigPointer,
-            addressesCsvPointer,
-            dnsCsvPointer,
-            mtu,
-            timeoutMilliseconds,
-          );
-          try {
-            return nativeResultPointer == nullptr
-                ? ''
-                : nativeResultPointer.toDartString();
-          } finally {
-            if (nativeResultPointer != nullptr) {
-              bindings.wgFreeString(nativeResultPointer);
-            }
-          }
-        } finally {
-          malloc
-            ..free(uapiConfigPointer)
-            ..free(addressesCsvPointer)
-            ..free(dnsCsvPointer);
-        }
-      });
+      final String rawJson = await _runStartTunnelIsolate(
+        libraryPath: libraryPath,
+        uapiConfiguration: uapiConfiguration,
+        addressesCsv: addressesCsv,
+        dnsCsv: dnsCsv,
+        mtu: mtu,
+        timeoutMilliseconds: timeoutMilliseconds,
+      );
 
       return _decodeStatsResponse(
         rawJson,
@@ -128,15 +99,7 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
 
     final String? libraryPath = _overrideLibraryPath;
     try {
-      await Isolate.run<void>(() {
-        final DynamicLibrary? workerLibrary = FfiWireguardLibraryLoader.tryOpen(
-          overrideLibraryPath: libraryPath,
-        );
-        if (workerLibrary == null) {
-          return;
-        }
-        FfiWireguardNativeBindings(workerLibrary).wgStop();
-      });
+      await _runStopTunnelIsolate(libraryPath: libraryPath);
       return const ActionResult.success(actionType: ResultActionType.command);
     } on Object catch (caughtError, stackTrace) {
       return ActionResult.failure(
@@ -165,27 +128,9 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
 
     final String? libraryPath = _overrideLibraryPath;
     try {
-      final String rawJson = await Isolate.run<String>(() {
-        final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
-          overrideLibraryPath: libraryPath,
-        );
-        if (library == null) {
-          return '';
-        }
-        final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
-          library,
-        );
-        final Pointer<Utf8> nativeResultPointer = bindings.wgGetStats();
-        try {
-          return nativeResultPointer == nullptr
-              ? ''
-              : nativeResultPointer.toDartString();
-        } finally {
-          if (nativeResultPointer != nullptr) {
-            bindings.wgFreeString(nativeResultPointer);
-          }
-        }
-      });
+      final String rawJson = await _runReadStatsIsolate(
+        libraryPath: libraryPath,
+      );
 
       return _decodeStatsResponse(rawJson, actionType: ResultActionType.fetch);
     } on Object catch (caughtError, stackTrace) {
@@ -224,45 +169,11 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
     final String? libraryPath = _overrideLibraryPath;
 
     try {
-      final String openResponseJson = await Isolate.run<String>(() {
-        final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
-          overrideLibraryPath: libraryPath,
-        );
-        if (library == null) {
-          return '';
-        }
-        final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
-          library,
-        );
-        final Pointer<Utf8> requestDescriptorPointer = requestDescriptorJson
-            .toNativeUtf8();
-        Pointer<Uint8> requestBodyPointer = nullptr;
-        if (bodyBytes.isNotEmpty) {
-          requestBodyPointer = malloc.allocate<Uint8>(bodyBytes.length);
-          requestBodyPointer.asTypedList(bodyBytes.length).setAll(0, bodyBytes);
-        }
-        try {
-          final Pointer<Utf8> nativeResultPointer = bindings.wgHttpOpen(
-            requestDescriptorPointer,
-            requestBodyPointer,
-            bodyBytes.length,
-          );
-          try {
-            return nativeResultPointer == nullptr
-                ? ''
-                : nativeResultPointer.toDartString();
-          } finally {
-            if (nativeResultPointer != nullptr) {
-              bindings.wgFreeString(nativeResultPointer);
-            }
-          }
-        } finally {
-          malloc.free(requestDescriptorPointer);
-          if (requestBodyPointer != nullptr) {
-            malloc.free(requestBodyPointer);
-          }
-        }
-      });
+      final String openResponseJson = await _runHttpOpenIsolate(
+        libraryPath: libraryPath,
+        requestDescriptorJson: requestDescriptorJson,
+        bodyBytes: bodyBytes,
+      );
 
       return _decodeHttpOpenResponse(
         openResponseJson,
@@ -405,6 +316,19 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
     );
   }
 
+  /// Exposes [_buildNativeChunkStream] for regression testing of isolate
+  /// closure sendability during chunk reading and handle cleanup.
+  @visibleForTesting
+  static Stream<List<int>> buildNativeChunkStreamForTesting({
+    required int handle,
+    required String? overrideLibraryPath,
+  }) {
+    return _buildNativeChunkStream(
+      handle: handle,
+      overrideLibraryPath: overrideLibraryPath,
+    );
+  }
+
   static Stream<List<int>> _buildNativeChunkStream({
     required int handle,
     required String? overrideLibraryPath,
@@ -416,14 +340,17 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
         return;
       }
       isClosed = true;
-      await Isolate.run<void>(() {
-        final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
-          overrideLibraryPath: overrideLibraryPath,
-        );
-        if (library != null) {
-          FfiWireguardNativeBindings(library).wgHttpClose(handle);
-        }
-      });
+      // WHY: Delegate every `Isolate.run` invocation to a dedicated static
+      // helper whose lexical scope holds strictly primitive arguments
+      // (`int`, `String?`). Defining the `Isolate.run` closure inline inside
+      // `_buildNativeChunkStream` captures the shared Dart closure Context
+      // containing `StreamController controller`, which throws
+      // `Illegal argument in isolate message: object is unsendable` at runtime
+      // and leaves the HTTP response stream hung until client timeout.
+      await _runCloseHttpHandleIsolate(
+        handle: handle,
+        libraryPath: overrideLibraryPath,
+      );
     }
 
     late final StreamController<List<int>> controller;
@@ -431,34 +358,10 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
       onListen: () async {
         try {
           while (!isClosed && !controller.isClosed) {
-            final Uint8List? chunk = await Isolate.run<Uint8List?>(() {
-              final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
-                overrideLibraryPath: overrideLibraryPath,
-              );
-              if (library == null) {
-                return null;
-              }
-              final FfiWireguardNativeBindings bindings =
-                  FfiWireguardNativeBindings(library);
-              final Pointer<Uint8> chunkBufferPointer = malloc.allocate<Uint8>(
-                _streamChunkSizeBytes,
-              );
-              try {
-                final int bytesRead = bindings.wgHttpReadChunk(
-                  handle,
-                  chunkBufferPointer,
-                  _streamChunkSizeBytes,
-                );
-                if (bytesRead <= 0) {
-                  return bytesRead == 0 ? Uint8List(0) : null;
-                }
-                return Uint8List.fromList(
-                  chunkBufferPointer.asTypedList(bytesRead),
-                );
-              } finally {
-                malloc.free(chunkBufferPointer);
-              }
-            });
+            final Uint8List? chunk = await _runReadHttpChunkIsolate(
+              handle: handle,
+              libraryPath: overrideLibraryPath,
+            );
 
             if (chunk == null) {
               if (!controller.isClosed) {
@@ -475,10 +378,17 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
               controller.add(chunk);
             }
           }
-        } finally {
-          await closeHandleOnce();
+        } on Object catch (caughtError, stackTrace) {
           if (!controller.isClosed) {
-            await controller.close();
+            controller.addError(caughtError, stackTrace);
+          }
+        } finally {
+          try {
+            await closeHandleOnce();
+          } finally {
+            if (!controller.isClosed) {
+              await controller.close();
+            }
           }
         }
       },
@@ -488,6 +398,196 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
     );
 
     return controller.stream;
+  }
+
+  /// Executes `openfin_wg_start` inside a dedicated isolate with strictly
+  /// sendable primitive arguments so no outer instance or `StreamController`
+  /// closure context is captured.
+  static Future<String> _runStartTunnelIsolate({
+    required String? libraryPath,
+    required String uapiConfiguration,
+    required String addressesCsv,
+    required String dnsCsv,
+    required int mtu,
+    required int timeoutMilliseconds,
+  }) {
+    return Isolate.run<String>(() {
+      final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
+        overrideLibraryPath: libraryPath,
+      );
+      if (library == null) {
+        return '';
+      }
+      final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
+        library,
+      );
+      final Pointer<Utf8> uapiConfigPointer = uapiConfiguration.toNativeUtf8();
+      final Pointer<Utf8> addressesCsvPointer = addressesCsv.toNativeUtf8();
+      final Pointer<Utf8> dnsCsvPointer = dnsCsv.toNativeUtf8();
+      try {
+        final Pointer<Utf8> nativeResultPointer = bindings.wgStart(
+          uapiConfigPointer,
+          addressesCsvPointer,
+          dnsCsvPointer,
+          mtu,
+          timeoutMilliseconds,
+        );
+        try {
+          return nativeResultPointer == nullptr
+              ? ''
+              : nativeResultPointer.toDartString();
+        } finally {
+          if (nativeResultPointer != nullptr) {
+            bindings.wgFreeString(nativeResultPointer);
+          }
+        }
+      } finally {
+        malloc
+          ..free(uapiConfigPointer)
+          ..free(addressesCsvPointer)
+          ..free(dnsCsvPointer);
+      }
+    });
+  }
+
+  /// Executes `openfin_wg_stop` inside a dedicated isolate with strictly
+  /// sendable arguments.
+  static Future<void> _runStopTunnelIsolate({required String? libraryPath}) {
+    return Isolate.run<void>(() {
+      final DynamicLibrary? workerLibrary = FfiWireguardLibraryLoader.tryOpen(
+        overrideLibraryPath: libraryPath,
+      );
+      if (workerLibrary == null) {
+        return;
+      }
+      FfiWireguardNativeBindings(workerLibrary).wgStop();
+    });
+  }
+
+  /// Executes `openfin_wg_get_stats` inside a dedicated isolate with strictly
+  /// sendable arguments.
+  static Future<String> _runReadStatsIsolate({required String? libraryPath}) {
+    return Isolate.run<String>(() {
+      final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
+        overrideLibraryPath: libraryPath,
+      );
+      if (library == null) {
+        return '';
+      }
+      final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
+        library,
+      );
+      final Pointer<Utf8> nativeResultPointer = bindings.wgGetStats();
+      try {
+        return nativeResultPointer == nullptr
+            ? ''
+            : nativeResultPointer.toDartString();
+      } finally {
+        if (nativeResultPointer != nullptr) {
+          bindings.wgFreeString(nativeResultPointer);
+        }
+      }
+    });
+  }
+
+  /// Executes `openfin_wg_http_open` inside a dedicated isolate with strictly
+  /// sendable arguments.
+  static Future<String> _runHttpOpenIsolate({
+    required String? libraryPath,
+    required String requestDescriptorJson,
+    required Uint8List bodyBytes,
+  }) {
+    return Isolate.run<String>(() {
+      final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
+        overrideLibraryPath: libraryPath,
+      );
+      if (library == null) {
+        return '';
+      }
+      final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
+        library,
+      );
+      final Pointer<Utf8> requestDescriptorPointer = requestDescriptorJson
+          .toNativeUtf8();
+      Pointer<Uint8> requestBodyPointer = nullptr;
+      if (bodyBytes.isNotEmpty) {
+        requestBodyPointer = malloc.allocate<Uint8>(bodyBytes.length);
+        requestBodyPointer.asTypedList(bodyBytes.length).setAll(0, bodyBytes);
+      }
+      try {
+        final Pointer<Utf8> nativeResultPointer = bindings.wgHttpOpen(
+          requestDescriptorPointer,
+          requestBodyPointer,
+          bodyBytes.length,
+        );
+        try {
+          return nativeResultPointer == nullptr
+              ? ''
+              : nativeResultPointer.toDartString();
+        } finally {
+          if (nativeResultPointer != nullptr) {
+            bindings.wgFreeString(nativeResultPointer);
+          }
+        }
+      } finally {
+        malloc.free(requestDescriptorPointer);
+        if (requestBodyPointer != nullptr) {
+          malloc.free(requestBodyPointer);
+        }
+      }
+    });
+  }
+
+  /// Reads one up-to-64 KiB body chunk from `openfin_wg_http_read_chunk`
+  /// inside a dedicated isolate with strictly sendable primitive arguments.
+  static Future<Uint8List?> _runReadHttpChunkIsolate({
+    required int handle,
+    required String? libraryPath,
+  }) {
+    return Isolate.run<Uint8List?>(() {
+      final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
+        overrideLibraryPath: libraryPath,
+      );
+      if (library == null) {
+        return null;
+      }
+      final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
+        library,
+      );
+      final Pointer<Uint8> chunkBufferPointer = malloc.allocate<Uint8>(
+        _streamChunkSizeBytes,
+      );
+      try {
+        final int bytesRead = bindings.wgHttpReadChunk(
+          handle,
+          chunkBufferPointer,
+          _streamChunkSizeBytes,
+        );
+        if (bytesRead <= 0) {
+          return bytesRead == 0 ? Uint8List(0) : null;
+        }
+        return Uint8List.fromList(chunkBufferPointer.asTypedList(bytesRead));
+      } finally {
+        malloc.free(chunkBufferPointer);
+      }
+    });
+  }
+
+  /// Closes a native HTTP response body handle inside a dedicated isolate with
+  /// strictly sendable primitive arguments.
+  static Future<void> _runCloseHttpHandleIsolate({
+    required int handle,
+    required String? libraryPath,
+  }) {
+    return Isolate.run<void>(() {
+      final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
+        overrideLibraryPath: libraryPath,
+      );
+      if (library == null) {
+        return;
+      }
+      FfiWireguardNativeBindings(library).wgHttpClose(handle);
+    });
   }
 
   static OpenfinError _unavailableEngineError() {
