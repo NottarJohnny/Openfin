@@ -58,34 +58,44 @@ final class GlassAmbientBackdropWidget extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: <Widget>[
-        // Base near-OLED dark or misty pearlescent canvas.
-        AnimatedContainer(
-          duration: transitionDuration,
-          curve: OpenfinMotion.ambientCurve,
-          color: glassTheme.canvasColor,
+        // WHY: Isolate the static/slow-transitioning ambient canvas and 3
+        // radial glow gradients into their own compositor layer so scrolling
+        // foreground grids and dock animations never repaint backdrop glows.
+        RepaintBoundary(
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              // Base near-OLED dark or misty pearlescent canvas.
+              AnimatedContainer(
+                duration: transitionDuration,
+                curve: OpenfinMotion.ambientCurve,
+                color: glassTheme.canvasColor,
+              ),
+              // Suppress ambient glows in Reduced Transparency mode so
+              // high-contrast surfaces sit against a calm, uniform background.
+              if (!isReducedTransparencyActive) ...<Widget>[
+                _buildRadialGlowLayer(
+                  alignment: const Alignment(-0.85, -0.9),
+                  radius: _primaryGlowRadius,
+                  glowColor: effectivePalette.primaryGlowColor,
+                  duration: transitionDuration,
+                ),
+                _buildRadialGlowLayer(
+                  alignment: const Alignment(0.9, -0.55),
+                  radius: _secondaryGlowRadius,
+                  glowColor: effectivePalette.secondaryGlowColor,
+                  duration: transitionDuration,
+                ),
+                _buildRadialGlowLayer(
+                  alignment: const Alignment(0.0, 0.95),
+                  radius: _tertiaryGlowRadius,
+                  glowColor: effectivePalette.tertiaryGlowColor,
+                  duration: transitionDuration,
+                ),
+              ],
+            ],
+          ),
         ),
-        // Suppress ambient glows in Reduced Transparency mode so high-contrast
-        // surfaces sit against a calm, uniform background.
-        if (!isReducedTransparencyActive) ...<Widget>[
-          _buildRadialGlowLayer(
-            alignment: const Alignment(-0.85, -0.9),
-            radius: _primaryGlowRadius,
-            glowColor: effectivePalette.primaryGlowColor,
-            duration: transitionDuration,
-          ),
-          _buildRadialGlowLayer(
-            alignment: const Alignment(0.9, -0.55),
-            radius: _secondaryGlowRadius,
-            glowColor: effectivePalette.secondaryGlowColor,
-            duration: transitionDuration,
-          ),
-          _buildRadialGlowLayer(
-            alignment: const Alignment(0.0, 0.95),
-            radius: _tertiaryGlowRadius,
-            glowColor: effectivePalette.tertiaryGlowColor,
-            duration: transitionDuration,
-          ),
-        ],
         child,
       ],
     );

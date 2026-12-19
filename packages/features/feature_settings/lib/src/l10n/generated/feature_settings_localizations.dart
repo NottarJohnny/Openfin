@@ -2639,7 +2639,7 @@ abstract class FeatureSettingsLocalizations {
   /// Hint text for [Interface] MTU.
   ///
   /// In en, this message translates to:
-  /// **'1420'**
+  /// **'1280'**
   String get wireguardMtuHint;
 
   /// Subheading for [Peer] fields in the WireGuard form.

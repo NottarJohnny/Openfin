@@ -28,9 +28,12 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
   /// Creates a [YoutubeIframePlayerEngine].
   ///
   /// Supply [webViewController] in tests to avoid host platform WebView
-  /// allocation.
-  YoutubeIframePlayerEngine({WebViewController? webViewController})
-    : _stateController = StreamController<PlayerEngineState>.broadcast() {
+  /// allocation. Set [emitProgressEvents] to `false` for ambient previews that
+  /// do not display a timeline scrubber.
+  YoutubeIframePlayerEngine({
+    WebViewController? webViewController,
+    this.emitProgressEvents = true,
+  }) : _stateController = StreamController<PlayerEngineState>.broadcast() {
     if (webViewController != null) {
       _controller = webViewController;
     } else {
@@ -38,6 +41,10 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
       _controllerInitFuture = _configureController(_controller);
     }
   }
+
+  /// Whether the injected DOM script posts `timeupdate` progress updates back
+  /// to Dart (`false` suppresses 4 Hz IPC traffic for ambient detail trailers).
+  final bool emitProgressEvents;
 
   /// Minimum playback timestamp (`150 ms`) required after DOM isolation before
   /// lifting the loading curtain / crossfading ambient video.
@@ -63,6 +70,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
   PlayerEngineState _currentState = PlayerEngineState.initial;
   bool _isDisposed = false;
   bool _hasRevealedVideo = false;
+  bool _hasInjectedScriptForCurrentLoad = false;
   int _openGeneration = 0;
   String? _activeInjectionScript;
   Timer? _videoRevealTimer;
@@ -104,6 +112,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
       final int currentGeneration = _openGeneration;
       _cancelTimers();
       _hasRevealedVideo = false;
+      _hasInjectedScriptForCurrentLoad = false;
 
       _emitState(
         _currentState.copyWith(
@@ -129,6 +138,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
         loop: request.loop,
         autoPlay: request.autoPlay,
         initialMuted: initialMuted,
+        emitProgressEvents: emitProgressEvents,
       );
 
       _startupTimeoutTimer = Timer(_startupTimeout, () {
@@ -330,6 +340,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     }
     _openGeneration += 1;
     _activeInjectionScript = null;
+    _hasInjectedScriptForCurrentLoad = false;
     _cancelTimers();
     try {
       await _controller
@@ -361,6 +372,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     _isDisposed = true;
     _openGeneration += 1;
     _activeInjectionScript = null;
+    _hasInjectedScriptForCurrentLoad = false;
     _cancelTimers();
     try {
       await _controller
@@ -400,14 +412,22 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
     );
     await controller.setNavigationDelegate(
       NavigationDelegate(
+        onPageStarted: (String _) {
+          _hasInjectedScriptForCurrentLoad = false;
+        },
         onProgress: (int progress) {
-          if (progress >= 40) {
+          // WHY: Inject the DOM isolation script at most once per page load
+          // instead of on every incremental WebView progress tick (`40..100`).
+          if (progress >= 40 && !_hasInjectedScriptForCurrentLoad) {
+            _hasInjectedScriptForCurrentLoad = true;
             _injectDomIsolationScript();
           }
         },
         onPageFinished: (String url) {
-          if (url.contains('youtube.com/embed/') ||
-              url.contains('youtube-nocookie.com/embed/')) {
+          if ((url.contains('youtube.com/embed/') ||
+                  url.contains('youtube-nocookie.com/embed/')) &&
+              !_hasInjectedScriptForCurrentLoad) {
+            _hasInjectedScriptForCurrentLoad = true;
             _injectDomIsolationScript();
           }
         },

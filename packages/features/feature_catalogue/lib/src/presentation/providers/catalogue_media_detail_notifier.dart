@@ -56,9 +56,18 @@ final class CatalogueMediaDetailNotifier
     final CatalogueSeerrSessionState session = ref.watch(
       catalogueSeerrSessionProvider,
     );
-    final CatalogueFeatureFlagsState flags = ref.watch(
-      catalogueFeatureFlagsProvider,
-    );
+    // WHY: Selecting strictly module + Jellyfin cross-link flags ensures
+    // toggling unrelated Catalogue rail, filter, or trailer flags never
+    // rebuilds or cancels in-flight Media Detail or episode fetches.
+    final ({bool isModuleEnabled, bool isJellyfinCrossLinkEnabled}) flags = ref
+        .watch(
+          catalogueFeatureFlagsProvider.select(
+            (CatalogueFeatureFlagsState flagsState) => (
+              isModuleEnabled: flagsState.isModuleEnabled,
+              isJellyfinCrossLinkEnabled: flagsState.isJellyfinCrossLinkEnabled,
+            ),
+          ),
+        );
     final CatalogueJellyfinCrossLinkResolver? crossLinkResolver = ref.watch(
       catalogueJellyfinCrossLinkResolverProvider,
     );

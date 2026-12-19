@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:openfin_connector_jellyfin/openfin_connector_jellyfin.dart';
 import 'package:openfin_core/openfin_core.dart';
@@ -384,11 +386,17 @@ void main() {
       },
     );
 
-    // Context: GET Users/Me returns HTTP 401 Unauthorized for an expired or revoked token.
-    // Expected result: Fails fast with jellyfinSessionExpired without issuing GET System/Info/Public.
+    // Context: GET Users/Me returns HTTP 401 Unauthorized for an expired or revoked token while GET System/Info/Public runs in parallel.
+    // Expected result: Auth failure takes strict precedence and returns jellyfinSessionExpired.
     test('validateSession_http401_returnsSessionExpired', () async {
       final StubJellyfinHttpClientAdapter adapter =
           StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+            if (options.uri.path.endsWith('/System/Info/Public')) {
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: samplePublicSystemInfoJson,
+              );
+            }
             return StubJellyfinHttpClientAdapter.emptyResponse(statusCode: 401);
           });
       final DioJellyfinConnectionService service = DioJellyfinConnectionService(
@@ -407,15 +415,23 @@ void main() {
       expect(result.isFailure, isTrue);
       expect(result.status, ResultStatus.unauthorized);
       expect(result.error?.code, OpenfinErrorCodes.jellyfinSessionExpired);
-      expect(adapter.recordedRequests.length, 1);
-      expect(adapter.recordedRequests.single.uri.path, '/Users/Me');
+      expect(
+        adapter.recordedRequests.map((RequestOptions r) => r.uri.path),
+        containsAll(<String>['/Users/Me', '/System/Info/Public']),
+      );
     });
 
-    // Context: GET Users/Me returns HTTP 403 Forbidden for a disabled or restricted account.
-    // Expected result: Fails fast with jellyfinInsufficientPermissions without issuing GET System/Info/Public.
+    // Context: GET Users/Me returns HTTP 403 Forbidden for a disabled or restricted account while GET System/Info/Public runs in parallel.
+    // Expected result: Auth failure takes strict precedence and returns jellyfinInsufficientPermissions.
     test('validateSession_http403_returnsInsufficientPermissions', () async {
       final StubJellyfinHttpClientAdapter adapter =
           StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+            if (options.uri.path.endsWith('/System/Info/Public')) {
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: samplePublicSystemInfoJson,
+              );
+            }
             return StubJellyfinHttpClientAdapter.emptyResponse(statusCode: 403);
           });
       final DioJellyfinConnectionService service = DioJellyfinConnectionService(
@@ -437,7 +453,10 @@ void main() {
         result.error?.code,
         OpenfinErrorCodes.jellyfinInsufficientPermissions,
       );
-      expect(adapter.recordedRequests.length, 1);
+      expect(
+        adapter.recordedRequests.map((RequestOptions r) => r.uri.path),
+        containsAll(<String>['/Users/Me', '/System/Info/Public']),
+      );
     });
 
     // Context: Logging out an active Jellyfin session.
@@ -472,5 +491,52 @@ void main() {
         contains('Token="jf-logout-token"'),
       );
     });
+
+    // Context: validateSession runs while Users/Me fails with HTTP 401 and System/Info/Public fails concurrently with HTTP 500.
+    // Expected result: Both requests start in parallel before either completes, and Users/Me 401 takes strict precedence over the 500 error.
+    test(
+      'validateSession_parallelDispatchWith401And500_runsInParallelAndPrioritizes401',
+      () async {
+        final Completer<void> bothDispatched = Completer<void>();
+        int activeRequests = 0;
+        int peakConcurrency = 0;
+
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+              activeRequests += 1;
+              if (activeRequests > peakConcurrency) {
+                peakConcurrency = activeRequests;
+              }
+              if (activeRequests == 2 && !bothDispatched.isCompleted) {
+                bothDispatched.complete();
+              }
+              await bothDispatched.future;
+              if (options.uri.path.endsWith('/Users/Me')) {
+                return StubJellyfinHttpClientAdapter.emptyResponse(
+                  statusCode: 401,
+                );
+              }
+              return StubJellyfinHttpClientAdapter.emptyResponse(
+                statusCode: 500,
+              );
+            });
+        final DioJellyfinConnectionService service =
+            DioJellyfinConnectionService(httpClientAdapter: adapter);
+
+        final ObjectResult<JellyfinSessionValidationResult> result =
+            await service.validateSession(
+              const ValidateJellyfinSessionRequest(
+                serverUrl: 'https://jellyfin.example.com',
+                accessToken: 'expired-token',
+                deviceId: 'device-uuid-001',
+              ),
+            );
+
+        expect(peakConcurrency, 2);
+        expect(result.isFailure, isTrue);
+        expect(result.status, ResultStatus.unauthorized);
+        expect(result.error?.code, OpenfinErrorCodes.jellyfinSessionExpired);
+      },
+    );
   });
 }

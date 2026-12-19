@@ -28,7 +28,7 @@ final class EncryptedWireguardProfileVaultService
     implements WireguardProfileVaultService {
   /// Creates an [EncryptedWireguardProfileVaultService] backed by
   /// [secureKeyValueStore].
-  const EncryptedWireguardProfileVaultService({
+  EncryptedWireguardProfileVaultService({
     required SecureKeyValueStore secureKeyValueStore,
     this.storageKey = OpenfinSecureStorageKeys.wireguardTunnelProfile,
   }) : _secureKeyValueStore = secureKeyValueStore;
@@ -41,10 +41,25 @@ final class EncryptedWireguardProfileVaultService
   /// Encrypted storage key storing the serialized WireGuard profile JSON.
   final String storageKey;
 
+  // WHY: Reading Android Keystore / iOS Keychain invokes native platform
+  // channels and AES-GCM decryption on every call. Caching the decoded profile
+  // in memory and invalidating deterministically on save/clear removes repeat
+  // keyring roundtrips on hot reconnect/origin-check paths while preserving
+  // strict single-source coherence.
+  bool _hasCachedProfile = false;
+  WireguardTunnelProfile? _cachedProfile;
+
   @override
   Future<ObjectResult<WireguardTunnelProfile?>> getProfile(
     GetWireguardProfileRequest request,
   ) async {
+    if (_hasCachedProfile) {
+      return ObjectResult<WireguardTunnelProfile?>.success(
+        actionType: request.actionType,
+        data: _cachedProfile,
+      );
+    }
+
     final String? rawPayload;
     try {
       rawPayload = await _secureKeyValueStore.readSecret(storageKey);
@@ -64,13 +79,66 @@ final class EncryptedWireguardProfileVaultService
     }
 
     if (rawPayload == null) {
+      _hasCachedProfile = true;
+      _cachedProfile = null;
       return ObjectResult<WireguardTunnelProfile?>.success(
         actionType: request.actionType,
         data: null,
       );
     }
 
-    return _mapper.decodeFromJson(rawPayload, request.actionType);
+    final ObjectResult<
+      ({WireguardTunnelProfile profile, bool didMigrateLegacyMtu})
+    >
+    decodedResult = _mapper.decodeFromJsonWithMigrationStatus(
+      rawPayload,
+      request.actionType,
+    );
+    final ({WireguardTunnelProfile profile, bool didMigrateLegacyMtu})?
+    decodedPayload = decodedResult.data;
+    if (decodedResult.isFailure || decodedPayload == null) {
+      return ObjectResult<WireguardTunnelProfile?>.failure(
+        actionType: request.actionType,
+        status: decodedResult.status,
+        error:
+            decodedResult.error ??
+            const OpenfinError(
+              code: OpenfinErrorCodes.secureCredentialsCorrupted,
+              localizationKey:
+                  OpenfinErrorLocalizationKeys.secureCredentialsCorrupted,
+              technicalMessage:
+                  'Stored WireGuard profile could not be decoded.',
+            ),
+      );
+    }
+
+    final WireguardTunnelProfile decodedProfile = decodedPayload.profile;
+    bool shouldPopulateCache = true;
+    if (decodedPayload.didMigrateLegacyMtu) {
+      // WHY: Persist the one-time v1 -> v2 MTU migration (1420 -> 1280) back
+      // to SecureKeyValueStore so future reads use schemaVersion 2 and honor
+      // any later user override back to 1420. If the keyring temporarily
+      // rejects the migration write, still return the migrated profile and
+      // leave the cache unpopulated so the next read retries persistence.
+      try {
+        await _secureKeyValueStore.writeSecret(
+          storageKey,
+          _mapper.encodeToJson(decodedProfile),
+        );
+      } on Object {
+        shouldPopulateCache = false;
+      }
+    }
+
+    if (shouldPopulateCache) {
+      _hasCachedProfile = true;
+      _cachedProfile = decodedProfile;
+    }
+
+    return ObjectResult<WireguardTunnelProfile?>.success(
+      actionType: request.actionType,
+      data: decodedProfile,
+    );
   }
 
   @override
@@ -90,6 +158,7 @@ final class EncryptedWireguardProfileVaultService
         _mapper.encodeToJson(normalizedProfile),
       );
     } on Object catch (caughtError, stackTrace) {
+      _invalidateCache();
       return ObjectResult<WireguardTunnelProfile>.failure(
         actionType: request.actionType,
         error: OpenfinError(
@@ -105,6 +174,8 @@ final class EncryptedWireguardProfileVaultService
       );
     }
 
+    _hasCachedProfile = true;
+    _cachedProfile = normalizedProfile;
     return ObjectResult<WireguardTunnelProfile>.success(
       actionType: request.actionType,
       data: normalizedProfile,
@@ -118,6 +189,7 @@ final class EncryptedWireguardProfileVaultService
     try {
       await _secureKeyValueStore.deleteSecret(storageKey);
     } on Object catch (caughtError, stackTrace) {
+      _invalidateCache();
       return ActionResult.failure(
         actionType: request.actionType,
         error: OpenfinError(
@@ -133,6 +205,13 @@ final class EncryptedWireguardProfileVaultService
       );
     }
 
+    _hasCachedProfile = true;
+    _cachedProfile = null;
     return ActionResult.success(actionType: request.actionType);
+  }
+
+  void _invalidateCache() {
+    _hasCachedProfile = false;
+    _cachedProfile = null;
   }
 }

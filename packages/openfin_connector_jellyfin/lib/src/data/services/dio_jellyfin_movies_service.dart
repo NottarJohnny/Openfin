@@ -104,8 +104,6 @@ final class DioJellyfinMoviesService implements JellyfinMoviesService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -177,8 +175,6 @@ final class DioJellyfinMoviesService implements JellyfinMoviesService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -277,9 +273,13 @@ final class DioJellyfinMoviesService implements JellyfinMoviesService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
+  }
+
+  /// Releases any owned pooled HTTP adapter without touching an externally
+  /// injected shared adapter.
+  void close({bool force = false}) {
+    _clientFactory.close(force: force);
   }
 
   Options _buildAuthOptions({
@@ -388,11 +388,5 @@ final class DioJellyfinMoviesService implements JellyfinMoviesService {
       cause: formatException,
       stackTrace: stackTrace,
     );
-  }
-
-  void _closeClientIfOwned(Dio dioClient) {
-    if (_clientFactory.httpClientAdapter == null) {
-      dioClient.close();
-    }
   }
 }

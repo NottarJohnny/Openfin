@@ -551,5 +551,81 @@ void main() {
         expect(find.byTooltip('Fermer le lecteur'), findsOneWidget);
       },
     );
+
+    // Context: PlayerPage is mounted and actively playing while 10 steady engine position/buffer ticks are emitted.
+    // Expected result: Triggers 0 full PlayerPage rebuilds (video surface builder invocation count stays completely unchanged).
+    testWidgets(
+      'steadyPlaybackPositionTicks_producesZeroFullPlayerPageRebuilds',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService();
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        addTearDown(deviceControls.dispose);
+
+        int playerPageBuildCount = 0;
+        final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
+          configuration: const OpenfinThemeConfiguration(),
+          brightness: Brightness.dark,
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              playerEngineFactoryProvider.overrideWithValue(
+                FakeOpenfinPlayerEngineFactory(engine),
+              ),
+              jellyfinPlaybackServiceProvider.overrideWithValue(
+                playbackService,
+              ),
+              playerDeviceControlServiceProvider.overrideWithValue(
+                deviceControls,
+              ),
+              playerJellyfinSessionProvider.overrideWithValue(validSession),
+              playerVideoSurfaceBuilderProvider.overrideWithValue((_, _, _, _) {
+                playerPageBuildCount += 1;
+                return const ColoredBox(
+                  key: Key('fake_video_surface'),
+                  color: Colors.black,
+                );
+              }),
+            ],
+            child: MaterialApp(
+              theme: darkTheme,
+              localizationsDelegates:
+                  FeaturePlayerLocalizations.localizationsDelegates,
+              supportedLocales: FeaturePlayerLocalizations.supportedLocales,
+              home: SizedBox(
+                width: 840,
+                height: 390,
+                child: PlayerPage(
+                  intent: defaultIntent,
+                  onClose: () {},
+                  manageSystemOrientation: false,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        final int baselineBuildCount = playerPageBuildCount;
+        expect(baselineBuildCount, greaterThan(0));
+
+        for (int second = 1; second <= 10; second += 1) {
+          engine.emitState(
+            engine.currentState.copyWith(
+              position: Duration(seconds: second),
+              bufferedPosition: Duration(seconds: second + 20),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 200));
+        }
+
+        expect(playerPageBuildCount, baselineBuildCount);
+      },
+    );
   });
 }

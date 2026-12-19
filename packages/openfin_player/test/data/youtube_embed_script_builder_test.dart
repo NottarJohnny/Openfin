@@ -128,5 +128,33 @@ void main() {
       expect(script, contains('var openfinLoop = false;'));
       expect(script, contains('var openfinInitialMuted = false;'));
     });
+
+    // Context: buildInjectionScript is called with emitProgressEvents: false (ambient trailer) vs emitProgressEvents: true (fullscreen trailer).
+    // Expected result: Both include observer.disconnect() cleanup, while emitProgressEvents: false omits the 4 Hz timeupdate listener and emitProgressEvents: true includes it.
+    test(
+      'buildInjectionScript_observerCleanupAndAmbientProgressSuppression_emitsExpectedScript',
+      () {
+        final String ambientScript =
+            YoutubeEmbedScriptBuilder.buildInjectionScript(
+              coverMode: true,
+              loop: true,
+              autoPlay: true,
+              initialMuted: true,
+              emitProgressEvents: false,
+            );
+        final String fullscreenScript =
+            YoutubeEmbedScriptBuilder.buildInjectionScript(
+              coverMode: false,
+              loop: false,
+              autoPlay: true,
+              initialMuted: false,
+            );
+
+        expect(ambientScript, contains('observer.disconnect()'));
+        expect(ambientScript, isNot(contains("addEventListener('timeupdate'")));
+        expect(fullscreenScript, contains('observer.disconnect()'));
+        expect(fullscreenScript, contains("addEventListener('timeupdate'"));
+      },
+    );
   });
 }

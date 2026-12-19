@@ -84,124 +84,128 @@ final class MediaDetailAmbientHeaderWidget extends StatelessWidget {
         : OpenfinMotion.standard;
 
     if (overlayChild != null) {
-      return ClipRRect(
-        borderRadius: borderRadius,
-        child: LayoutBuilder(
-          builder: (BuildContext layoutContext, BoxConstraints constraints) {
-            final double computed16by9Height =
-                constraints.hasBoundedWidth && constraints.maxWidth > 0
-                ? constraints.maxWidth / widescreenAspectRatio
-                : _minOverlayHeroHeight;
-            final double heroMinHeight = computed16by9Height.clamp(
-              _minOverlayHeroHeight,
-              _maxOverlayHeroBaseHeight,
-            );
+      return RepaintBoundary(
+        child: ClipRRect(
+          borderRadius: borderRadius,
+          child: LayoutBuilder(
+            builder: (BuildContext layoutContext, BoxConstraints constraints) {
+              final double computed16by9Height =
+                  constraints.hasBoundedWidth && constraints.maxWidth > 0
+                  ? constraints.maxWidth / widescreenAspectRatio
+                  : _minOverlayHeroHeight;
+              final double heroMinHeight = computed16by9Height.clamp(
+                _minOverlayHeroHeight,
+                _maxOverlayHeroBaseHeight,
+              );
 
-            return Stack(
-              children: <Widget>[
-                Positioned.fill(
-                  child: MediaArtworkSurfaceWidget(
-                    imageUrl: backdropUrl,
-                    fallbackIcon: fallbackIcon,
-                  ),
-                ),
-                if (data?.ambientVideoWidget != null)
+              return Stack(
+                children: <Widget>[
                   Positioned.fill(
+                    child: MediaArtworkSurfaceWidget(
+                      imageUrl: backdropUrl,
+                      fallbackIcon: fallbackIcon,
+                    ),
+                  ),
+                  if (data?.ambientVideoWidget != null)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          opacity: isVideoVisible ? 1.0 : 0.0,
+                          duration: crossfadeDuration,
+                          curve: OpenfinMotion.standardCurve,
+                          child: data!.ambientVideoWidget!,
+                        ),
+                      ),
+                    ),
+                  const Positioned.fill(
                     child: IgnorePointer(
-                      child: AnimatedOpacity(
-                        opacity: isVideoVisible ? 1.0 : 0.0,
-                        duration: crossfadeDuration,
-                        curve: OpenfinMotion.standardCurve,
-                        child: data!.ambientVideoWidget!,
+                      child: GlassReadabilityScrimWidget(
+                        child: SizedBox.expand(),
                       ),
                     ),
                   ),
-                const Positioned.fill(
-                  child: IgnorePointer(
-                    child: GlassReadabilityScrimWidget(
-                      child: SizedBox.expand(),
-                    ),
-                  ),
-                ),
-                ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: heroMinHeight),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      OpenfinSpacing.medium,
-                      _overlayTopBreathingRoom,
-                      OpenfinSpacing.medium,
-                      OpenfinSpacing.medium,
-                    ),
-                    child: Align(
-                      alignment: Alignment.bottomLeft,
-                      child: overlayChild!,
-                    ),
-                  ),
-                ),
-                if (data != null && data.showMuteToggle && isVideoVisible)
-                  Positioned(
-                    top: OpenfinSpacing.small,
-                    right: OpenfinSpacing.small,
-                    child: MediaDetailMuteToggleWidget(
-                      key: const ValueKey<String>(
-                        'media_detail_ambient_mute_toggle',
+                  ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: heroMinHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        OpenfinSpacing.medium,
+                        _overlayTopBreathingRoom,
+                        OpenfinSpacing.medium,
+                        OpenfinSpacing.medium,
                       ),
-                      isMuted: data.isMuted,
-                      muteTooltip: data.muteTooltip,
-                      unmuteTooltip: data.unmuteTooltip,
-                      onPressed: data.onToggleMute,
+                      child: Align(
+                        alignment: Alignment.bottomLeft,
+                        child: overlayChild!,
+                      ),
                     ),
                   ),
-              ],
-            );
-          },
+                  if (data != null && data.showMuteToggle && isVideoVisible)
+                    Positioned(
+                      top: OpenfinSpacing.small,
+                      right: OpenfinSpacing.small,
+                      child: MediaDetailMuteToggleWidget(
+                        key: const ValueKey<String>(
+                          'media_detail_ambient_mute_toggle',
+                        ),
+                        isMuted: data.isMuted,
+                        muteTooltip: data.muteTooltip,
+                        unmuteTooltip: data.unmuteTooltip,
+                        onPressed: data.onToggleMute,
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       );
     }
 
-    return ClipRRect(
-      borderRadius: borderRadius,
-      child: AspectRatio(
-        aspectRatio: widescreenAspectRatio,
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            MediaArtworkSurfaceWidget(
-              imageUrl: backdropUrl,
-              fallbackIcon: fallbackIcon,
-            ),
-            if (data?.ambientVideoWidget != null)
-              IgnorePointer(
-                child: AnimatedOpacity(
-                  opacity: isVideoVisible ? 1.0 : 0.0,
-                  duration: crossfadeDuration,
-                  curve: OpenfinMotion.standardCurve,
-                  child: data!.ambientVideoWidget!,
-                ),
+    return RepaintBoundary(
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: AspectRatio(
+          aspectRatio: widescreenAspectRatio,
+          child: Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              MediaArtworkSurfaceWidget(
+                imageUrl: backdropUrl,
+                fallbackIcon: fallbackIcon,
               ),
-            const Positioned.fill(
-              child: IgnorePointer(
-                child: GlassReadabilityScrimWidget(
-                  fadeTopToTransparent: true,
-                  child: SizedBox.expand(),
-                ),
-              ),
-            ),
-            if (data != null && data.showMuteToggle && isVideoVisible)
-              Positioned(
-                right: OpenfinSpacing.small,
-                bottom: OpenfinSpacing.small,
-                child: MediaDetailMuteToggleWidget(
-                  key: const ValueKey<String>(
-                    'media_detail_ambient_mute_toggle',
+              if (data?.ambientVideoWidget != null)
+                IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity: isVideoVisible ? 1.0 : 0.0,
+                    duration: crossfadeDuration,
+                    curve: OpenfinMotion.standardCurve,
+                    child: data!.ambientVideoWidget!,
                   ),
-                  isMuted: data.isMuted,
-                  muteTooltip: data.muteTooltip,
-                  unmuteTooltip: data.unmuteTooltip,
-                  onPressed: data.onToggleMute,
+                ),
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: GlassReadabilityScrimWidget(
+                    fadeTopToTransparent: true,
+                    child: SizedBox.expand(),
+                  ),
                 ),
               ),
-          ],
+              if (data != null && data.showMuteToggle && isVideoVisible)
+                Positioned(
+                  right: OpenfinSpacing.small,
+                  bottom: OpenfinSpacing.small,
+                  child: MediaDetailMuteToggleWidget(
+                    key: const ValueKey<String>(
+                      'media_detail_ambient_mute_toggle',
+                    ),
+                    isMuted: data.isMuted,
+                    muteTooltip: data.muteTooltip,
+                    unmuteTooltip: data.unmuteTooltip,
+                    onPressed: data.onToggleMute,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

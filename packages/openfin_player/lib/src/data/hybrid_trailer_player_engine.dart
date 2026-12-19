@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:openfin_core/openfin_core.dart';
 
+import '../domain/media_kit_engine_profile.dart';
 import 'media_kit_player_engine.dart';
 import 'youtube_embed_script_builder.dart';
 import 'youtube_iframe_player_engine.dart';
@@ -19,12 +20,31 @@ import 'youtube_iframe_player_engine.dart';
 /// immediately.
 final class HybridTrailerPlayerEngine implements OpenfinPlayerEngine {
   /// Creates a [HybridTrailerPlayerEngine].
+  ///
+  /// Supply [mediaKitProfile] and [emitYoutubeProgressEvents] to distinguish
+  /// lightweight ambient detail-header previews from fullscreen trailer
+  /// playback.
   HybridTrailerPlayerEngine({
     OpenfinPlayerEngine Function()? createMediaKitEngine,
     OpenfinPlayerEngine Function()? createYoutubeEngine,
-  }) : _createMediaKitEngine = createMediaKitEngine ?? MediaKitPlayerEngine.new,
+    this.mediaKitProfile = MediaKitEngineProfile.fullPlayback,
+    this.emitYoutubeProgressEvents = true,
+  }) : _createMediaKitEngine =
+           createMediaKitEngine ??
+           (() => MediaKitPlayerEngine(profile: mediaKitProfile)),
        _createYoutubeEngine =
-           createYoutubeEngine ?? YoutubeIframePlayerEngine.new;
+           createYoutubeEngine ??
+           (() => YoutubeIframePlayerEngine(
+             emitProgressEvents: emitYoutubeProgressEvents,
+           ));
+
+  /// Buffer profile applied when instantiating a default [MediaKitPlayerEngine].
+  final MediaKitEngineProfile mediaKitProfile;
+
+  /// Whether default [YoutubeIframePlayerEngine] delegates forward `timeupdate`
+  /// progress messages across the JS-to-Dart bridge (`false` for ambient
+  /// trailers without a timeline scrubber).
+  final bool emitYoutubeProgressEvents;
 
   final OpenfinPlayerEngine Function() _createMediaKitEngine;
   final OpenfinPlayerEngine Function() _createYoutubeEngine;

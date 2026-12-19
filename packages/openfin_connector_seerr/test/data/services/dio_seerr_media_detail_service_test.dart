@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:openfin_connector_seerr/openfin_connector_seerr.dart';
 import 'package:openfin_core/openfin_core.dart';
@@ -226,5 +228,109 @@ void main() {
         'mediaId': 77,
       });
     });
+
+    // Context: Seerr exposes two Radarr servers and getArrServers fetches per-server details via Future.wait.
+    // Expected result: Both server detail requests execute concurrently (peak concurrency 2) and preserve server list order.
+    test(
+      'getArrServers_multipleServers_fetchesServerDetailsInParallelPreservingOrder',
+      () async {
+        final Completer<void> bothDetailsDispatched = Completer<void>();
+        int activeDetailRequests = 0;
+        int peakDetailConcurrency = 0;
+
+        final StubSeerrHttpClientAdapter adapter = StubSeerrHttpClientAdapter((
+          RequestOptions options,
+          Map<String, Object?>? body,
+        ) async {
+          if (options.uri.path.endsWith('/api/v1/service/radarr')) {
+            return StubSeerrHttpClientAdapter.jsonResponse(
+              statusCode: 200,
+              body: <Map<String, Object?>>[
+                <String, Object?>{
+                  'id': 1,
+                  'name': 'Radarr HD',
+                  'is4k': false,
+                  'isDefault': true,
+                },
+                <String, Object?>{
+                  'id': 2,
+                  'name': 'Radarr 4K',
+                  'is4k': true,
+                  'isDefault': false,
+                },
+              ],
+            );
+          }
+
+          activeDetailRequests += 1;
+          if (activeDetailRequests > peakDetailConcurrency) {
+            peakDetailConcurrency = activeDetailRequests;
+          }
+          if (activeDetailRequests == 2 && !bothDetailsDispatched.isCompleted) {
+            bothDetailsDispatched.complete();
+          }
+          await bothDetailsDispatched.future;
+
+          if (options.uri.path.endsWith('/api/v1/service/radarr/1')) {
+            return StubSeerrHttpClientAdapter.jsonResponse(
+              statusCode: 200,
+              body: <String, Object?>{
+                'server': <String, Object?>{
+                  'id': 1,
+                  'name': 'Radarr HD',
+                  'is4k': false,
+                  'isDefault': true,
+                },
+                'profiles': <Map<String, Object?>>[
+                  <String, Object?>{'id': 10, 'name': 'HD-1080p'},
+                ],
+                'rootFolders': <Map<String, Object?>>[
+                  <String, Object?>{'id': 100, 'path': '/movies'},
+                ],
+              },
+            );
+          }
+
+          return StubSeerrHttpClientAdapter.jsonResponse(
+            statusCode: 200,
+            body: <String, Object?>{
+              'server': <String, Object?>{
+                'id': 2,
+                'name': 'Radarr 4K',
+                'is4k': true,
+                'isDefault': false,
+              },
+              'profiles': <Map<String, Object?>>[
+                <String, Object?>{'id': 20, 'name': 'Ultra-HD'},
+              ],
+              'rootFolders': <Map<String, Object?>>[
+                <String, Object?>{'id': 200, 'path': '/movies-4k'},
+              ],
+            },
+          );
+        });
+
+        final DioSeerrMediaDetailService service = DioSeerrMediaDetailService(
+          httpClientAdapter: adapter,
+        );
+
+        final CollectionResult<SeerrArrServerConfig> result = await service
+            .getArrServers(
+              const GetSeerrArrServersRequest(
+                serverUrl: serverUrl,
+                sessionCredential: sessionCookie,
+                serverType: SeerrArrServerType.radarr,
+              ),
+            );
+
+        expect(peakDetailConcurrency, 2);
+        expect(result.isSuccess, isTrue);
+        expect(result.items, hasLength(2));
+        expect(result.items[0].id, 1);
+        expect(result.items[0].profiles.single.name, 'HD-1080p');
+        expect(result.items[1].id, 2);
+        expect(result.items[1].rootFolders.single.path, '/movies-4k');
+      },
+    );
   });
 }

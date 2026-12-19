@@ -123,9 +123,9 @@ void main() {
     // Context: The adapter backs the real vault service while the keyring is locked.
     // Expected result: The vault returns secureStorageReadFailed / secureStorageWriteFailed failures instead of throwing.
     test('vaultIntegration_lockedKeyring_returnsStructuredFailures', () async {
-      const EncryptedServerCredentialsVaultService vault =
+      final EncryptedServerCredentialsVaultService vault =
           EncryptedServerCredentialsVaultService(
-            secureKeyValueStore: FlutterSecureStorageKeyValueStore(
+            secureKeyValueStore: const FlutterSecureStorageKeyValueStore(
               secureStorage: ThrowingFlutterSecureStorage(),
             ),
           );

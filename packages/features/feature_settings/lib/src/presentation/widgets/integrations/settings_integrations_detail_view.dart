@@ -118,8 +118,21 @@ final class _SettingsIntegrationsDetailViewState
   Widget build(BuildContext context) {
     final FeatureSettingsLocalizations localizations =
         FeatureSettingsLocalizations.of(context);
-    final FeatureFlagsViewState featureFlagsState = ref.watch(
-      featureFlagsProvider,
+    final ({bool isNetworkEnabled, bool isJellyfinEnabled, bool isSeerrEnabled})
+    integrationFlags = ref.watch(
+      featureFlagsProvider.select(
+        (FeatureFlagsViewState flagsState) => (
+          isNetworkEnabled: flagsState.isEffectiveEnabled(
+            FeatureFlagIds.sectionSettingsNetworkTransportEnabled,
+          ),
+          isJellyfinEnabled: flagsState.isEffectiveEnabled(
+            FeatureFlagIds.settingsIntegrationJellyfin,
+          ),
+          isSeerrEnabled: flagsState.isEffectiveEnabled(
+            FeatureFlagIds.settingsIntegrationSeerr,
+          ),
+        ),
+      ),
     );
     final List<GlassSlotEntry> externalEntries = ref.watch(
       settingsSlotEntriesProvider(UiSlotIds.settingsIntegrations),
@@ -128,9 +141,7 @@ final class _SettingsIntegrationsDetailViewState
 
     final List<GlassSlotEntry> activeEntries =
         <GlassSlotEntry>[
-          if (featureFlagsState.isEffectiveEnabled(
-            FeatureFlagIds.sectionSettingsNetworkTransportEnabled,
-          ))
+          if (integrationFlags.isNetworkEnabled)
             GlassSlotEntry(
               id: SettingsModuleManifest.networkTransportIntegrationSectionId,
               title: localizations.networkTransportIntegrationTitle,
@@ -138,9 +149,7 @@ final class _SettingsIntegrationsDetailViewState
               builder: (BuildContext sectionContext) =>
                   const NetworkTransportIntegrationSectionWidget(),
             ),
-          if (featureFlagsState.isEffectiveEnabled(
-            FeatureFlagIds.settingsIntegrationJellyfin,
-          ))
+          if (integrationFlags.isJellyfinEnabled)
             GlassSlotEntry(
               id: SettingsModuleManifest.jellyfinIntegrationSectionId,
               title: localizations.jellyfinIntegrationTitle,
@@ -153,9 +162,7 @@ final class _SettingsIntegrationsDetailViewState
                     ),
                   ),
             ),
-          if (featureFlagsState.isEffectiveEnabled(
-            FeatureFlagIds.settingsIntegrationSeerr,
-          ))
+          if (integrationFlags.isSeerrEnabled)
             GlassSlotEntry(
               id: SettingsModuleManifest.seerrIntegrationSectionId,
               title: localizations.seerrIntegrationTitle,

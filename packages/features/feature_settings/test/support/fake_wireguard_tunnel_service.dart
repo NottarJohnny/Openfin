@@ -39,8 +39,18 @@ final class FakeWireguardTunnelService implements WireguardTunnelService {
   /// Number of [reconnectTunnel] calls recorded.
   int reconnectCallCount = 0;
 
+  /// Number of [notifyNetworkChanged] calls recorded.
+  int notifyNetworkChangedCallCount = 0;
+
+  /// Simulates a failed non-destructive liveness probe on
+  /// [notifyNetworkChanged] when `true`.
+  bool shouldFailNetworkChangedProbe = false;
+
   /// Number of [disconnectTunnel] calls recorded.
   int disconnectCallCount = 0;
+
+  /// Number of [updateAllowedOrigins] calls recorded.
+  int updateAllowedOriginsCallCount = 0;
 
   @override
   Stream<WireguardTunnelTelemetry> get telemetryStream =>
@@ -146,6 +156,32 @@ final class FakeWireguardTunnelService implements WireguardTunnelService {
   }
 
   @override
+  Future<ObjectResult<WireguardTunnelTelemetry>> notifyNetworkChanged(
+    NotifyWireguardNetworkChangedRequest networkChangedRequest,
+  ) async {
+    notifyNetworkChangedCallCount++;
+    if (shouldFailNetworkChangedProbe ||
+        _currentTelemetry.status != WireguardConnectionStatus.connected) {
+      const OpenfinError offlineError = OpenfinError(
+        code: OpenfinErrorCodes.wireguardHandshakeTimeout,
+        localizationKey: OpenfinErrorLocalizationKeys.wireguardHandshakeTimeout,
+        technicalMessage:
+            'Simulated WireGuard peer liveness probe timeout after network '
+            'change.',
+      );
+      return ObjectResult<WireguardTunnelTelemetry>.failure(
+        actionType: networkChangedRequest.actionType,
+        status: ResultStatus.offline,
+        error: offlineError,
+      );
+    }
+    return ObjectResult<WireguardTunnelTelemetry>.success(
+      actionType: networkChangedRequest.actionType,
+      data: _currentTelemetry,
+    );
+  }
+
+  @override
   Future<ActionResult> disconnectTunnel(
     DisconnectWireguardTunnelRequest disconnectRequest,
   ) async {
@@ -167,6 +203,7 @@ final class FakeWireguardTunnelService implements WireguardTunnelService {
   Future<ObjectResult<WireguardTunnelTelemetry>> updateAllowedOrigins(
     UpdateWireguardAllowedOriginsRequest updateRequest,
   ) async {
+    updateAllowedOriginsCallCount++;
     if (_currentTelemetry.status == WireguardConnectionStatus.connected) {
       emitTelemetry(
         _currentTelemetry.copyWith(

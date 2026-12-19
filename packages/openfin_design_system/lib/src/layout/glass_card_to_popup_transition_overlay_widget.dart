@@ -189,6 +189,18 @@ final class _GlassCardToPopupTransitionOverlayWidgetState
         widget.detail == null &&
         _retainedDetail != null) {
       setState(_clearRetainedDetail);
+      return;
+    }
+
+    // WHY: `AnimationController` invokes value listeners on the final frame
+    // before updating `status` to `AnimationStatus.completed`. Triggering a
+    // rebuild on `completed` (and `reverse`) ensures the popup enables its
+    // `BackdropFilter` immediately upon settling and disables it as soon as
+    // dismissal starts.
+    if (mounted &&
+        (status == AnimationStatus.completed ||
+            status == AnimationStatus.reverse)) {
+      setState(() {});
     }
   }
 
@@ -234,131 +246,143 @@ final class _GlassCardToPopupTransitionOverlayWidgetState
     final Color barrierBaseColor = context.openfinGlassTheme.canvasColor;
     final double dockBottomInset = context.openfinDockBottomInset;
 
-    return IgnorePointer(
-      ignoring: isDismissing,
-      child: LayoutBuilder(
-        builder: (BuildContext overlayContext, BoxConstraints constraints) {
-          final double availableWidth =
-              (constraints.maxWidth - (OpenfinSpacing.medium * 2)).clamp(
-                0.0,
-                _dialogMaxWidth,
-              );
-          final double availableVerticalSpace =
-              (constraints.maxHeight - OpenfinSpacing.medium - dockBottomInset)
-                  .clamp(0.0, constraints.maxHeight);
-          final double maxDialogHeight =
-              constraints.maxHeight * _dialogMaxHeightFactor;
-          final double targetHeight = availableVerticalSpace < maxDialogHeight
-              ? availableVerticalSpace
-              : maxDialogHeight;
-          final double targetLeft =
-              (constraints.maxWidth - availableWidth) / 2.0;
-          final double targetTop =
-              OpenfinSpacing.medium +
-              ((availableVerticalSpace - targetHeight) / 2.0);
-          final Rect targetRect = Rect.fromLTWH(
-            targetLeft,
-            targetTop,
-            availableWidth,
-            targetHeight,
-          );
+    return RepaintBoundary(
+      child: IgnorePointer(
+        ignoring: isDismissing,
+        child: LayoutBuilder(
+          builder: (BuildContext overlayContext, BoxConstraints constraints) {
+            final double availableWidth =
+                (constraints.maxWidth - (OpenfinSpacing.medium * 2)).clamp(
+                  0.0,
+                  _dialogMaxWidth,
+                );
+            final double availableVerticalSpace =
+                (constraints.maxHeight -
+                        OpenfinSpacing.medium -
+                        dockBottomInset)
+                    .clamp(0.0, constraints.maxHeight);
+            final double maxDialogHeight =
+                constraints.maxHeight * _dialogMaxHeightFactor;
+            final double targetHeight = availableVerticalSpace < maxDialogHeight
+                ? availableVerticalSpace
+                : maxDialogHeight;
+            final double targetLeft =
+                (constraints.maxWidth - availableWidth) / 2.0;
+            final double targetTop =
+                OpenfinSpacing.medium +
+                ((availableVerticalSpace - targetHeight) / 2.0);
+            final Rect targetRect = Rect.fromLTWH(
+              targetLeft,
+              targetTop,
+              availableWidth,
+              targetHeight,
+            );
 
-          final Widget staticPopupBody = SizedBox(
-            width: targetRect.width,
-            height: targetRect.height,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                GlassDetailPaneHeaderWidget(
-                  title: _retainedDetailTitle,
-                  closeLabel: _retainedCloseDetailLabel,
-                  closeTooltip: widget.closeDetailTooltip,
-                  onClose: widget.onCloseDetail,
-                ),
-                Expanded(child: activeDetail),
-              ],
-            ),
-          );
-
-          return AnimatedBuilder(
-            animation: _animationController,
-            child: staticPopupBody,
-            builder: (BuildContext animatedContext, Widget? child) {
-              final double rawProgress = _animationController.value;
-              final double curvedProgress = OpenfinMotion.standardCurve
-                  .transform(rawProgress);
-              final double contentOpacity = _contentOpacityInterval.transform(
-                rawProgress,
-              );
-              final Rect? localOriginRect = _resolveLocalOriginRect(
-                overlayContext,
-              );
-
-              // WHY: Locking the inner popup subtree inside an `OverflowBox`
-              // sized to `targetRect.size` and clipping via `ClipRRect` keeps
-              // the inner `Column` laid out at final dimensions during early
-              // morph frames (`t = 0.0..0.3`), preventing transient
-              // `RenderFlex` overflow errors while the card expands.
-              final Widget popupSurface = GlassSurfaceWidget(
-                key: const ValueKey<String>('expandable_compact_detail_popup'),
-                level: GlassSurfaceLevel.elevated,
-                borderRadius: OpenfinRadius.extraLarge,
-                child: ClipRRect(
-                  borderRadius: OpenfinRadius.extraLarge,
-                  child: OverflowBox(
-                    minWidth: targetRect.width,
-                    maxWidth: targetRect.width,
-                    minHeight: targetRect.height,
-                    maxHeight: targetRect.height,
-                    alignment: Alignment.topCenter,
-                    child: Opacity(opacity: contentOpacity, child: child),
-                  ),
-                ),
-              );
-
-              final Rect interpolatedRect = localOriginRect != null
-                  ? (Rect.lerp(localOriginRect, targetRect, curvedProgress) ??
-                        targetRect)
-                  : targetRect;
-
-              return Stack(
-                fit: StackFit.expand,
+            final Widget staticPopupBody = SizedBox(
+              width: targetRect.width,
+              height: targetRect.height,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  GestureDetector(
-                    key: const ValueKey<String>(
-                      'expandable_compact_detail_barrier',
+                  GlassDetailPaneHeaderWidget(
+                    title: _retainedDetailTitle,
+                    closeLabel: _retainedCloseDetailLabel,
+                    closeTooltip: widget.closeDetailTooltip,
+                    onClose: widget.onCloseDetail,
+                  ),
+                  Expanded(child: activeDetail),
+                ],
+              ),
+            );
+
+            return AnimatedBuilder(
+              animation: _animationController,
+              child: staticPopupBody,
+              builder: (BuildContext animatedContext, Widget? child) {
+                final double rawProgress = _animationController.value;
+                final double curvedProgress = OpenfinMotion.standardCurve
+                    .transform(rawProgress);
+                final double contentOpacity = _contentOpacityInterval.transform(
+                  rawProgress,
+                );
+                final Rect? localOriginRect = _resolveLocalOriginRect(
+                  overlayContext,
+                );
+                // WHY: Defer `BackdropFilter` until the morph animation settles
+                // so the GPU never recomputes a full-screen blur every frame
+                // while the popup rect is scaling and moving.
+                final bool isPopupSettled =
+                    _animationController.status == AnimationStatus.completed;
+
+                // WHY: Locking the inner popup subtree inside an `OverflowBox`
+                // sized to `targetRect.size` and clipping via `ClipRRect` keeps
+                // the inner `Column` laid out at final dimensions during early
+                // morph frames (`t = 0.0..0.3`), preventing transient
+                // `RenderFlex` overflow errors while the card expands.
+                final Widget popupSurface = GlassSurfaceWidget(
+                  key: const ValueKey<String>(
+                    'expandable_compact_detail_popup',
+                  ),
+                  level: GlassSurfaceLevel.elevated,
+                  enableBlur: isPopupSettled,
+                  borderRadius: OpenfinRadius.extraLarge,
+                  child: ClipRRect(
+                    borderRadius: OpenfinRadius.extraLarge,
+                    child: OverflowBox(
+                      minWidth: targetRect.width,
+                      maxWidth: targetRect.width,
+                      minHeight: targetRect.height,
+                      maxHeight: targetRect.height,
+                      alignment: Alignment.topCenter,
+                      child: Opacity(opacity: contentOpacity, child: child),
                     ),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: widget.onCloseDetail,
-                    child: ColoredBox(
-                      color: barrierBaseColor.withValues(
-                        alpha: _barrierMaxAlpha * curvedProgress,
+                  ),
+                );
+
+                final Rect interpolatedRect = localOriginRect != null
+                    ? (Rect.lerp(localOriginRect, targetRect, curvedProgress) ??
+                          targetRect)
+                    : targetRect;
+
+                return Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    GestureDetector(
+                      key: const ValueKey<String>(
+                        'expandable_compact_detail_barrier',
+                      ),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: widget.onCloseDetail,
+                      child: ColoredBox(
+                        color: barrierBaseColor.withValues(
+                          alpha: _barrierMaxAlpha * curvedProgress,
+                        ),
                       ),
                     ),
-                  ),
-                  Positioned.fromRect(
-                    rect: interpolatedRect,
-                    child: localOriginRect != null
-                        ? popupSurface
-                        : Transform.scale(
-                            scale:
-                                lerpDouble(
-                                  _fallbackStartScale,
+                    Positioned.fromRect(
+                      rect: interpolatedRect,
+                      child: localOriginRect != null
+                          ? popupSurface
+                          : Transform.scale(
+                              scale:
+                                  lerpDouble(
+                                    _fallbackStartScale,
+                                    1.0,
+                                    curvedProgress,
+                                  ) ??
                                   1.0,
-                                  curvedProgress,
-                                ) ??
-                                1.0,
-                            child: Opacity(
-                              opacity: curvedProgress,
-                              child: popupSurface,
+                              child: Opacity(
+                                opacity: curvedProgress,
+                                child: popupSurface,
+                              ),
                             ),
-                          ),
-                  ),
-                ],
-              );
-            },
-          );
-        },
+                    ),
+                  ],
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }

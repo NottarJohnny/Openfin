@@ -58,18 +58,17 @@ final class DioSeerrConnectionService implements SeerrConnectionService {
     final String canonicalServerUrl = urlValidation.normalizedUrl!;
     final Dio dioClient = _clientFactory.createClient(canonicalServerUrl);
     try {
-      final SeerrServerStatus serverStatus = await _fetchServerStatus(
-        dioClient,
-      );
-      final SeerrPublicSettings publicSettings = await _fetchPublicSettings(
-        dioClient,
-      );
+      final ({
+        SeerrServerStatus serverStatus,
+        SeerrPublicSettings publicSettings,
+      })
+      preflight = await _fetchStatusAndPublicSettingsInParallel(dioClient);
       return ObjectResult<SeerrServerProbeResult>.success(
         actionType: request.actionType,
         data: SeerrServerProbeResult(
           canonicalServerUrl: canonicalServerUrl,
-          serverStatus: serverStatus,
-          publicSettings: publicSettings,
+          serverStatus: preflight.serverStatus,
+          publicSettings: preflight.publicSettings,
         ),
       );
     } on DioException catch (dioException, stackTrace) {
@@ -89,8 +88,6 @@ final class DioSeerrConnectionService implements SeerrConnectionService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -129,14 +126,15 @@ final class DioSeerrConnectionService implements SeerrConnectionService {
     final Dio dioClient = _clientFactory.createClient(canonicalServerUrl);
     try {
       // Step 1: Pre-flight probe `/api/v1/status` and `/api/v1/settings/public`
-      // before submitting credentials so uninitialized servers or disabled auth
-      // modes fail fast with actionable diagnostics.
-      final SeerrServerStatus serverStatus = await _fetchServerStatus(
-        dioClient,
-      );
-      final SeerrPublicSettings publicSettings = await _fetchPublicSettings(
-        dioClient,
-      );
+      // in parallel before submitting credentials so uninitialized servers or
+      // disabled auth modes fail fast with half the network roundtrip latency.
+      final ({
+        SeerrServerStatus serverStatus,
+        SeerrPublicSettings publicSettings,
+      })
+      preflight = await _fetchStatusAndPublicSettingsInParallel(dioClient);
+      final SeerrServerStatus serverStatus = preflight.serverStatus;
+      final SeerrPublicSettings publicSettings = preflight.publicSettings;
 
       if (!publicSettings.isInitialized) {
         return ObjectResult<SeerrAuthenticationResult>.failure(
@@ -259,8 +257,6 @@ final class DioSeerrConnectionService implements SeerrConnectionService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -301,26 +297,47 @@ final class DioSeerrConnectionService implements SeerrConnectionService {
 
     final Dio dioClient = _clientFactory.createClient(canonicalServerUrl);
     try {
-      // WHY: Call `/api/v1/auth/me` before `/api/v1/status` so an expired
-      // session (`401`) or forbidden user (`403`) is reported immediately
-      // without issuing an unnecessary secondary status request.
-      final Response<Object?> userResponse = await dioClient.get<Object?>(
-        SeerrApiPaths.authMe,
-        options: Options(
-          headers: <String, Object?>{_cookieHeaderName: trimmedSessionCookie},
-        ),
+      // WHY: Dispatch `/api/v1/auth/me` and `/api/v1/status` in parallel to cut
+      // session validation latency in half, while capturing both futures so
+      // neither leaks an unhandled async error and checking `/api/v1/auth/me`
+      // first so `401`/`403` auth errors strictly take precedence over status
+      // errors or successes.
+      final Future<
+        ({SeerrUserProfile? value, Object? error, StackTrace? stackTrace})
+      >
+      userFuture = _captureFuture<SeerrUserProfile>(
+        _fetchCurrentUserProfile(dioClient, trimmedSessionCookie),
       );
-      final SeerrUserDto userDto = SeerrUserDto.fromJson(userResponse.data);
-      final SeerrUserProfile userProfile = SeerrUserMapper.toDomain(userDto);
-      final SeerrServerStatus serverStatus = await _fetchServerStatus(
-        dioClient,
+      final Future<
+        ({SeerrServerStatus? value, Object? error, StackTrace? stackTrace})
+      >
+      statusFuture = _captureFuture<SeerrServerStatus>(
+        _fetchServerStatus(dioClient),
       );
+
+      final ({SeerrUserProfile? value, Object? error, StackTrace? stackTrace})
+      userOutcome = await userFuture;
+      final ({SeerrServerStatus? value, Object? error, StackTrace? stackTrace})
+      statusOutcome = await statusFuture;
+
+      if (userOutcome.error != null) {
+        Error.throwWithStackTrace(
+          userOutcome.error!,
+          userOutcome.stackTrace ?? StackTrace.current,
+        );
+      }
+      if (statusOutcome.error != null) {
+        Error.throwWithStackTrace(
+          statusOutcome.error!,
+          statusOutcome.stackTrace ?? StackTrace.current,
+        );
+      }
 
       return ObjectResult<SeerrSessionValidationResult>.success(
         actionType: request.actionType,
         data: SeerrSessionValidationResult(
-          serverStatus: serverStatus,
-          userProfile: userProfile,
+          serverStatus: statusOutcome.value!,
+          userProfile: userOutcome.value!,
         ),
       );
     } on DioException catch (dioException, stackTrace) {
@@ -340,8 +357,6 @@ final class DioSeerrConnectionService implements SeerrConnectionService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -398,8 +413,75 @@ final class DioSeerrConnectionService implements SeerrConnectionService {
         status: mappedFailure.status,
         error: mappedFailure.error,
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
+    }
+  }
+
+  /// Releases any owned pooled HTTP adapter without touching an externally
+  /// injected shared adapter.
+  void close({bool force = false}) {
+    _clientFactory.close(force: force);
+  }
+
+  Future<({SeerrServerStatus serverStatus, SeerrPublicSettings publicSettings})>
+  _fetchStatusAndPublicSettingsInParallel(Dio dioClient) async {
+    final Future<
+      ({SeerrServerStatus? value, Object? error, StackTrace? stackTrace})
+    >
+    statusFuture = _captureFuture<SeerrServerStatus>(
+      _fetchServerStatus(dioClient),
+    );
+    final Future<
+      ({SeerrPublicSettings? value, Object? error, StackTrace? stackTrace})
+    >
+    settingsFuture = _captureFuture<SeerrPublicSettings>(
+      _fetchPublicSettings(dioClient),
+    );
+
+    final ({SeerrServerStatus? value, Object? error, StackTrace? stackTrace})
+    statusOutcome = await statusFuture;
+    final ({SeerrPublicSettings? value, Object? error, StackTrace? stackTrace})
+    settingsOutcome = await settingsFuture;
+
+    if (statusOutcome.error != null) {
+      Error.throwWithStackTrace(
+        statusOutcome.error!,
+        statusOutcome.stackTrace ?? StackTrace.current,
+      );
+    }
+    if (settingsOutcome.error != null) {
+      Error.throwWithStackTrace(
+        settingsOutcome.error!,
+        settingsOutcome.stackTrace ?? StackTrace.current,
+      );
+    }
+
+    return (
+      serverStatus: statusOutcome.value!,
+      publicSettings: settingsOutcome.value!,
+    );
+  }
+
+  Future<SeerrUserProfile> _fetchCurrentUserProfile(
+    Dio dioClient,
+    String sessionCookie,
+  ) async {
+    final Response<Object?> userResponse = await dioClient.get<Object?>(
+      SeerrApiPaths.authMe,
+      options: Options(
+        headers: <String, Object?>{_cookieHeaderName: sessionCookie},
+      ),
+    );
+    final SeerrUserDto userDto = SeerrUserDto.fromJson(userResponse.data);
+    return SeerrUserMapper.toDomain(userDto);
+  }
+
+  Future<({T? value, Object? error, StackTrace? stackTrace})> _captureFuture<T>(
+    Future<T> future,
+  ) async {
+    try {
+      return (value: await future, error: null, stackTrace: null);
+    } on Object catch (caughtError, stackTrace) {
+      return (value: null, error: caughtError, stackTrace: stackTrace);
     }
   }
 
@@ -470,13 +552,5 @@ final class DioSeerrConnectionService implements SeerrConnectionService {
       cause: formatException,
       stackTrace: stackTrace,
     );
-  }
-
-  /// Closes [dioClient] only when the underlying HTTP adapter is owned by this
-  /// factory (not injected as a shared mock adapter by unit tests).
-  void _closeClientIfOwned(Dio dioClient) {
-    if (_clientFactory.httpClientAdapter == null) {
-      dioClient.close();
-    }
   }
 }

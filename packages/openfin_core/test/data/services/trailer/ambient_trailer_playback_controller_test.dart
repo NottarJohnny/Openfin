@@ -46,6 +46,7 @@ final class _FakeOpenfinPlayerEngine implements OpenfinPlayerEngine {
   int stopCalls = 0;
   int disposeCalls = 0;
   bool failOpenMedia = false;
+  Completer<ActionResult>? pendingOpenMediaCompleter;
 
   @override
   Stream<PlayerEngineState> get stateStream => _controller.stream;
@@ -63,6 +64,10 @@ final class _FakeOpenfinPlayerEngine implements OpenfinPlayerEngine {
   @override
   Future<ActionResult> openMedia(OpenPlayerMediaRequest request) async {
     openRequests.add(request);
+    final Completer<ActionResult>? pendingCompleter = pendingOpenMediaCompleter;
+    if (pendingCompleter != null) {
+      return pendingCompleter.future;
+    }
     if (failOpenMedia) {
       return const ActionResult.failure(
         actionType: ResultActionType.command,
@@ -378,7 +383,7 @@ void main() {
           isReducedMotionActive: false,
         );
 
-        expect(engineFactory.createdEngines.single.stopCalls, equals(1));
+        expect(engineFactory.createdEngines.single.stopCalls, equals(0));
         expect(engineFactory.createdEngines.single.disposeCalls, equals(1));
         expect(controller.activeEngine, isNull);
         expect(
@@ -477,8 +482,8 @@ void main() {
     );
 
     // Context: Ambient trailer is playing and AmbientTrailerFocusCoordinator emits a focus-lost event.
-    // Expected result: Immediately pauses playback and mutes audio.
-    test('focusCoordinator_notifyFocusLost_pausesAmbientPlayback', () async {
+    // Expected result: Immediately disposes the active engine to release decoder RAM and resets audio to muted.
+    test('focusCoordinator_notifyFocusLost_disposesAmbientEngine', () async {
       final _FakeTrailerStreamResolverService resolver =
           _FakeTrailerStreamResolverService();
       final _FakeOpenfinPlayerEngineFactory engineFactory =
@@ -514,7 +519,128 @@ void main() {
         equals(AmbientTrailerPlaybackStatus.paused),
       );
       expect(controller.currentState.isMuted, isTrue);
-      expect(engineFactory.createdEngines.single.pauseCalls, equals(1));
+      expect(controller.currentState.hasActiveEngine, isFalse);
+      expect(controller.activeEngine, isNull);
+      expect(engineFactory.createdEngines.single.disposeCalls, equals(1));
     });
+
+    // Context: Ambient trailer is playing when pauseForExternalFocus or setAppResumed(false) is triggered.
+    // Expected result: Both fully dispose the active engine (hasActiveEngine == false, activeEngine == null) without a redundant stop() call, and resume recreates a muted engine.
+    test(
+      'setAppResumed_backgroundedAndExternalFocus_disposesEngineCompletely',
+      () async {
+        final _FakeTrailerStreamResolverService resolver =
+            _FakeTrailerStreamResolverService();
+        final _FakeOpenfinPlayerEngineFactory engineFactory =
+            _FakeOpenfinPlayerEngineFactory();
+        final AmbientTrailerPlaybackController controller =
+            AmbientTrailerPlaybackController(
+              streamResolverService: resolver,
+              playerEngineFactory: engineFactory,
+              settleDelay: testSettleDelay,
+            );
+        addTearDown(controller.dispose);
+
+        await controller.configure(
+          trailer: buildTrailer('yt_bg'),
+          isTrailersCapabilityEnabled: true,
+          isAutoplayEnabled: true,
+          isReducedMotionActive: false,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(controller.currentState.hasActiveEngine, isTrue);
+        expect(controller.activeEngine, isNotNull);
+
+        await controller.setAppResumed(false);
+        expect(controller.currentState.hasActiveEngine, isFalse);
+        expect(controller.activeEngine, isNull);
+        expect(engineFactory.createdEngines.first.stopCalls, equals(0));
+        expect(engineFactory.createdEngines.first.disposeCalls, equals(1));
+
+        // Returning to foreground re-settles and allocates a fresh muted engine.
+        await controller.setAppResumed(true);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        expect(engineFactory.createdEngines, hasLength(2));
+        expect(controller.currentState.hasActiveEngine, isTrue);
+
+        // Explicit pauseForExternalFocus also fully disposes the second engine.
+        await controller.pauseForExternalFocus();
+        expect(controller.currentState.hasActiveEngine, isFalse);
+        expect(controller.activeEngine, isNull);
+        expect(engineFactory.createdEngines.last.stopCalls, equals(0));
+        expect(engineFactory.createdEngines.last.disposeCalls, equals(1));
+      },
+    );
+
+    // Context: pauseForExternalFocus fires while openMedia is still awaiting completion on the allocated engine.
+    // Expected result: External focus disposes the engine immediately and the stale openMedia completion leaves activeEngine null and hasActiveEngine false without resurrecting playback.
+    test(
+      'pauseForExternalFocus_duringInFlightOpenMedia_disposesCleanlyWithoutResurrection',
+      () async {
+        final _FakeTrailerStreamResolverService resolver =
+            _FakeTrailerStreamResolverService();
+        final Completer<ActionResult> openCompleter = Completer<ActionResult>();
+        final _SuspendedOpenEngineFactory suspendedFactory =
+            _SuspendedOpenEngineFactory(openCompleter);
+        final AmbientTrailerPlaybackController suspendedController =
+            AmbientTrailerPlaybackController(
+              streamResolverService: resolver,
+              playerEngineFactory: suspendedFactory,
+              settleDelay: testSettleDelay,
+            );
+        addTearDown(suspendedController.dispose);
+
+        await suspendedController.configure(
+          trailer: buildTrailer('yt_inflight'),
+          isTrailersCapabilityEnabled: true,
+          isAutoplayEnabled: true,
+          isReducedMotionActive: false,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(suspendedFactory.createdEngines, hasLength(1));
+        expect(
+          suspendedFactory.createdEngines.single.openRequests,
+          hasLength(1),
+        );
+        expect(suspendedController.currentState.hasActiveEngine, isTrue);
+
+        // Lose external focus while openMedia is still pending.
+        await suspendedController.pauseForExternalFocus();
+        expect(suspendedController.activeEngine, isNull);
+        expect(suspendedController.currentState.hasActiveEngine, isFalse);
+        expect(suspendedFactory.createdEngines.single.disposeCalls, equals(1));
+
+        // Now complete the stale in-flight openMedia call.
+        openCompleter.complete(
+          const ActionResult.success(actionType: ResultActionType.command),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+
+        expect(suspendedController.activeEngine, isNull);
+        expect(suspendedController.currentState.hasActiveEngine, isFalse);
+        expect(
+          suspendedController.currentState.status,
+          equals(AmbientTrailerPlaybackStatus.paused),
+        );
+        expect(suspendedFactory.createdEngines.single.disposeCalls, equals(1));
+      },
+    );
   });
+}
+
+final class _SuspendedOpenEngineFactory implements OpenfinPlayerEngineFactory {
+  _SuspendedOpenEngineFactory(this._openCompleter);
+
+  final Completer<ActionResult> _openCompleter;
+  final List<_FakeOpenfinPlayerEngine> createdEngines =
+      <_FakeOpenfinPlayerEngine>[];
+
+  @override
+  OpenfinPlayerEngine createEngine() {
+    final _FakeOpenfinPlayerEngine engine = _FakeOpenfinPlayerEngine()
+      ..pendingOpenMediaCompleter = _openCompleter;
+    createdEngines.add(engine);
+    return engine;
+  }
 }

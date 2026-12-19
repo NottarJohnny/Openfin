@@ -50,10 +50,14 @@ final class CatalogueForYouRailNotifier
     final CatalogueSeerrSessionState session = ref.watch(
       catalogueSeerrSessionProvider,
     );
-    final CatalogueFeatureFlagsState flags = ref.watch(
-      catalogueFeatureFlagsProvider,
+    // WHY: Selecting strictly this rail's enabled boolean guarantees toggling
+    // any sibling For You rail, filters, or trailer flag never rebuilds or
+    // cancels this rail's in-flight Seerr requests.
+    final bool isRailEnabled = ref.watch(
+      catalogueFeatureFlagsProvider.select(
+        (CatalogueFeatureFlagsState flags) => flags.isRailEnabled(railId),
+      ),
     );
-    final bool isRailEnabled = flags.isRailEnabled(railId);
     final CatalogueJellyfinSeedResolver? jellyfinSeedResolver =
         railId == CatalogueForYouRailId.recommendations
         ? ref.watch(catalogueJellyfinSeedResolverProvider)

@@ -95,6 +95,7 @@ final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
           final bool shouldUseSplitDetail =
               isSplitLayout &&
               detailPresentationMode == AdaptiveDetailPresentationMode.adaptive;
+          final bool isPopupOverlayActive = !shouldUseSplitDetail && hasDetail;
           final bool isExpanded =
               activeBreakpoint == OpenfinBreakpoint.expanded;
           final double horizontalPadding = isSplitLayout
@@ -133,6 +134,11 @@ final class AdaptiveExpandableDetailScaffold extends StatelessWidget {
                                 ? OpenfinSpacing.masterPaneFlex
                                 : 1,
                             child: GlassSurfaceWidget(
+                              // WHY: Disable Master pane `BackdropFilter` while
+                              // the elevated compact/popup detail overlay is
+                              // active so simultaneous blur layers stay `<= 2`
+                              // (settled popup + Floating Glass Dock).
+                              enableBlur: !isPopupOverlayActive,
                               borderRadius: OpenfinRadius.pane,
                               child: master,
                             ),

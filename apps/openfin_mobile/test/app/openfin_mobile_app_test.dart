@@ -271,5 +271,72 @@ void main() {
         expect(find.text("Seerr n'est pas configuré"), findsOneWidget);
       },
     );
+
+    // Context: OpenfinMobileApp rebuilds due to a non-theme update (language switch) and then due to a theme preference update (Reduced Transparency).
+    // Expected result: Memoizes and reuses the exact same lightTheme and darkTheme ThemeData instances across non-theme rebuilds, and rebuilds fresh ThemeData only when OpenfinThemePreferences changes.
+    testWidgets(
+      'build_nonThemeRebuildVsThemeChange_memoizesThemeDataInstances',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1200, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore();
+        await tester.pumpWidget(buildApp(store: store));
+        await tester.pumpAndSettle();
+
+        final MaterialApp initialMaterialApp = tester.widget<MaterialApp>(
+          find.byType(MaterialApp),
+        );
+        final ThemeData? initialLightTheme = initialMaterialApp.theme;
+        final ThemeData? initialDarkTheme = initialMaterialApp.darkTheme;
+        expect(initialLightTheme, isNotNull);
+        expect(initialDarkTheme, isNotNull);
+
+        // Trigger a non-theme rebuild by switching language to French.
+        final ProviderContainer container = ProviderScope.containerOf(
+          tester.element(find.byType(OpenfinMobileApp)),
+        );
+        await tester.runAsync(
+          () => container
+              .read(languagePreferenceProvider.notifier)
+              .updateLanguagePreference(OpenfinLanguagePreference.french),
+        );
+        await tester.pumpAndSettle();
+
+        final MaterialApp afterLanguageMaterialApp = tester.widget<MaterialApp>(
+          find.byType(MaterialApp),
+        );
+        expect(
+          identical(afterLanguageMaterialApp.theme, initialLightTheme),
+          isTrue,
+        );
+        expect(
+          identical(afterLanguageMaterialApp.darkTheme, initialDarkTheme),
+          isTrue,
+        );
+
+        // Now change a theme preference -> memoized ThemeData must regenerate.
+        await tester.runAsync(
+          () => container
+              .read(themePreferencesProvider.notifier)
+              .updateReducedTransparency(true),
+        );
+        await tester.pumpAndSettle();
+
+        final MaterialApp afterThemeMaterialApp = tester.widget<MaterialApp>(
+          find.byType(MaterialApp),
+        );
+        expect(
+          identical(afterThemeMaterialApp.theme, initialLightTheme),
+          isFalse,
+        );
+        expect(
+          identical(afterThemeMaterialApp.darkTheme, initialDarkTheme),
+          isFalse,
+        );
+      },
+    );
   });
 }

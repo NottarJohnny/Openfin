@@ -22,6 +22,10 @@ final class PlayerUpNextCardWidget extends StatelessWidget {
   /// without obstructing the center video frame.
   static const double cardWidth = 320.0;
 
+  /// Decode width cap (`640px`, 2x card width) keeping episode thumbnail RAM
+  /// bounded while remaining crisp on high-DPI mobile screens.
+  static const int _thumbnailDecodeWidth = 640;
+
   /// Darkened scrim alpha (`0.68`) applied over the episode thumbnail to
   /// guarantee WCAG AA text legibility regardless of bright artwork.
   static const double _thumbnailContrastScrimAlpha = 0.68;
@@ -38,18 +42,25 @@ final class PlayerUpNextCardWidget extends StatelessWidget {
     final ColorScheme colorScheme = theme.colorScheme;
     final TextTheme textTheme = theme.textTheme;
     final String? thumbnailUrl = data.thumbnailUrl;
+    final bool hasThumbnail = thumbnailUrl != null && thumbnailUrl.isNotEmpty;
 
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: cardWidth),
       child: GlassSurfaceWidget(
         level: GlassSurfaceLevel.elevated,
+        // WHY: When an episode thumbnail fills the card behind the dark scrim,
+        // any `BackdropFilter` underneath is visually occluded and wastes GPU
+        // blur passes. Keep blur strictly for the thumbnail-less fallback.
+        enableBlur: !hasThumbnail,
         child: Stack(
           children: <Widget>[
-            if (thumbnailUrl != null && thumbnailUrl.isNotEmpty)
+            if (hasThumbnail)
               Positioned.fill(
                 child: Image.network(
                   thumbnailUrl,
                   fit: BoxFit.cover,
+                  cacheWidth: _thumbnailDecodeWidth,
+                  gaplessPlayback: true,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),

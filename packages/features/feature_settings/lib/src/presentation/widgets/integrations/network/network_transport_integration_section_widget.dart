@@ -72,8 +72,36 @@ final class _NetworkTransportIntegrationSectionWidgetState
         FeatureSettingsLocalizations.of(context);
     final TextTheme textTheme = Theme.of(context).textTheme;
     final ColorScheme colorScheme = Theme.of(context).colorScheme;
-    final NetworkTransportViewState transportState = ref.watch(
-      networkTransportProvider,
+    // WHY: Exclude live RX/TX byte counters and handshake timestamps from the
+    // outer card selector so high-frequency telemetry updates only rebuild the
+    // nested [WireguardTunnelSummaryWidget] consumer and never rebuild the form
+    // or mode controls.
+    final ({
+      NetworkTransportMode effectiveMode,
+      WireguardTunnelProfile? storedProfile,
+      WireguardConnectionStatus status,
+      String? profileName,
+      bool isActionInFlight,
+      bool isEditingProfile,
+      bool isManualFormOpen,
+      OpenfinError? lastError,
+      bool isTunnelConnected,
+    })
+    transportState = ref.watch(
+      networkTransportProvider.select(
+        (NetworkTransportViewState state) => (
+          effectiveMode: state.effectiveMode,
+          storedProfile: state.storedProfile,
+          status: state.telemetry.status,
+          profileName:
+              state.telemetry.profileName ?? state.storedProfile?.profileName,
+          isActionInFlight: state.isActionInFlight,
+          isEditingProfile: state.isEditingProfile,
+          isManualFormOpen: state.isManualFormOpen,
+          lastError: state.lastError,
+          isTunnelConnected: state.isTunnelConnected,
+        ),
+      ),
     );
     final NetworkTransportNotifier transportNotifier = ref.read(
       networkTransportProvider.notifier,
@@ -82,8 +110,10 @@ final class _NetworkTransportIntegrationSectionWidgetState
       wireguardProfileImportServiceProvider,
     );
     final WireguardStatusBadgeDescriptor badgeDescriptor =
-        WireguardStatusBadgeResolver.resolve(
-          transportState: transportState,
+        WireguardStatusBadgeResolver.resolveFromFields(
+          effectiveMode: transportState.effectiveMode,
+          status: transportState.status,
+          profileName: transportState.profileName,
           localizations: localizations,
         );
 
@@ -138,8 +168,7 @@ final class _NetworkTransportIntegrationSectionWidgetState
               unawaited(transportNotifier.selectTransportMode(selectedMode));
             },
           ),
-          if (transportState.telemetry.status ==
-                  WireguardConnectionStatus.vaultError &&
+          if (transportState.status == WireguardConnectionStatus.vaultError &&
               transportState.lastError != null) ...<Widget>[
             const SizedBox(height: OpenfinSpacing.medium),
             GlassNoticeBannerWidget(
@@ -163,7 +192,7 @@ final class _NetworkTransportIntegrationSectionWidgetState
               icon: Icons.error_outline_rounded,
               tone: GlassStatusTone.danger,
               title:
-                  transportState.telemetry.status ==
+                  transportState.status ==
                       WireguardConnectionStatus.handshakeFailed
                   ? localizations.wireguardHandshakeTimeoutBannerTitle
                   : localizations.errorBannerTitle,
@@ -198,46 +227,83 @@ final class _NetworkTransportIntegrationSectionWidgetState
                 ),
                 if (transportState.storedProfile != null) ...<Widget>[
                   const SizedBox(height: OpenfinSpacing.medium),
-                  WireguardTunnelSummaryWidget(
-                    profile: transportState.storedProfile!,
-                    telemetry: transportState.telemetry,
-                    effectiveMode: transportState.effectiveMode,
-                    isActionInFlight: transportState.isActionInFlight,
-                    onConnectOrReconnectPressed: () =>
-                        unawaited(transportNotifier.connectOrReconnect()),
-                    onDisconnectPressed: () =>
-                        unawaited(transportNotifier.disconnect()),
-                    onEditProfilePressed: transportNotifier.openEditProfileForm,
-                    onSwitchToWebPressed: () => unawaited(
-                      transportNotifier.selectTransportMode(
-                        NetworkTransportMode.web,
-                      ),
-                    ),
-                    onDeleteProfileConfirmed: () =>
-                        unawaited(transportNotifier.deleteProfile()),
+                  Consumer(
+                    builder:
+                        (
+                          BuildContext summaryContext,
+                          WidgetRef summaryRef,
+                          Widget? child,
+                        ) {
+                          final WireguardTunnelTelemetry liveTelemetry =
+                              summaryRef.watch(
+                                networkTransportProvider.select(
+                                  (NetworkTransportViewState state) =>
+                                      state.telemetry,
+                                ),
+                              );
+                          return WireguardTunnelSummaryWidget(
+                            profile: transportState.storedProfile!,
+                            telemetry: liveTelemetry,
+                            effectiveMode: transportState.effectiveMode,
+                            isActionInFlight: transportState.isActionInFlight,
+                            onConnectOrReconnectPressed: () => unawaited(
+                              transportNotifier.connectOrReconnect(),
+                            ),
+                            onDisconnectPressed: () =>
+                                unawaited(transportNotifier.disconnect()),
+                            onEditProfilePressed:
+                                transportNotifier.openEditProfileForm,
+                            onSwitchToWebPressed: () => unawaited(
+                              transportNotifier.selectTransportMode(
+                                NetworkTransportMode.web,
+                              ),
+                            ),
+                            onDeleteProfileConfirmed: () =>
+                                unawaited(transportNotifier.deleteProfile()),
+                          );
+                        },
                   ),
                 ],
               ],
             )
           else if (transportState.storedProfile != null)
-            WireguardTunnelSummaryWidget(
-              profile: transportState.storedProfile!,
-              telemetry: transportState.telemetry,
-              effectiveMode: transportState.effectiveMode,
-              isActionInFlight: transportState.isActionInFlight,
-              onConnectOrReconnectPressed: () => unawaited(
-                transportNotifier.connectOrReconnect(
-                  isReconnect: transportState.isTunnelConnected,
-                ),
-              ),
-              onDisconnectPressed: () =>
-                  unawaited(transportNotifier.disconnect()),
-              onEditProfilePressed: transportNotifier.openEditProfileForm,
-              onSwitchToWebPressed: () => unawaited(
-                transportNotifier.selectTransportMode(NetworkTransportMode.web),
-              ),
-              onDeleteProfileConfirmed: () =>
-                  unawaited(transportNotifier.deleteProfile()),
+            Consumer(
+              builder:
+                  (
+                    BuildContext summaryContext,
+                    WidgetRef summaryRef,
+                    Widget? child,
+                  ) {
+                    final WireguardTunnelTelemetry liveTelemetry = summaryRef
+                        .watch(
+                          networkTransportProvider.select(
+                            (NetworkTransportViewState state) =>
+                                state.telemetry,
+                          ),
+                        );
+                    return WireguardTunnelSummaryWidget(
+                      profile: transportState.storedProfile!,
+                      telemetry: liveTelemetry,
+                      effectiveMode: transportState.effectiveMode,
+                      isActionInFlight: transportState.isActionInFlight,
+                      onConnectOrReconnectPressed: () => unawaited(
+                        transportNotifier.connectOrReconnect(
+                          isReconnect: transportState.isTunnelConnected,
+                        ),
+                      ),
+                      onDisconnectPressed: () =>
+                          unawaited(transportNotifier.disconnect()),
+                      onEditProfilePressed:
+                          transportNotifier.openEditProfileForm,
+                      onSwitchToWebPressed: () => unawaited(
+                        transportNotifier.selectTransportMode(
+                          NetworkTransportMode.web,
+                        ),
+                      ),
+                      onDeleteProfileConfirmed: () =>
+                          unawaited(transportNotifier.deleteProfile()),
+                    );
+                  },
             )
           else
             WireguardSetupMethodsGridWidget(

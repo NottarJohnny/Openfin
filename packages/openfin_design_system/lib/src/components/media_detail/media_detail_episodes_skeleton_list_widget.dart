@@ -5,6 +5,7 @@ import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
 import '../feedback/glass_shimmer_box_widget.dart';
+import '../feedback/glass_shimmer_scope_widget.dart';
 
 /// Geometry-matched zero-blur shimmer skeleton list rendered while an uncached
 /// TV season's episodes are loading.
@@ -43,59 +44,61 @@ final class MediaDetailEpisodesSkeletonListWidget extends StatelessWidget {
       isReducedTransparencyActive: isReducedTransparencyActive,
     );
 
-    return Column(
-      children: <Widget>[
-        for (int index = 0; index < itemCount; index += 1) ...<Widget>[
-          if (index > 0) const SizedBox(height: OpenfinSpacing.small),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: cardFillColor,
-              borderRadius: OpenfinRadius.large,
-              border: Border.all(color: cardBorderColor),
-            ),
-            child: const Padding(
-              padding: EdgeInsets.all(OpenfinSpacing.small),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  SizedBox(
-                    width: _thumbnailWidth,
-                    child: AspectRatio(
-                      aspectRatio: _thumbnailAspectRatio,
-                      child: GlassShimmerBoxWidget(),
+    return GlassShimmerScopeWidget(
+      child: Column(
+        children: <Widget>[
+          for (int index = 0; index < itemCount; index += 1) ...<Widget>[
+            if (index > 0) const SizedBox(height: OpenfinSpacing.small),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: cardFillColor,
+                borderRadius: OpenfinRadius.large,
+                border: Border.all(color: cardBorderColor),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.all(OpenfinSpacing.small),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    SizedBox(
+                      width: _thumbnailWidth,
+                      child: AspectRatio(
+                        aspectRatio: _thumbnailAspectRatio,
+                        child: GlassShimmerBoxWidget(),
+                      ),
                     ),
-                  ),
-                  SizedBox(width: OpenfinSpacing.small),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        GlassShimmerBoxWidget(
-                          width: double.infinity,
-                          height: _titleHeight,
-                          borderRadius: OpenfinRadius.extraSmall,
-                        ),
-                        SizedBox(height: OpenfinSpacing.extraSmall),
-                        GlassShimmerBoxWidget(
-                          width: _metaWidth,
-                          height: _metaHeight,
-                          borderRadius: OpenfinRadius.extraSmall,
-                        ),
-                        SizedBox(height: OpenfinSpacing.extraSmall),
-                        GlassShimmerBoxWidget(
-                          width: double.infinity,
-                          height: _metaHeight,
-                          borderRadius: OpenfinRadius.extraSmall,
-                        ),
-                      ],
+                    SizedBox(width: OpenfinSpacing.small),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          GlassShimmerBoxWidget(
+                            width: double.infinity,
+                            height: _titleHeight,
+                            borderRadius: OpenfinRadius.extraSmall,
+                          ),
+                          SizedBox(height: OpenfinSpacing.extraSmall),
+                          GlassShimmerBoxWidget(
+                            width: _metaWidth,
+                            height: _metaHeight,
+                            borderRadius: OpenfinRadius.extraSmall,
+                          ),
+                          SizedBox(height: OpenfinSpacing.extraSmall),
+                          GlassShimmerBoxWidget(
+                            width: double.infinity,
+                            height: _metaHeight,
+                            borderRadius: OpenfinRadius.extraSmall,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

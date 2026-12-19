@@ -58,6 +58,7 @@ final class _CatalogueAmbientTrailerHostWidgetState
   AmbientTrailerPlaybackState _ambientState =
       AmbientTrailerPlaybackState.initial;
   bool _isReducedMotionActive = false;
+  bool _hasSyncedInitialDependencies = false;
 
   @override
   void initState() {
@@ -87,6 +88,14 @@ final class _CatalogueAmbientTrailerHostWidgetState
   void didChangeDependencies() {
     super.didChangeDependencies();
     final bool nextReducedMotion = context.isReducedMotionActive;
+    // WHY: Guard against redundant `configure()` calls on unrelated
+    // InheritedWidget rebuilds (theme/locale/MediaQuery insets) when OS
+    // reduced-motion state has not actually changed.
+    if (_hasSyncedInitialDependencies &&
+        nextReducedMotion == _isReducedMotionActive) {
+      return;
+    }
+    _hasSyncedInitialDependencies = true;
     _isReducedMotionActive = nextReducedMotion;
     _syncControllerConfiguration();
   }

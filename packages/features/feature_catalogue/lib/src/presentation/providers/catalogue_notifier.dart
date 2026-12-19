@@ -29,8 +29,16 @@ final class CatalogueNotifier extends Notifier<CatalogueViewState> {
     final CatalogueSeerrSessionState session = ref.watch(
       catalogueSeerrSessionProvider,
     );
-    final CatalogueFeatureFlagsState flags = ref.watch(
-      catalogueFeatureFlagsProvider,
+    // WHY: Watch strictly module + filters flags so toggling individual For You
+    // rails, cross-link, or detail trailer flags never restarts the Catalogue
+    // Movies/Series feed or cancels in-flight requests.
+    final ({bool isModuleEnabled, bool isFiltersEnabled}) flags = ref.watch(
+      catalogueFeatureFlagsProvider.select(
+        (CatalogueFeatureFlagsState flagsState) => (
+          isModuleEnabled: flagsState.isModuleEnabled,
+          isFiltersEnabled: flagsState.isFiltersEnabled,
+        ),
+      ),
     );
 
     ref.onDispose(() {

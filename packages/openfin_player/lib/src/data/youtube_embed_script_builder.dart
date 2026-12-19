@@ -86,16 +86,33 @@ abstract final class YoutubeEmbedScriptBuilder {
   /// 2. Isolate the raw HTML5 `<video>` element (`data-openfin-keep="1"`) and
   ///    hide 100% of YouTube's UI DOM nodes via `!important` CSS.
   /// 3. Bridge HTML5 `<video>` playback events (`playing`, `pause`, `waiting`,
-  ///    `ended`, `error`, `timeupdate`) and playback commands (`openfinPlay`,
+  ///    `ended`, `error`, and optionally `timeupdate` when
+  ///    [emitProgressEvents] is `true`) and playback commands (`openfinPlay`,
   ///    `openfinPause`, `openfinSeek`, `openfinSetVolume`, `openfinSetRate`,
   ///    `openfinStop`) back to Dart.
+  ///
+  /// Setting [emitProgressEvents] to `false` (ambient detail trailers) omits
+  /// the 4 Hz `timeupdate` JS-to-Dart IPC posts while preserving playback
+  /// state, first-frame reveal, error, and ended notifications.
   static String buildInjectionScript({
     required bool coverMode,
     required bool loop,
     required bool autoPlay,
     required bool initialMuted,
+    bool emitProgressEvents = true,
   }) {
     final String objectFit = coverMode ? 'cover' : 'contain';
+    final String timeupdateListenerSnippet = emitProgressEvents
+        ? '''
+    v.addEventListener('timeupdate', function() {
+      openfinPost({
+        type: 'progress',
+        position: v.currentTime || 0,
+        duration: isFinite(v.duration) ? v.duration : 0,
+        bufferedFraction: openfinBufferedFraction(v)
+      });
+    });'''
+        : '';
 
     return '''
 (function() {
@@ -114,6 +131,16 @@ abstract final class YoutubeEmbedScriptBuilder {
   var openfinReportedError = false;
   var openfinAppliedInitialAudio = false;
   var openfinCssInstalled = false;
+  var observer = null;
+
+  function openfinDisconnectObserver() {
+    if (observer) {
+      try {
+        observer.disconnect();
+      } catch (_) {}
+      observer = null;
+    }
+  }
 
   function openfinPost(payload) {
     try {
@@ -135,6 +162,7 @@ abstract final class YoutubeEmbedScriptBuilder {
       var text = (errEl.textContent || '').trim();
       if (style && style.display !== 'none' && text.length > 0) {
         openfinReportedError = true;
+        openfinDisconnectObserver();
         openfinPost({ type: 'error', code: 150 });
         return true;
       }
@@ -199,6 +227,7 @@ abstract final class YoutubeEmbedScriptBuilder {
   function openfinBindVideo(v) {
     if (!v || v === openfinBoundVideo) return;
     openfinBoundVideo = v;
+    openfinDisconnectObserver();
     v.controls = false;
     v.playsInline = true;
     v.loop = openfinLoop;
@@ -266,16 +295,10 @@ abstract final class YoutubeEmbedScriptBuilder {
       });
     });
     v.addEventListener('error', function() {
+      openfinDisconnectObserver();
       openfinPost({ type: 'error', code: 5 });
     });
-    v.addEventListener('timeupdate', function() {
-      openfinPost({
-        type: 'progress',
-        position: v.currentTime || 0,
-        duration: isFinite(v.duration) ? v.duration : 0,
-        bufferedFraction: openfinBufferedFraction(v)
-      });
-    });
+$timeupdateListenerSnippet
 
     if (openfinAutoPlay && v.paused) {
       try {
@@ -369,6 +392,7 @@ abstract final class YoutubeEmbedScriptBuilder {
   };
 
   window.openfinStop = function() {
+    openfinDisconnectObserver();
     try {
       var mp = openfinMoviePlayer();
       if (mp && typeof mp.stopVideo === 'function') mp.stopVideo();
@@ -377,10 +401,12 @@ abstract final class YoutubeEmbedScriptBuilder {
   };
 
   window.__openfinSyncVideo();
-  var observer = new MutationObserver(function() {
-    window.__openfinSyncVideo();
-  });
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  if (!openfinBoundVideo && !openfinReportedError) {
+    observer = new MutationObserver(function() {
+      window.__openfinSyncVideo();
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+  }
 
   var pollCount = 0;
   var bootPoll = setInterval(function() {
@@ -388,6 +414,7 @@ abstract final class YoutubeEmbedScriptBuilder {
     window.__openfinSyncVideo();
     if (openfinBoundVideo || openfinReportedError || pollCount > 40) {
       clearInterval(bootPoll);
+      openfinDisconnectObserver();
     }
   }, 150);
 })();

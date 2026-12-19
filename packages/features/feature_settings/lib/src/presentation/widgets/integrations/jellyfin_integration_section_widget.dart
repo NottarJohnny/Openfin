@@ -50,14 +50,14 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     JellyfinSessionCredentials credentials,
-    NetworkTransportViewState transportState,
+    List<IpCidrBlock> allowedIpBlocks,
   ) async {
     await ServerEndpointEditDialogWidget.show(
       context: context,
       initialWebServerUrl: credentials.serverUrl,
       initialVpnServerUrl: credentials.vpnServerUrl,
       initialUseSameUrlForVpn: credentials.useSameUrlForVpn,
-      allowedIpBlocks: transportState.allowedIpBlocks,
+      allowedIpBlocks: allowedIpBlocks,
       onSave: ref
           .read(jellyfinConnectionProvider.notifier)
           .updateServerEndpoints,
@@ -74,9 +74,26 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
     final JellyfinConnectionNotifier connectionNotifier = ref.read(
       jellyfinConnectionProvider.notifier,
     );
-    final NetworkTransportViewState transportState = ref.watch(
-      networkTransportProvider,
+    // WHY: Selecting strictly transport mode, VPN capability flag, and stored
+    // profile prevents RX/TX byte-counter telemetry ticks from rebuilding the
+    // Jellyfin form or summary card.
+    final ({
+      NetworkTransportMode effectiveMode,
+      bool isWireguardCapabilityEnabled,
+      WireguardTunnelProfile? storedProfile,
+    })
+    transportSummary = ref.watch(
+      networkTransportProvider.select(
+        (NetworkTransportViewState state) => (
+          effectiveMode: state.effectiveMode,
+          isWireguardCapabilityEnabled: state.isWireguardCapabilityEnabled,
+          storedProfile: state.storedProfile,
+        ),
+      ),
     );
+    final List<IpCidrBlock> allowedIpBlocks =
+        transportSummary.storedProfile?.parsedAllowedIpBlocks ??
+        const <IpCidrBlock>[];
     final JellyfinStatusBadgeDescriptor badgeDescriptor =
         JellyfinStatusBadgeResolver.resolve(
           status: connectionState.status,
@@ -89,7 +106,7 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
             connectionState.status == JellyfinConnectionStatus.offline ||
             connectionState.status == JellyfinConnectionStatus.connecting);
     final bool isMissingActiveModeUrl = connectionState
-        .isMissingServerUrlForMode(transportState.effectiveMode);
+        .isMissingServerUrlForMode(transportSummary.effectiveMode);
 
     return GlassCardWidget(
       key: const ValueKey<String>('jellyfin_integration_section_card'),
@@ -108,7 +125,7 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
               icon: badgeDescriptor.icon,
             ),
           ),
-          if (transportState.isWireguardCapabilityEnabled) ...<Widget>[
+          if (transportSummary.isWireguardCapabilityEnabled) ...<Widget>[
             const SizedBox(height: OpenfinSpacing.medium),
             IntegrationActiveTransportBannerWidget(
               key: const ValueKey<String>('jellyfin_active_transport_banner'),
@@ -122,10 +139,11 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
               key: const ValueKey<String>('jellyfin_missing_mode_url_banner'),
               icon: Icons.edit_location_alt_outlined,
               tone: GlassStatusTone.warning,
-              title: transportState.effectiveMode == NetworkTransportMode.web
+              title: transportSummary.effectiveMode == NetworkTransportMode.web
                   ? localizations.serverMissingWebUrlBannerTitle
                   : localizations.serverMissingVpnUrlBannerTitle,
-              message: transportState.effectiveMode == NetworkTransportMode.web
+              message:
+                  transportSummary.effectiveMode == NetworkTransportMode.web
                   ? localizations.serverMissingWebUrlBannerMessage
                   : localizations.serverMissingVpnUrlBannerMessage,
               dismissLabel: localizations.serverActionEditEndpoints,
@@ -135,7 +153,7 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
                       context,
                       ref,
                       connectionState.credentials!,
-                      transportState,
+                      allowedIpBlocks,
                     ),
             ),
           ] else if (connectionState.status ==
@@ -188,9 +206,9 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
             JellyfinConnectedSummaryWidget(
               credentials: connectionState.credentials!,
               status: connectionState.status,
-              activeTransportMode: transportState.effectiveMode,
+              activeTransportMode: transportSummary.effectiveMode,
               isVpnCapabilityEnabled:
-                  transportState.isWireguardCapabilityEnabled,
+                  transportSummary.isWireguardCapabilityEnabled,
               isActionInFlight: connectionState.isActionInFlight,
               serverInfo: connectionState.serverInfo,
               userProfile: connectionState.userProfile,
@@ -199,7 +217,7 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
                 context,
                 ref,
                 connectionState.credentials!,
-                transportState,
+                allowedIpBlocks,
               ),
               onDisconnectConfirmed: connectionNotifier.disconnect,
             )
@@ -209,10 +227,10 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
                   connectionState.status ==
                   JellyfinConnectionStatus.sessionExpired,
               isSubmitting: connectionState.isActionInFlight,
-              activeTransportMode: transportState.effectiveMode,
+              activeTransportMode: transportSummary.effectiveMode,
               isVpnCapabilityEnabled:
-                  transportState.isWireguardCapabilityEnabled,
-              allowedIpBlocks: transportState.allowedIpBlocks,
+                  transportSummary.isWireguardCapabilityEnabled,
+              allowedIpBlocks: allowedIpBlocks,
               initialCredentials: connectionState.credentials,
               onSubmit: connectionNotifier.connect,
               onDisconnectPressed:

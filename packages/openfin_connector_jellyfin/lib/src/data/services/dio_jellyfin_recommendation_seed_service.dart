@@ -174,9 +174,13 @@ final class DioJellyfinRecommendationSeedService
           stackTrace: stackTrace,
         ),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
+  }
+
+  /// Releases any owned pooled HTTP adapter without touching an externally
+  /// injected shared adapter.
+  void close({bool force = false}) {
+    _clientFactory.close(force: force);
   }
 
   Options _buildAuthOptions({
@@ -272,11 +276,5 @@ final class DioJellyfinRecommendationSeedService
       accessToken: trimmedAccessToken,
       validationError: null,
     );
-  }
-
-  void _closeClientIfOwned(Dio dioClient) {
-    if (_clientFactory.httpClientAdapter == null) {
-      dioClient.close();
-    }
   }
 }
