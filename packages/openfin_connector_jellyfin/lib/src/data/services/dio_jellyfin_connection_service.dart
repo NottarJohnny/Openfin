@@ -84,8 +84,6 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -231,8 +229,6 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -284,32 +280,59 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
 
     final Dio dioClient = _clientFactory.createClient(canonicalServerUrl);
     try {
-      // WHY: Call `GET Users/Me` before `GET System/Info/Public` so an expired
-      // token (`401`) or disabled/forbidden user (`403`) fails fast without
-      // issuing a redundant secondary request.
-      final Response<Object?> userResponse = await dioClient.get<Object?>(
-        JellyfinApiPaths.currentUser,
-        options: Options(
-          headers: <String, Object?>{
-            _authorizationHeaderName: authorizationHeader,
-          },
-        ),
+      // WHY: Dispatch `GET Users/Me` and `GET System/Info/Public` in parallel
+      // to cut startup/reconnection validation latency in half over mobile/VPN
+      // links, while capturing both futures so neither can leak an unhandled
+      // async error and inspecting `Users/Me` first so `401`/`403` auth errors
+      // strictly take precedence over secondary public-info failures.
+      final Future<
+        ({JellyfinUserProfile? value, Object? error, StackTrace? stackTrace})
+      >
+      userFuture = _captureFuture<JellyfinUserProfile>(
+        _fetchCurrentUserProfile(dioClient, authorizationHeader),
       );
-      final JellyfinUserDto userDto = JellyfinUserDto.fromJson(
-        userResponse.data,
+      final Future<
+        ({
+          JellyfinPublicSystemInfo? value,
+          Object? error,
+          StackTrace? stackTrace,
+        })
+      >
+      serverInfoFuture = _captureFuture<JellyfinPublicSystemInfo>(
+        _fetchPublicSystemInfo(dioClient),
       );
-      final JellyfinUserProfile userProfile = JellyfinUserMapper.toDomain(
-        userDto,
-      );
-      final JellyfinPublicSystemInfo serverInfo = await _fetchPublicSystemInfo(
-        dioClient,
-      );
+
+      final ({
+        JellyfinUserProfile? value,
+        Object? error,
+        StackTrace? stackTrace,
+      })
+      userOutcome = await userFuture;
+      final ({
+        JellyfinPublicSystemInfo? value,
+        Object? error,
+        StackTrace? stackTrace,
+      })
+      serverInfoOutcome = await serverInfoFuture;
+
+      if (userOutcome.error != null) {
+        Error.throwWithStackTrace(
+          userOutcome.error!,
+          userOutcome.stackTrace ?? StackTrace.current,
+        );
+      }
+      if (serverInfoOutcome.error != null) {
+        Error.throwWithStackTrace(
+          serverInfoOutcome.error!,
+          serverInfoOutcome.stackTrace ?? StackTrace.current,
+        );
+      }
 
       return ObjectResult<JellyfinSessionValidationResult>.success(
         actionType: request.actionType,
         data: JellyfinSessionValidationResult(
-          serverInfo: serverInfo,
-          userProfile: userProfile,
+          serverInfo: serverInfoOutcome.value!,
+          userProfile: userOutcome.value!,
         ),
       );
     } on DioException catch (dioException, stackTrace) {
@@ -329,8 +352,6 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -400,8 +421,38 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
         status: mappedFailure.status,
         error: mappedFailure.error,
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
+    }
+  }
+
+  /// Releases any owned pooled HTTP adapter without touching an externally
+  /// injected shared adapter.
+  void close({bool force = false}) {
+    _clientFactory.close(force: force);
+  }
+
+  Future<JellyfinUserProfile> _fetchCurrentUserProfile(
+    Dio dioClient,
+    String authorizationHeader,
+  ) async {
+    final Response<Object?> userResponse = await dioClient.get<Object?>(
+      JellyfinApiPaths.currentUser,
+      options: Options(
+        headers: <String, Object?>{
+          _authorizationHeaderName: authorizationHeader,
+        },
+      ),
+    );
+    final JellyfinUserDto userDto = JellyfinUserDto.fromJson(userResponse.data);
+    return JellyfinUserMapper.toDomain(userDto);
+  }
+
+  Future<({T? value, Object? error, StackTrace? stackTrace})> _captureFuture<T>(
+    Future<T> future,
+  ) async {
+    try {
+      return (value: await future, error: null, stackTrace: null);
+    } on Object catch (caughtError, stackTrace) {
+      return (value: null, error: caughtError, stackTrace: stackTrace);
     }
   }
 
@@ -464,13 +515,5 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
       cause: formatException,
       stackTrace: stackTrace,
     );
-  }
-
-  /// Closes [dioClient] only when the underlying HTTP adapter is owned by this
-  /// factory (not injected as a shared mock adapter by unit tests).
-  void _closeClientIfOwned(Dio dioClient) {
-    if (_clientFactory.httpClientAdapter == null) {
-      dioClient.close();
-    }
   }
 }

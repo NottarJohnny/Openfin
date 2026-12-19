@@ -135,8 +135,6 @@ final class DioSeerrMediaDetailService implements SeerrMediaDetailService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -185,30 +183,33 @@ final class DioSeerrMediaDetailService implements SeerrMediaDetailService {
         );
       }
 
-      final List<SeerrArrServerConfig> resolvedServers =
-          <SeerrArrServerConfig>[];
-      for (final Object? entry in rawList) {
-        final SeerrArrServerDto? summaryDto =
-            SeerrArrServerDto.tryFromSummaryJson(entry);
-        if (summaryDto == null) {
-          continue;
-        }
+      final List<SeerrArrServerDto> summaryDtos = <SeerrArrServerDto>[
+        for (final Object? entry in rawList)
+          if (SeerrArrServerDto.tryFromSummaryJson(entry)
+              case final SeerrArrServerDto parsedSummary)
+            parsedSummary,
+      ];
 
-        final String detailEndpointPath = isRadarr
-            ? SeerrApiPaths.radarrServerDetail(summaryDto.id)
-            : SeerrApiPaths.sonarrServerDetail(summaryDto.id);
-        final Response<Object?> detailResponse = await dioClient.get<Object?>(
-          detailEndpointPath,
-          options: cookieOptions,
-        );
-        final SeerrArrServerDto mergedDto =
-            SeerrArrServerDto.tryFromDetailJson(
-              detailResponse.data,
-              fallbackSummary: summaryDto,
-            ) ??
-            summaryDto;
-        resolvedServers.add(SeerrArrServerMapper.toDomain(mergedDto));
-      }
+      // WHY: Fetch per-server quality profiles and root folders concurrently
+      // via `Future.wait` (keeping list order intact) so multi-Radarr/Sonarr
+      // setups avoid N sequential roundtrips when opening the Request modal.
+      final List<SeerrArrServerConfig> resolvedServers =
+          await Future.wait<SeerrArrServerConfig>(
+            summaryDtos.map((SeerrArrServerDto summaryDto) async {
+              final String detailEndpointPath = isRadarr
+                  ? SeerrApiPaths.radarrServerDetail(summaryDto.id)
+                  : SeerrApiPaths.sonarrServerDetail(summaryDto.id);
+              final Response<Object?> detailResponse = await dioClient
+                  .get<Object?>(detailEndpointPath, options: cookieOptions);
+              final SeerrArrServerDto mergedDto =
+                  SeerrArrServerDto.tryFromDetailJson(
+                    detailResponse.data,
+                    fallbackSummary: summaryDto,
+                  ) ??
+                  summaryDto;
+              return SeerrArrServerMapper.toDomain(mergedDto);
+            }),
+          );
 
       return CollectionResult<SeerrArrServerConfig>.success(
         actionType: request.actionType,
@@ -228,8 +229,6 @@ final class DioSeerrMediaDetailService implements SeerrMediaDetailService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -303,8 +302,6 @@ final class DioSeerrMediaDetailService implements SeerrMediaDetailService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -354,8 +351,6 @@ final class DioSeerrMediaDetailService implements SeerrMediaDetailService {
         status: mappedFailure.status,
         error: mappedFailure.error,
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -418,8 +413,6 @@ final class DioSeerrMediaDetailService implements SeerrMediaDetailService {
         status: mappedFailure.status,
         error: mappedFailure.error,
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -474,8 +467,6 @@ final class DioSeerrMediaDetailService implements SeerrMediaDetailService {
         status: mappedFailure.status,
         error: mappedFailure.error,
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -549,8 +540,6 @@ final class DioSeerrMediaDetailService implements SeerrMediaDetailService {
         actionType: actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -663,10 +652,10 @@ final class DioSeerrMediaDetailService implements SeerrMediaDetailService {
     );
   }
 
-  void _closeClientIfOwned(Dio dioClient) {
-    if (_clientFactory.httpClientAdapter == null) {
-      dioClient.close();
-    }
+  /// Releases any owned pooled HTTP adapter without touching an externally
+  /// injected shared adapter.
+  void close({bool force = false}) {
+    _clientFactory.close(force: force);
   }
 }
 

@@ -446,8 +446,8 @@ void main() {
       expect(result.data!.serverStatus.version, '2.6.0');
     });
 
-    // Context: /api/v1/auth/me rejects an expired connect.sid cookie with HTTP 401.
-    // Expected result: Returns ResultStatus.unauthorized with seerrSessionExpired without issuing a secondary status call.
+    // Context: /api/v1/auth/me rejects an expired connect.sid cookie with HTTP 401 while /api/v1/status runs in parallel.
+    // Expected result: Auth failure takes strict precedence and returns ResultStatus.unauthorized with seerrSessionExpired.
     test('validateSession_expiredCookie401_returnsSessionExpired', () async {
       final StubSeerrHttpClientAdapter adapter = StubSeerrHttpClientAdapter((
         RequestOptions options,
@@ -459,7 +459,13 @@ void main() {
             body: const <String, Object?>{'message': 'Unauthorized'},
           );
         }
-        fail('Secondary requests should not run after HTTP 401.');
+        if (options.uri.path.endsWith('/api/v1/status')) {
+          return StubSeerrHttpClientAdapter.jsonResponse(
+            statusCode: 200,
+            body: buildStatusPayload(version: '2.6.0'),
+          );
+        }
+        fail('Unexpected URI: ${options.uri}');
       });
 
       final DioSeerrConnectionService service = DioSeerrConnectionService(
@@ -477,7 +483,10 @@ void main() {
       expect(result.isFailure, isTrue);
       expect(result.status, ResultStatus.unauthorized);
       expect(result.error?.code, OpenfinErrorCodes.seerrSessionExpired);
-      expect(adapter.recordedRequests.length, 1);
+      expect(
+        adapter.recordedRequests.map((RequestOptions r) => r.uri.path),
+        containsAll(<String>['/api/v1/auth/me', '/api/v1/status']),
+      );
     });
 
     // Context: /api/v1/auth/me rejects an authenticated user with HTTP 403 Forbidden.

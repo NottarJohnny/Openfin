@@ -6,6 +6,7 @@
 /// import `package:openfin_connector_seerr/src/...` directly.
 library;
 
+export 'src/data/client/seerr_pooled_http_client_adapter_factory.dart';
 export 'src/data/services/dio_seerr_catalogue_service.dart';
 export 'src/data/services/dio_seerr_connection_service.dart';
 export 'src/data/services/dio_seerr_media_detail_service.dart';

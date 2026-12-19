@@ -384,11 +384,17 @@ void main() {
       },
     );
 
-    // Context: GET Users/Me returns HTTP 401 Unauthorized for an expired or revoked token.
-    // Expected result: Fails fast with jellyfinSessionExpired without issuing GET System/Info/Public.
+    // Context: GET Users/Me returns HTTP 401 Unauthorized for an expired or revoked token while GET System/Info/Public runs in parallel.
+    // Expected result: Auth failure takes strict precedence and returns jellyfinSessionExpired.
     test('validateSession_http401_returnsSessionExpired', () async {
       final StubJellyfinHttpClientAdapter adapter =
           StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+            if (options.uri.path.endsWith('/System/Info/Public')) {
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: samplePublicSystemInfoJson,
+              );
+            }
             return StubJellyfinHttpClientAdapter.emptyResponse(statusCode: 401);
           });
       final DioJellyfinConnectionService service = DioJellyfinConnectionService(
@@ -407,15 +413,23 @@ void main() {
       expect(result.isFailure, isTrue);
       expect(result.status, ResultStatus.unauthorized);
       expect(result.error?.code, OpenfinErrorCodes.jellyfinSessionExpired);
-      expect(adapter.recordedRequests.length, 1);
-      expect(adapter.recordedRequests.single.uri.path, '/Users/Me');
+      expect(
+        adapter.recordedRequests.map((RequestOptions r) => r.uri.path),
+        containsAll(<String>['/Users/Me', '/System/Info/Public']),
+      );
     });
 
-    // Context: GET Users/Me returns HTTP 403 Forbidden for a disabled or restricted account.
-    // Expected result: Fails fast with jellyfinInsufficientPermissions without issuing GET System/Info/Public.
+    // Context: GET Users/Me returns HTTP 403 Forbidden for a disabled or restricted account while GET System/Info/Public runs in parallel.
+    // Expected result: Auth failure takes strict precedence and returns jellyfinInsufficientPermissions.
     test('validateSession_http403_returnsInsufficientPermissions', () async {
       final StubJellyfinHttpClientAdapter adapter =
           StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+            if (options.uri.path.endsWith('/System/Info/Public')) {
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: samplePublicSystemInfoJson,
+              );
+            }
             return StubJellyfinHttpClientAdapter.emptyResponse(statusCode: 403);
           });
       final DioJellyfinConnectionService service = DioJellyfinConnectionService(
@@ -437,7 +451,10 @@ void main() {
         result.error?.code,
         OpenfinErrorCodes.jellyfinInsufficientPermissions,
       );
-      expect(adapter.recordedRequests.length, 1);
+      expect(
+        adapter.recordedRequests.map((RequestOptions r) => r.uri.path),
+        containsAll(<String>['/Users/Me', '/System/Info/Public']),
+      );
     });
 
     // Context: Logging out an active Jellyfin session.

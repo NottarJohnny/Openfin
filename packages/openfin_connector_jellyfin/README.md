@@ -6,7 +6,7 @@ Pure-Dart `dio` HTTP client connector implementing Openfin's `JellyfinConnection
 - Normalizes and validates user-entered HTTPS server URLs (supporting custom ports and reverse-proxy subpaths) while rejecting cleartext `http://` before any network I/O.
 - Probes Jellyfin public server info (`GET System/Info/Public`) to verify reachability, valid Jellyfin identity, and completed initial setup (`StartupWizardCompleted: true`).
 - Authenticates users via `POST Users/AuthenticateByName` with sanitized `MediaBrowser` `Authorization` client metadata (`Client="Openfin"`, `Device`, stable `DeviceId`, `Version`), returning passwordless `JellyfinSessionCredentials` with only the server-issued `AccessToken`.
-- Validates persisted sessions (`GET Users/Me` first for fast `401`/`403` handling, followed by `GET System/Info/Public`) and performs best-effort server sign-out (`POST Sessions/Logout`), mapping all HTTP, TLS, timeout, and payload failures into typed `BaseResult` errors.
+- Validates persisted sessions by querying `GET Users/Me` and `GET System/Info/Public` in parallel (preserving `401`/`403` auth failure precedence), shares a pooled `IOHttpClientAdapter` (`JellyfinPooledHttpClientAdapterFactory`) with keep-alive socket reuse and `'DIRECT'` loopback proxy bypass, and performs best-effort server sign-out (`POST Sessions/Logout`), mapping all HTTP, TLS, timeout, and payload failures into typed `BaseResult` errors.
 - Fetches movie libraries (`GET Users/{userId}/Views` filtered to `CollectionType == 'movies'`), movie genres (`GET Genres`), and paginated movies (`GET Users/{userId}/Items` combining library scope, search, sort, genre, release-year range via `MinPremiereDate`/`MaxPremiereDate`, minimum community rating via `MinCommunityRating`, watched status, and favorites) with reverse-proxy-safe optimized poster URLs (`Items/{itemId}/Images/Primary`).
 - Fetches TV series libraries (`GET Users/{userId}/Views` filtered to `CollectionType == 'tvshows'`), TV series genres (`GET Genres` with `IncludeItemTypes=Series`), and paginated TV series (`GET Users/{userId}/Items` with `IncludeItemTypes=Series`, premiere-year range via `MinPremiereDate`/`MaxPremiereDate`, minimum community rating via `MinCommunityRating`, status/end-year normalization, and unplayed episode counts).
 - Fetches full Movie/Series detail records (`GET Users/{userId}/Items/{itemId}` with technical `MediaStreams`, physical `MediaSources`, `LocalTrailerCount`, and `RemoteTrailers` parsing), read-only server-hosted Local Trailers (`GET Users/{userId}/Items/{itemId}/LocalTrailers` with zero playback reporting), seasons (`GET Shows/{seriesId}/Seasons` with `Specials` sorted last), season episodes (`GET Shows/{seriesId}/Episodes` including `MediaSources`), NextUp episodes (`GET Shows/NextUp` including `MediaSources`), favorite/played mutations (`POST`/`DELETE Users/{userId}/FavoriteItems/{itemId}` and `PlayedItems/{itemId}`), and TMDB/IMDb external-ID cross-link lookups (`AnyProviderIdEquals`).
@@ -22,6 +22,7 @@ Exported exclusively through `package:openfin_connector_jellyfin/openfin_connect
 - `DioJellyfinRecommendationSeedService`
 - `DioJellyfinSeriesService`
 - `JellyfinHttpClientConfig`
+- `JellyfinPooledHttpClientAdapterFactory`
 
 ## Modules & Feature Flags
 - Pure data/transport connector package; does not register UI modules or feature flags directly.

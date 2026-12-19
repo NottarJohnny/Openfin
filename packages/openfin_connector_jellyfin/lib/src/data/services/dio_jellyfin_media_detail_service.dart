@@ -110,8 +110,6 @@ final class DioJellyfinMediaDetailService
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -172,8 +170,6 @@ final class DioJellyfinMediaDetailService
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -254,8 +250,6 @@ final class DioJellyfinMediaDetailService
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -320,8 +314,6 @@ final class DioJellyfinMediaDetailService
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -372,8 +364,6 @@ final class DioJellyfinMediaDetailService
         status: mappedFailure.status,
         error: mappedFailure.error,
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -422,8 +412,6 @@ final class DioJellyfinMediaDetailService
         status: mappedFailure.status,
         error: mappedFailure.error,
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -511,8 +499,6 @@ final class DioJellyfinMediaDetailService
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -601,8 +587,6 @@ final class DioJellyfinMediaDetailService
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -841,10 +825,10 @@ final class DioJellyfinMediaDetailService
     );
   }
 
-  void _closeClientIfOwned(Dio dioClient) {
-    if (_clientFactory.httpClientAdapter == null) {
-      dioClient.close();
-    }
+  /// Releases any owned pooled HTTP adapter without touching an externally
+  /// injected shared adapter.
+  void close({bool force = false}) {
+    _clientFactory.close(force: force);
   }
 }
 
