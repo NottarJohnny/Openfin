@@ -203,6 +203,7 @@ final class _PlayerPageState extends ConsumerState<PlayerPage>
           unawaited(notifier.selectMediaSource(mediaSourceId)),
       onDismissTransientNotice: notifier.dismissTransientNotice,
       onOpenCastPicker: () => unawaited(notifier.openCastPicker()),
+      timelineProgressListenable: notifier.timelineProgressListenable,
     );
 
     final String formattedTitle = PlayerTitleFormatter.formatTitle(

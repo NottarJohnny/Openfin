@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 
@@ -9,9 +11,10 @@ import 'package:openfin_core/openfin_core.dart';
 /// - **Double tap left/right**: seeks `-10s` / `+10s` (accumulating consecutive
 ///   taps without revealing the full HUD).
 /// - **Vertical drag on left half**: adjusts session-local screen brightness
-///   without revealing the full HUD.
+///   without revealing the full HUD, coalesced to ~30 Hz (`33 ms`) to avoid
+///   flooding OS brightness/volume MethodChannels on 120 Hz touchscreens.
 /// - **Vertical drag on right half**: adjusts device media volume without
-///   revealing the full HUD.
+///   revealing the full HUD, coalesced to ~30 Hz (`33 ms`).
 /// - **Two-finger pinch**: pinch out (`scale > 1.15`) switches to
 ///   [PlayerVideoFitMode.cover]; pinch in (`scale < 0.85`) switches to
 ///   [PlayerVideoFitMode.contain].
@@ -39,6 +42,12 @@ final class PlayerGestureOverlayWidget extends StatefulWidget {
   /// Vertical pixel travel representing a full `0.0 -> 1.0` brightness/volume
   /// sweep (`260dp`).
   static const double _fullRangeSwipePixels = 260.0;
+
+  /// Throttle window (`33 ms`, ~30 Hz) coalescing high-rate pointer updates
+  /// during vertical brightness/volume swipes into bounded platform IPCs.
+  static const Duration verticalSwipeThrottleInterval = Duration(
+    milliseconds: 33,
+  );
 
   /// When `true`, all gestures are ignored cleanly.
   final bool isControlsLocked;
@@ -83,6 +92,37 @@ final class _PlayerGestureOverlayWidgetState
   bool? _activeVerticalSwipeIsBrightness;
   bool _isPinching = false;
   bool _hasCommittedPinchInGesture = false;
+  double _pendingAccumulatedNormalizedDelta = 0.0;
+  DateTime? _lastSwipeEmitAt;
+  Timer? _swipeThrottleTimer;
+
+  void _flushPendingVerticalSwipeDelta({
+    required bool isBrightness,
+    DateTime? timestamp,
+  }) {
+    _swipeThrottleTimer?.cancel();
+    _swipeThrottleTimer = null;
+    final double accumulatedDelta = _pendingAccumulatedNormalizedDelta;
+    if (accumulatedDelta == 0.0) {
+      return;
+    }
+    _pendingAccumulatedNormalizedDelta = 0.0;
+    _lastSwipeEmitAt = timestamp ?? DateTime.now();
+    widget.onVerticalSwipeUpdate(isBrightness, accumulatedDelta);
+  }
+
+  void _resetSwipeThrottleState() {
+    _swipeThrottleTimer?.cancel();
+    _swipeThrottleTimer = null;
+    _pendingAccumulatedNormalizedDelta = 0.0;
+    _lastSwipeEmitAt = null;
+  }
+
+  @override
+  void dispose() {
+    _resetSwipeThrottleState();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +153,7 @@ final class _PlayerGestureOverlayWidgetState
           },
           onScaleStart: (ScaleStartDetails details) {
             _hasCommittedPinchInGesture = false;
+            _resetSwipeThrottleState();
             if (details.pointerCount >= 2) {
               _isPinching = true;
               _activeVerticalSwipeIsBrightness = null;
@@ -133,7 +174,13 @@ final class _PlayerGestureOverlayWidgetState
           onScaleUpdate: (ScaleUpdateDetails details) {
             if (_isPinching || details.pointerCount >= 2) {
               _isPinching = true;
-              if (_activeVerticalSwipeIsBrightness != null) {
+              final bool? outgoingSwipeIsBrightness =
+                  _activeVerticalSwipeIsBrightness;
+              if (outgoingSwipeIsBrightness != null) {
+                _flushPendingVerticalSwipeDelta(
+                  isBrightness: outgoingSwipeIsBrightness,
+                );
+                _resetSwipeThrottleState();
                 _activeVerticalSwipeIsBrightness = null;
                 widget.onVerticalSwipeEnd();
               }
@@ -163,12 +210,45 @@ final class _PlayerGestureOverlayWidgetState
             // Swiping upward (negative dy) increases brightness/volume.
             final double normalizedDelta =
                 -dy / PlayerGestureOverlayWidget._fullRangeSwipePixels;
-            widget.onVerticalSwipeUpdate(isBrightness, normalizedDelta);
+            _pendingAccumulatedNormalizedDelta += normalizedDelta;
+
+            // WHY: 120 Hz touchscreens emit up to 120 pointer updates/sec.
+            // Coalescing deltas into a 33 ms (~30 Hz) window keeps feedback
+            // smooth while cutting platform brightness/volume IPC traffic by 4x.
+            final DateTime now = DateTime.now();
+            final DateTime? lastEmitAt = _lastSwipeEmitAt;
+            if (lastEmitAt == null ||
+                now.difference(lastEmitAt) >=
+                    PlayerGestureOverlayWidget.verticalSwipeThrottleInterval) {
+              _flushPendingVerticalSwipeDelta(
+                isBrightness: isBrightness,
+                timestamp: now,
+              );
+            } else if (_swipeThrottleTimer == null) {
+              final Duration remainingDelay =
+                  PlayerGestureOverlayWidget.verticalSwipeThrottleInterval -
+                  now.difference(lastEmitAt);
+              _swipeThrottleTimer = Timer(remainingDelay, () {
+                _swipeThrottleTimer = null;
+                final bool? activeIsBrightness =
+                    _activeVerticalSwipeIsBrightness;
+                if (mounted && activeIsBrightness != null) {
+                  _flushPendingVerticalSwipeDelta(
+                    isBrightness: activeIsBrightness,
+                  );
+                }
+              });
+            }
           },
           onScaleEnd: (_) {
-            if (!_isPinching && _activeVerticalSwipeIsBrightness != null) {
+            final bool? activeIsBrightness = _activeVerticalSwipeIsBrightness;
+            if (!_isPinching && activeIsBrightness != null) {
+              // Flush any trailing accumulated delta before ending the gesture
+              // so zero vertical travel is lost at lift-off.
+              _flushPendingVerticalSwipeDelta(isBrightness: activeIsBrightness);
               widget.onVerticalSwipeEnd();
             }
+            _resetSwipeThrottleState();
             _activeVerticalSwipeIsBrightness = null;
             _isPinching = false;
             _hasCommittedPinchInGesture = false;

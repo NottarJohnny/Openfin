@@ -7,6 +7,7 @@ export 'src/data/media_kit_track_mapper.dart';
 export 'src/data/openfin_player_bootstrap.dart';
 export 'src/data/youtube_embed_script_builder.dart';
 export 'src/data/youtube_iframe_player_engine.dart';
+export 'src/domain/media_kit_engine_profile.dart';
 export 'src/presentation/media_kit_subtitle_configuration_mapper.dart';
 export 'src/presentation/media_kit_video_fit_mapper.dart';
 export 'src/presentation/media_kit_video_surface_widget.dart';
