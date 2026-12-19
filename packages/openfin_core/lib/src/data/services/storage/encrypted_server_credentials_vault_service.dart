@@ -15,6 +15,7 @@ import '../../../domain/results/action_result.dart';
 import '../../../domain/results/object_result.dart';
 import '../../../domain/results/openfin_error.dart';
 import '../../../domain/results/result_action_type.dart';
+import '../../../domain/results/result_status.dart';
 import '../../../domain/services/storage/secure_key_value_store.dart';
 import '../../../domain/services/storage/server_credentials_vault_service.dart';
 import '../../mappers/jellyfin_session_credentials_mapper.dart';
@@ -35,7 +36,7 @@ final class EncryptedServerCredentialsVaultService
     implements ServerCredentialsVaultService {
   /// Creates an [EncryptedServerCredentialsVaultService] backed by
   /// [secureKeyValueStore].
-  const EncryptedServerCredentialsVaultService({
+  EncryptedServerCredentialsVaultService({
     required SecureKeyValueStore secureKeyValueStore,
     this.jellyfinStorageKey =
         OpenfinSecureStorageKeys.jellyfinSessionCredentials,
@@ -75,73 +76,154 @@ final class EncryptedServerCredentialsVaultService
   /// Encrypted storage key storing the optional serialized WireGuard profile.
   final String wireguardProfileStorageKey;
 
+  // WHY: Repeated vault reads during startup hydration, origin allowlist
+  // seeding, and session validation otherwise trigger redundant OS keyring
+  // IPC and AES-GCM decryption. Per-integration read-through caches are
+  // invalidated deterministically on save/clear while keeping failure reads
+  // uncached so corrupted/locked keyrings recover immediately once fixed.
+  bool _hasCachedJellyfinCredentials = false;
+  JellyfinSessionCredentials? _cachedJellyfinCredentials;
+
+  bool _hasCachedSeerrCredentials = false;
+  SeerrSessionCredentials? _cachedSeerrCredentials;
+
   /// Reads and schema-validates persisted Jellyfin session credentials.
   @override
   Future<ObjectResult<JellyfinSessionCredentials?>> getJellyfinCredentials(
     GetJellyfinCredentialsRequest request,
-  ) => _readCredentials<JellyfinSessionCredentials>(
-    storageKey: jellyfinStorageKey,
-    integrationLabel: _jellyfinLabel,
-    actionType: request.actionType,
-    decodePayload: _jellyfinMapper.decodeFromJson,
-  );
+  ) async {
+    if (_hasCachedJellyfinCredentials) {
+      return ObjectResult<JellyfinSessionCredentials?>.success(
+        actionType: request.actionType,
+        data: _cachedJellyfinCredentials,
+      );
+    }
+    final ObjectResult<JellyfinSessionCredentials?> readResult =
+        await _readCredentials<JellyfinSessionCredentials>(
+          storageKey: jellyfinStorageKey,
+          integrationLabel: _jellyfinLabel,
+          actionType: request.actionType,
+          decodePayload: _jellyfinMapper.decodeFromJson,
+        );
+    if (readResult.isSuccess) {
+      _hasCachedJellyfinCredentials = true;
+      _cachedJellyfinCredentials = readResult.data;
+    }
+    return readResult;
+  }
 
   /// Validates, normalizes, and encrypts Jellyfin session credentials.
   @override
   Future<ObjectResult<JellyfinSessionCredentials>> saveJellyfinCredentials(
     SaveJellyfinCredentialsRequest request,
-  ) => _saveCredentials<JellyfinSessionCredentials>(
-    storageKey: jellyfinStorageKey,
-    integrationLabel: _jellyfinLabel,
-    actionType: request.actionType,
-    candidate: request.credentials,
-    validateAndNormalize: _jellyfinMapper.validateAndNormalize,
-    encodePayload: _jellyfinMapper.encodeToJson,
-  );
+  ) async {
+    final ObjectResult<JellyfinSessionCredentials> saveResult =
+        await _saveCredentials<JellyfinSessionCredentials>(
+          storageKey: jellyfinStorageKey,
+          integrationLabel: _jellyfinLabel,
+          actionType: request.actionType,
+          candidate: request.credentials,
+          validateAndNormalize: _jellyfinMapper.validateAndNormalize,
+          encodePayload: _jellyfinMapper.encodeToJson,
+        );
+    if (saveResult.isSuccess) {
+      _hasCachedJellyfinCredentials = true;
+      _cachedJellyfinCredentials = saveResult.data;
+    } else if (saveResult.status != ResultStatus.validationError) {
+      _hasCachedJellyfinCredentials = false;
+      _cachedJellyfinCredentials = null;
+    }
+    return saveResult;
+  }
 
   /// Deletes persisted Jellyfin session credentials without touching Seerr.
   @override
   Future<ActionResult> clearJellyfinCredentials(
     ClearJellyfinCredentialsRequest request,
-  ) => _clearCredentials(
-    storageKey: jellyfinStorageKey,
-    integrationLabel: _jellyfinLabel,
-    actionType: request.actionType,
-  );
+  ) async {
+    final ActionResult clearResult = await _clearCredentials(
+      storageKey: jellyfinStorageKey,
+      integrationLabel: _jellyfinLabel,
+      actionType: request.actionType,
+    );
+    if (clearResult.isSuccess) {
+      _hasCachedJellyfinCredentials = true;
+      _cachedJellyfinCredentials = null;
+    } else {
+      _hasCachedJellyfinCredentials = false;
+      _cachedJellyfinCredentials = null;
+    }
+    return clearResult;
+  }
 
   /// Reads and schema-validates persisted Seerr session credentials.
   @override
   Future<ObjectResult<SeerrSessionCredentials?>> getSeerrCredentials(
     GetSeerrCredentialsRequest request,
-  ) => _readCredentials<SeerrSessionCredentials>(
-    storageKey: seerrStorageKey,
-    integrationLabel: _seerrLabel,
-    actionType: request.actionType,
-    decodePayload: _seerrMapper.decodeFromJson,
-  );
+  ) async {
+    if (_hasCachedSeerrCredentials) {
+      return ObjectResult<SeerrSessionCredentials?>.success(
+        actionType: request.actionType,
+        data: _cachedSeerrCredentials,
+      );
+    }
+    final ObjectResult<SeerrSessionCredentials?> readResult =
+        await _readCredentials<SeerrSessionCredentials>(
+          storageKey: seerrStorageKey,
+          integrationLabel: _seerrLabel,
+          actionType: request.actionType,
+          decodePayload: _seerrMapper.decodeFromJson,
+        );
+    if (readResult.isSuccess) {
+      _hasCachedSeerrCredentials = true;
+      _cachedSeerrCredentials = readResult.data;
+    }
+    return readResult;
+  }
 
   /// Validates, normalizes, and encrypts Seerr session credentials.
   @override
   Future<ObjectResult<SeerrSessionCredentials>> saveSeerrCredentials(
     SaveSeerrCredentialsRequest request,
-  ) => _saveCredentials<SeerrSessionCredentials>(
-    storageKey: seerrStorageKey,
-    integrationLabel: _seerrLabel,
-    actionType: request.actionType,
-    candidate: request.credentials,
-    validateAndNormalize: _seerrMapper.validateAndNormalize,
-    encodePayload: _seerrMapper.encodeToJson,
-  );
+  ) async {
+    final ObjectResult<SeerrSessionCredentials> saveResult =
+        await _saveCredentials<SeerrSessionCredentials>(
+          storageKey: seerrStorageKey,
+          integrationLabel: _seerrLabel,
+          actionType: request.actionType,
+          candidate: request.credentials,
+          validateAndNormalize: _seerrMapper.validateAndNormalize,
+          encodePayload: _seerrMapper.encodeToJson,
+        );
+    if (saveResult.isSuccess) {
+      _hasCachedSeerrCredentials = true;
+      _cachedSeerrCredentials = saveResult.data;
+    } else if (saveResult.status != ResultStatus.validationError) {
+      _hasCachedSeerrCredentials = false;
+      _cachedSeerrCredentials = null;
+    }
+    return saveResult;
+  }
 
   /// Deletes persisted Seerr session credentials without touching Jellyfin.
   @override
   Future<ActionResult> clearSeerrCredentials(
     ClearSeerrCredentialsRequest request,
-  ) => _clearCredentials(
-    storageKey: seerrStorageKey,
-    integrationLabel: _seerrLabel,
-    actionType: request.actionType,
-  );
+  ) async {
+    final ActionResult clearResult = await _clearCredentials(
+      storageKey: seerrStorageKey,
+      integrationLabel: _seerrLabel,
+      actionType: request.actionType,
+    );
+    if (clearResult.isSuccess) {
+      _hasCachedSeerrCredentials = true;
+      _cachedSeerrCredentials = null;
+    } else {
+      _hasCachedSeerrCredentials = false;
+      _cachedSeerrCredentials = null;
+    }
+    return clearResult;
+  }
 
   /// Reads raw secret JSON from [storageKey] and delegates schema decoding to
   /// [decodePayload], keeping `null` (unconfigured) distinct from corruption.

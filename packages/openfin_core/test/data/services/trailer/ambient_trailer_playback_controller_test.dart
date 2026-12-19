@@ -378,7 +378,7 @@ void main() {
           isReducedMotionActive: false,
         );
 
-        expect(engineFactory.createdEngines.single.stopCalls, equals(1));
+        expect(engineFactory.createdEngines.single.stopCalls, equals(0));
         expect(engineFactory.createdEngines.single.disposeCalls, equals(1));
         expect(controller.activeEngine, isNull);
         expect(
@@ -477,8 +477,8 @@ void main() {
     );
 
     // Context: Ambient trailer is playing and AmbientTrailerFocusCoordinator emits a focus-lost event.
-    // Expected result: Immediately pauses playback and mutes audio.
-    test('focusCoordinator_notifyFocusLost_pausesAmbientPlayback', () async {
+    // Expected result: Immediately disposes the active engine to release decoder RAM and resets audio to muted.
+    test('focusCoordinator_notifyFocusLost_disposesAmbientEngine', () async {
       final _FakeTrailerStreamResolverService resolver =
           _FakeTrailerStreamResolverService();
       final _FakeOpenfinPlayerEngineFactory engineFactory =
@@ -514,7 +514,9 @@ void main() {
         equals(AmbientTrailerPlaybackStatus.paused),
       );
       expect(controller.currentState.isMuted, isTrue);
-      expect(engineFactory.createdEngines.single.pauseCalls, equals(1));
+      expect(controller.currentState.hasActiveEngine, isFalse);
+      expect(controller.activeEngine, isNull);
+      expect(engineFactory.createdEngines.single.disposeCalls, equals(1));
     });
   });
 }

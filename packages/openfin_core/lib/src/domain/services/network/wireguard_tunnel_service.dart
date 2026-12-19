@@ -3,6 +3,7 @@ import '../../models/network/wireguard_tunnel_telemetry.dart';
 import '../../requests/network/connect_wireguard_tunnel_request.dart';
 import '../../requests/network/disconnect_wireguard_tunnel_request.dart';
 import '../../requests/network/get_wireguard_tunnel_telemetry_request.dart';
+import '../../requests/network/notify_wireguard_network_changed_request.dart';
 import '../../requests/network/parse_wireguard_config_request.dart';
 import '../../requests/network/reconnect_wireguard_tunnel_request.dart';
 import '../../requests/network/update_wireguard_allowed_origins_request.dart';
@@ -38,6 +39,18 @@ abstract interface class WireguardTunnelService {
   /// 256-bit loopback capability token.
   Future<ObjectResult<WireguardTunnelTelemetry>> reconnectTunnel(
     ReconnectWireguardTunnelRequest request,
+  );
+
+  /// Non-destructively rebinds UDP sockets (`BindUpdate`), flushes idle
+  /// upstream HTTP connections (`CloseIdleConnections`), and runs a fast peer
+  /// liveness probe within [NotifyWireguardNetworkChangedRequest.probeTimeout]
+  /// without tearing down the active loopback port or capability token.
+  ///
+  /// Returns `ObjectResult.success` with refreshed telemetry when the peer
+  /// remains reachable, or `ObjectResult.failure` (`ResultStatus.offline`) when
+  /// the caller should fall back to a full [reconnectTunnel].
+  Future<ObjectResult<WireguardTunnelTelemetry>> notifyNetworkChanged(
+    NotifyWireguardNetworkChangedRequest request,
   );
 
   /// Tears down the active loopback capability bridge, invalidates the session
