@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'image_decode_dimension_bucket_resolver.dart';
+
 /// Reusable, zero-blur, edge-to-edge horizontal backdrop surface with an
 /// ordered multi-URL fallback chain.
 ///
@@ -130,31 +132,76 @@ final class _MediaBackdropImageWidgetState
     final int candidateIndex = _currentCandidateIndex;
     final int activeGeneration = _listGeneration;
     final String activeUrl = _normalizedUrls[candidateIndex];
-    final ImageProvider<Object> imageProvider =
-        (widget.imageProviderBuilder ?? NetworkImage.new)(activeUrl);
+    final ImageProvider<Object> Function(String url)? customProviderBuilder =
+        widget.imageProviderBuilder;
+
+    if (customProviderBuilder != null) {
+      return ColoredBox(
+        color: widget.fallbackColor,
+        child: SizedBox.expand(
+          child: Image(
+            image: customProviderBuilder(activeUrl),
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+            gaplessPlayback: true,
+            excludeFromSemantics: true,
+            errorBuilder:
+                (
+                  BuildContext imageContext,
+                  Object error,
+                  StackTrace? stackTrace,
+                ) {
+                  _scheduleFallbackAdvance(
+                    failedIndex: candidateIndex,
+                    listGeneration: activeGeneration,
+                  );
+                  return ColoredBox(color: widget.fallbackColor);
+                },
+          ),
+        ),
+      );
+    }
 
     return ColoredBox(
       color: widget.fallbackColor,
       child: SizedBox.expand(
-        child: Image(
-          image: imageProvider,
-          fit: BoxFit.cover,
-          width: double.infinity,
-          height: double.infinity,
-          gaplessPlayback: true,
-          excludeFromSemantics: true,
-          errorBuilder:
-              (
-                BuildContext imageContext,
-                Object error,
-                StackTrace? stackTrace,
-              ) {
-                _scheduleFallbackAdvance(
-                  failedIndex: candidateIndex,
-                  listGeneration: activeGeneration,
+        child: LayoutBuilder(
+          builder: (BuildContext layoutContext, BoxConstraints constraints) {
+            // WHY: Apply bucketed decode resizing strictly on the default
+            // `NetworkImage` path so wide backdrops stay bounded in RAM while
+            // injected test `imageProviderBuilder` overrides remain untouched.
+            final int? decodeWidth = ImageDecodeDimensionBucketResolver.resolve(
+              logicalWidth: constraints.maxWidth,
+              devicePixelRatio: MediaQuery.devicePixelRatioOf(layoutContext),
+            );
+            final ImageProvider<Object> imageProvider =
+                ResizeImage.resizeIfNeeded(
+                  decodeWidth,
+                  null,
+                  NetworkImage(activeUrl),
                 );
-                return ColoredBox(color: widget.fallbackColor);
-              },
+            return Image(
+              image: imageProvider,
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+              gaplessPlayback: true,
+              excludeFromSemantics: true,
+              errorBuilder:
+                  (
+                    BuildContext imageContext,
+                    Object error,
+                    StackTrace? stackTrace,
+                  ) {
+                    _scheduleFallbackAdvance(
+                      failedIndex: candidateIndex,
+                      listGeneration: activeGeneration,
+                    );
+                    return ColoredBox(color: widget.fallbackColor);
+                  },
+            );
+          },
         ),
       ),
     );

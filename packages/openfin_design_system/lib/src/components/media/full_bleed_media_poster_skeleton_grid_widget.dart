@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../feedback/glass_shimmer_scope_widget.dart';
 import 'full_bleed_media_poster_card_widget.dart';
 import 'full_bleed_media_poster_skeleton_card_widget.dart';
 
@@ -34,24 +35,26 @@ final class FullBleedMediaPosterSkeletonGridWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final double dockInset = context.openfinDockBottomInset;
 
-    return GridView.builder(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(
-        OpenfinSpacing.medium,
-        OpenfinSpacing.extraSmall,
-        OpenfinSpacing.medium,
-        dockInset,
+    return GlassShimmerScopeWidget(
+      child: GridView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          OpenfinSpacing.medium,
+          OpenfinSpacing.extraSmall,
+          OpenfinSpacing.medium,
+          dockInset,
+        ),
+        gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: maxCrossAxisExtent,
+          childAspectRatio: FullBleedMediaPosterCardWidget.posterAspectRatio,
+          crossAxisSpacing: OpenfinSpacing.small,
+          mainAxisSpacing: OpenfinSpacing.small,
+        ),
+        itemCount: itemCount,
+        itemBuilder: (BuildContext gridContext, int index) {
+          return const FullBleedMediaPosterSkeletonCardWidget();
+        },
       ),
-      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: maxCrossAxisExtent,
-        childAspectRatio: FullBleedMediaPosterCardWidget.posterAspectRatio,
-        crossAxisSpacing: OpenfinSpacing.small,
-        mainAxisSpacing: OpenfinSpacing.small,
-      ),
-      itemCount: itemCount,
-      itemBuilder: (BuildContext gridContext, int index) {
-        return const FullBleedMediaPosterSkeletonCardWidget();
-      },
     );
   }
 }

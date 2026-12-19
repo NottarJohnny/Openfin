@@ -82,6 +82,10 @@ final class PlayerCenterControlsWidget extends StatelessWidget {
                       ? Icons.pause_rounded
                       : Icons.play_arrow_rounded,
                   tooltip: isPlaying ? pauseTooltip : playTooltip,
+                  // WHY: Reserve the single HUD Layer 1 `BackdropFilter` for
+                  // the primary hero Play/Pause button so the full HUD plus an
+                  // open popover stays strictly within `<= 2` blur layers.
+                  enableBlur: true,
                   diameter: PlayerRoundIconButtonWidget.primaryCenterDiameter,
                   iconSize: PlayerRoundIconButtonWidget.primaryCenterIconSize,
                   onPressed: onTogglePlayPause,

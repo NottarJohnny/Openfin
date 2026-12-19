@@ -4,6 +4,7 @@ import '../../tokens/glass_button_variant.dart';
 import '../../tokens/openfin_spacing.dart';
 import '../controls/glass_action_button_widget.dart';
 import '../feedback/glass_empty_state_widget.dart';
+import '../feedback/glass_shimmer_scope_widget.dart';
 import '../surfaces/glass_section_header_widget.dart';
 import 'media_carousel_contract.dart';
 import 'media_carousel_item_data.dart';
@@ -191,19 +192,21 @@ final class _SpotlightBackdropCarouselWidgetState
                   : 1.0;
 
               if (contract.isLoading) {
-                return SizedBox(
-                  height: cardHeight,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    itemCount: _skeletonItemCount,
-                    separatorBuilder: (BuildContext _, int _) =>
-                        const SizedBox(width: OpenfinSpacing.small),
-                    itemBuilder: (BuildContext _, int _) =>
-                        MediaSpotlightSkeletonCardWidget(
-                          width: cardWidth,
-                          height: cardHeight,
-                        ),
+                return GlassShimmerScopeWidget(
+                  child: SizedBox(
+                    height: cardHeight,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: _skeletonItemCount,
+                      separatorBuilder: (BuildContext _, int _) =>
+                          const SizedBox(width: OpenfinSpacing.small),
+                      itemBuilder: (BuildContext _, int _) =>
+                          MediaSpotlightSkeletonCardWidget(
+                            width: cardWidth,
+                            height: cardHeight,
+                          ),
+                    ),
                   ),
                 );
               }

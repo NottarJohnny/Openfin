@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../tokens/openfin_spacing.dart';
 import 'player_hud_popover_type.dart';
 import 'player_round_icon_button_widget.dart';
+import 'player_timeline_progress_data.dart';
 import 'player_timeline_scrubber_widget.dart';
 
 /// Bottom bar of the Liquid Glass video player HUD combining the interactive
@@ -42,6 +44,7 @@ final class PlayerBottomBarWidget extends StatelessWidget {
     this.muteTooltip,
     this.unmuteTooltip,
     this.onToggleMute,
+    this.timelineProgressListenable,
     super.key,
   });
 
@@ -129,21 +132,49 @@ final class PlayerBottomBarWidget extends StatelessWidget {
   /// Callback invoked when the user taps the fullscreen Mute/Unmute button.
   final VoidCallback? onToggleMute;
 
+  /// Optional decoupled progress listenable updating only
+  /// [PlayerTimelineScrubberWidget] on playback ticks.
+  final ValueListenable<PlayerTimelineProgressData>? timelineProgressListenable;
+
   @override
   Widget build(BuildContext context) {
+    final ValueListenable<PlayerTimelineProgressData>? progressListenable =
+        timelineProgressListenable;
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        PlayerTimelineScrubberWidget(
-          progressFraction: progressFraction,
-          bufferedFraction: bufferedFraction,
-          elapsedLabel: elapsedLabel,
-          remainingLabel: remainingLabel,
-          onScrubStart: onScrubStart,
-          onScrubUpdate: onScrubUpdate,
-          onScrubEnd: onScrubEnd,
-        ),
+        if (progressListenable != null)
+          ValueListenableBuilder<PlayerTimelineProgressData>(
+            valueListenable: progressListenable,
+            builder:
+                (
+                  BuildContext _,
+                  PlayerTimelineProgressData progressData,
+                  Widget? _,
+                ) {
+                  return PlayerTimelineScrubberWidget(
+                    progressFraction: progressData.progressFraction,
+                    bufferedFraction: progressData.bufferedFraction,
+                    elapsedLabel: progressData.elapsedLabel,
+                    remainingLabel: progressData.remainingLabel,
+                    onScrubStart: onScrubStart,
+                    onScrubUpdate: onScrubUpdate,
+                    onScrubEnd: onScrubEnd,
+                  );
+                },
+          )
+        else
+          PlayerTimelineScrubberWidget(
+            progressFraction: progressFraction,
+            bufferedFraction: bufferedFraction,
+            elapsedLabel: elapsedLabel,
+            remainingLabel: remainingLabel,
+            onScrubStart: onScrubStart,
+            onScrubUpdate: onScrubUpdate,
+            onScrubEnd: onScrubEnd,
+          ),
         const SizedBox(height: OpenfinSpacing.extraExtraSmall),
         Row(
           mainAxisAlignment: showEpisodeNavigation

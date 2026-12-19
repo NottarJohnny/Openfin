@@ -6,6 +6,7 @@ import '../../tokens/openfin_breakpoint.dart';
 import '../../tokens/openfin_spacing.dart';
 import '../controls/glass_action_button_widget.dart';
 import '../feedback/glass_empty_state_widget.dart';
+import '../feedback/glass_shimmer_scope_widget.dart';
 import '../surfaces/glass_section_header_widget.dart';
 import 'full_bleed_media_poster_card_widget.dart';
 import 'full_bleed_media_poster_skeleton_card_widget.dart';
@@ -127,17 +128,19 @@ final class _ClassicPosterRailCarouselWidgetState
         ),
         const SizedBox(height: OpenfinSpacing.small),
         if (contract.isLoading)
-          SizedBox(
-            height: railHeight,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              itemCount: _skeletonItemCount,
-              separatorBuilder: (BuildContext _, int _) =>
-                  const SizedBox(width: OpenfinSpacing.small),
-              itemBuilder: (BuildContext _, int _) => SizedBox(
-                width: cardWidth,
-                child: const FullBleedMediaPosterSkeletonCardWidget(),
+          GlassShimmerScopeWidget(
+            child: SizedBox(
+              height: railHeight,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                itemCount: _skeletonItemCount,
+                separatorBuilder: (BuildContext _, int _) =>
+                    const SizedBox(width: OpenfinSpacing.small),
+                itemBuilder: (BuildContext _, int _) => SizedBox(
+                  width: cardWidth,
+                  child: const FullBleedMediaPosterSkeletonCardWidget(),
+                ),
               ),
             ),
           )
