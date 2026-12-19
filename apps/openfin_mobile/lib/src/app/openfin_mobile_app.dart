@@ -39,6 +39,10 @@ final class OpenfinMobileApp extends ConsumerStatefulWidget {
 
 final class _OpenfinMobileAppState extends ConsumerState<OpenfinMobileApp>
     with WidgetsBindingObserver {
+  OpenfinThemePreferences? _cachedThemePreferences;
+  ThemeData? _cachedLightTheme;
+  ThemeData? _cachedDarkTheme;
+
   @override
   void initState() {
     super.initState();
@@ -60,29 +64,45 @@ final class _OpenfinMobileAppState extends ConsumerState<OpenfinMobileApp>
 
   @override
   Widget build(BuildContext context) {
-    final ThemePreferencesViewState themeState = ref.watch(
-      themePreferencesProvider,
+    // WHY: Selecting strictly the immutable preferences value objects avoids
+    // rebuilding `MaterialApp.router` when loading/error status flags fluctuate,
+    // and memoizing `ThemeData` keyed on `OpenfinThemePreferences` prevents
+    // rebuilding both full Light and Dark theme trees on language or route
+    // updates.
+    final OpenfinThemePreferences activePreferences = ref.watch(
+      themePreferencesProvider.select(
+        (ThemePreferencesViewState state) => state.preferences,
+      ),
     );
-    final LanguagePreferenceViewState languageState = ref.watch(
-      languagePreferenceProvider,
+    final OpenfinLanguagePreference activeLanguagePreference = ref.watch(
+      languagePreferenceProvider.select(
+        (LanguagePreferenceViewState state) => state.preference,
+      ),
     );
     final GoRouter router = ref.watch(openfinMobileRouterProvider);
-    final OpenfinThemePreferences activePreferences = themeState.preferences;
 
-    final ThemeData lightTheme = OpenfinMobileThemeMapper.buildThemeData(
-      preferences: activePreferences,
-      brightness: Brightness.light,
-    );
-    final ThemeData darkTheme = OpenfinMobileThemeMapper.buildThemeData(
-      preferences: activePreferences,
-      brightness: Brightness.dark,
-    );
+    if (_cachedThemePreferences != activePreferences ||
+        _cachedLightTheme == null ||
+        _cachedDarkTheme == null) {
+      _cachedThemePreferences = activePreferences;
+      _cachedLightTheme = OpenfinMobileThemeMapper.buildThemeData(
+        preferences: activePreferences,
+        brightness: Brightness.light,
+      );
+      _cachedDarkTheme = OpenfinMobileThemeMapper.buildThemeData(
+        preferences: activePreferences,
+        brightness: Brightness.dark,
+      );
+    }
+
+    final ThemeData lightTheme = _cachedLightTheme!;
+    final ThemeData darkTheme = _cachedDarkTheme!;
     final ThemeMode resolvedThemeMode =
         OpenfinMobileThemeMapper.toFlutterThemeMode(
           activePreferences.themeMode,
         );
 
-    final Locale? effectiveLocale = switch (languageState.preference) {
+    final Locale? effectiveLocale = switch (activeLanguagePreference) {
       OpenfinLanguagePreference.system => widget.locale,
       OpenfinLanguagePreference.english => const Locale('en'),
       OpenfinLanguagePreference.french => const Locale('fr'),

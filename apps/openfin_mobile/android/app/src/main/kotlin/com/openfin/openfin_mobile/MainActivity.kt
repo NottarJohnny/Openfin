@@ -39,6 +39,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     private var pipChannel: MethodChannel? = null
     private var castBridge: OpenfinCastBridge? = null
+    private var networkMonitorBridge: OpenfinNetworkMonitorBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -143,9 +144,14 @@ class MainActivity : FlutterFragmentActivity() {
 
         castBridge?.dispose()
         castBridge = OpenfinCastBridge(this, flutterEngine.dartExecutor.binaryMessenger)
+
+        networkMonitorBridge?.dispose()
+        networkMonitorBridge = OpenfinNetworkMonitorBridge(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        networkMonitorBridge?.dispose()
+        networkMonitorBridge = null
         castBridge?.dispose()
         castBridge = null
         super.cleanUpFlutterEngine(flutterEngine)

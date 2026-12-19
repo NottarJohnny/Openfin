@@ -42,10 +42,30 @@ final class OpenfinModularShellPage extends ConsumerWidget {
     final ModuleRegistry moduleRegistry = ref.watch(
       mobileModuleRegistryProvider,
     );
-    final FeatureFlagsViewState flagsState = ref.watch(featureFlagsProvider);
+    // WHY: Selecting strictly Level-1 dock module flag states (as a value-equal
+    // signature) ensures toggling Level-2 section or capability flags in
+    // Settings never rebuilds the entire modular shell and Floating Glass Dock.
+    final List<OpenfinModuleDescriptor> registeredModules =
+        moduleRegistry.registeredModules;
+    ref.watch(
+      featureFlagsProvider.select((FeatureFlagsViewState flagsState) {
+        final StringBuffer signatureBuffer = StringBuffer();
+        for (final OpenfinModuleDescriptor module in registeredModules) {
+          signatureBuffer
+            ..write(module.featureFlagId)
+            ..write('=')
+            ..write(flagsState.isEffectiveEnabled(module.featureFlagId) ? 1 : 0)
+            ..write(';');
+        }
+        return signatureBuffer.toString();
+      }),
+    );
 
+    final Map<String, bool> effectiveFlagsMap = ref
+        .read(featureFlagsProvider)
+        .effectiveFlagsMap;
     final List<OpenfinModuleDescriptor> activeDockModules = moduleRegistry
-        .resolveActiveDockModules(effectiveFlags: flagsState.effectiveFlagsMap);
+        .resolveActiveDockModules(effectiveFlags: effectiveFlagsMap);
 
     final List<GlassDockDestination> dockDestinations = <GlassDockDestination>[
       for (final OpenfinModuleDescriptor module in activeDockModules)
@@ -86,23 +106,25 @@ final class OpenfinModularShellPage extends ConsumerWidget {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: FloatingGlassDockWidget(
-                  destinations: dockDestinations,
-                  selectedIndex: selectedIndex,
-                  onDestinationSelected: (int tappedIndex) {
-                    if (tappedIndex < 0 ||
-                        tappedIndex >= activeDockModules.length) {
-                      return;
-                    }
-                    final OpenfinModuleDescriptor targetModule =
-                        activeDockModules[tappedIndex];
-                    if (tappedIndex != selectedIndex) {
-                      ref
-                          .read(ambientTrailerFocusCoordinatorProvider)
-                          .notifyFocusLost();
-                    }
-                    context.go(targetModule.routePath);
-                  },
+                child: RepaintBoundary(
+                  child: FloatingGlassDockWidget(
+                    destinations: dockDestinations,
+                    selectedIndex: selectedIndex,
+                    onDestinationSelected: (int tappedIndex) {
+                      if (tappedIndex < 0 ||
+                          tappedIndex >= activeDockModules.length) {
+                        return;
+                      }
+                      final OpenfinModuleDescriptor targetModule =
+                          activeDockModules[tappedIndex];
+                      if (tappedIndex != selectedIndex) {
+                        ref
+                            .read(ambientTrailerFocusCoordinatorProvider)
+                            .notifyFocusLost();
+                      }
+                      context.go(targetModule.routePath);
+                    },
+                  ),
                 ),
               ),
             ],

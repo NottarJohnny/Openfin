@@ -125,7 +125,7 @@ void main() {
     test('vaultIntegration_lockedKeyring_returnsStructuredFailures', () async {
       final EncryptedServerCredentialsVaultService vault =
           EncryptedServerCredentialsVaultService(
-            secureKeyValueStore: FlutterSecureStorageKeyValueStore(
+            secureKeyValueStore: const FlutterSecureStorageKeyValueStore(
               secureStorage: ThrowingFlutterSecureStorage(),
             ),
           );
