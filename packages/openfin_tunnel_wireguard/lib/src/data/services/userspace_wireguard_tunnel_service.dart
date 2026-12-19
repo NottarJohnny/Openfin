@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:openfin_core/openfin_core.dart';
 
@@ -12,10 +13,13 @@ import '../config/wireguard_uapi_config_builder.dart';
 import '../ffi/ffi_wireguard_native_engine.dart';
 
 /// Concrete [WireguardTunnelService] coordinating `.conf` parsing, in-memory
-/// UAPI configuration, [WireguardNativeEngine] `Noise_IKpsk2` handshake
-/// verification, and [LoopbackCapabilityBridgeServer] lifecycle.
+/// UAPI configuration, multi-candidate DDNS endpoint failover,
+/// [WireguardNativeEngine] `Noise_IKpsk2` handshake verification,
+/// non-destructive Wi-Fi/5G roaming (`notifyNetworkChanged`), and loopback
+/// capability-bridge lifecycle (Go-native when available, Dart fallback
+/// otherwise).
 ///
-/// ### Behavioral & Security Invariants (`ADR-0013`)
+/// ### Behavioral & Security Invariants (`ADR-0013` / Issue #54)
 /// 1. **True Handshake Verification**: Never transitions to
 ///    [WireguardConnectionStatus.connected] unless [WireguardNativeEngine]
 ///    confirms `lastHandshakeEpochSeconds > 0` within the request's bounded
@@ -26,6 +30,10 @@ import '../ffi/ffi_wireguard_native_engine.dart';
 ///    `reconnectTunnel` invocation spins up a fresh `127.0.0.1:<ephemeral_port>`
 ///    loopback listener with a newly generated 256-bit CSPRNG capability token,
 ///    and `disconnectTunnel` immediately invalidates the active token.
+/// 3. **Go-Native Data-Plane Delegation**: When
+///    [WireguardNativeEngine.supportsNativeLoopbackBridge] is `true`, streaming
+///    HTTP/video traffic stays natively inside Go with zero per-chunk Dart FFI
+///    roundtrips while preserving identical `ADR-0013` security checks.
 final class UserspaceWireguardTunnelService implements WireguardTunnelService {
   /// Creates a [UserspaceWireguardTunnelService] using [nativeEngine] (defaults
   /// to [FfiWireguardNativeEngine]).
@@ -55,7 +63,13 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
   WireguardTunnelTelemetry _currentTelemetry =
       WireguardTunnelTelemetry.unconfigured;
   WireguardTunnelProfile? _activeProfile;
+  bool _usesNativeLoopbackBridge = false;
+  Map<VpnOriginSlot, String> _registeredOriginsBySlot =
+      const <VpnOriginSlot, String>{};
   int _operationGeneration = 0;
+
+  bool get _isBridgeActive =>
+      _usesNativeLoopbackBridge || _bridgeServer.isRunning;
 
   @override
   Stream<WireguardTunnelTelemetry> get telemetryStream =>
@@ -102,10 +116,68 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
   }
 
   @override
+  Future<ObjectResult<WireguardTunnelTelemetry>> notifyNetworkChanged(
+    NotifyWireguardNetworkChangedRequest request,
+  ) async {
+    if (_currentTelemetry.status != WireguardConnectionStatus.connected ||
+        !_isBridgeActive) {
+      return ObjectResult<WireguardTunnelTelemetry>.failure(
+        actionType: request.actionType,
+        status: ResultStatus.offline,
+        error: const OpenfinError(
+          code: OpenfinErrorCodes.wireguardNotConnected,
+          localizationKey: OpenfinErrorLocalizationKeys.wireguardNotConnected,
+          technicalMessage:
+              'Cannot rebind WireGuard UDP sockets because no active tunnel '
+              'session is connected.',
+        ),
+      );
+    }
+
+    final ObjectResult<WireguardEngineStatsSnapshot> probeResult =
+        await _nativeEngine.notifyNetworkChanged(
+          probeTimeout: request.probeTimeout,
+        );
+    final WireguardEngineStatsSnapshot? stats = probeResult.data;
+    if (probeResult.isFailure || stats == null || !stats.hasVerifiedHandshake) {
+      return ObjectResult<WireguardTunnelTelemetry>.failure(
+        actionType: request.actionType,
+        status: ResultStatus.offline,
+        error:
+            probeResult.error ??
+            const OpenfinError(
+              code: OpenfinErrorCodes.wireguardHandshakeTimeout,
+              localizationKey:
+                  OpenfinErrorLocalizationKeys.wireguardHandshakeTimeout,
+              technicalMessage:
+                  'WireGuard peer did not confirm liveness after network '
+                  'change rebind.',
+            ),
+      );
+    }
+
+    final WireguardTunnelTelemetry refreshedTelemetry = _currentTelemetry
+        .copyWith(
+          lastHandshakeAtUtc:
+              stats.lastHandshakeAtUtc ?? _currentTelemetry.lastHandshakeAtUtc,
+          rxBytes: stats.rxBytes,
+          txBytes: stats.txBytes,
+        );
+    _emitTelemetry(refreshedTelemetry);
+
+    return ObjectResult<WireguardTunnelTelemetry>.success(
+      actionType: request.actionType,
+      data: refreshedTelemetry,
+    );
+  }
+
+  @override
   Future<ActionResult> disconnectTunnel(
     DisconnectWireguardTunnelRequest request,
   ) async {
     _operationGeneration++;
+    _usesNativeLoopbackBridge = false;
+    _registeredOriginsBySlot = const <VpnOriginSlot, String>{};
     await _bridgeServer.stop();
     final ActionResult engineStopResult = await _nativeEngine.stopTunnel();
 
@@ -142,14 +214,31 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
           rawOriginsBySlot: request.allowedOriginsBySlot,
           allowedIpBlocks: allowedIpBlocks,
         );
+    final Map<VpnOriginSlot, String> canonicalOrigins = _extractCanonicalMap(
+      validatedTargets,
+    );
 
-    if (_bridgeServer.isRunning &&
-        _currentTelemetry.status == WireguardConnectionStatus.connected) {
-      _bridgeServer.updateAllowedOrigins(validatedTargets);
+    if (_currentTelemetry.status == WireguardConnectionStatus.connected &&
+        _isBridgeActive) {
+      if (_usesNativeLoopbackBridge) {
+        final ActionResult updateResult = await _nativeEngine
+            .updateAllowedOrigins(canonicalOrigins);
+        if (updateResult.isFailure && updateResult.error != null) {
+          return ObjectResult<WireguardTunnelTelemetry>.failure(
+            actionType: request.actionType,
+            status: updateResult.status,
+            error: updateResult.error!,
+          );
+        }
+        _registeredOriginsBySlot = canonicalOrigins;
+      } else {
+        _bridgeServer.updateAllowedOrigins(validatedTargets);
+        _registeredOriginsBySlot =
+            _bridgeServer.registeredCanonicalOriginsBySlot;
+      }
       _emitTelemetry(
         _currentTelemetry.copyWith(
-          registeredOriginsBySlot:
-              _bridgeServer.registeredCanonicalOriginsBySlot,
+          registeredOriginsBySlot: _registeredOriginsBySlot,
         ),
       );
     }
@@ -165,7 +254,7 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
     GetWireguardTunnelTelemetryRequest request,
   ) async {
     if (_currentTelemetry.status != WireguardConnectionStatus.connected ||
-        !_bridgeServer.isRunning) {
+        !_isBridgeActive) {
       return ObjectResult<WireguardTunnelTelemetry>.success(
         actionType: request.actionType,
         data: _currentTelemetry,
@@ -196,6 +285,8 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
   /// loopback or native tunnel resources.
   Future<void> dispose() async {
     _operationGeneration++;
+    _usesNativeLoopbackBridge = false;
+    _registeredOriginsBySlot = const <VpnOriginSlot, String>{};
     await _bridgeServer.stop();
     await _nativeEngine.stopTunnel();
     await _telemetryController.close();
@@ -231,6 +322,8 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
 
     final int generation = ++_operationGeneration;
     _activeProfile = normalizedProfile;
+    _usesNativeLoopbackBridge = false;
+    _registeredOriginsBySlot = const <VpnOriginSlot, String>{};
 
     // Immediately stop any prior loopback capability bridge so stale tokens are
     // unusable while the new handshake is being verified.
@@ -280,30 +373,21 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
     }
 
     // WHY: `wireguard-go`'s UAPI `IpcSet` parses `endpoint=` strictly via
-    // `netip.ParseAddrPort` and rejects domain names. Resolve hostnames using
-    // the platform's native DNS resolver in Dart while keeping the original
-    // hostname stored in `normalizedProfile` for DynDNS re-resolution.
-    final ObjectResult<String> resolvedEndpointResult = await _endpointResolver
-        .resolveNumericEndpoint(
+    // `netip.ParseAddrPort` and rejects domain names. Resolve all IPv4-first +
+    // IPv6 candidate endpoints in Dart so dual-stack / multi-record DDNS peers
+    // fail over cleanly if the primary IP times out on UDP handshake.
+    final CollectionResult<String> candidateEndpointsResult =
+        await _endpointResolver.resolveCandidateEndpoints(
           normalizedProfile.peerConfig.endpoint,
           actionType: actionType,
         );
     if (generation != _operationGeneration) {
-      return ObjectResult<WireguardTunnelTelemetry>.failure(
-        actionType: actionType,
-        status: ResultStatus.cancelled,
-        error: const OpenfinError(
-          code: OpenfinErrorCodes.wireguardNotConnected,
-          localizationKey: OpenfinErrorLocalizationKeys.wireguardNotConnected,
-          technicalMessage:
-              'WireGuard connection attempt was superseded by a newer command.',
-        ),
-      );
+      return _buildSupersededFailure(actionType);
     }
-    final String? resolvedNumericEndpoint = resolvedEndpointResult.data;
-    if (resolvedEndpointResult.isFailure || resolvedNumericEndpoint == null) {
+    final List<String> candidateEndpoints = candidateEndpointsResult.items;
+    if (candidateEndpointsResult.isFailure || candidateEndpoints.isEmpty) {
       final OpenfinError dnsError =
-          resolvedEndpointResult.error ??
+          candidateEndpointsResult.error ??
           const OpenfinError(
             code: OpenfinErrorCodes.wireguardTunnelConnectionFailed,
             localizationKey:
@@ -322,56 +406,102 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
       );
       return ObjectResult<WireguardTunnelTelemetry>.failure(
         actionType: actionType,
-        status: resolvedEndpointResult.status,
+        status: candidateEndpointsResult.status,
         error: dnsError,
       );
     }
 
-    final ObjectResult<String> uapiResult = _uapiBuilder.buildUapiConfig(
-      normalizedProfile,
-      resolvedNumericEndpoint: resolvedNumericEndpoint,
-      actionType: actionType,
+    final Map<VpnOriginSlot, LoopbackOriginTarget> validatedTargets =
+        _parseOriginTargets(
+          rawOriginsBySlot: allowedOriginsBySlot,
+          allowedIpBlocks: normalizedProfile.parsedAllowedIpBlocks,
+        );
+    final Map<VpnOriginSlot, String> canonicalOrigins = _extractCanonicalMap(
+      validatedTargets,
     );
-    final String? uapiConfiguration = uapiResult.data;
-    if (uapiResult.isFailure || uapiConfiguration == null) {
-      _emitTelemetry(
-        WireguardTunnelTelemetry(
-          status: WireguardConnectionStatus.disconnected,
-          profileName: normalizedProfile.profileName,
-          peerEndpoint: normalizedProfile.peerConfig.endpoint,
-          clientTunnelAddresses: normalizedProfile.interfaceConfig.addresses,
-          lastError: uapiResult.error,
-        ),
-      );
-      return ObjectResult<WireguardTunnelTelemetry>.failure(
+
+    final Duration perCandidateTimeout = candidateEndpoints.length == 1
+        ? handshakeTimeout
+        : Duration(
+            milliseconds: math.max(
+              1,
+              handshakeTimeout.inMilliseconds ~/ candidateEndpoints.length,
+            ),
+          );
+
+    ObjectResult<WireguardEngineStatsSnapshot>? finalStartResult;
+    for (
+      int candidateIndex = 0;
+      candidateIndex < candidateEndpoints.length;
+      candidateIndex++
+    ) {
+      final String candidateEndpoint = candidateEndpoints[candidateIndex];
+      final ObjectResult<String> uapiResult = _uapiBuilder.buildUapiConfig(
+        normalizedProfile,
+        resolvedNumericEndpoint: candidateEndpoint,
         actionType: actionType,
-        status: uapiResult.status,
-        error: uapiResult.error!,
       );
+      final String? uapiConfiguration = uapiResult.data;
+      if (uapiResult.isFailure || uapiConfiguration == null) {
+        _emitTelemetry(
+          WireguardTunnelTelemetry(
+            status: WireguardConnectionStatus.disconnected,
+            profileName: normalizedProfile.profileName,
+            peerEndpoint: normalizedProfile.peerConfig.endpoint,
+            clientTunnelAddresses: normalizedProfile.interfaceConfig.addresses,
+            lastError: uapiResult.error,
+          ),
+        );
+        return ObjectResult<WireguardTunnelTelemetry>.failure(
+          actionType: actionType,
+          status: uapiResult.status,
+          error: uapiResult.error!,
+        );
+      }
+
+      final ObjectResult<WireguardEngineStatsSnapshot> attemptResult =
+          await _nativeEngine.startTunnel(
+            profile: normalizedProfile,
+            uapiConfiguration: uapiConfiguration,
+            handshakeTimeout: perCandidateTimeout,
+            allowedOriginsBySlot: canonicalOrigins,
+          );
+
+      // If a newer connect/disconnect operation superseded this call, abort
+      // quietly without overwriting the newer state.
+      if (generation != _operationGeneration) {
+        return _buildSupersededFailure(actionType);
+      }
+
+      finalStartResult = attemptResult;
+      final WireguardEngineStatsSnapshot? attemptStats = attemptResult.data;
+      if (attemptResult.isSuccess &&
+          attemptStats != null &&
+          attemptStats.hasVerifiedHandshake) {
+        break;
+      }
+
+      final bool isHandshakeTimeout =
+          attemptResult.error?.code ==
+              OpenfinErrorCodes.wireguardHandshakeTimeout ||
+          (attemptResult.isSuccess &&
+              !(attemptStats?.hasVerifiedHandshake ?? false));
+      final bool hasMoreCandidates =
+          candidateIndex + 1 < candidateEndpoints.length;
+      if (!isHandshakeTimeout || !hasMoreCandidates) {
+        break;
+      }
+
+      // Cleanly tear down the timed-out candidate attempt before dialing the
+      // next DDNS IP candidate.
+      await _nativeEngine.stopTunnel();
+      if (generation != _operationGeneration) {
+        return _buildSupersededFailure(actionType);
+      }
     }
 
     final ObjectResult<WireguardEngineStatsSnapshot> startResult =
-        await _nativeEngine.startTunnel(
-          profile: normalizedProfile,
-          uapiConfiguration: uapiConfiguration,
-          handshakeTimeout: handshakeTimeout,
-        );
-
-    // If a newer connect/disconnect operation superseded this call, abort
-    // quietly without overwriting the newer state.
-    if (generation != _operationGeneration) {
-      return ObjectResult<WireguardTunnelTelemetry>.failure(
-        actionType: actionType,
-        status: ResultStatus.cancelled,
-        error: const OpenfinError(
-          code: OpenfinErrorCodes.wireguardNotConnected,
-          localizationKey: OpenfinErrorLocalizationKeys.wireguardNotConnected,
-          technicalMessage:
-              'WireGuard connection attempt was superseded by a newer command.',
-        ),
-      );
-    }
-
+        finalStartResult!;
     final WireguardEngineStatsSnapshot? stats = startResult.data;
     if (startResult.isFailure || stats == null || !stats.hasVerifiedHandshake) {
       await _nativeEngine.stopTunnel();
@@ -412,41 +542,50 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
       );
     }
 
-    final Map<VpnOriginSlot, LoopbackOriginTarget> validatedTargets =
-        _parseOriginTargets(
-          rawOriginsBySlot: allowedOriginsBySlot,
-          allowedIpBlocks: normalizedProfile.parsedAllowedIpBlocks,
-        );
-
+    final String? nativeBridgeBaseUrl = stats.nativeLoopbackBridgeBaseUrl;
     final String bridgeBaseUrl;
-    try {
-      bridgeBaseUrl = await _bridgeServer.start(
-        allowedOriginsBySlot: validatedTargets,
-      );
-    } on Object catch (caughtError, stackTrace) {
-      await _nativeEngine.stopTunnel();
-      final OpenfinError bridgeError = OpenfinError(
-        code: OpenfinErrorCodes.wireguardTunnelConnectionFailed,
-        localizationKey:
-            OpenfinErrorLocalizationKeys.wireguardTunnelConnectionFailed,
-        technicalMessage:
-            'Failed to bind 127.0.0.1 loopback capability bridge socket.',
-        cause: caughtError.runtimeType,
-        stackTrace: stackTrace,
-      );
-      _emitTelemetry(
-        WireguardTunnelTelemetry(
-          status: WireguardConnectionStatus.disconnected,
-          profileName: normalizedProfile.profileName,
-          peerEndpoint: normalizedProfile.peerConfig.endpoint,
-          clientTunnelAddresses: normalizedProfile.interfaceConfig.addresses,
-          lastError: bridgeError,
-        ),
-      );
-      return ObjectResult<WireguardTunnelTelemetry>.failure(
-        actionType: actionType,
-        error: bridgeError,
-      );
+    if (_nativeEngine.supportsNativeLoopbackBridge &&
+        nativeBridgeBaseUrl != null &&
+        nativeBridgeBaseUrl.isNotEmpty) {
+      // WHY: The native Go library already bound `127.0.0.1:<port>` with a
+      // fresh 256-bit CSPRNG token and atomic origin allowlist; skip Dart's
+      // loopback HTTP proxy so all streaming runs directly inside Go.
+      _usesNativeLoopbackBridge = true;
+      _registeredOriginsBySlot = canonicalOrigins;
+      bridgeBaseUrl = nativeBridgeBaseUrl;
+    } else {
+      try {
+        bridgeBaseUrl = await _bridgeServer.start(
+          allowedOriginsBySlot: validatedTargets,
+        );
+        _usesNativeLoopbackBridge = false;
+        _registeredOriginsBySlot =
+            _bridgeServer.registeredCanonicalOriginsBySlot;
+      } on Object catch (caughtError, stackTrace) {
+        await _nativeEngine.stopTunnel();
+        final OpenfinError bridgeError = OpenfinError(
+          code: OpenfinErrorCodes.wireguardTunnelConnectionFailed,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.wireguardTunnelConnectionFailed,
+          technicalMessage:
+              'Failed to bind 127.0.0.1 loopback capability bridge socket.',
+          cause: caughtError.runtimeType,
+          stackTrace: stackTrace,
+        );
+        _emitTelemetry(
+          WireguardTunnelTelemetry(
+            status: WireguardConnectionStatus.disconnected,
+            profileName: normalizedProfile.profileName,
+            peerEndpoint: normalizedProfile.peerConfig.endpoint,
+            clientTunnelAddresses: normalizedProfile.interfaceConfig.addresses,
+            lastError: bridgeError,
+          ),
+        );
+        return ObjectResult<WireguardTunnelTelemetry>.failure(
+          actionType: actionType,
+          error: bridgeError,
+        );
+      }
     }
 
     final WireguardTunnelTelemetry connectedTelemetry =
@@ -459,14 +598,28 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
           rxBytes: stats.rxBytes,
           txBytes: stats.txBytes,
           loopbackBridgeBaseUrl: bridgeBaseUrl,
-          registeredOriginsBySlot:
-              _bridgeServer.registeredCanonicalOriginsBySlot,
+          registeredOriginsBySlot: _registeredOriginsBySlot,
         );
     _emitTelemetry(connectedTelemetry);
 
     return ObjectResult<WireguardTunnelTelemetry>.success(
       actionType: actionType,
       data: connectedTelemetry,
+    );
+  }
+
+  static ObjectResult<WireguardTunnelTelemetry> _buildSupersededFailure(
+    ResultActionType actionType,
+  ) {
+    return ObjectResult<WireguardTunnelTelemetry>.failure(
+      actionType: actionType,
+      status: ResultStatus.cancelled,
+      error: const OpenfinError(
+        code: OpenfinErrorCodes.wireguardNotConnected,
+        localizationKey: OpenfinErrorLocalizationKeys.wireguardNotConnected,
+        technicalMessage:
+            'WireGuard connection attempt was superseded by a newer command.',
+      ),
     );
   }
 
@@ -489,6 +642,16 @@ final class UserspaceWireguardTunnelService implements WireguardTunnelService {
       }
     }
     return targets;
+  }
+
+  static Map<VpnOriginSlot, String> _extractCanonicalMap(
+    Map<VpnOriginSlot, LoopbackOriginTarget> validatedTargets,
+  ) {
+    return Map<VpnOriginSlot, String>.unmodifiable(<VpnOriginSlot, String>{
+      for (final MapEntry<VpnOriginSlot, LoopbackOriginTarget> entry
+          in validatedTargets.entries)
+        entry.key: entry.value.canonicalOrigin,
+    });
   }
 
   void _emitTelemetry(WireguardTunnelTelemetry nextTelemetry) {

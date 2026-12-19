@@ -9,6 +9,11 @@ final class WireguardUapiConfigBuilder {
   /// Creates a stateless [WireguardUapiConfigBuilder].
   const WireguardUapiConfigBuilder();
 
+  /// Default `PersistentKeepalive` interval (`25` seconds) emitted when a
+  /// profile omits `[Peer] PersistentKeepalive` so mobile CGNAT and residential
+  /// Wi-Fi routers do not drop idle UDP mappings.
+  static const int defaultPersistentKeepaliveSeconds = 25;
+
   /// Builds the newline-terminated WireGuard UAPI `IpcSet` payload for
   /// [profile], returning `ResultStatus.validationError` if [profile] fails
   /// validation.
@@ -67,10 +72,14 @@ final class WireguardUapiConfigBuilder {
         (resolvedNumericEndpoint ?? normalized.peerConfig.endpoint).trim();
     buffer.writeln('endpoint=$effectiveEndpoint');
 
-    final int? keepalive = normalized.peerConfig.persistentKeepaliveSeconds;
-    if (keepalive != null && keepalive >= 0) {
-      buffer.writeln('persistent_keepalive_interval=$keepalive');
-    }
+    // WHY: Mobile 4G/5G CGNAT and residential NAT routers often expire idle
+    // UDP mappings within 30-60 seconds. Defaulting omitted keepalives to 25s
+    // keeps the tunnel responsive across pause/resume while honoring an
+    // explicit `0` when the user intentionally disables keepalives.
+    final int effectiveKeepalive =
+        normalized.peerConfig.persistentKeepaliveSeconds ??
+        defaultPersistentKeepaliveSeconds;
+    buffer.writeln('persistent_keepalive_interval=$effectiveKeepalive');
 
     buffer.writeln('replace_allowed_ips=true');
     for (final String allowedCidr in normalized.peerConfig.allowedIps) {

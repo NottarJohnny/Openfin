@@ -15,6 +15,9 @@ import 'package:openfin_core/openfin_core.dart';
 ///    avoiding Go's `/etc/resolv.conf` pure-Go DNS limitations on Android while
 ///    preserving the user's original domain name in `SecureKeyValueStore` so
 ///    DynDNS records refresh cleanly on every reconnect.
+/// 3. Returning all deduplicated IPv4-first + IPv6 candidates via
+///    [resolveCandidateEndpoints] enables automatic failover on dual-stack or
+///    multi-record DDNS endpoints when the primary address family is blocked.
 final class WireguardEndpointResolver {
   /// Creates a [WireguardEndpointResolver] with an optional [dnsLookup]
   /// callback for deterministic unit testing without live DNS queries.
@@ -24,12 +27,13 @@ final class WireguardEndpointResolver {
 
   final Future<List<InternetAddress>> Function(String host)? _dnsLookup;
 
-  /// Resolves [rawEndpoint] (`host:port` or `[ipv6]:port`) to a canonical
-  /// numeric `ip:port` or `[ipv6]:port` string suitable for WireGuard UAPI.
+  /// Resolves [rawEndpoint] (`host:port` or `[ipv6]:port`) into an ordered,
+  /// deduplicated list of numeric `ip:port` / `[ipv6]:port` candidates
+  /// (IPv4 `A` records first, followed by IPv6 `AAAA` records).
   ///
   /// Returns `ResultStatus.validationError` when [rawEndpoint] is malformed or
-  /// `ResultStatus.offline` when DNS lookup fails or yields no usable address.
-  Future<ObjectResult<String>> resolveNumericEndpoint(
+  /// `ResultStatus.offline` when DNS lookup fails or yields zero usable IPs.
+  Future<CollectionResult<String>> resolveCandidateEndpoints(
     String rawEndpoint, {
     ResultActionType actionType = ResultActionType.command,
   }) async {
@@ -37,7 +41,7 @@ final class WireguardEndpointResolver {
       rawEndpoint,
     );
     if (parsedEndpoint == null) {
-      return ObjectResult<String>.failure(
+      return CollectionResult<String>.failure(
         actionType: actionType,
         status: ResultStatus.validationError,
         error: const OpenfinError(
@@ -54,9 +58,11 @@ final class WireguardEndpointResolver {
       parsedEndpoint.host,
     );
     if (literalAddress != null) {
-      return ObjectResult<String>.success(
+      return CollectionResult<String>.success(
         actionType: actionType,
-        data: _formatNumericEndpoint(literalAddress, parsedEndpoint.port),
+        items: <String>[
+          _formatNumericEndpoint(literalAddress, parsedEndpoint.port),
+        ],
       );
     }
 
@@ -67,11 +73,12 @@ final class WireguardEndpointResolver {
         parsedEndpoint.host,
       );
 
-      final InternetAddress? preferredAddress = _selectPreferredAddress(
+      final List<String> orderedCandidates = _orderAndDeduplicateCandidates(
         resolvedAddresses,
+        parsedEndpoint.port,
       );
-      if (preferredAddress == null) {
-        return ObjectResult<String>.failure(
+      if (orderedCandidates.isEmpty) {
+        return CollectionResult<String>.failure(
           actionType: actionType,
           status: ResultStatus.offline,
           error: const OpenfinError(
@@ -84,12 +91,12 @@ final class WireguardEndpointResolver {
         );
       }
 
-      return ObjectResult<String>.success(
+      return CollectionResult<String>.success(
         actionType: actionType,
-        data: _formatNumericEndpoint(preferredAddress, parsedEndpoint.port),
+        items: orderedCandidates,
       );
     } on Object catch (caughtError, stackTrace) {
-      return ObjectResult<String>.failure(
+      return CollectionResult<String>.failure(
         actionType: actionType,
         status: ResultStatus.offline,
         error: OpenfinError(
@@ -105,22 +112,66 @@ final class WireguardEndpointResolver {
     }
   }
 
-  /// Prefers IPv4 `A` records over IPv6 `AAAA` records because most residential
-  /// and mobile ISP NAT paths route WireGuard UDP reliably over IPv4, falling
-  /// back to IPv6 when the peer is IPv6-only.
-  static InternetAddress? _selectPreferredAddress(
+  /// Resolves [rawEndpoint] (`host:port` or `[ipv6]:port`) to the preferred
+  /// canonical numeric `ip:port` or `[ipv6]:port` string suitable for WireGuard
+  /// UAPI.
+  ///
+  /// Delegates to [resolveCandidateEndpoints] and returns its primary candidate.
+  Future<ObjectResult<String>> resolveNumericEndpoint(
+    String rawEndpoint, {
+    ResultActionType actionType = ResultActionType.command,
+  }) async {
+    final CollectionResult<String> candidatesResult =
+        await resolveCandidateEndpoints(rawEndpoint, actionType: actionType);
+    if (candidatesResult.isFailure || candidatesResult.items.isEmpty) {
+      return ObjectResult<String>.failure(
+        actionType: actionType,
+        status: candidatesResult.status,
+        error:
+            candidatesResult.error ??
+            const OpenfinError(
+              code: OpenfinErrorCodes.wireguardTunnelConnectionFailed,
+              localizationKey:
+                  OpenfinErrorLocalizationKeys.wireguardTunnelConnectionFailed,
+              technicalMessage:
+                  'WireGuard peer endpoint hostname resolved to zero IP addresses.',
+            ),
+      );
+    }
+
+    return ObjectResult<String>.success(
+      actionType: actionType,
+      data: candidatesResult.items.first,
+    );
+  }
+
+  /// Orders IPv4 `A` records ahead of IPv6 `AAAA` records while preserving
+  /// relative DNS order within each address family and removing duplicates.
+  static List<String> _orderAndDeduplicateCandidates(
     List<InternetAddress> resolvedAddresses,
+    int port,
   ) {
-    InternetAddress? ipv6Fallback;
+    final List<String> ipv4Endpoints = <String>[];
+    final List<String> ipv6Endpoints = <String>[];
+    final Set<String> seen = <String>{};
+
     for (final InternetAddress candidate in resolvedAddresses) {
-      if (candidate.type == InternetAddressType.IPv4) {
-        return candidate;
+      if (candidate.type != InternetAddressType.IPv4 &&
+          candidate.type != InternetAddressType.IPv6) {
+        continue;
       }
-      if (candidate.type == InternetAddressType.IPv6 && ipv6Fallback == null) {
-        ipv6Fallback = candidate;
+      final String formatted = _formatNumericEndpoint(candidate, port);
+      if (!seen.add(formatted)) {
+        continue;
+      }
+      if (candidate.type == InternetAddressType.IPv4) {
+        ipv4Endpoints.add(formatted);
+      } else {
+        ipv6Endpoints.add(formatted);
       }
     }
-    return ipv6Fallback;
+
+    return <String>[...ipv4Endpoints, ...ipv6Endpoints];
   }
 
   static String _formatNumericEndpoint(InternetAddress address, int port) {
