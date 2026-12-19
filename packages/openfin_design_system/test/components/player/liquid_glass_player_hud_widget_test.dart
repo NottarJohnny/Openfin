@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
@@ -26,6 +27,7 @@ void main() {
       VoidCallback? onPreviousEpisode,
       VoidCallback? onNextEpisode,
       PlayerHudCastData? castData,
+      ValueListenable<PlayerTimelineProgressData>? timelineProgressListenable,
     }) {
       return PlayerHudContract(
         title: 'S02E05 — The Journey',
@@ -88,6 +90,7 @@ void main() {
         transientNoticeDismissTooltip: transientNoticeDismissTooltip,
         onDismissTransientNotice: onDismissTransientNotice,
         castData: castData,
+        timelineProgressListenable: timelineProgressListenable,
       );
     }
 
@@ -532,6 +535,87 @@ void main() {
           ),
         );
         expect(castButton.isActive, isTrue);
+      },
+    );
+
+    // Context: HUD is visible both without and with an anchored popover open in standard translucent Glass mode.
+    // Expected result: Strictly obeys Openfin's GPU blur budget (<= 1 BackdropFilter for HUD alone, <= 2 with popover open).
+    testWidgets(
+      'build_hudVisibleAndPopoverOpen_enforcesMaxTwoBackdropFilters',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          wrapWithTheme(LiquidGlassPlayerHudWidget(contract: buildContract())),
+        );
+
+        final int hudOnlyBlurCount = tester
+            .widgetList<BackdropFilter>(find.byType(BackdropFilter))
+            .length;
+        expect(hudOnlyBlurCount, lessThanOrEqualTo(1));
+
+        await tester.pumpWidget(
+          wrapWithTheme(
+            LiquidGlassPlayerHudWidget(
+              contract: buildContract(
+                activePopover: PlayerHudPopoverType.audio,
+              ),
+            ),
+          ),
+        );
+
+        final int hudWithPopoverBlurCount = tester
+            .widgetList<BackdropFilter>(find.byType(BackdropFilter))
+            .length;
+        expect(hudWithPopoverBlurCount, lessThanOrEqualTo(2));
+      },
+    );
+
+    // Context: A ValueNotifier<PlayerTimelineProgressData> is passed via contract.timelineProgressListenable and updated repeatedly.
+    // Expected result: Updates elapsed/remaining labels in the scrubber without rebuilding the parent widget hosting LiquidGlassPlayerHudWidget.
+    testWidgets(
+      'build_timelineProgressListenableUpdates_updatesScrubberWithoutRebuildingParentHud',
+      (WidgetTester tester) async {
+        final ValueNotifier<PlayerTimelineProgressData> timelineNotifier =
+            ValueNotifier<PlayerTimelineProgressData>(
+              const PlayerTimelineProgressData(
+                progressFraction: 0.2,
+                bufferedFraction: 0.5,
+                elapsedLabel: '05:00',
+                remainingLabel: '-20:00',
+              ),
+            );
+        addTearDown(timelineNotifier.dispose);
+
+        int parentBuildCount = 0;
+        await tester.pumpWidget(
+          wrapWithTheme(
+            Builder(
+              builder: (BuildContext context) {
+                parentBuildCount += 1;
+                return LiquidGlassPlayerHudWidget(
+                  contract: buildContract(
+                    timelineProgressListenable: timelineNotifier,
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+
+        expect(parentBuildCount, 1);
+        expect(find.text('05:00'), findsOneWidget);
+        expect(find.text('-20:00'), findsOneWidget);
+
+        timelineNotifier.value = const PlayerTimelineProgressData(
+          progressFraction: 0.4,
+          bufferedFraction: 0.7,
+          elapsedLabel: '10:00',
+          remainingLabel: '-15:00',
+        );
+        await tester.pump();
+
+        expect(parentBuildCount, 1);
+        expect(find.text('10:00'), findsOneWidget);
+        expect(find.text('-15:00'), findsOneWidget);
       },
     );
   });

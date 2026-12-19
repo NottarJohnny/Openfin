@@ -52,5 +52,42 @@ void main() {
         expect(cancelTapped, isTrue);
       },
     );
+
+    // Context: PlayerUpNextCardWidget is rendered with an episode thumbnailUrl in standard translucent Glass mode.
+    // Expected result: Disables occluded BackdropFilter blur completely (0 BackdropFilter layers) and configures gaplessPlayback on the thumbnail image.
+    testWidgets('build_withThumbnailUrl_mountsZeroBackdropFilters', (
+      WidgetTester tester,
+    ) async {
+      final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
+        configuration: const OpenfinThemeConfiguration(),
+        brightness: Brightness.dark,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: darkTheme,
+          home: Scaffold(
+            body: Center(
+              child: PlayerUpNextCardWidget(
+                data: PlayerHudUpNextData(
+                  headingLabel: 'Next Episode',
+                  episodeTitle: 'S01E03 — Arrival',
+                  countdownLabel: 'Playing in 5s',
+                  playNowLabel: 'Play Now',
+                  cancelLabel: 'Cancel',
+                  thumbnailUrl: 'https://cdn.example.com/episodes/s01e03.jpg',
+                  onPlayNow: () {},
+                  onCancel: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byType(BackdropFilter), findsNothing);
+      final Image thumbnailImage = tester.widget<Image>(find.byType(Image));
+      expect(thumbnailImage.gaplessPlayback, isTrue);
+    });
   });
 }

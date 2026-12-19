@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:openfin_connector_seerr/openfin_connector_seerr.dart';
 import 'package:openfin_core/openfin_core.dart';
@@ -558,5 +560,56 @@ void main() {
       expect(result.isSuccess, isTrue);
       expect(adapter.recordedRequests.length, 1);
     });
+
+    // Context: probeServer dispatches /api/v1/status and /api/v1/settings/public simultaneously.
+    // Expected result: Both preflight requests reach peak concurrency of 2 before completing and return combined probe metadata.
+    test(
+      'probeServer_parallelPreflight_dispatchesStatusAndPublicSettingsConcurrently',
+      () async {
+        final Completer<void> bothDispatched = Completer<void>();
+        int activeRequests = 0;
+        int peakConcurrency = 0;
+
+        final StubSeerrHttpClientAdapter adapter = StubSeerrHttpClientAdapter((
+          RequestOptions options,
+          Map<String, Object?>? jsonBody,
+        ) async {
+          activeRequests += 1;
+          if (activeRequests > peakConcurrency) {
+            peakConcurrency = activeRequests;
+          }
+          if (activeRequests == 2 && !bothDispatched.isCompleted) {
+            bothDispatched.complete();
+          }
+          await bothDispatched.future;
+          if (options.uri.path.endsWith('/api/v1/status')) {
+            return StubSeerrHttpClientAdapter.jsonResponse(
+              statusCode: 200,
+              body: buildStatusPayload(version: '2.7.0'),
+            );
+          }
+          return StubSeerrHttpClientAdapter.jsonResponse(
+            statusCode: 200,
+            body: buildPublicSettingsPayload(),
+          );
+        });
+
+        final DioSeerrConnectionService service = DioSeerrConnectionService(
+          httpClientAdapter: adapter,
+        );
+
+        final ObjectResult<SeerrServerProbeResult> probeResult = await service
+            .probeServer(
+              const ProbeSeerrServerRequest(
+                rawServerUrl: 'https://seerr.example.com',
+              ),
+            );
+
+        expect(peakConcurrency, 2);
+        expect(probeResult.isSuccess, isTrue);
+        expect(probeResult.data?.serverStatus.version, '2.7.0');
+        expect(probeResult.data?.publicSettings.isInitialized, isTrue);
+      },
+    );
   });
 }

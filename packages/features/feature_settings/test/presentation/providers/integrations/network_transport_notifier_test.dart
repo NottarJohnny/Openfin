@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -27,6 +28,7 @@ void main() {
       required FakeWireguardTunnelService tunnelService,
       FakeWireguardProfileImportService? importService,
       StartupPreferencesSnapshot? startupSnapshot,
+      NetworkConnectivityObserver? connectivityObserver,
     }) {
       return ProviderContainer(
         overrides: [
@@ -50,6 +52,10 @@ void main() {
           wireguardProfileImportServiceProvider.overrideWithValue(
             importService ?? FakeWireguardProfileImportService(),
           ),
+          if (connectivityObserver != null)
+            networkConnectivityObserverProvider.overrideWithValue(
+              connectivityObserver,
+            ),
           if (startupSnapshot != null)
             startupPreferencesSnapshotProvider.overrideWithValue(
               startupSnapshot,
@@ -357,5 +363,163 @@ PersistentKeepalive = 25
         );
       },
     );
+
+    // Context: An active WireGuard tunnel receives handleAppResumed and handleNetworkChanged first while peer is alive, and then when the liveness probe fails.
+    // Expected result: Invokes non-destructive notifyNetworkChanged first (preserving active session with 0 reconnect calls when alive), and escalates to reconnectTunnel only when the liveness probe fails.
+    test(
+      'handleAppResumedAndNetworkChanged_aliveVsFailedProbe_probesNonDestructivelyBeforeReconnecting',
+      () async {
+        final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
+        final InMemorySecureKeyValueStore secureStore =
+            InMemorySecureKeyValueStore();
+        final FakeWireguardTunnelService tunnelService =
+            FakeWireguardTunnelService();
+        addTearDown(tunnelService.dispose);
+
+        final ProviderContainer container = createContainer(
+          localStore: localStore,
+          secureStore: secureStore,
+          tunnelService: tunnelService,
+        );
+        addTearDown(container.dispose);
+
+        final NetworkTransportNotifier notifier = container.read(
+          networkTransportProvider.notifier,
+        );
+        await pumpEventQueue();
+
+        await notifier.selectTransportMode(NetworkTransportMode.vpn);
+        await notifier.saveManualOrEditedProfile(
+          profileName: 'Home VPN',
+          rawPrivateKey: validPrivateKey,
+          rawAddresses: const <String>['10.8.0.2/32'],
+          rawDnsServers: const <String>['10.8.0.1'],
+          mtu: 1280,
+          rawPeerPublicKey: validPeerPublicKey,
+          rawPresharedKey: null,
+          rawEndpoint: 'vpn.example.com:51820',
+          rawAllowedIps: const <String>['10.8.0.0/24'],
+          persistentKeepaliveSeconds: 25,
+        );
+        expect(
+          container.read(networkTransportProvider).isTunnelConnected,
+          isTrue,
+        );
+        final int reconnectsBefore = tunnelService.reconnectCallCount;
+
+        // Peer alive on resume & roaming -> non-destructive probe only, 0 reconnects.
+        await notifier.handleAppResumed();
+        await notifier.handleNetworkChanged();
+        expect(tunnelService.notifyNetworkChangedCallCount, 2);
+        expect(tunnelService.reconnectCallCount, reconnectsBefore);
+        expect(
+          container.read(networkTransportProvider).isTunnelConnected,
+          isTrue,
+        );
+
+        // Peer unreachable on probe -> escalates to reconnectTunnel once.
+        tunnelService.shouldFailNetworkChangedProbe = true;
+        await notifier.handleNetworkChanged();
+        expect(tunnelService.notifyNetworkChangedCallCount, 3);
+        expect(tunnelService.reconnectCallCount, reconnectsBefore + 1);
+      },
+    );
+
+    // Context: registerAllowedOrigin is invoked repeatedly with the same logical server URL for the same slot, and rapid roaming events arrive from NetworkConnectivityObserver.
+    // Expected result: Duplicate origin registration short-circuits without calling updateAllowedOrigins again, and burst roaming events coalesce via debounce into a single notifyNetworkChanged call.
+    test(
+      'registerAllowedOriginAndRoamingBurst_deduplicatesOriginsAndDebouncesRoamingEvents',
+      () async {
+        final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
+        final InMemorySecureKeyValueStore secureStore =
+            InMemorySecureKeyValueStore();
+        final FakeWireguardTunnelService tunnelService =
+            FakeWireguardTunnelService();
+        final _FakeNetworkConnectivityObserver connectivityObserver =
+            _FakeNetworkConnectivityObserver();
+        addTearDown(() async {
+          await tunnelService.dispose();
+          await connectivityObserver.disposeObserver();
+        });
+
+        final ProviderContainer container = createContainer(
+          localStore: localStore,
+          secureStore: secureStore,
+          tunnelService: tunnelService,
+          connectivityObserver: connectivityObserver,
+        );
+        addTearDown(container.dispose);
+
+        final ProviderSubscription<NetworkTransportViewState> subscription =
+            container.listen(networkTransportProvider, (_, _) {});
+        addTearDown(subscription.close);
+
+        final NetworkTransportNotifier notifier = container.read(
+          networkTransportProvider.notifier,
+        );
+        await pumpEventQueue();
+
+        await notifier.selectTransportMode(NetworkTransportMode.vpn);
+        await notifier.saveManualOrEditedProfile(
+          profileName: 'Home VPN',
+          rawPrivateKey: validPrivateKey,
+          rawAddresses: const <String>['10.8.0.2/32'],
+          rawDnsServers: const <String>['10.8.0.1'],
+          mtu: 1280,
+          rawPeerPublicKey: validPeerPublicKey,
+          rawPresharedKey: null,
+          rawEndpoint: 'vpn.example.com:51820',
+          rawAllowedIps: const <String>['10.8.0.0/24'],
+          persistentKeepaliveSeconds: 25,
+        );
+
+        await notifier.registerAllowedOrigin(
+          slot: VpnOriginSlot.jellyfin,
+          logicalServerUrl: 'http://10.8.0.1:8096/jellyfin',
+        );
+        await notifier.registerAllowedOrigin(
+          slot: VpnOriginSlot.jellyfin,
+          logicalServerUrl: 'http://10.8.0.1:8096/jellyfin/',
+        );
+        expect(tunnelService.updateAllowedOriginsCallCount, 1);
+
+        // Emit 3 rapid roaming events inside the 400ms debounce window.
+        connectivityObserver.emit(NetworkConnectivityEvent.networkChanged);
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+        connectivityObserver.emit(NetworkConnectivityEvent.networkChanged);
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+        connectivityObserver.emit(
+          NetworkConnectivityEvent.connectivityRestored,
+        );
+
+        // Wait past the 400ms debounce window.
+        await Future<void>.delayed(const Duration(milliseconds: 520));
+        expect(tunnelService.notifyNetworkChangedCallCount, 1);
+      },
+    );
   });
+}
+
+final class _FakeNetworkConnectivityObserver
+    implements NetworkConnectivityObserver {
+  final StreamController<NetworkConnectivityEvent> _controller =
+      StreamController<NetworkConnectivityEvent>.broadcast();
+
+  void emit(NetworkConnectivityEvent event) {
+    if (!_controller.isClosed) {
+      _controller.add(event);
+    }
+  }
+
+  @override
+  Stream<NetworkConnectivityEvent> get connectivityChanges =>
+      _controller.stream;
+
+  @override
+  Future<ActionResult> disposeObserver() async {
+    if (!_controller.isClosed) {
+      await _controller.close();
+    }
+    return const ActionResult.success(actionType: ResultActionType.command);
+  }
 }

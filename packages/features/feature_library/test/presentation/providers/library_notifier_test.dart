@@ -557,5 +557,114 @@ void main() {
         expect(moviesService.movieRequests.length, callsBeforePagination);
       },
     );
+
+    // Context: LibraryNotifier has an in-flight movie fetch when unrelated player and trailer flags toggle live.
+    // Expected result: Scoped .select(...) ignores unrelated flags, triggers 0 redundant fetches, and completes the in-flight movie fetch without cancellation.
+    test(
+      'featureFlags_unrelatedPlayerOrTrailerToggles_preservesInFlightOpAndZeroRefetches',
+      () async {
+        final Completer<CollectionResult<JellyfinMovieItem>> inFlightMovies =
+            Completer<CollectionResult<JellyfinMovieItem>>();
+        final StubJellyfinLibraryMoviesService moviesService =
+            StubJellyfinLibraryMoviesService(
+              onGetMovies: (GetJellyfinMoviesRequest request) =>
+                  inFlightMovies.future,
+            );
+        final StubJellyfinLibrarySeriesService seriesService =
+            StubJellyfinLibrarySeriesService();
+
+        final NotifierProvider<_MutableLibraryFlagsNotifier, _LibraryFlagsTuple>
+        fullFlagsProvider =
+            NotifierProvider<_MutableLibraryFlagsNotifier, _LibraryFlagsTuple>(
+              _MutableLibraryFlagsNotifier.new,
+            );
+
+        final ProviderContainer container = ProviderContainer(
+          overrides: [
+            jellyfinLibraryMoviesServiceProvider.overrideWithValue(
+              moviesService,
+            ),
+            jellyfinLibrarySeriesServiceProvider.overrideWithValue(
+              seriesService,
+            ),
+            libraryJellyfinSessionProvider.overrideWithValue(configuredSession),
+            libraryFeatureFlagsProvider.overrideWith(
+              (Ref ref) => ref.watch(fullFlagsProvider),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        container.listen(libraryProvider, (_, _) {});
+        await flushMicrotasks();
+
+        expect(moviesService.movieRequests, hasLength(1));
+
+        // Toggle unrelated player/trailer flags while initial fetch is in flight.
+        container
+            .read(fullFlagsProvider.notifier)
+            .setUnrelatedFlags(
+              isPlayerEnabled: false,
+              isDetailTrailersEnabled: false,
+              isBackgroundTrailerAutoplayEnabled: false,
+            );
+        await flushMicrotasks();
+
+        // Still exactly 1 fetch and the in-flight request was never canceled.
+        expect(moviesService.movieRequests, hasLength(1));
+
+        inFlightMovies.complete(
+          CollectionResult<JellyfinMovieItem>.success(
+            items: <JellyfinMovieItem>[
+              JellyfinMovieItem(id: 'in-flight-1', title: 'In-Flight Movie'),
+            ],
+            actionType: ResultActionType.fetch,
+            page: 1,
+            pageSize: 40,
+            totalCount: 1,
+          ),
+        );
+        await flushMicrotasks();
+
+        expect(
+          container.read(libraryProvider).moviesTab.feed.items.single.id,
+          'in-flight-1',
+        );
+        expect(moviesService.movieRequests, hasLength(1));
+      },
+    );
   });
+}
+
+typedef _LibraryFlagsTuple = ({
+  bool isModuleEnabled,
+  bool isFiltersEnabled,
+  bool isPlayerEnabled,
+  bool isDetailTrailersEnabled,
+  bool isBackgroundTrailerAutoplayEnabled,
+});
+
+final class _MutableLibraryFlagsNotifier extends Notifier<_LibraryFlagsTuple> {
+  @override
+  _LibraryFlagsTuple build() => (
+    isModuleEnabled: true,
+    isFiltersEnabled: true,
+    isPlayerEnabled: true,
+    isDetailTrailersEnabled: true,
+    isBackgroundTrailerAutoplayEnabled: true,
+  );
+
+  void setUnrelatedFlags({
+    required bool isPlayerEnabled,
+    required bool isDetailTrailersEnabled,
+    required bool isBackgroundTrailerAutoplayEnabled,
+  }) {
+    state = (
+      isModuleEnabled: state.isModuleEnabled,
+      isFiltersEnabled: state.isFiltersEnabled,
+      isPlayerEnabled: isPlayerEnabled,
+      isDetailTrailersEnabled: isDetailTrailersEnabled,
+      isBackgroundTrailerAutoplayEnabled: isBackgroundTrailerAutoplayEnabled,
+    );
+  }
 }

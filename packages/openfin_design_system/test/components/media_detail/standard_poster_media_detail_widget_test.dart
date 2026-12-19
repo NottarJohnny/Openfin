@@ -270,5 +270,80 @@ void main() {
         );
       },
     );
+
+    // Context: A series detail screen has an ambient trailer header and a wide horizontal season pill rail.
+    // Expected result: Scrolling the nested horizontal season rail never triggers onHeaderVisibilityChanged, whereas scrolling the primary vertical detail view past the header does.
+    testWidgets(
+      'scroll_horizontalSeasonRail_doesNotTriggerOnHeaderVisibilityChanged',
+      (WidgetTester tester) async {
+        final List<bool> visibilityEvents = <bool>[];
+        final List<MediaDetailSeasonData> manySeasons =
+            List<MediaDetailSeasonData>.generate(12, (int index) {
+              final int seasonNumber = index + 1;
+              return MediaDetailSeasonData(
+                seasonNumber: seasonNumber,
+                label: 'Season $seasonNumber',
+                isSelected: seasonNumber == 1,
+                onSelected: () {},
+              );
+            });
+        final List<MediaDetailEpisodeData> manyEpisodes =
+            List<MediaDetailEpisodeData>.generate(10, (int index) {
+              final int episodeNumber = index + 1;
+              return MediaDetailEpisodeData(
+                episodeKey: 's1e$episodeNumber',
+                episodeNumberLabel: 'E0$episodeNumber',
+                title: 'Episode $episodeNumber',
+                durationLabel: '45m',
+                overview: 'Detailed episode overview text.',
+                seeMoreLabel: 'See more',
+                seeLessLabel: 'See less',
+              );
+            });
+
+        final MediaDetailContract contract = MediaDetailContract(
+          title: 'Andor',
+          overview: 'Rebellion against the Empire.',
+          seeMoreLabel: 'See more',
+          seeLessLabel: 'See less',
+          ambientTrailerHeader: MediaDetailAmbientHeaderData(
+            isVideoVisible: false,
+            showMuteToggle: false,
+            isMuted: true,
+            muteTooltip: 'Mute',
+            unmuteTooltip: 'Unmute',
+            onToggleMute: () {},
+            onHeaderVisibilityChanged: visibilityEvents.add,
+          ),
+          episodesSection: MediaDetailEpisodesSectionData(
+            seasons: manySeasons,
+            episodes: manyEpisodes,
+            emptySeasonsMessage: 'No seasons',
+            emptyEpisodesMessage: 'No episodes',
+          ),
+        );
+
+        await tester.pumpWidget(
+          buildTestApp(
+            surfaceSize: const Size(390, 640),
+            child: StandardPosterMediaDetailWidget(contract: contract),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Scroll horizontally on the season pill rail.
+        await tester.drag(find.text('Season 1'), const Offset(-240, 0));
+        await tester.pumpAndSettle();
+        expect(visibilityEvents, isEmpty);
+
+        // Scroll vertically past the ambient header to confirm vertical notifications still fire.
+        await tester.drag(
+          find.byType(SingleChildScrollView).first,
+          const Offset(0, -500),
+        );
+        await tester.pumpAndSettle();
+        expect(visibilityEvents, contains(false));
+      },
+    );
   });
 }

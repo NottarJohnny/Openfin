@@ -2960,5 +2960,243 @@ void main() {
         isFalse,
       );
     });
+
+    // Context: Playback is active and steady position/bufferedPosition ticks arrive while HUD is visible, then hidden, locked, and in PiP.
+    // Expected result: Emits 0 PlayerSessionViewState rebuilds on steady ticks, updates timelineProgressListenable at throttled cadence when HUD is visible, and emits 0 timeline notifications when HUD is hidden, locked, or in PiP.
+    testWidgets(
+      'steadyPlaybackTicks_decoupledTimelineProgress_zeroStateRebuildsAndRespectsHudVisibility',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService();
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent intent = MediaPlaybackIntent(
+          itemId: 'movie-steady-ticks',
+          title: 'Steady Ticks',
+          isSeries: false,
+        );
+        int stateEmissionCount = 0;
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(intent), (_, _) {
+              stateEmissionCount += 1;
+            });
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(intent).notifier,
+        );
+        int timelineNotificationCount = 0;
+        void onTimelineChanged() {
+          timelineNotificationCount += 1;
+        }
+
+        notifier.timelineProgressListenable.addListener(onTimelineChanged);
+        addTearDown(
+          () => notifier.timelineProgressListenable.removeListener(
+            onTimelineChanged,
+          ),
+        );
+
+        // Wait past the 300ms wall-clock throttle interval so the next tick
+        // triggers a timeline update.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 320)),
+        );
+
+        final int baselineStateEmissions = stateEmissionCount;
+        // Emit 5 rapid steady position/buffer ticks inside one throttle window.
+        for (int tick = 1; tick <= 5; tick += 1) {
+          engine.emitState(
+            engine.currentState.copyWith(
+              position: Duration(seconds: tick),
+              bufferedPosition: Duration(seconds: tick + 15),
+            ),
+          );
+          await tester.pump();
+        }
+
+        // Zero Riverpod state emissions; throttled to 1 timeline update for
+        // the burst.
+        expect(stateEmissionCount, baselineStateEmissions);
+        expect(timelineNotificationCount, 1);
+        expect(notifier.timelineProgressListenable.value.elapsedLabel, '00:01');
+
+        // Wait past throttle window and emit another tick while HUD is visible.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 320)),
+        );
+        engine.emitState(
+          engine.currentState.copyWith(
+            position: const Duration(seconds: 6),
+            bufferedPosition: const Duration(seconds: 25),
+          ),
+        );
+        await tester.pump();
+        expect(stateEmissionCount, baselineStateEmissions);
+        expect(timelineNotificationCount, 2);
+        expect(notifier.timelineProgressListenable.value.elapsedLabel, '00:06');
+
+        // Hide HUD -> zero timeline notifications on ticks.
+        notifier.toggleHudVisibility();
+        await tester.pump();
+        final int countAfterHide = timelineNotificationCount;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 320)),
+        );
+        engine.emitState(
+          engine.currentState.copyWith(position: const Duration(seconds: 12)),
+        );
+        await tester.pump();
+        expect(timelineNotificationCount, countAfterHide);
+
+        // Show HUD then lock controls -> zero timeline notifications on ticks.
+        notifier.toggleHudVisibility();
+        notifier.toggleControlsLock();
+        await tester.pump();
+        final int countAfterLock = timelineNotificationCount;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 320)),
+        );
+        engine.emitState(
+          engine.currentState.copyWith(position: const Duration(seconds: 18)),
+        );
+        await tester.pump();
+        expect(timelineNotificationCount, countAfterLock);
+
+        // Unlock and enter PiP -> zero timeline notifications on ticks.
+        notifier.toggleControlsLock();
+        deviceControls.emitPipMode(true);
+        await tester.pump();
+        final int countAfterPip = timelineNotificationCount;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 320)),
+        );
+        engine.emitState(
+          engine.currentState.copyWith(position: const Duration(seconds: 24)),
+        );
+        await tester.pump();
+        expect(timelineNotificationCount, countAfterPip);
+      },
+    );
+
+    // Context: User performs three rapid consecutive double-tap seeks (+10s each) and then pauses playback for 65 seconds.
+    // Expected result: Rapid double-tap seeks coalesce into a single debounced Jellyfin seek progress POST after 600ms, and the 30s heartbeat timer stays paused while playback is paused.
+    testWidgets(
+      'doubleTapSeekAndPause_coalescesSeekProgressPostAndPauses30sHeartbeat',
+      (WidgetTester tester) async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService playbackService =
+            FakeJellyfinPlaybackService();
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+        });
+
+        const MediaPlaybackIntent intent = MediaPlaybackIntent(
+          itemId: 'movie-seek-debounce',
+          title: 'Debounce Movie',
+          isSeries: false,
+        );
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(intent), (_, _) {});
+        addTearDown(sub.close);
+
+        await tester.pump();
+        await tester.pump();
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(intent).notifier,
+        );
+
+        // Three rapid double-tap seeks within 300ms (< 600ms debounce window).
+        await notifier.seekRelativeSeconds(10, isDoubleTapGesture: true);
+        await tester.pump(const Duration(milliseconds: 100));
+        await notifier.seekRelativeSeconds(10, isDoubleTapGesture: true);
+        await tester.pump(const Duration(milliseconds: 100));
+        await notifier.seekRelativeSeconds(10, isDoubleTapGesture: true);
+        await tester.pump(const Duration(milliseconds: 200));
+
+        // Debounce window hasn't elapsed yet -> 0 seek POSTs so far.
+        expect(
+          playbackService.progressRequests
+              .where(
+                (ReportJellyfinPlaybackProgressRequest request) =>
+                    request.eventName == JellyfinPlaybackProgressEvent.seek,
+              )
+              .length,
+          0,
+        );
+
+        // Advance past 600ms debounce window -> exactly 1 coalesced seek POST.
+        await tester.pump(const Duration(milliseconds: 450));
+        final List<ReportJellyfinPlaybackProgressRequest> seekPosts =
+            playbackService.progressRequests
+                .where(
+                  (ReportJellyfinPlaybackProgressRequest request) =>
+                      request.eventName == JellyfinPlaybackProgressEvent.seek,
+                )
+                .toList();
+        expect(seekPosts, hasLength(1));
+        expect(
+          seekPosts.single.positionTicks,
+          const Duration(seconds: 30).inMicroseconds * 10,
+        );
+
+        // Pause playback -> 30s heartbeat timer must pause and send 0 timeupdate
+        // POSTs over 65 seconds.
+        await notifier.togglePlayPause();
+        await tester.pump();
+        final int timeUpdateCountBeforePause = playbackService.progressRequests
+            .where(
+              (ReportJellyfinPlaybackProgressRequest request) =>
+                  request.eventName == JellyfinPlaybackProgressEvent.timeUpdate,
+            )
+            .length;
+
+        await tester.pump(const Duration(seconds: 65));
+        final int timeUpdateCountWhilePaused = playbackService.progressRequests
+            .where(
+              (ReportJellyfinPlaybackProgressRequest request) =>
+                  request.eventName == JellyfinPlaybackProgressEvent.timeUpdate,
+            )
+            .length;
+        expect(timeUpdateCountWhilePaused, timeUpdateCountBeforePause);
+
+        // Resume playback -> 30s heartbeat resumes and fires after 30s.
+        await notifier.togglePlayPause();
+        await tester.pump(const Duration(seconds: 31));
+        final int timeUpdateCountAfterResume = playbackService.progressRequests
+            .where(
+              (ReportJellyfinPlaybackProgressRequest request) =>
+                  request.eventName == JellyfinPlaybackProgressEvent.timeUpdate,
+            )
+            .length;
+        expect(
+          timeUpdateCountAfterResume,
+          greaterThan(timeUpdateCountBeforePause),
+        );
+      },
+    );
   });
 }

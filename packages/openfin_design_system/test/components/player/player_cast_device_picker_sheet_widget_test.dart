@@ -153,5 +153,30 @@ void main() {
       expect(find.text('Cast to device'), findsOneWidget);
       expect(find.byType(BackdropFilter), findsNothing);
     });
+
+    // Context: Device picker sheet is rendered in standard translucent Glass mode with devices and close button.
+    // Expected result: Mounts at most 1 BackdropFilter layer (outer elevated sheet only, zero nested blur on inner buttons).
+    testWidgets('build_standardGlassMode_mountsAtMostOneBackdropFilter', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapWithTheme(
+          buildSheet(
+            devices: const <PlayerCastDeviceItemData>[
+              PlayerCastDeviceItemData(
+                id: 'cast-1',
+                name: 'Living Room TV',
+                protocol: PlayerCastDeviceProtocol.googleCast,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      final int blurLayerCount = tester
+          .widgetList<BackdropFilter>(find.byType(BackdropFilter))
+          .length;
+      expect(blurLayerCount, lessThanOrEqualTo(1));
+    });
   });
 }

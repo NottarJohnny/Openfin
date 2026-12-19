@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:openfin_connector_jellyfin/openfin_connector_jellyfin.dart';
 import 'package:openfin_core/openfin_core.dart';
@@ -489,5 +491,52 @@ void main() {
         contains('Token="jf-logout-token"'),
       );
     });
+
+    // Context: validateSession runs while Users/Me fails with HTTP 401 and System/Info/Public fails concurrently with HTTP 500.
+    // Expected result: Both requests start in parallel before either completes, and Users/Me 401 takes strict precedence over the 500 error.
+    test(
+      'validateSession_parallelDispatchWith401And500_runsInParallelAndPrioritizes401',
+      () async {
+        final Completer<void> bothDispatched = Completer<void>();
+        int activeRequests = 0;
+        int peakConcurrency = 0;
+
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+              activeRequests += 1;
+              if (activeRequests > peakConcurrency) {
+                peakConcurrency = activeRequests;
+              }
+              if (activeRequests == 2 && !bothDispatched.isCompleted) {
+                bothDispatched.complete();
+              }
+              await bothDispatched.future;
+              if (options.uri.path.endsWith('/Users/Me')) {
+                return StubJellyfinHttpClientAdapter.emptyResponse(
+                  statusCode: 401,
+                );
+              }
+              return StubJellyfinHttpClientAdapter.emptyResponse(
+                statusCode: 500,
+              );
+            });
+        final DioJellyfinConnectionService service =
+            DioJellyfinConnectionService(httpClientAdapter: adapter);
+
+        final ObjectResult<JellyfinSessionValidationResult> result =
+            await service.validateSession(
+              const ValidateJellyfinSessionRequest(
+                serverUrl: 'https://jellyfin.example.com',
+                accessToken: 'expired-token',
+                deviceId: 'device-uuid-001',
+              ),
+            );
+
+        expect(peakConcurrency, 2);
+        expect(result.isFailure, isTrue);
+        expect(result.status, ResultStatus.unauthorized);
+        expect(result.error?.code, OpenfinErrorCodes.jellyfinSessionExpired);
+      },
+    );
   });
 }

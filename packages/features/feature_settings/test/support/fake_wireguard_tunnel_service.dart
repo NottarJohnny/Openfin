@@ -49,6 +49,9 @@ final class FakeWireguardTunnelService implements WireguardTunnelService {
   /// Number of [disconnectTunnel] calls recorded.
   int disconnectCallCount = 0;
 
+  /// Number of [updateAllowedOrigins] calls recorded.
+  int updateAllowedOriginsCallCount = 0;
+
   @override
   Stream<WireguardTunnelTelemetry> get telemetryStream =>
       _telemetryController.stream;
@@ -200,6 +203,7 @@ final class FakeWireguardTunnelService implements WireguardTunnelService {
   Future<ObjectResult<WireguardTunnelTelemetry>> updateAllowedOrigins(
     UpdateWireguardAllowedOriginsRequest updateRequest,
   ) async {
+    updateAllowedOriginsCallCount++;
     if (_currentTelemetry.status == WireguardConnectionStatus.connected) {
       emitTelemetry(
         _currentTelemetry.copyWith(

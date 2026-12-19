@@ -305,5 +305,87 @@ void main() {
         expect(state.externalLaunchFailed, isTrue);
       },
     );
+
+    // Context: Fullscreen trailer plays and emits multiple steady position ticks before closeSession is invoked.
+    // Expected result: Wakelock is edge-triggered once on play (never repeated on ticks), steady ticks cause 0 TrailerPlayerViewState rebuilds while updating timelineProgressListenable, and disposal calls disposeEngine once without redundant stop.
+    test(
+      'steadyPlaybackAndDispose_edgeTriggeredWakelockZeroRebuildsAndSingleDispose',
+      () async {
+        final FakeOpenfinPlayerEngine fakeEngine = FakeOpenfinPlayerEngine();
+        final FakeOpenfinPlayerEngineFactory engineFactory =
+            FakeOpenfinPlayerEngineFactory(fakeEngine);
+        final FakePlayerDeviceControlService deviceControl =
+            FakePlayerDeviceControlService();
+        final _FakeTrailerStreamResolverService resolver =
+            _FakeTrailerStreamResolverService(
+              (ResolveTrailerStreamRequest request) async =>
+                  ObjectResult<ResolvedTrailerStream>.success(
+                    actionType: request.actionType,
+                    data: ResolvedTrailerStream(
+                      videoStreamUrl: 'https://cdn.example.com/trailer.mp4',
+                      origin: MediaTrailerOrigin.jellyfinLocal,
+                    ),
+                  ),
+            );
+
+        final TrailerPlaybackIntent intent = TrailerPlaybackIntent(
+          mediaTitle: 'Arrival',
+          trailer: MediaTrailerSource(
+            id: 'tr-edge',
+            origin: MediaTrailerOrigin.jellyfinLocal,
+            kind: MediaTrailerKind.trailer,
+            name: 'Official Trailer',
+            directStreamUrl: 'https://cdn.example.com/trailer.mp4',
+          ),
+        );
+
+        final ProviderContainer container = ProviderContainer(
+          overrides: [
+            playerEngineFactoryProvider.overrideWithValue(engineFactory),
+            playerDeviceControlServiceProvider.overrideWithValue(deviceControl),
+            trailerStreamResolverServiceProvider.overrideWithValue(resolver),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        int viewStateRebuildCount = 0;
+        final ProviderSubscription<TrailerPlayerViewState> sub = container
+            .listen(trailerPlayerSessionProvider(intent), (_, _) {
+              viewStateRebuildCount += 1;
+            });
+        addTearDown(sub.close);
+
+        await flushMicrotasks();
+
+        final TrailerPlayerSessionNotifier notifier = container.read(
+          trailerPlayerSessionProvider(intent).notifier,
+        );
+        expect(deviceControl.wakelockStates, <bool>[true]);
+
+        final int baselineRebuilds = viewStateRebuildCount;
+        await Future<void>.delayed(const Duration(milliseconds: 320));
+        for (int second = 1; second <= 5; second += 1) {
+          fakeEngine.emitState(
+            fakeEngine.currentState.copyWith(
+              position: Duration(seconds: second),
+              bufferedPosition: Duration(seconds: second + 10),
+            ),
+          );
+        }
+        await flushMicrotasks();
+
+        // Wakelock remains edge-triggered (still 1 true call) and 0 Riverpod
+        // state rebuilds happened on steady ticks.
+        expect(deviceControl.wakelockStates, <bool>[true]);
+        expect(viewStateRebuildCount, baselineRebuilds);
+        expect(notifier.timelineProgressListenable.value.elapsedLabel, '00:01');
+
+        // Close session disposes engine once without calling redundant stop().
+        await notifier.closeSession();
+        expect(fakeEngine.stopCount, 0);
+        expect(fakeEngine.disposeCount, 1);
+        expect(deviceControl.wakelockStates, <bool>[true, false]);
+      },
+    );
   });
 }
