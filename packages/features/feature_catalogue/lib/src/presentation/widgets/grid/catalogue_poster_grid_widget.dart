@@ -88,76 +88,78 @@ final class CataloguePosterGridWidget extends StatelessWidget {
         }
         return false;
       },
-      child: RefreshIndicator(
-        onRefresh: onRefresh,
-        child: CustomScrollView(
-          key: const ValueKey<String>('catalogue_poster_grid_scroll'),
-          controller: scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: <Widget>[
-            ?headerSliver,
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                OpenfinSpacing.medium,
-                OpenfinSpacing.extraSmall,
-                OpenfinSpacing.medium,
-                OpenfinSpacing.small,
-              ),
-              sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent:
-                      CatalogueSkeletonGridWidget.maxCrossAxisExtent,
-                  childAspectRatio:
-                      FullBleedMediaPosterCardWidget.posterAspectRatio,
-                  crossAxisSpacing: OpenfinSpacing.small,
-                  mainAxisSpacing: OpenfinSpacing.small,
+      child: RepaintBoundary(
+        child: RefreshIndicator(
+          onRefresh: onRefresh,
+          child: CustomScrollView(
+            key: const ValueKey<String>('catalogue_poster_grid_scroll'),
+            controller: scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: <Widget>[
+              ?headerSliver,
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  OpenfinSpacing.medium,
+                  OpenfinSpacing.extraSmall,
+                  OpenfinSpacing.medium,
+                  OpenfinSpacing.small,
                 ),
-                delegate: SliverChildBuilderDelegate((
-                  BuildContext itemContext,
-                  int index,
-                ) {
-                  final SeerrCatalogueItem item = items[index];
-                  final ({String label, GlassStatusTone tone})? badge =
-                      CatalogueAvailabilityBadgeResolver.resolve(
-                        status: item.availabilityStatus,
-                        localizations: l10n,
-                      );
-                  final String? formattedRating =
-                      (item.voteAverage != null && item.voteAverage! > 0)
-                      ? item.voteAverage!.toStringAsFixed(1)
-                      : null;
-                  final String? releaseYearText = item.releaseYear != null
-                      ? '${item.releaseYear}'
-                      : null;
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent:
+                        CatalogueSkeletonGridWidget.maxCrossAxisExtent,
+                    childAspectRatio:
+                        FullBleedMediaPosterCardWidget.posterAspectRatio,
+                    crossAxisSpacing: OpenfinSpacing.small,
+                    mainAxisSpacing: OpenfinSpacing.small,
+                  ),
+                  delegate: SliverChildBuilderDelegate((
+                    BuildContext itemContext,
+                    int index,
+                  ) {
+                    final SeerrCatalogueItem item = items[index];
+                    final ({String label, GlassStatusTone tone})? badge =
+                        CatalogueAvailabilityBadgeResolver.resolve(
+                          status: item.availabilityStatus,
+                          localizations: l10n,
+                        );
+                    final String? formattedRating =
+                        (item.voteAverage != null && item.voteAverage! > 0)
+                        ? item.voteAverage!.toStringAsFixed(1)
+                        : null;
+                    final String? releaseYearText = item.releaseYear != null
+                        ? '${item.releaseYear}'
+                        : null;
 
-                  return FullBleedMediaPosterCardWidget(
-                    key: ValueKey<String>(
-                      'catalogue_poster_${item.compositeKey}',
-                    ),
-                    title: item.title,
-                    subtitle: releaseYearText,
-                    imageUrl: item.posterUrl,
-                    ratingLabel: formattedRating,
-                    statusBadgeLabel: badge?.label,
-                    statusBadgeTone: badge?.tone ?? GlassStatusTone.neutral,
-                    fallbackIcon: item.mediaType == SeerrMediaType.tv
-                        ? Icons.tv_outlined
-                        : Icons.movie_outlined,
-                    isSelected: item.compositeKey == selectedItemKey,
-                    onPressed: () => onItemSelected(item),
-                  );
-                }, childCount: items.length),
+                    return FullBleedMediaPosterCardWidget(
+                      key: ValueKey<String>(
+                        'catalogue_poster_${item.compositeKey}',
+                      ),
+                      title: item.title,
+                      subtitle: releaseYearText,
+                      imageUrl: item.posterUrl,
+                      ratingLabel: formattedRating,
+                      statusBadgeLabel: badge?.label,
+                      statusBadgeTone: badge?.tone ?? GlassStatusTone.neutral,
+                      fallbackIcon: item.mediaType == SeerrMediaType.tv
+                          ? Icons.tv_outlined
+                          : Icons.movie_outlined,
+                      isSelected: item.compositeKey == selectedItemKey,
+                      onPressed: () => onItemSelected(item),
+                    );
+                  }, childCount: items.length),
+                ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: CataloguePaginationFooterWidget(
-                isLoadingMore: isLoadingMore,
-                paginationError: paginationError,
-                onRetryNextPage: onRetryNextPage,
+              SliverToBoxAdapter(
+                child: CataloguePaginationFooterWidget(
+                  isLoadingMore: isLoadingMore,
+                  paginationError: paginationError,
+                  onRetryNextPage: onRetryNextPage,
+                ),
               ),
-            ),
-            SliverToBoxAdapter(child: SizedBox(height: dockInset)),
-          ],
+              SliverToBoxAdapter(child: SizedBox(height: dockInset)),
+            ],
+          ),
         ),
       ),
     );

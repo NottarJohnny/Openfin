@@ -27,6 +27,7 @@ export 'src/presentation/providers/feature_flags/settings_slot_entries_provider.
 export 'src/presentation/providers/integrations/jellyfin_connection_notifier.dart';
 export 'src/presentation/providers/integrations/jellyfin_connection_service_provider.dart';
 export 'src/presentation/providers/integrations/jellyfin_device_id_service_provider.dart';
+export 'src/presentation/providers/integrations/network_connectivity_observer_provider.dart';
 export 'src/presentation/providers/integrations/network_transport_notifier.dart';
 export 'src/presentation/providers/integrations/network_transport_preferences_service_provider.dart';
 export 'src/presentation/providers/integrations/seerr_connection_notifier.dart';

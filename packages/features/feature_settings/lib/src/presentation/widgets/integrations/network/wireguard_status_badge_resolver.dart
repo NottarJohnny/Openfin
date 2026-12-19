@@ -16,7 +16,26 @@ abstract final class WireguardStatusBadgeResolver {
     required NetworkTransportViewState transportState,
     required FeatureSettingsLocalizations localizations,
   }) {
-    if (transportState.effectiveMode == NetworkTransportMode.web) {
+    return resolveFromFields(
+      effectiveMode: transportState.effectiveMode,
+      status: transportState.telemetry.status,
+      profileName:
+          transportState.telemetry.profileName ??
+          transportState.storedProfile?.profileName,
+      localizations: localizations,
+    );
+  }
+
+  /// Resolves the localized [WireguardStatusBadgeDescriptor] strictly from
+  /// badge-relevant fields so callers using granular Riverpod `.select(...)`
+  /// avoid rebuilding on RX/TX byte-counter telemetry ticks.
+  static WireguardStatusBadgeDescriptor resolveFromFields({
+    required NetworkTransportMode effectiveMode,
+    required WireguardConnectionStatus status,
+    required String? profileName,
+    required FeatureSettingsLocalizations localizations,
+  }) {
+    if (effectiveMode == NetworkTransportMode.web) {
       return WireguardStatusBadgeDescriptor(
         label: localizations.wireguardStatusWebDirect,
         summaryText: localizations.integrationTransportBannerWebActive,
@@ -26,11 +45,9 @@ abstract final class WireguardStatusBadgeResolver {
     }
 
     final String resolvedProfileName =
-        transportState.telemetry.profileName ??
-        transportState.storedProfile?.profileName ??
-        WireguardTunnelProfile.defaultProfileName;
+        profileName ?? WireguardTunnelProfile.defaultProfileName;
 
-    return switch (transportState.telemetry.status) {
+    return switch (status) {
       WireguardConnectionStatus.connected => WireguardStatusBadgeDescriptor(
         label: localizations.wireguardStatusConnected,
         summaryText: localizations.integrationTransportBannerVpnConnected(

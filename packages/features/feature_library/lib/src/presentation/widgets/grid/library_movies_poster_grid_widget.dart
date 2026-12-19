@@ -79,83 +79,87 @@ final class LibraryMoviesPosterGridWidget extends StatelessWidget {
         }
         return false;
       },
-      child: RefreshIndicator(
-        onRefresh: onRefresh,
-        child: CustomScrollView(
-          key: const PageStorageKey<String>('library_movies_poster_grid'),
-          controller: scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: <Widget>[
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                OpenfinSpacing.medium,
-                OpenfinSpacing.extraSmall,
-                OpenfinSpacing.medium,
-                OpenfinSpacing.small,
-              ),
-              sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: FullBleedMediaPosterSkeletonGridWidget
-                      .defaultMaxCrossAxisExtent,
-                  childAspectRatio:
-                      FullBleedMediaPosterCardWidget.posterAspectRatio,
-                  crossAxisSpacing: OpenfinSpacing.small,
-                  mainAxisSpacing: OpenfinSpacing.small,
+      child: RepaintBoundary(
+        child: RefreshIndicator(
+          onRefresh: onRefresh,
+          child: CustomScrollView(
+            key: const PageStorageKey<String>('library_movies_poster_grid'),
+            controller: scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: <Widget>[
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  OpenfinSpacing.medium,
+                  OpenfinSpacing.extraSmall,
+                  OpenfinSpacing.medium,
+                  OpenfinSpacing.small,
                 ),
-                delegate: SliverChildBuilderDelegate((
-                  BuildContext itemContext,
-                  int index,
-                ) {
-                  final JellyfinMovieItem movie = movies[index];
-                  final String? formattedRating =
-                      (movie.communityRating != null &&
-                          movie.communityRating! > 0)
-                      ? movie.communityRating!.toStringAsFixed(1)
-                      : null;
-                  final String? releaseYearText = movie.releaseYear != null
-                      ? '${movie.releaseYear}'
-                      : null;
-                  final double? resumeFraction = movie.hasResumeProgress
-                      ? movie.playbackProgressFraction
-                      : null;
-                  final String? resumeSemantics = resumeFraction != null
-                      ? l10n.libraryPosterResumeSemanticLabel(
-                          (resumeFraction * 100).round(),
-                        )
-                      : null;
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: FullBleedMediaPosterSkeletonGridWidget
+                        .defaultMaxCrossAxisExtent,
+                    childAspectRatio:
+                        FullBleedMediaPosterCardWidget.posterAspectRatio,
+                    crossAxisSpacing: OpenfinSpacing.small,
+                    mainAxisSpacing: OpenfinSpacing.small,
+                  ),
+                  delegate: SliverChildBuilderDelegate((
+                    BuildContext itemContext,
+                    int index,
+                  ) {
+                    final JellyfinMovieItem movie = movies[index];
+                    final String? formattedRating =
+                        (movie.communityRating != null &&
+                            movie.communityRating! > 0)
+                        ? movie.communityRating!.toStringAsFixed(1)
+                        : null;
+                    final String? releaseYearText = movie.releaseYear != null
+                        ? '${movie.releaseYear}'
+                        : null;
+                    final double? resumeFraction = movie.hasResumeProgress
+                        ? movie.playbackProgressFraction
+                        : null;
+                    final String? resumeSemantics = resumeFraction != null
+                        ? l10n.libraryPosterResumeSemanticLabel(
+                            (resumeFraction * 100).round(),
+                          )
+                        : null;
 
-                  return FullBleedMediaPosterCardWidget(
-                    key: ValueKey<String>('library_movie_poster_${movie.id}'),
-                    title: movie.title,
-                    subtitle: releaseYearText,
-                    imageUrl: movie.posterUrl,
-                    ratingLabel: formattedRating,
-                    statusBadgeLabel: movie.isPlayed
-                        ? l10n.libraryPosterWatchedBadge
-                        : null,
-                    statusBadgeTone: GlassStatusTone.positive,
-                    progressFraction: resumeFraction,
-                    progressSemanticsLabel: resumeSemantics,
-                    isSelected: movie.id == selectedMovieId,
-                    onPressed: () => onMovieSelected(movie),
-                  );
-                }, childCount: movies.length),
+                    return FullBleedMediaPosterCardWidget(
+                      key: ValueKey<String>('library_movie_poster_${movie.id}'),
+                      title: movie.title,
+                      subtitle: releaseYearText,
+                      imageUrl: movie.posterUrl,
+                      ratingLabel: formattedRating,
+                      statusBadgeLabel: movie.isPlayed
+                          ? l10n.libraryPosterWatchedBadge
+                          : null,
+                      statusBadgeTone: GlassStatusTone.positive,
+                      progressFraction: resumeFraction,
+                      progressSemanticsLabel: resumeSemantics,
+                      isSelected: movie.id == selectedMovieId,
+                      onPressed: () => onMovieSelected(movie),
+                    );
+                  }, childCount: movies.length),
+                ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: GlassPaginationFooterWidget(
-                key: const ValueKey<String>('library_movies_pagination_footer'),
-                isLoadingMore: isLoadingMore,
-                loadingLabel: l10n.libraryPaginationLoading,
-                errorMessage: paginationError != null
-                    ? l10n.libraryPaginationError
-                    : null,
-                retryActionLabel: l10n.libraryPaginationRetryAction,
-                onRetry: onRetryNextPage,
+              SliverToBoxAdapter(
+                child: GlassPaginationFooterWidget(
+                  key: const ValueKey<String>(
+                    'library_movies_pagination_footer',
+                  ),
+                  isLoadingMore: isLoadingMore,
+                  loadingLabel: l10n.libraryPaginationLoading,
+                  errorMessage: paginationError != null
+                      ? l10n.libraryPaginationError
+                      : null,
+                  retryActionLabel: l10n.libraryPaginationRetryAction,
+                  onRetry: onRetryNextPage,
+                ),
               ),
-            ),
-            SliverToBoxAdapter(child: SizedBox(height: dockInset)),
-          ],
+              SliverToBoxAdapter(child: SizedBox(height: dockInset)),
+            ],
+          ),
         ),
       ),
     );

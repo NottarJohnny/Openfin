@@ -1735,7 +1735,7 @@
   "@wireguardMtuLabel": {
     "description": "Field label for [Interface] MTU."
   },
-  "wireguardMtuHint": "1420",
+  "wireguardMtuHint": "1280",
   "@wireguardMtuHint": {
     "description": "Hint text for [Interface] MTU."
   },

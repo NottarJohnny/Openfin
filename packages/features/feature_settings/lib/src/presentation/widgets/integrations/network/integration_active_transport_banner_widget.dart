@@ -32,21 +32,40 @@ final class IntegrationActiveTransportBannerWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final FeatureSettingsLocalizations localizations =
         FeatureSettingsLocalizations.of(context);
-    final NetworkTransportViewState transportState = ref.watch(
-      networkTransportProvider,
+    final ({
+      bool isWireguardCapabilityEnabled,
+      NetworkTransportMode effectiveMode,
+      WireguardConnectionStatus status,
+      String? profileName,
+    })
+    transportBannerState = ref.watch(
+      networkTransportProvider.select(
+        (NetworkTransportViewState state) => (
+          isWireguardCapabilityEnabled: state.isWireguardCapabilityEnabled,
+          effectiveMode: state.effectiveMode,
+          status: state.telemetry.status,
+          profileName:
+              state.telemetry.profileName ?? state.storedProfile?.profileName,
+        ),
+      ),
     );
-    final FeatureFlagsViewState flagsState = ref.watch(featureFlagsProvider);
+    final bool isNetworkSectionVisible = ref.watch(
+      featureFlagsProvider.select(
+        (FeatureFlagsViewState flagsState) => flagsState.isEffectiveEnabled(
+          FeatureFlagIds.sectionSettingsNetworkTransportEnabled,
+        ),
+      ),
+    );
 
-    if (!transportState.isWireguardCapabilityEnabled) {
+    if (!transportBannerState.isWireguardCapabilityEnabled) {
       return const SizedBox.shrink();
     }
 
-    final bool isNetworkSectionVisible = flagsState.isEffectiveEnabled(
-      FeatureFlagIds.sectionSettingsNetworkTransportEnabled,
-    );
     final WireguardStatusBadgeDescriptor descriptor =
-        WireguardStatusBadgeResolver.resolve(
-          transportState: transportState,
+        WireguardStatusBadgeResolver.resolveFromFields(
+          effectiveMode: transportBannerState.effectiveMode,
+          status: transportBannerState.status,
+          profileName: transportBannerState.profileName,
           localizations: localizations,
         );
 

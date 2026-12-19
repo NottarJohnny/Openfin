@@ -423,7 +423,7 @@
   "wireguardDnsLabel": "Serveurs DNS du tunnel (Facultatif)",
   "wireguardDnsHint": "10.8.0.1",
   "wireguardMtuLabel": "MTU (1280–1500)",
-  "wireguardMtuHint": "1420",
+  "wireguardMtuHint": "1280",
   "wireguardPeerSectionTitle": "Pair serveur",
   "wireguardPublicKeyLabel": "Clé publique du serveur",
   "wireguardPublicKeyHint": "Clé Curve25519 base64 de 44 caractères",

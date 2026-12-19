@@ -116,25 +116,27 @@ final class CatalogueForYouHubWidget extends ConsumerWidget {
       ]);
     }
 
-    return RefreshIndicator(
-      onRefresh: handleRefreshAllEnabledRails,
-      child: SingleChildScrollView(
-        key: const PageStorageKey<String>('catalogue_for_you_hub_scroll'),
-        controller: scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          OpenfinSpacing.medium,
-          OpenfinSpacing.extraSmall,
-          OpenfinSpacing.medium,
-          dockInset,
-        ),
-        child: GlassSlotHostWidget(
-          slotId: UiSlotIds.catalogueForYouSections,
-          entries: combinedEntries,
-          spacing: 0,
-          errorFallbackTitle: localizations.catalogueErrorTitle,
-          errorFallbackMessage: localizations.catalogueForYouRailErrorMessage,
-          errorRetryLabel: localizations.catalogueRetryAction,
+    return RepaintBoundary(
+      child: RefreshIndicator(
+        onRefresh: handleRefreshAllEnabledRails,
+        child: SingleChildScrollView(
+          key: const PageStorageKey<String>('catalogue_for_you_hub_scroll'),
+          controller: scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.fromLTRB(
+            OpenfinSpacing.medium,
+            OpenfinSpacing.extraSmall,
+            OpenfinSpacing.medium,
+            dockInset,
+          ),
+          child: GlassSlotHostWidget(
+            slotId: UiSlotIds.catalogueForYouSections,
+            entries: combinedEntries,
+            spacing: 0,
+            errorFallbackTitle: localizations.catalogueErrorTitle,
+            errorFallbackMessage: localizations.catalogueForYouRailErrorMessage,
+            errorRetryLabel: localizations.catalogueRetryAction,
+          ),
         ),
       ),
     );

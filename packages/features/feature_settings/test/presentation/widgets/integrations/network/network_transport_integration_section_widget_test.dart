@@ -71,6 +71,7 @@ void main() {
       required InMemoryKeyValueStore localStore,
       required InMemorySecureKeyValueStore secureStore,
       required FakeWireguardTunnelService tunnelService,
+      WireguardProfileVaultService? vaultService,
       FakeWireguardProfileImportService? importService,
     }) {
       return ProviderContainer(
@@ -87,9 +88,10 @@ void main() {
             ),
           ),
           wireguardProfileVaultServiceProvider.overrideWithValue(
-            EncryptedWireguardProfileVaultService(
-              secureKeyValueStore: secureStore,
-            ),
+            vaultService ??
+                EncryptedWireguardProfileVaultService(
+                  secureKeyValueStore: secureStore,
+                ),
           ),
           wireguardTunnelServiceProvider.overrideWithValue(tunnelService),
           wireguardProfileImportServiceProvider.overrideWithValue(
@@ -172,6 +174,7 @@ void main() {
           localStore: localStore,
           secureStore: secureStore,
           tunnelService: tunnelService,
+          vaultService: vaultService,
         );
         addTearDown(container.dispose);
 
