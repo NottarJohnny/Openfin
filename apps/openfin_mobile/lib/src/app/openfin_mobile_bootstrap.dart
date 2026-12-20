@@ -14,6 +14,7 @@ import 'package:openfin_tunnel_wireguard/openfin_tunnel_wireguard.dart';
 
 import '../data/method_channel_network_connectivity_observer.dart';
 import '../data/method_channel_player_cast_service.dart';
+import '../data/method_channel_vpn_cast_foreground_keeper_service.dart';
 import '../data/mobile_player_device_control_service.dart';
 import '../data/mobile_wireguard_profile_import_service.dart';
 import '../data/url_launcher_external_url_service.dart';
@@ -57,6 +58,8 @@ abstract final class OpenfinMobileBootstrap {
     OpenfinPlayerEngineFactory? playerEngineFactory,
     PlayerDeviceControlService? playerDeviceControlService,
     PlayerCastService? playerCastService,
+    VpnCastRelayService? vpnCastRelayService,
+    VpnCastForegroundKeeperService? vpnCastForegroundKeeperService,
     PlayerVideoSurfaceBuilder? playerVideoSurfaceBuilder,
     TrailerStreamResolverService? trailerStreamResolverService,
     ExternalUrlLauncherService? externalUrlLauncherService,
@@ -94,8 +97,13 @@ abstract final class OpenfinMobileBootstrap {
         EncryptedWireguardProfileVaultService(
           secureKeyValueStore: resolvedSecureStore,
         );
+    final FfiWireguardNativeEngine sharedWireguardNativeEngine =
+        FfiWireguardNativeEngine();
     final WireguardTunnelService resolvedWireguardTunnelService =
-        wireguardTunnelService ?? UserspaceWireguardTunnelService();
+        wireguardTunnelService ??
+        UserspaceWireguardTunnelService(
+          nativeEngine: sharedWireguardNativeEngine,
+        );
     final WireguardProfileImportService resolvedWireguardImportService =
         wireguardProfileImportService ??
         MobileWireguardProfileImportService(
@@ -105,6 +113,20 @@ abstract final class OpenfinMobileBootstrap {
     final NetworkConnectivityObserver resolvedNetworkConnectivityObserver =
         networkConnectivityObserver ??
         MethodChannelNetworkConnectivityObserver();
+    final bool ownsVpnCastRelayService = vpnCastRelayService == null;
+    final VpnCastRelayService resolvedVpnCastRelayService =
+        vpnCastRelayService ??
+        UserspaceVpnCastRelayService(
+          nativeEngine: sharedWireguardNativeEngine,
+          tunnelService: resolvedWireguardTunnelService,
+          connectivityObserver: resolvedNetworkConnectivityObserver,
+        );
+    final bool ownsVpnCastForegroundKeeperService =
+        vpnCastForegroundKeeperService == null;
+    final VpnCastForegroundKeeperService
+    resolvedVpnCastForegroundKeeperService =
+        vpnCastForegroundKeeperService ??
+        MethodChannelVpnCastForegroundKeeperService();
 
     // WHY: Share a single pooled `IOHttpClientAdapter` (with loopback 'DIRECT'
     // proxy bypass) across all 6 Jellyfin services and a second shared pool
@@ -162,7 +184,11 @@ abstract final class OpenfinMobileBootstrap {
         playerDeviceControlService ?? MobilePlayerDeviceControlService();
     final bool ownsPlayerCastService = playerCastService == null;
     final PlayerCastService resolvedPlayerCastService =
-        playerCastService ?? MethodChannelPlayerCastService();
+        playerCastService ??
+        MethodChannelPlayerCastService(
+          isAuthorizedLanRelayUrl:
+              resolvedVpnCastRelayService.isAuthorizedActiveRelayUrl,
+        );
     final PlayerVideoSurfaceBuilder resolvedPlayerVideoSurfaceBuilder =
         playerVideoSurfaceBuilder ??
         (
@@ -500,6 +526,27 @@ abstract final class OpenfinMobileBootstrap {
           }
           return resolvedPlayerCastService;
         }),
+        vpnCastRelayServiceProvider.overrideWith((Ref ref) {
+          if (ownsVpnCastRelayService &&
+              resolvedVpnCastRelayService is UserspaceVpnCastRelayService) {
+            ref.onDispose(() {
+              unawaited(resolvedVpnCastRelayService.dispose());
+            });
+          }
+          return resolvedVpnCastRelayService;
+        }),
+        vpnCastForegroundKeeperServiceProvider.overrideWith((Ref ref) {
+          if (ownsVpnCastForegroundKeeperService) {
+            ref.onDispose(() {
+              unawaited(
+                resolvedVpnCastForegroundKeeperService.disposeService(
+                  const StopVpnCastForegroundRequest(reason: 'app_disposed'),
+                ),
+              );
+            });
+          }
+          return resolvedVpnCastForegroundKeeperService;
+        }),
         playerVideoSurfaceBuilderProvider.overrideWithValue(
           resolvedPlayerVideoSurfaceBuilder,
         ),
@@ -557,12 +604,23 @@ abstract final class OpenfinMobileBootstrap {
             telemetry: transportState.telemetry,
             allowedIpBlocks: transportState.allowedIpBlocks,
           );
+          final String? resolvedVpnUpstreamOrigin =
+              routingSlice.effectiveMode == NetworkTransportMode.vpn
+              ? (routingSlice.registeredOrigin ??
+                    OpenfinServerUrlValidator.extractCanonicalOrigin(
+                      credentials?.resolveLogicalServerUrl(
+                            NetworkTransportMode.vpn,
+                          ) ??
+                          '',
+                    ))
+              : null;
           return PlayerJellyfinSessionState(
             isConfigured:
                 wireServerUrl != null &&
                 credentials != null &&
                 connectionSlice.status != JellyfinConnectionStatus.unconfigured,
             serverUrl: wireServerUrl,
+            vpnUpstreamOrigin: resolvedVpnUpstreamOrigin,
             userId: credentials?.userId,
             deviceId: credentials?.deviceId,
             accessToken: credentials?.accessToken,
@@ -574,6 +632,7 @@ abstract final class OpenfinMobileBootstrap {
             bool isSkipSegmentsEnabled,
             bool isAutoplayNextEnabled,
             bool isCastEnabled,
+            bool isCastVpnRelayEnabled,
           })
           playerFlagSlice = ref.watch(
             featureFlagsProvider.select((FeatureFlagsViewState flagsState) {
@@ -581,6 +640,13 @@ abstract final class OpenfinMobileBootstrap {
                   flagsState.effectiveFlagsMap;
               final bool isPlayerEnabled =
                   effectiveFlags[FeatureFlagIds.capabilityPlayerEnabled] ??
+                  true;
+              final bool isCastEnabled =
+                  isPlayerEnabled &&
+                  (effectiveFlags[FeatureFlagIds.playerFeatureCast] ?? true);
+              final bool isWireguardEnabled =
+                  effectiveFlags[FeatureFlagIds
+                      .capabilityVpnWireguardEnabled] ??
                   true;
               return (
                 isPlayerEnabled: isPlayerEnabled,
@@ -593,9 +659,12 @@ abstract final class OpenfinMobileBootstrap {
                     (effectiveFlags[FeatureFlagIds
                             .playerFeatureAutoplayNextEpisode] ??
                         true),
-                isCastEnabled:
-                    isPlayerEnabled &&
-                    (effectiveFlags[FeatureFlagIds.playerFeatureCast] ?? true),
+                isCastEnabled: isCastEnabled,
+                isCastVpnRelayEnabled:
+                    isCastEnabled &&
+                    isWireguardEnabled &&
+                    (effectiveFlags[FeatureFlagIds.playerFeatureCastVpnRelay] ??
+                        true),
               );
             }),
           );
@@ -610,6 +679,7 @@ abstract final class OpenfinMobileBootstrap {
             isSkipSegmentsEnabled: playerFlagSlice.isSkipSegmentsEnabled,
             isAutoplayNextEnabled: playerFlagSlice.isAutoplayNextEnabled,
             isCastEnabled: playerFlagSlice.isCastEnabled,
+            isCastVpnRelayEnabled: playerFlagSlice.isCastVpnRelayEnabled,
             isVpnTransportActive: isVpnTransportActive,
           );
         }),

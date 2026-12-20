@@ -39,6 +39,7 @@ class MainActivity : FlutterFragmentActivity() {
 
     private var pipChannel: MethodChannel? = null
     private var castBridge: OpenfinCastBridge? = null
+    private var vpnCastForegroundBridge: OpenfinVpnCastForegroundBridge? = null
     private var networkMonitorBridge: OpenfinNetworkMonitorBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -145,6 +146,12 @@ class MainActivity : FlutterFragmentActivity() {
         castBridge?.dispose()
         castBridge = OpenfinCastBridge(this, flutterEngine.dartExecutor.binaryMessenger)
 
+        vpnCastForegroundBridge?.dispose()
+        vpnCastForegroundBridge = OpenfinVpnCastForegroundBridge(
+            this,
+            flutterEngine.dartExecutor.binaryMessenger,
+        )
+
         networkMonitorBridge?.dispose()
         networkMonitorBridge = OpenfinNetworkMonitorBridge(this, flutterEngine.dartExecutor.binaryMessenger)
     }
@@ -152,6 +159,8 @@ class MainActivity : FlutterFragmentActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         networkMonitorBridge?.dispose()
         networkMonitorBridge = null
+        vpnCastForegroundBridge?.dispose()
+        vpnCastForegroundBridge = null
         castBridge?.dispose()
         castBridge = null
         super.cleanUpFlutterEngine(flutterEngine)

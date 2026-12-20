@@ -7,6 +7,7 @@ import android.os.Looper
 import androidx.mediarouter.media.MediaControlIntent
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
+import com.google.android.gms.cast.CastDevice
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
@@ -26,6 +27,7 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.net.Inet4Address
 
 /**
  * Native Android Google Cast bridge connecting Openfin's Flutter
@@ -410,11 +412,13 @@ class OpenfinCastBridge(
         val devices = router.routes
             .filter { route -> !route.isDefault && route.matchesSelector(selector) }
             .map { route ->
+                val castDevice = route.extras?.let { CastDevice.getFromBundle(it) }
                 mapOf(
                     "id" to route.id,
                     "name" to route.name,
                     "protocol" to "googleCast",
                     "modelName" to route.description,
+                    "ipAddress" to extractIpv4Address(castDevice),
                 )
             }
         mainHandler.post {
@@ -457,6 +461,7 @@ class OpenfinCastBridge(
                 "name" to (device.friendlyName ?: "Chromecast"),
                 "protocol" to "googleCast",
                 "modelName" to device.modelName,
+                "ipAddress" to extractIpv4Address(device),
             )
         }
 
@@ -475,6 +480,12 @@ class OpenfinCastBridge(
         mainHandler.post {
             eventSink?.success(payload)
         }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun extractIpv4Address(device: CastDevice?): String? {
+        val address = device?.inetAddress
+        return if (address is Inet4Address) address.hostAddress else null
     }
 
     fun dispose() {
