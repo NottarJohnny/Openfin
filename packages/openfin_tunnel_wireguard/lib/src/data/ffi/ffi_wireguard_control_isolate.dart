@@ -28,6 +28,10 @@ final class FfiWireguardControlIsolate {
   static const String _commandGetStats = 'get_stats';
   static const String _commandUpdateOrigins = 'update_origins';
   static const String _commandNetworkChanged = 'network_changed';
+  static const String _commandStartCastRelay = 'start_cast_relay';
+  static const String _commandUpdateCastRelayAllowlist =
+      'update_cast_relay_allowlist';
+  static const String _commandStopCastRelay = 'stop_cast_relay';
   static const String _commandShutdown = 'shutdown';
 
   final String? _overrideLibraryPath;
@@ -110,6 +114,32 @@ final class FfiWireguardControlIsolate {
       _commandNetworkChanged,
       _overrideLibraryPath,
       probeTimeoutMilliseconds,
+    ]);
+  }
+
+  /// Invokes `openfin_wg_start_cast_relay`.
+  Future<String> startCastRelay({required String configJson}) {
+    return _sendCommand<String>(<Object?>[
+      _commandStartCastRelay,
+      _overrideLibraryPath,
+      configJson,
+    ]);
+  }
+
+  /// Invokes `openfin_wg_update_cast_relay_allowlist`.
+  Future<String> updateCastRelayAllowlist({required String allowlistJson}) {
+    return _sendCommand<String>(<Object?>[
+      _commandUpdateCastRelayAllowlist,
+      _overrideLibraryPath,
+      allowlistJson,
+    ]);
+  }
+
+  /// Invokes `openfin_wg_stop_cast_relay`.
+  Future<String> stopCastRelay() {
+    return _sendCommand<String>(<Object?>[
+      _commandStopCastRelay,
+      _overrideLibraryPath,
     ]);
   }
 
@@ -263,6 +293,22 @@ final class FfiWireguardControlIsolate {
                 probeTimeoutMilliseconds: rawMessage[2]! as int,
               ),
             );
+          case _commandStartCastRelay:
+            replyPort.send(
+              _executeStartCastRelay(
+                bindings: bindings,
+                configJson: rawMessage[2]! as String,
+              ),
+            );
+          case _commandUpdateCastRelayAllowlist:
+            replyPort.send(
+              _executeUpdateCastRelayAllowlist(
+                bindings: bindings,
+                allowlistJson: rawMessage[2]! as String,
+              ),
+            );
+          case _commandStopCastRelay:
+            replyPort.send(_executeStopCastRelay(bindings: bindings));
           default:
             replyPort.send(<Object?>['error', 'Unknown FFI command: $command']);
         }
@@ -391,6 +437,60 @@ final class FfiWireguardControlIsolate {
       bindings,
       wgNetworkChanged(probeTimeoutMilliseconds),
     );
+  }
+
+  static String _executeStartCastRelay({
+    required FfiWireguardNativeBindings bindings,
+    required String configJson,
+  }) {
+    final Pointer<Utf8> Function(Pointer<Utf8>)? wgStartCastRelay =
+        bindings.wgStartCastRelay;
+    if (wgStartCastRelay == null) {
+      return '{"ok":false,"errorCode":"OPENFIN_PLAYER_CAST_VPN_RELAY_UNAVAILABLE",'
+          '"message":"Loaded openfin_wg_netstack library does not export '
+          'openfin_wg_start_cast_relay."}';
+    }
+    final Pointer<Utf8> configJsonPointer = configJson.toNativeUtf8();
+    try {
+      return _readAndFreeNativeString(
+        bindings,
+        wgStartCastRelay(configJsonPointer),
+      );
+    } finally {
+      malloc.free(configJsonPointer);
+    }
+  }
+
+  static String _executeUpdateCastRelayAllowlist({
+    required FfiWireguardNativeBindings bindings,
+    required String allowlistJson,
+  }) {
+    final Pointer<Utf8> Function(Pointer<Utf8>)? wgUpdateCastRelayAllowlist =
+        bindings.wgUpdateCastRelayAllowlist;
+    if (wgUpdateCastRelayAllowlist == null) {
+      return '{"ok":false,"errorCode":"OPENFIN_PLAYER_CAST_VPN_RELAY_UNAVAILABLE",'
+          '"message":"Loaded openfin_wg_netstack library does not export '
+          'openfin_wg_update_cast_relay_allowlist."}';
+    }
+    final Pointer<Utf8> allowlistJsonPointer = allowlistJson.toNativeUtf8();
+    try {
+      return _readAndFreeNativeString(
+        bindings,
+        wgUpdateCastRelayAllowlist(allowlistJsonPointer),
+      );
+    } finally {
+      malloc.free(allowlistJsonPointer);
+    }
+  }
+
+  static String _executeStopCastRelay({
+    required FfiWireguardNativeBindings bindings,
+  }) {
+    final Pointer<Utf8> Function()? wgStopCastRelay = bindings.wgStopCastRelay;
+    if (wgStopCastRelay == null) {
+      return '{"ok":true}';
+    }
+    return _readAndFreeNativeString(bindings, wgStopCastRelay());
   }
 
   static String _readAndFreeNativeString(

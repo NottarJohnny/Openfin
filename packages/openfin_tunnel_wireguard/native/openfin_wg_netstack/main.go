@@ -43,6 +43,8 @@ type activeTunnelRuntime struct {
 	dnsServers      []netip.Addr
 	allowedPrefixes []netip.Prefix
 	bridge          *loopbackCapabilityBridge
+	castRelay       *lanCastRelay
+	castRelayMutex  sync.Mutex
 }
 
 type openStreamEntry struct {
@@ -309,6 +311,136 @@ func openfin_wg_update_origins(originsJsonCStr *C.char) *C.char {
 	return encodeJSONCString(simpleActionResponsePayload{Ok: true})
 }
 
+//export openfin_wg_start_cast_relay
+func openfin_wg_start_cast_relay(configJsonCStr *C.char) *C.char {
+	runtimeMutex.RLock()
+	rt := activeRuntime
+	runtimeMutex.RUnlock()
+
+	if rt == nil || rt.httpClient == nil {
+		return encodeJSONCString(castRelayStartResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_NOT_CONNECTED",
+			Message:   "WireGuard tunnel is not connected",
+		})
+	}
+
+	if configJsonCStr == nil {
+		return encodeJSONCString(castRelayStartResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_PLAYER_CAST_VPN_RELAY_START_FAILED",
+			Message:   "missing LAN Cast relay JSON configuration",
+		})
+	}
+
+	var cfg castRelayStartConfig
+	if err := json.Unmarshal([]byte(C.GoString(configJsonCStr)), &cfg); err != nil {
+		return encodeJSONCString(castRelayStartResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_PLAYER_CAST_VPN_RELAY_START_FAILED",
+			Message:   "invalid LAN Cast relay JSON configuration",
+		})
+	}
+
+	rt.castRelayMutex.Lock()
+	defer rt.castRelayMutex.Unlock()
+
+	// Tear down any previous LAN Cast relay instance before binding a fresh one.
+	if rt.castRelay != nil {
+		rt.castRelay.Close()
+		rt.castRelay = nil
+	}
+
+	relay, errCode, err := startLanCastRelay(rt.httpClient, cfg)
+	if err != nil {
+		return encodeJSONCString(castRelayStartResponsePayload{
+			Ok:        false,
+			ErrorCode: errCode,
+			Message:   redactCapabilityTokens(err.Error()),
+		})
+	}
+	rt.castRelay = relay
+
+	return encodeJSONCString(castRelayStartResponsePayload{
+		Ok:           true,
+		RelayBaseURL: relay.baseURL,
+		BindIpv4:     relay.bindIpv4,
+		Port:         relay.port,
+	})
+}
+
+//export openfin_wg_update_cast_relay_allowlist
+func openfin_wg_update_cast_relay_allowlist(allowlistJsonCStr *C.char) *C.char {
+	runtimeMutex.RLock()
+	rt := activeRuntime
+	runtimeMutex.RUnlock()
+
+	if rt == nil {
+		return encodeJSONCString(simpleActionResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_NOT_CONNECTED",
+			Message:   "WireGuard tunnel is not connected",
+		})
+	}
+
+	if allowlistJsonCStr == nil {
+		return encodeJSONCString(simpleActionResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_PLAYER_CAST_VPN_RELAY_START_FAILED",
+			Message:   "missing LAN Cast relay allowlist JSON payload",
+		})
+	}
+
+	var cfg castRelayAllowlistConfig
+	if err := json.Unmarshal([]byte(C.GoString(allowlistJsonCStr)), &cfg); err != nil {
+		return encodeJSONCString(simpleActionResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_PLAYER_CAST_VPN_RELAY_START_FAILED",
+			Message:   "invalid LAN Cast relay allowlist JSON payload",
+		})
+	}
+
+	rt.castRelayMutex.Lock()
+	relay := rt.castRelay
+	rt.castRelayMutex.Unlock()
+
+	if relay == nil {
+		return encodeJSONCString(simpleActionResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_PLAYER_CAST_VPN_RELAY_START_FAILED",
+			Message:   "LAN Cast relay is not active",
+		})
+	}
+
+	if err := relay.UpdateAllowlist(cfg.ExactPaths, cfg.HlsDirectoryPrefixes); err != nil {
+		return encodeJSONCString(simpleActionResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_PLAYER_CAST_VPN_RELAY_START_FAILED",
+			Message:   redactCapabilityTokens(err.Error()),
+		})
+	}
+
+	return encodeJSONCString(simpleActionResponsePayload{Ok: true})
+}
+
+//export openfin_wg_stop_cast_relay
+func openfin_wg_stop_cast_relay() *C.char {
+	runtimeMutex.RLock()
+	rt := activeRuntime
+	runtimeMutex.RUnlock()
+
+	if rt != nil {
+		rt.castRelayMutex.Lock()
+		if rt.castRelay != nil {
+			rt.castRelay.Close()
+			rt.castRelay = nil
+		}
+		rt.castRelayMutex.Unlock()
+	}
+
+	return encodeJSONCString(simpleActionResponsePayload{Ok: true})
+}
+
 //export openfin_wg_network_changed
 func openfin_wg_network_changed(probeTimeoutMs C.int) *C.char {
 	runtimeMutex.RLock()
@@ -552,6 +684,12 @@ func stopActiveRuntime() {
 	runtimeMutex.Unlock()
 
 	if rt != nil {
+		rt.castRelayMutex.Lock()
+		if rt.castRelay != nil {
+			rt.castRelay.Close()
+			rt.castRelay = nil
+		}
+		rt.castRelayMutex.Unlock()
 		if rt.bridge != nil {
 			rt.bridge.Close()
 		}

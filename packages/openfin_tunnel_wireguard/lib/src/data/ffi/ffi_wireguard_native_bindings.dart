@@ -48,6 +48,19 @@ typedef _NativeWgNetworkChangedC =
 typedef _NativeWgNetworkChangedDart =
     Pointer<Utf8> Function(int probeTimeoutMilliseconds);
 
+typedef _NativeWgStartCastRelayC =
+    Pointer<Utf8> Function(Pointer<Utf8> configJson);
+typedef _NativeWgStartCastRelayDart =
+    Pointer<Utf8> Function(Pointer<Utf8> configJson);
+
+typedef _NativeWgUpdateCastRelayAllowlistC =
+    Pointer<Utf8> Function(Pointer<Utf8> allowlistJson);
+typedef _NativeWgUpdateCastRelayAllowlistDart =
+    Pointer<Utf8> Function(Pointer<Utf8> allowlistJson);
+
+typedef _NativeWgStopCastRelayC = Pointer<Utf8> Function();
+typedef _NativeWgStopCastRelayDart = Pointer<Utf8> Function();
+
 typedef _NativeWgStopC = Void Function();
 typedef _NativeWgStopDart = void Function();
 
@@ -115,6 +128,25 @@ final class FfiWireguardNativeBindings {
               _NativeWgNetworkChangedDart
             >('openfin_wg_network_changed')
           : null,
+      wgStartCastRelay = library.providesSymbol('openfin_wg_start_cast_relay')
+          ? library.lookupFunction<
+              _NativeWgStartCastRelayC,
+              _NativeWgStartCastRelayDart
+            >('openfin_wg_start_cast_relay')
+          : null,
+      wgUpdateCastRelayAllowlist =
+          library.providesSymbol('openfin_wg_update_cast_relay_allowlist')
+          ? library.lookupFunction<
+              _NativeWgUpdateCastRelayAllowlistC,
+              _NativeWgUpdateCastRelayAllowlistDart
+            >('openfin_wg_update_cast_relay_allowlist')
+          : null,
+      wgStopCastRelay = library.providesSymbol('openfin_wg_stop_cast_relay')
+          ? library.lookupFunction<
+              _NativeWgStopCastRelayC,
+              _NativeWgStopCastRelayDart
+            >('openfin_wg_stop_cast_relay')
+          : null,
       wgStop = library.lookupFunction<_NativeWgStopC, _NativeWgStopDart>(
         'openfin_wg_stop',
       ),
@@ -168,6 +200,19 @@ final class FfiWireguardNativeBindings {
   /// (`openfin_wg_network_changed`).
   final Pointer<Utf8> Function(int probeTimeoutMilliseconds)? wgNetworkChanged;
 
+  /// Optional embedded LAN Cast relay start symbol
+  /// (`openfin_wg_start_cast_relay`).
+  final Pointer<Utf8> Function(Pointer<Utf8> configJson)? wgStartCastRelay;
+
+  /// Optional embedded LAN Cast relay allowlist update symbol
+  /// (`openfin_wg_update_cast_relay_allowlist`).
+  final Pointer<Utf8> Function(Pointer<Utf8> allowlistJson)?
+  wgUpdateCastRelayAllowlist;
+
+  /// Optional embedded LAN Cast relay stop symbol
+  /// (`openfin_wg_stop_cast_relay`).
+  final Pointer<Utf8> Function()? wgStopCastRelay;
+
   /// Returns `true` when the loaded shared library exports both
   /// `openfin_wg_start_with_bridge` and `openfin_wg_update_origins`.
   bool get supportsNativeLoopbackBridge =>
@@ -176,6 +221,13 @@ final class FfiWireguardNativeBindings {
   /// Returns `true` when the loaded shared library exports
   /// `openfin_wg_network_changed`.
   bool get supportsNetworkChanged => wgNetworkChanged != null;
+
+  /// Returns `true` when the loaded shared library exports all three embedded
+  /// LAN Cast relay C-ABI symbols.
+  bool get supportsLanCastRelay =>
+      wgStartCastRelay != null &&
+      wgUpdateCastRelayAllowlist != null &&
+      wgStopCastRelay != null;
 
   /// Stops the active userspace WireGuard runtime.
   final void Function() wgStop;
