@@ -76,14 +76,15 @@ void main() {
       },
     );
 
-    // Context: A LoadCastMediaRequest containing verified loopback bridge media, subtitle, and artwork URLs with query strings is rewritten onto an active LAN relay base URL.
-    // Expected result: All URLs rewrite to `http://192.168.1.42:54321/c/<64-hex>/...` while preserving exact upstream paths, query strings, subtitle metadata, and activeSubtitleTrackId.
+    // Context: A LoadCastMediaRequest containing verified loopback bridge media, subtitle, artwork URLs with query strings, and non-null receiver subtitle metadata is rewritten onto an active LAN relay base URL.
+    // Expected result: All URLs rewrite to `http://192.168.1.42:54321/c/<64-hex>/...` while preserving exact upstream paths, query strings, title/subtitle metadata, subtitle tracks, and activeSubtitleTrackId.
     test('rewriteLoadRequest_loopbackUrls_rewritesToLanRelayPreservingQuery', () {
       const LoadCastMediaRequest request = LoadCastMediaRequest(
         mediaUrl:
             '$loopbackPrefix/jellyfin/Videos/movie-1/master.m3u8?PlaySessionId=p1&api_key=tok',
         contentType: PlayerCastLoadRequestBuilder.hlsContentType,
         title: 'Dune',
+        subtitle: 'S01E03 · Pilot',
         artworkUrl:
             '$loopbackPrefix/jellyfin/Items/movie-1/Images/Backdrop/0?maxWidth=1280&api_key=tok',
         startPosition: Duration(minutes: 5),
@@ -111,6 +112,8 @@ void main() {
         rewritten!.mediaUrl,
         '$relayBaseUrl/jellyfin/Videos/movie-1/master.m3u8?PlaySessionId=p1&api_key=tok',
       );
+      expect(rewritten.title, request.title);
+      expect(rewritten.subtitle, request.subtitle);
       expect(
         rewritten.artworkUrl,
         '$relayBaseUrl/jellyfin/Items/movie-1/Images/Backdrop/0?maxWidth=1280&api_key=tok',

@@ -1961,5 +1961,163 @@ void main() {
         );
       },
     );
+
+    // Context: App is backgrounded (AppLifecycleState.paused) while casting over VPN and native cast_events emits a disconnected session (wasDisconnectedFromNotification: false).
+    // Expected result: Stops LAN relay and foreground keeper and restores local playback at T_remote in a paused state (autoPlay: false) so audio never plays unexpectedly while backgrounded.
+    test(
+      'castSessionStream_backgroundDisconnect_stopsRelayAndResumesPaused',
+      () async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService playbackService =
+            buildVpnLoopbackPlaybackService();
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final FakePlayerCastService castService = FakePlayerCastService(
+          initialDevices: const <CastDeviceDescriptor>[pinnedChromecast],
+        );
+        final FakeVpnCastRelayService relayService = FakeVpnCastRelayService();
+        final FakeVpnCastForegroundKeeperService foregroundKeeper =
+            FakeVpnCastForegroundKeeperService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+          castService: castService,
+          vpnRelayService: relayService,
+          foregroundKeeperService: foregroundKeeper,
+          sessionReader: () => vpnSession,
+          flagsReader: () =>
+              const PlayerFeatureFlagsState(isVpnTransportActive: true),
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+          await castService.dispose();
+          await relayService.dispose();
+          await foregroundKeeper.dispose();
+        });
+
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(movieIntent), (_, _) {});
+        addTearDown(sub.close);
+
+        await Future<void>.delayed(Duration.zero);
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(movieIntent).notifier,
+        );
+        await notifier.connectCastDevice(pinnedChromecast.id);
+        await Future<void>.delayed(Duration.zero);
+
+        const Duration remotePosition = Duration(minutes: 17, seconds: 45);
+        castService.emitSessionState(
+          castService.currentSessionState.copyWith(
+            position: remotePosition,
+            playbackStatus: CastPlaybackStatus.playing,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        await notifier.handleAppLifecycleChanged(AppLifecycleState.paused);
+        await Future<void>.delayed(Duration.zero);
+
+        // Native cast_events reports disconnect with wasDisconnectedFromNotification == false.
+        castService.emitSessionState(CastSessionState.disconnected);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(relayService.stopRequests, hasLength(1));
+        expect(foregroundKeeper.stopRequests, hasLength(1));
+        expect(engine.openMediaRequests.last.startPosition, remotePosition);
+        expect(engine.openMediaRequests.last.autoPlay, isFalse);
+        final PlayerSessionViewState finalState = container.read(
+          playerSessionProvider(movieIntent),
+        );
+        expect(finalState.isCasting, isFalse);
+        expect(finalState.isVpnCastRelayActive, isFalse);
+        expect(
+          finalState.transientNoticeKind,
+          PlayerTransientNoticeKind.castDisconnectedResumedLocally,
+        );
+      },
+    );
+
+    // Context: App is backgrounded (AppLifecycleState.paused) while casting over VPN and VpnCastRelayService drops mid-cast (emits null on sessionStream).
+    // Expected result: Disconnects Cast, stops the Android foreground keeper, and restores local playback at T_remote in a paused state (autoPlay: false) with castVpnRelayStartFailed notice.
+    test(
+      'relaySessionStream_droppedWhileBackgrounded_stopsForegroundAndResumesPaused',
+      () async {
+        final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+        final FakeJellyfinPlaybackService playbackService =
+            buildVpnLoopbackPlaybackService();
+        final FakePlayerDeviceControlService deviceControls =
+            FakePlayerDeviceControlService();
+        final FakePlayerCastService castService = FakePlayerCastService(
+          initialDevices: const <CastDeviceDescriptor>[pinnedChromecast],
+        );
+        final FakeVpnCastRelayService relayService = FakeVpnCastRelayService();
+        final FakeVpnCastForegroundKeeperService foregroundKeeper =
+            FakeVpnCastForegroundKeeperService();
+        final ProviderContainer container = createContainer(
+          engine: engine,
+          playbackService: playbackService,
+          deviceControls: deviceControls,
+          castService: castService,
+          vpnRelayService: relayService,
+          foregroundKeeperService: foregroundKeeper,
+          sessionReader: () => vpnSession,
+          flagsReader: () =>
+              const PlayerFeatureFlagsState(isVpnTransportActive: true),
+        );
+        addTearDown(() async {
+          container.dispose();
+          await deviceControls.dispose();
+          await castService.dispose();
+          await relayService.dispose();
+          await foregroundKeeper.dispose();
+        });
+
+        final ProviderSubscription<PlayerSessionViewState> sub = container
+            .listen(playerSessionProvider(movieIntent), (_, _) {});
+        addTearDown(sub.close);
+
+        await Future<void>.delayed(Duration.zero);
+
+        final PlayerSessionNotifier notifier = container.read(
+          playerSessionProvider(movieIntent).notifier,
+        );
+        await notifier.connectCastDevice(pinnedChromecast.id);
+        await Future<void>.delayed(Duration.zero);
+
+        const Duration remotePosition = Duration(minutes: 28, seconds: 5);
+        castService.emitSessionState(
+          castService.currentSessionState.copyWith(
+            position: remotePosition,
+            playbackStatus: CastPlaybackStatus.playing,
+          ),
+        );
+        await Future<void>.delayed(Duration.zero);
+
+        await notifier.handleAppLifecycleChanged(AppLifecycleState.paused);
+        await Future<void>.delayed(Duration.zero);
+
+        // Simulate mid-cast relay drop while app is backgrounded.
+        relayService.emitSession(null);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(castService.disconnectCount, 1);
+        expect(foregroundKeeper.stopRequests, hasLength(1));
+        expect(engine.openMediaRequests.last.startPosition, remotePosition);
+        expect(engine.openMediaRequests.last.autoPlay, isFalse);
+        final PlayerSessionViewState finalState = container.read(
+          playerSessionProvider(movieIntent),
+        );
+        expect(finalState.isCasting, isFalse);
+        expect(finalState.isVpnCastRelayActive, isFalse);
+        expect(
+          finalState.transientNoticeKind,
+          PlayerTransientNoticeKind.castVpnRelayStartFailed,
+        );
+      },
+    );
   });
 }
