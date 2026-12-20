@@ -56,6 +56,8 @@ abstract final class FeatureFlagLabelResolver {
       'flagPlayerFeatureAutoplayNextEpisodeTitle' =>
         localizations.flagPlayerFeatureAutoplayNextEpisodeTitle,
       'flagPlayerFeatureCastTitle' => localizations.flagPlayerFeatureCastTitle,
+      'flagPlayerFeatureCastVpnRelayTitle' =>
+        localizations.flagPlayerFeatureCastVpnRelayTitle,
       'flagCapabilityDetailTrailersTitle' =>
         localizations.flagCapabilityDetailTrailersTitle,
       'flagDetailBackgroundTrailerAutoplayTitle' =>
@@ -122,6 +124,8 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagPlayerFeatureAutoplayNextEpisodeDescription,
       'flagPlayerFeatureCastDescription' =>
         localizations.flagPlayerFeatureCastDescription,
+      'flagPlayerFeatureCastVpnRelayDescription' =>
+        localizations.flagPlayerFeatureCastVpnRelayDescription,
       'flagCapabilityDetailTrailersDescription' =>
         localizations.flagCapabilityDetailTrailersDescription,
       'flagDetailBackgroundTrailerAutoplayDescription' =>
