@@ -16,6 +16,12 @@ import (
 
 func newTestUpstreamHTTPClient() *http.Client {
 	return &http.Client{
+		// WHY: Mirror production `newNetstackHTTPClient` (`DisableCompression: true`)
+		// so Go's Transport does not auto-inject `Accept-Encoding: gzip` when
+		// `bridge.go` / `cast_relay.go` intentionally omit it for `.m3u8` rewrites.
+		Transport: &http.Transport{
+			DisableCompression: true,
+		},
 		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
