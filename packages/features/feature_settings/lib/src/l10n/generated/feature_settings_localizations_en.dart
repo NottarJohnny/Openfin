@@ -1470,7 +1470,7 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   String get wireguardMtuLabel => 'MTU (1280–1500)';
 
   @override
-  String get wireguardMtuHint => '1420';
+  String get wireguardMtuHint => '1280';
 
   @override
   String get wireguardPeerSectionTitle => 'Server Peer';

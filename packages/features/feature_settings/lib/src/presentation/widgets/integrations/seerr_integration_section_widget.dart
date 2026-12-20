@@ -47,14 +47,14 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     SeerrSessionCredentials credentials,
-    NetworkTransportViewState transportState,
+    List<IpCidrBlock> allowedIpBlocks,
   ) async {
     await ServerEndpointEditDialogWidget.show(
       context: context,
       initialWebServerUrl: credentials.serverUrl,
       initialVpnServerUrl: credentials.vpnServerUrl,
       initialUseSameUrlForVpn: credentials.useSameUrlForVpn,
-      allowedIpBlocks: transportState.allowedIpBlocks,
+      allowedIpBlocks: allowedIpBlocks,
       onSave: ref.read(seerrConnectionProvider.notifier).updateServerEndpoints,
     );
   }
@@ -69,9 +69,26 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
     final SeerrConnectionNotifier connectionNotifier = ref.read(
       seerrConnectionProvider.notifier,
     );
-    final NetworkTransportViewState transportState = ref.watch(
-      networkTransportProvider,
+    // WHY: Selecting strictly transport mode, VPN capability flag, and stored
+    // profile prevents RX/TX byte-counter telemetry ticks from rebuilding the
+    // Seerr form or summary card.
+    final ({
+      NetworkTransportMode effectiveMode,
+      bool isWireguardCapabilityEnabled,
+      WireguardTunnelProfile? storedProfile,
+    })
+    transportSummary = ref.watch(
+      networkTransportProvider.select(
+        (NetworkTransportViewState state) => (
+          effectiveMode: state.effectiveMode,
+          isWireguardCapabilityEnabled: state.isWireguardCapabilityEnabled,
+          storedProfile: state.storedProfile,
+        ),
+      ),
     );
+    final List<IpCidrBlock> allowedIpBlocks =
+        transportSummary.storedProfile?.parsedAllowedIpBlocks ??
+        const <IpCidrBlock>[];
     final SeerrStatusBadgeDescriptor badgeDescriptor =
         SeerrStatusBadgeResolver.resolve(
           status: connectionState.status,
@@ -84,7 +101,7 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
             connectionState.status == SeerrConnectionStatus.offline ||
             connectionState.status == SeerrConnectionStatus.connecting);
     final bool isMissingActiveModeUrl = connectionState
-        .isMissingServerUrlForMode(transportState.effectiveMode);
+        .isMissingServerUrlForMode(transportSummary.effectiveMode);
 
     return GlassCardWidget(
       key: const ValueKey<String>('seerr_integration_section_card'),
@@ -103,7 +120,7 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
               icon: badgeDescriptor.icon,
             ),
           ),
-          if (transportState.isWireguardCapabilityEnabled) ...<Widget>[
+          if (transportSummary.isWireguardCapabilityEnabled) ...<Widget>[
             const SizedBox(height: OpenfinSpacing.medium),
             IntegrationActiveTransportBannerWidget(
               key: const ValueKey<String>('seerr_active_transport_banner'),
@@ -117,10 +134,11 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
               key: const ValueKey<String>('seerr_missing_mode_url_banner'),
               icon: Icons.edit_location_alt_outlined,
               tone: GlassStatusTone.warning,
-              title: transportState.effectiveMode == NetworkTransportMode.web
+              title: transportSummary.effectiveMode == NetworkTransportMode.web
                   ? localizations.serverMissingWebUrlBannerTitle
                   : localizations.serverMissingVpnUrlBannerTitle,
-              message: transportState.effectiveMode == NetworkTransportMode.web
+              message:
+                  transportSummary.effectiveMode == NetworkTransportMode.web
                   ? localizations.serverMissingWebUrlBannerMessage
                   : localizations.serverMissingVpnUrlBannerMessage,
               dismissLabel: localizations.serverActionEditEndpoints,
@@ -130,7 +148,7 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
                       context,
                       ref,
                       connectionState.credentials!,
-                      transportState,
+                      allowedIpBlocks,
                     ),
             ),
           ] else if (connectionState.status ==
@@ -183,9 +201,9 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
             SeerrConnectedSummaryWidget(
               credentials: connectionState.credentials!,
               status: connectionState.status,
-              activeTransportMode: transportState.effectiveMode,
+              activeTransportMode: transportSummary.effectiveMode,
               isVpnCapabilityEnabled:
-                  transportState.isWireguardCapabilityEnabled,
+                  transportSummary.isWireguardCapabilityEnabled,
               isActionInFlight: connectionState.isActionInFlight,
               serverStatus: connectionState.serverStatus,
               userProfile: connectionState.userProfile,
@@ -194,7 +212,7 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
                 context,
                 ref,
                 connectionState.credentials!,
-                transportState,
+                allowedIpBlocks,
               ),
               onDisconnectConfirmed: connectionNotifier.disconnect,
             )
@@ -204,10 +222,10 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
                   connectionState.status ==
                   SeerrConnectionStatus.sessionExpired,
               isSubmitting: connectionState.isActionInFlight,
-              activeTransportMode: transportState.effectiveMode,
+              activeTransportMode: transportSummary.effectiveMode,
               isVpnCapabilityEnabled:
-                  transportState.isWireguardCapabilityEnabled,
-              allowedIpBlocks: transportState.allowedIpBlocks,
+                  transportSummary.isWireguardCapabilityEnabled,
+              allowedIpBlocks: allowedIpBlocks,
               initialCredentials: connectionState.credentials,
               onSubmit: connectionNotifier.connect,
               onDisconnectPressed:

@@ -49,6 +49,13 @@ final class _StandardPosterMediaDetailWidgetState
   bool _isAmbientHeaderVisible = true;
 
   bool _handleScrollNotification(ScrollNotification notification) {
+    // WHY: Only respond to the primary vertical detail scroll view (`depth == 0`,
+    // `Axis.vertical`) so nested horizontal scrollables such as the season pill
+    // rail never falsely toggle ambient trailer visibility.
+    if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) {
+      return false;
+    }
+
     final MediaDetailAmbientHeaderData? ambientHeader =
         widget.contract.ambientTrailerHeader;
     final ValueChanged<bool>? onHeaderVisibilityChanged =

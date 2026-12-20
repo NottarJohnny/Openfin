@@ -172,5 +172,44 @@ void main() {
       expect(result.status, ResultStatus.validationError);
       expect(result.error?.code, OpenfinErrorCodes.insecureHttpUrlRejected);
     });
+
+    // Context: MethodChannelPlayerCastService is instantiated without subscribing to any Cast stream or calling any Cast method.
+    // Expected result: Defers attaching EventChannel.receiveBroadcastStream() (0 onListen calls at construction) until a listener subscribes or startDiscovery is invoked.
+    test(
+      'constructor_beforeFirstCastInteraction_defersEventChannelAttachmentLazily',
+      () async {
+        int onListenCount = 0;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              testMethodChannel,
+              (MethodCall call) async => null,
+            );
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockStreamHandler(
+              testEventChannel,
+              MockStreamHandler.inline(
+                onListen: (_, _) {
+                  onListenCount += 1;
+                },
+                onCancel: (_) {},
+              ),
+            );
+
+        final MethodChannelPlayerCastService service =
+            MethodChannelPlayerCastService(
+              methodChannel: testMethodChannel,
+              eventChannel: testEventChannel,
+            );
+        addTearDown(
+          () => service.disposeService(const CastPlaybackCommandRequest()),
+        );
+
+        expect(onListenCount, 0);
+
+        final subscription = service.sessionStateStream.listen((_) {});
+        addTearDown(subscription.cancel);
+        expect(onListenCount, 1);
+      },
+    );
   });
 }

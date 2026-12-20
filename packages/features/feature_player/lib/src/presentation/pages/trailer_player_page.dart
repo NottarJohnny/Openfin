@@ -231,6 +231,7 @@ final class _TrailerPlayerPageState extends ConsumerState<TrailerPlayerPage>
           unawaited(notifier.endScrubFraction(fraction)),
       onSelectPopover: (_) {},
       onDismissPopover: () {},
+      timelineProgressListenable: notifier.timelineProgressListenable,
     );
 
     return PopScope(

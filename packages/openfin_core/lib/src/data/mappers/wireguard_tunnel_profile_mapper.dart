@@ -21,6 +21,18 @@ final class WireguardTunnelProfileMapper {
   /// Creates a stateless [WireguardTunnelProfileMapper].
   const WireguardTunnelProfileMapper();
 
+  /// Current persisted vault schema version.
+  ///
+  /// - Schema `1` (or omitted): legacy profiles written when [defaultMtu] was
+  ///   `1420`. Automatically migrated once to `1280` when `mtu == 1420`.
+  /// - Schema `2`: profiles written after RFC 8200 `1280` became the default;
+  ///   any explicit `mtu` (including `1420`) is preserved verbatim.
+  static const int currentSchemaVersion = 2;
+
+  /// Legacy v1 default MTU value migrated once to `1280` on upgrade.
+  static const int legacyDefaultMtu = 1420;
+
+  static const String _schemaVersionField = 'schemaVersion';
   static const String _profileNameField = 'profileName';
   static const String _interfaceField = 'interface';
   static const String _privateKeyField = 'privateKey';
@@ -46,9 +58,11 @@ final class WireguardTunnelProfileMapper {
     );
   }
 
-  /// Serializes normalized [profile] into a JSON string for `SecureKeyValueStore`.
+  /// Serializes normalized [profile] into a schema-v2 JSON string for
+  /// `SecureKeyValueStore`.
   String encodeToJson(WireguardTunnelProfile profile) {
     return jsonEncode(<String, Object?>{
+      _schemaVersionField: currentSchemaVersion,
       _profileNameField: profile.profileName,
       _interfaceField: <String, Object?>{
         _privateKeyField: profile.interfaceConfig.privateKey,
@@ -74,15 +88,59 @@ final class WireguardTunnelProfileMapper {
     String rawPayload,
     ResultActionType actionType,
   ) {
+    final ObjectResult<
+      ({WireguardTunnelProfile profile, bool didMigrateLegacyMtu})
+    >
+    decodedResult = decodeFromJsonWithMigrationStatus(rawPayload, actionType);
+    if (decodedResult.isFailure || decodedResult.data == null) {
+      return ObjectResult<WireguardTunnelProfile?>.failure(
+        actionType: actionType,
+        status: decodedResult.status,
+        error:
+            decodedResult.error ??
+            const OpenfinError(
+              code: OpenfinErrorCodes.secureCredentialsCorrupted,
+              localizationKey:
+                  OpenfinErrorLocalizationKeys.secureCredentialsCorrupted,
+              technicalMessage:
+                  'Stored WireGuard profile could not be decoded.',
+            ),
+      );
+    }
+    return ObjectResult<WireguardTunnelProfile?>.success(
+      actionType: actionType,
+      data: decodedResult.data!.profile,
+    );
+  }
+
+  /// Decodes and validates a stored WireGuard profile JSON [rawPayload],
+  /// returning both the normalized profile and whether a one-time v1 -> v2
+  /// legacy MTU migration (`1420 -> 1280`) was applied.
+  ObjectResult<({WireguardTunnelProfile profile, bool didMigrateLegacyMtu})>
+  decodeFromJsonWithMigrationStatus(
+    String rawPayload,
+    ResultActionType actionType,
+  ) {
     try {
       final Object? decodedJson = jsonDecode(rawPayload);
       if (decodedJson is! Map<Object?, Object?>) {
-        return _buildCorruptedResult(
+        return _buildCorruptedMigrationResult(
           actionType: actionType,
           technicalMessage:
               'Stored WireGuard profile payload is not a JSON object.',
         );
       }
+
+      final Object? schemaVersionRaw = decodedJson[_schemaVersionField];
+      if (schemaVersionRaw != null && schemaVersionRaw is! int) {
+        return _buildCorruptedMigrationResult(
+          actionType: actionType,
+          technicalMessage:
+              'Stored WireGuard profile payload contains a non-integer '
+              'schemaVersion field.',
+        );
+      }
+      final int schemaVersion = (schemaVersionRaw as int?) ?? 1;
 
       final Object? profileNameRaw = decodedJson[_profileNameField];
       final Object? interfaceRaw = decodedJson[_interfaceField];
@@ -91,7 +149,7 @@ final class WireguardTunnelProfileMapper {
       if (profileNameRaw is! String ||
           interfaceRaw is! Map<Object?, Object?> ||
           peerRaw is! Map<Object?, Object?>) {
-        return _buildCorruptedResult(
+        return _buildCorruptedMigrationResult(
           actionType: actionType,
           technicalMessage:
               'Stored WireGuard profile payload is missing required '
@@ -126,12 +184,23 @@ final class WireguardTunnelProfileMapper {
           endpointRaw is! String ||
           allowedIps == null ||
           (keepaliveRaw != null && keepaliveRaw is! int)) {
-        return _buildCorruptedResult(
+        return _buildCorruptedMigrationResult(
           actionType: actionType,
           technicalMessage:
               'Stored WireGuard profile payload failed field type validation.',
         );
       }
+
+      // WHY: Legacy schema v1 profiles persisted the old 1420 default MTU,
+      // which causes PMTU blackholes on residential PPPoE / Freebox 4rd /
+      // DS-Lite Wi-Fi links. Migrate v1 profiles carrying 1420 once to 1280
+      // while leaving legacy custom MTUs (e.g., 1360) and explicit v2 1420
+      // overrides completely untouched.
+      final bool didMigrateLegacyMtu =
+          schemaVersion < currentSchemaVersion && mtuRaw == legacyDefaultMtu;
+      final int effectiveMtu = didMigrateLegacyMtu
+          ? WireguardInterfaceConfig.defaultMtu
+          : mtuRaw;
 
       final WireguardTunnelProfile candidate = WireguardTunnelProfile(
         profileName: profileNameRaw,
@@ -139,7 +208,7 @@ final class WireguardTunnelProfileMapper {
           privateKey: privateKeyRaw,
           addresses: addresses,
           dnsServers: dnsServers,
-          mtu: mtuRaw,
+          mtu: effectiveMtu,
         ),
         peerConfig: WireguardPeerConfig(
           publicKey: publicKeyRaw,
@@ -157,7 +226,7 @@ final class WireguardTunnelProfileMapper {
           );
       final WireguardTunnelProfile? normalized = validationResult.data;
       if (validationResult.isFailure || normalized == null) {
-        return _buildCorruptedResult(
+        return _buildCorruptedMigrationResult(
           actionType: actionType,
           technicalMessage:
               'Stored WireGuard profile failed schema validation '
@@ -165,12 +234,14 @@ final class WireguardTunnelProfileMapper {
         );
       }
 
-      return ObjectResult<WireguardTunnelProfile?>.success(
+      return ObjectResult<
+        ({WireguardTunnelProfile profile, bool didMigrateLegacyMtu})
+      >.success(
         actionType: actionType,
-        data: normalized,
+        data: (profile: normalized, didMigrateLegacyMtu: didMigrateLegacyMtu),
       );
     } on Object catch (caughtError, stackTrace) {
-      return _buildCorruptedResult(
+      return _buildCorruptedMigrationResult(
         actionType: actionType,
         technicalMessage: 'Stored WireGuard profile JSON could not be decoded.',
         cause: caughtError.runtimeType,
@@ -193,13 +264,18 @@ final class WireguardTunnelProfileMapper {
     return items;
   }
 
-  static ObjectResult<WireguardTunnelProfile?> _buildCorruptedResult({
+  static ObjectResult<
+    ({WireguardTunnelProfile profile, bool didMigrateLegacyMtu})
+  >
+  _buildCorruptedMigrationResult({
     required ResultActionType actionType,
     required String technicalMessage,
     Object? cause,
     StackTrace? stackTrace,
   }) {
-    return ObjectResult<WireguardTunnelProfile?>.failure(
+    return ObjectResult<
+      ({WireguardTunnelProfile profile, bool didMigrateLegacyMtu})
+    >.failure(
       actionType: actionType,
       error: OpenfinError(
         code: OpenfinErrorCodes.secureCredentialsCorrupted,

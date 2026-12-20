@@ -64,5 +64,62 @@ void main() {
       expect(lines, contains('allowed_ip=10.8.0.0/24'));
       expect(lines, contains('allowed_ip=fd42:42:42::/64'));
     });
+
+    // Context: WireGuard profiles omit persistentKeepaliveSeconds (null), explicitly disable it (0), or set a custom interval (30).
+    // Expected result: null defaults to persistent_keepalive_interval=25, explicit 0 emits 0, and explicit 30 emits 30.
+    test(
+      'buildUapiConfig_keepaliveVariants_defaultsNullTo25AndPreservesExplicitValues',
+      () {
+        final String privateKey = base64Encode(
+          Uint8List.fromList(List<int>.generate(32, (int index) => index + 1)),
+        );
+        final String peerPublicKey = base64Encode(
+          Uint8List.fromList(
+            List<int>.generate(32, (int index) => 250 - index),
+          ),
+        );
+
+        WireguardTunnelProfile buildProfileWithKeepalive(int? keepalive) {
+          return WireguardTunnelProfile(
+            profileName: 'Home',
+            interfaceConfig: WireguardInterfaceConfig(
+              privateKey: privateKey,
+              addresses: const <String>['10.8.0.2/32'],
+            ),
+            peerConfig: WireguardPeerConfig(
+              publicKey: peerPublicKey,
+              endpoint: '203.0.113.10:51820',
+              allowedIps: const <String>['10.8.0.0/24'],
+              persistentKeepaliveSeconds: keepalive,
+            ),
+          );
+        }
+
+        final ObjectResult<String> nullKeepaliveResult = uapiBuilder
+            .buildUapiConfig(buildProfileWithKeepalive(null));
+        final ObjectResult<String> zeroKeepaliveResult = uapiBuilder
+            .buildUapiConfig(buildProfileWithKeepalive(0));
+        final ObjectResult<String> customKeepaliveResult = uapiBuilder
+            .buildUapiConfig(buildProfileWithKeepalive(30));
+
+        expect(nullKeepaliveResult.isSuccess, isTrue);
+        expect(
+          nullKeepaliveResult.data!.trim().split('\n'),
+          contains('persistent_keepalive_interval=25'),
+        );
+
+        expect(zeroKeepaliveResult.isSuccess, isTrue);
+        expect(
+          zeroKeepaliveResult.data!.trim().split('\n'),
+          contains('persistent_keepalive_interval=0'),
+        );
+
+        expect(customKeepaliveResult.isSuccess, isTrue);
+        expect(
+          customKeepaliveResult.data!.trim().split('\n'),
+          contains('persistent_keepalive_interval=30'),
+        );
+      },
+    );
   });
 }

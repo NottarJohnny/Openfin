@@ -1,4 +1,10 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:feature_catalogue/feature_catalogue.dart';
+import 'package:feature_library/feature_library.dart';
 import 'package:feature_settings/feature_settings.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -426,5 +432,272 @@ void main() {
         );
       },
     );
+
+    // Context: App cold-starts with VPN connected while periodic RX/TX byte telemetry ticks arrive on WireguardTunnelService, and no Cast UI has been opened.
+    // Expected result: Emits 0 redundant refreshes of For You seed resolver, Jellyfin cross-link resolver, and session providers on RX/TX ticks, and leaves the native Cast EventChannel unattached on cold start.
+    testWidgets(
+      'bootstrap_vpnTelemetryTicksAndColdStart_zeroCascadeRebuildsAndLazyCastChannel',
+      (WidgetTester tester) async {
+        useViewport(tester, compactViewport);
+
+        int castEventListenCount = 0;
+        const EventChannel castEventChannel = EventChannel(
+          'com.openfin.openfin_mobile/cast_events',
+        );
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockStreamHandler(
+              castEventChannel,
+              MockStreamHandler.inline(
+                onListen: (_, _) {
+                  castEventListenCount += 1;
+                },
+                onCancel: (_) {},
+              ),
+            );
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockStreamHandler(castEventChannel, null);
+        });
+
+        final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
+        final InMemorySecureKeyValueStore secureStore =
+            await buildSecureStoreWithSessions();
+        final String validPrivateKey = base64Encode(
+          Uint8List.fromList(List<int>.generate(32, (int index) => index + 1)),
+        );
+        final String validPeerPublicKey = base64Encode(
+          Uint8List.fromList(
+            List<int>.generate(32, (int index) => 220 - index),
+          ),
+        );
+        await EncryptedWireguardProfileVaultService(
+          secureKeyValueStore: secureStore,
+        ).saveProfile(
+          SaveWireguardProfileRequest(
+            profile: WireguardTunnelProfile(
+              profileName: 'Home VPN',
+              interfaceConfig: WireguardInterfaceConfig(
+                privateKey: validPrivateKey,
+                addresses: const <String>['10.8.0.2/32'],
+                dnsServers: const <String>['10.8.0.1'],
+              ),
+              peerConfig: WireguardPeerConfig(
+                publicKey: validPeerPublicKey,
+                endpoint: 'vpn.example.com:51820',
+                allowedIps: const <String>['10.8.0.0/24'],
+              ),
+            ),
+          ),
+        );
+        await PersistentNetworkTransportPreferencesService(
+          keyValueStore: localStore,
+          secureKeyValueStore: secureStore,
+        ).setTransportMode(
+          const SetNetworkTransportModeRequest(mode: NetworkTransportMode.vpn),
+        );
+
+        final _StubTelemetryWireguardTunnelService stubTunnelService =
+            _StubTelemetryWireguardTunnelService();
+        addTearDown(stubTunnelService.dispose);
+
+        final ProviderScope rootScope = (await tester.runAsync(
+          () => OpenfinMobileBootstrap.createRootScope(
+            localKeyValueStore: localStore,
+            secureKeyValueStore: secureStore,
+            wireguardTunnelService: stubTunnelService,
+            networkConnectivityObserver:
+                const UnsupportedNetworkConnectivityObserver(),
+            seerrConnectionService: const UnconfiguredSeerrConnectionService(),
+            seerrCatalogueService: const UnconfiguredSeerrCatalogueService(),
+            jellyfinConnectionService:
+                const UnconfiguredJellyfinConnectionService(),
+            initializeMediaKit: false,
+          ),
+        ))!;
+        await tester.pumpWidget(rootScope);
+        await tester.pumpAndSettle();
+
+        // Lazy Cast channel: zero native EventChannel subscriptions on cold start.
+        expect(castEventListenCount, 0);
+
+        final ProviderContainer container = readContainer(tester);
+        // Ensure initial VPN connect and integration origin registration settle
+        // before measuring periodic RX/TX telemetry ticks.
+        container.read(catalogueJellyfinSeedResolverProvider);
+        container.read(catalogueJellyfinCrossLinkResolverProvider);
+        container.read(catalogueSeerrSessionProvider);
+        container.read(libraryJellyfinSessionProvider);
+        await tester.pumpAndSettle();
+
+        final WireguardTunnelTelemetry settledTelemetry = container
+            .read(networkTransportProvider)
+            .telemetry;
+        expect(settledTelemetry.status, WireguardConnectionStatus.connected);
+
+        int seedResolverNotifications = 0;
+        int crossLinkNotifications = 0;
+        int seerrSessionNotifications = 0;
+        int librarySessionNotifications = 0;
+
+        final subSeed = container.listen(
+          catalogueJellyfinSeedResolverProvider,
+          (_, _) => seedResolverNotifications += 1,
+        );
+        final subCrossLink = container.listen(
+          catalogueJellyfinCrossLinkResolverProvider,
+          (_, _) => crossLinkNotifications += 1,
+        );
+        final subSeerr = container.listen(
+          catalogueSeerrSessionProvider,
+          (_, _) => seerrSessionNotifications += 1,
+        );
+        final subLibrary = container.listen(
+          libraryJellyfinSessionProvider,
+          (_, _) => librarySessionNotifications += 1,
+        );
+        addTearDown(() {
+          subSeed.close();
+          subCrossLink.close();
+          subSeerr.close();
+          subLibrary.close();
+        });
+
+        // Emit 5 periodic VPN RX/TX byte telemetry ticks with unchanged bridge URL & status.
+        for (int tick = 1; tick <= 5; tick += 1) {
+          stubTunnelService.emit(
+            settledTelemetry.copyWith(
+              rxBytes: 1000 + (tick * 4096),
+              txBytes: 500 + (tick * 1024),
+              lastHandshakeAtUtc: DateTime.utc(2026, 12, 19, 12, 0, tick),
+            ),
+          );
+          await tester.pump();
+        }
+
+        // Verify telemetry actually flowed into NetworkTransportNotifier while
+        // triggering 0 cascade rebuilds in downstream session/resolver providers.
+        expect(
+          container.read(networkTransportProvider).telemetry.rxBytes,
+          1000 + (5 * 4096),
+        );
+        expect(seedResolverNotifications, 0);
+        expect(crossLinkNotifications, 0);
+        expect(seerrSessionNotifications, 0);
+        expect(librarySessionNotifications, 0);
+        expect(castEventListenCount, 0);
+      },
+    );
   });
+}
+
+final class _StubTelemetryWireguardTunnelService
+    implements WireguardTunnelService {
+  final StreamController<WireguardTunnelTelemetry> _controller =
+      StreamController<WireguardTunnelTelemetry>.broadcast();
+  WireguardTunnelTelemetry _current = WireguardTunnelTelemetry.unconfigured;
+
+  void emit(WireguardTunnelTelemetry telemetry) {
+    _current = telemetry;
+    if (!_controller.isClosed) {
+      _controller.add(telemetry);
+    }
+  }
+
+  Future<void> dispose() async {
+    await _controller.close();
+  }
+
+  @override
+  Stream<WireguardTunnelTelemetry> get telemetryStream => _controller.stream;
+
+  @override
+  WireguardTunnelTelemetry get currentTelemetry => _current;
+
+  @override
+  Future<ObjectResult<WireguardTunnelProfile>> parseConfig(
+    ParseWireguardConfigRequest request,
+  ) async {
+    return ObjectResult<WireguardTunnelProfile>.failure(
+      actionType: request.actionType,
+      error: const OpenfinError(
+        code: OpenfinErrorCodes.wireguardNativeEngineUnavailable,
+        localizationKey:
+            OpenfinErrorLocalizationKeys.wireguardNativeEngineUnavailable,
+        technicalMessage: 'Not needed in telemetry stub.',
+      ),
+    );
+  }
+
+  @override
+  Future<ObjectResult<WireguardTunnelTelemetry>> connectTunnel(
+    ConnectWireguardTunnelRequest request,
+  ) async {
+    emit(
+      WireguardTunnelTelemetry(
+        status: WireguardConnectionStatus.connected,
+        profileName: request.profile.profileName,
+        peerEndpoint: request.profile.peerConfig.endpoint,
+        clientTunnelAddresses: request.profile.interfaceConfig.addresses,
+        lastHandshakeAtUtc: DateTime.utc(2026, 12, 19, 12),
+        loopbackBridgeBaseUrl: 'http://127.0.0.1:45678/t/token123',
+        registeredOriginsBySlot: request.allowedOriginsBySlot,
+        rxBytes: 1000,
+        txBytes: 500,
+      ),
+    );
+    return ObjectResult<WireguardTunnelTelemetry>.success(
+      actionType: request.actionType,
+      data: _current,
+    );
+  }
+
+  @override
+  Future<ObjectResult<WireguardTunnelTelemetry>> reconnectTunnel(
+    ReconnectWireguardTunnelRequest request,
+  ) async {
+    return ObjectResult<WireguardTunnelTelemetry>.success(
+      actionType: request.actionType,
+      data: _current,
+    );
+  }
+
+  @override
+  Future<ObjectResult<WireguardTunnelTelemetry>> notifyNetworkChanged(
+    NotifyWireguardNetworkChangedRequest request,
+  ) async {
+    return ObjectResult<WireguardTunnelTelemetry>.success(
+      actionType: request.actionType,
+      data: _current,
+    );
+  }
+
+  @override
+  Future<ActionResult> disconnectTunnel(
+    DisconnectWireguardTunnelRequest request,
+  ) async {
+    return ActionResult.success(actionType: request.actionType);
+  }
+
+  @override
+  Future<ObjectResult<WireguardTunnelTelemetry>> updateAllowedOrigins(
+    UpdateWireguardAllowedOriginsRequest request,
+  ) async {
+    emit(
+      _current.copyWith(registeredOriginsBySlot: request.allowedOriginsBySlot),
+    );
+    return ObjectResult<WireguardTunnelTelemetry>.success(
+      actionType: request.actionType,
+      data: _current,
+    );
+  }
+
+  @override
+  Future<ObjectResult<WireguardTunnelTelemetry>> getTelemetry(
+    GetWireguardTunnelTelemetryRequest request,
+  ) async {
+    return ObjectResult<WireguardTunnelTelemetry>.success(
+      actionType: request.actionType,
+      data: _current,
+    );
+  }
 }

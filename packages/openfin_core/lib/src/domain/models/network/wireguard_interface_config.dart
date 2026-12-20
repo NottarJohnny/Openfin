@@ -17,8 +17,10 @@ final class WireguardInterfaceConfig {
   }) : addresses = List<String>.unmodifiable(addresses),
        dnsServers = List<String>.unmodifiable(dnsServers);
 
-  /// Standard WireGuard tunnel MTU when omitted from `[Interface]`.
-  static const int defaultMtu = 1420;
+  /// Standard WireGuard tunnel MTU when omitted from `[Interface]` (`1280`
+  /// bytes — the RFC 8200 minimum IPv6 MTU that avoids blackholing HTTP/TLS
+  /// packets on residential PPPoE, Freebox 4rd, and DS-Lite Wi-Fi links).
+  static const int defaultMtu = 1280;
 
   /// Minimum IPv6-compliant WireGuard tunnel MTU (`1280` bytes).
   static const int minimumMtu = 1280;
@@ -40,7 +42,7 @@ final class WireguardInterfaceConfig {
   /// `gVisor netstack` to resolve private VPN hostnames without ISP leaks.
   final List<String> dnsServers;
 
-  /// Maximum transmission unit in bytes (`1280..1500`, defaults to `1420`).
+  /// Maximum transmission unit in bytes (`1280..1500`, defaults to `1280`).
   final int mtu;
 
   /// Returns a copy of this `[Interface]` configuration with any provided

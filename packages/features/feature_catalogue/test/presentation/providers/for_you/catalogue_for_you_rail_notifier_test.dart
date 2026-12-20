@@ -443,5 +443,68 @@ void main() {
       expect(recoveredState.error, isNull);
       expect(recoveredState.items, <SeerrCatalogueItem>[duneMovie]);
     });
+
+    // Context: Trending rail is loaded while unrelated For You rail and trailer feature flags are toggled live.
+    // Expected result: Scoped .select(flags.isRailEnabled(railId)) triggers 0 redundant Trending requests.
+    test(
+      'featureFlags_unrelatedRailFlagsToggled_triggersZeroRedundantRailFetches',
+      () async {
+        final StubSeerrCatalogueService service = StubSeerrCatalogueService(
+          onGetTrending: (GetSeerrTrendingRequest request) async {
+            return CollectionResult<SeerrCatalogueItem>.success(
+              actionType: request.actionType,
+              items: <SeerrCatalogueItem>[duneMovie],
+              totalCount: 1,
+              page: 1,
+              pageSize: 20,
+            );
+          },
+        );
+        final NotifierProvider<
+          TestCatalogueFlagsNotifier,
+          CatalogueFeatureFlagsState
+        >
+        flagsProvider =
+            NotifierProvider<
+              TestCatalogueFlagsNotifier,
+              CatalogueFeatureFlagsState
+            >(TestCatalogueFlagsNotifier.new);
+
+        final ProviderContainer container = ProviderContainer(
+          overrides: [
+            seerrCatalogueServiceProvider.overrideWithValue(service),
+            catalogueSeerrSessionProvider.overrideWithValue(validSession),
+            catalogueFeatureFlagsProvider.overrideWith(
+              (Ref ref) => ref.watch(flagsProvider),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        container.listen(
+          catalogueForYouRailProvider(CatalogueForYouRailId.trending),
+          (_, _) {},
+          fireImmediately: true,
+        );
+        await flushAsync();
+
+        expect(service.trendingRequests, hasLength(1));
+
+        // Toggle unrelated rails and trailer flags while keeping Trending enabled.
+        container
+            .read(flagsProvider.notifier)
+            .setFlags(
+              const CatalogueFeatureFlagsState(
+                isPopularMoviesEnabled: false,
+                isUpcomingMoviesEnabled: false,
+                isDetailTrailersEnabled: false,
+                isBackgroundTrailerAutoplayEnabled: false,
+              ),
+            );
+        await flushAsync();
+
+        expect(service.trendingRequests, hasLength(1));
+      },
+    );
   });
 }

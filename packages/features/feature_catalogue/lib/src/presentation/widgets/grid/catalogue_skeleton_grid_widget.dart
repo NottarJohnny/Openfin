@@ -24,25 +24,27 @@ final class CatalogueSkeletonGridWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final double dockInset = context.openfinDockBottomInset;
 
-    return GridView.builder(
-      key: const ValueKey<String>('catalogue_skeleton_grid'),
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(
-        OpenfinSpacing.medium,
-        OpenfinSpacing.extraSmall,
-        OpenfinSpacing.medium,
-        dockInset,
+    return GlassShimmerScopeWidget(
+      child: GridView.builder(
+        key: const ValueKey<String>('catalogue_skeleton_grid'),
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          OpenfinSpacing.medium,
+          OpenfinSpacing.extraSmall,
+          OpenfinSpacing.medium,
+          dockInset,
+        ),
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: maxCrossAxisExtent,
+          childAspectRatio: FullBleedMediaPosterCardWidget.posterAspectRatio,
+          crossAxisSpacing: OpenfinSpacing.small,
+          mainAxisSpacing: OpenfinSpacing.small,
+        ),
+        itemCount: itemCount,
+        itemBuilder: (BuildContext gridContext, int index) {
+          return const FullBleedMediaPosterSkeletonCardWidget();
+        },
       ),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: maxCrossAxisExtent,
-        childAspectRatio: FullBleedMediaPosterCardWidget.posterAspectRatio,
-        crossAxisSpacing: OpenfinSpacing.small,
-        mainAxisSpacing: OpenfinSpacing.small,
-      ),
-      itemCount: itemCount,
-      itemBuilder: (BuildContext gridContext, int index) {
-        return const FullBleedMediaPosterSkeletonCardWidget();
-      },
     );
   }
 }

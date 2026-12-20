@@ -15,13 +15,37 @@ abstract interface class WireguardNativeEngine {
   /// on the current host ABI.
   bool get isNativeLibraryAvailable;
 
+  /// Returns `true` when the loaded native `openfin_wg_netstack` library hosts
+  /// the `127.0.0.1` loopback capability bridge directly inside Go
+  /// (`openfin_wg_start_with_bridge` + `openfin_wg_update_origins`), removing
+  /// per-chunk Dart FFI overhead.
+  bool get supportsNativeLoopbackBridge;
+
   /// Configures and brings up the userspace `wireguard-go` + `gVisor netstack`
   /// tunnel in memory via [uapiConfiguration] and waits up to [handshakeTimeout]
   /// for a verified `Noise_IKpsk2` peer handshake (`lastHandshakeEpochSeconds > 0`).
+  ///
+  /// When [supportsNativeLoopbackBridge] is `true`, seeds the Go-native
+  /// loopback capability bridge with [allowedOriginsBySlot] and returns its
+  /// capability base URL in [WireguardEngineStatsSnapshot.nativeLoopbackBridgeBaseUrl].
   Future<ObjectResult<WireguardEngineStatsSnapshot>> startTunnel({
     required WireguardTunnelProfile profile,
     required String uapiConfiguration,
     required Duration handshakeTimeout,
+    Map<VpnOriginSlot, String> allowedOriginsBySlot =
+        const <VpnOriginSlot, String>{},
+  });
+
+  /// Atomically updates the Go-native loopback capability bridge's strict
+  /// upstream origin allowlist (`jellyfin` and `seerr`).
+  Future<ActionResult> updateAllowedOrigins(
+    Map<VpnOriginSlot, String> allowedOriginsBySlot,
+  );
+
+  /// Non-destructively rebinds UDP sockets (`BindUpdate`), evicts idle upstream
+  /// HTTP connections, and probes peer liveness within [probeTimeout].
+  Future<ObjectResult<WireguardEngineStatsSnapshot>> notifyNetworkChanged({
+    required Duration probeTimeout,
   });
 
   /// Stops the active userspace WireGuard tunnel and closes all open `netstack`

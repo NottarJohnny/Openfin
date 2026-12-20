@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:openfin_core/openfin_core.dart';
 
 import '../../support/stub_seerr_catalogue_service.dart';
+import '../../support/test_catalogue_flags_notifier.dart';
 
 void main() {
   group('CatalogueNotifierTest', () {
@@ -383,6 +384,57 @@ void main() {
           stubService.discoverRequests.last.filters,
           SeerrCatalogueFilterCriteria.defaults,
         );
+      },
+    );
+
+    // Context: CatalogueNotifier has loaded Movies and unrelated flags (For You rails, trailers) are toggled live.
+    // Expected result: Scoped .select(...) ignores unrelated flags and triggers 0 redundant discover or genre fetches.
+    test(
+      'featureFlags_unrelatedFlagsToggled_triggersZeroRedundantCatalogueFetches',
+      () async {
+        final StubSeerrCatalogueService stubService =
+            StubSeerrCatalogueService();
+        final NotifierProvider<
+          TestCatalogueFlagsNotifier,
+          CatalogueFeatureFlagsState
+        >
+        flagsProvider =
+            NotifierProvider<
+              TestCatalogueFlagsNotifier,
+              CatalogueFeatureFlagsState
+            >(TestCatalogueFlagsNotifier.new);
+
+        final ProviderContainer container = ProviderContainer(
+          overrides: [
+            seerrCatalogueServiceProvider.overrideWithValue(stubService),
+            catalogueSeerrSessionProvider.overrideWithValue(configuredSession),
+            catalogueFeatureFlagsProvider.overrideWith(
+              (Ref ref) => ref.watch(flagsProvider),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        container.listen<CatalogueViewState>(catalogueProvider, (_, _) {});
+        await flushMicrotasks();
+
+        final int initialDiscoverCount = stubService.discoverRequests.length;
+        final int initialGenreCount = stubService.genreRequests.length;
+
+        container
+            .read(flagsProvider.notifier)
+            .setFlags(
+              const CatalogueFeatureFlagsState(
+                isTrendingEnabled: false,
+                isPopularMoviesEnabled: false,
+                isDetailTrailersEnabled: false,
+                isBackgroundTrailerAutoplayEnabled: false,
+              ),
+            );
+        await flushMicrotasks();
+
+        expect(stubService.discoverRequests.length, initialDiscoverCount);
+        expect(stubService.genreRequests.length, initialGenreCount);
       },
     );
   });

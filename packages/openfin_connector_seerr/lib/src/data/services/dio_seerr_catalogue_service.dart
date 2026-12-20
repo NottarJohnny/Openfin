@@ -419,8 +419,6 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -568,8 +566,6 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -638,8 +634,6 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
         status: mappedFailure.status,
         error: mappedFailure.error,
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -701,8 +695,6 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
         status: mappedFailure.status,
         error: mappedFailure.error,
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -829,8 +821,6 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
         actionType: request.actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -887,8 +877,6 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
         actionType: actionType,
         error: _buildMalformedPayloadError(formatException, stackTrace),
       );
-    } finally {
-      _closeClientIfOwned(dioClient);
     }
   }
 
@@ -989,9 +977,9 @@ final class DioSeerrCatalogueService implements SeerrCatalogueService {
     return int.tryParse(rawDate.substring(0, 4));
   }
 
-  void _closeClientIfOwned(Dio dioClient) {
-    if (_clientFactory.httpClientAdapter == null) {
-      dioClient.close();
-    }
+  /// Releases any owned pooled HTTP adapter without touching an externally
+  /// injected shared adapter.
+  void close({bool force = false}) {
+    _clientFactory.close(force: force);
   }
 }

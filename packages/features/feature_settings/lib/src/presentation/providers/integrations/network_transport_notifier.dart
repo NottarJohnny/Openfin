@@ -9,6 +9,7 @@ import '../../state/network_transport_view_state.dart';
 import '../bootstrap/startup_preferences_snapshot_provider.dart';
 import '../feature_flags/feature_flags_notifier.dart';
 import '../storage/server_credentials_vault_service_provider.dart';
+import 'network_connectivity_observer_provider.dart';
 import 'network_transport_preferences_service_provider.dart';
 import 'wireguard_profile_import_service_provider.dart';
 import 'wireguard_profile_vault_service_provider.dart';
@@ -29,15 +30,28 @@ networkTransportProvider =
 /// live `capability.vpn.wireguard.enabled` hot-toggles.
 final class NetworkTransportNotifier
     extends Notifier<NetworkTransportViewState> {
+  /// Debounce window coalescing bursty OS network interface handoffs
+  /// (for example Wi-Fi -> 5G/LTE transition callbacks) into a single
+  /// non-destructive WireGuard UDP socket rebind probe.
+  static const Duration networkChangeDebounceDuration = Duration(
+    milliseconds: 400,
+  );
+
   final Map<VpnOriginSlot, String> _desiredOriginsBySlot =
       <VpnOriginSlot, String>{};
   StreamSubscription<WireguardTunnelTelemetry>? _telemetrySubscription;
+  StreamSubscription<NetworkConnectivityEvent>? _connectivitySubscription;
+  Timer? _networkChangeDebounceTimer;
   int _operationEpoch = 0;
+  bool _isNetworkProbeInFlight = false;
 
   @override
   NetworkTransportViewState build() {
     final WireguardTunnelService tunnelService = ref.watch(
       wireguardTunnelServiceProvider,
+    );
+    final NetworkConnectivityObserver connectivityObserver = ref.watch(
+      networkConnectivityObserverProvider,
     );
     final StartupPreferencesSnapshot? startupSnapshot = ref.watch(
       startupPreferencesSnapshotProvider,
@@ -47,19 +61,28 @@ final class NetworkTransportNotifier
     _telemetrySubscription = tunnelService.telemetryStream.listen(
       _handleTelemetryStreamEmission,
     );
+    _networkChangeDebounceTimer?.cancel();
+    _networkChangeDebounceTimer = null;
+    _connectivitySubscription?.cancel();
+    _connectivitySubscription = connectivityObserver.connectivityChanges.listen(
+      _handleConnectivityEvent,
+    );
     ref.onDispose(() {
+      _networkChangeDebounceTimer?.cancel();
+      _networkChangeDebounceTimer = null;
+      _connectivitySubscription?.cancel();
+      _connectivitySubscription = null;
       _telemetrySubscription?.cancel();
       _telemetrySubscription = null;
     });
 
-    final FeatureFlagsViewState initialFlags = ref.read(featureFlagsProvider);
-    final bool initialCapabilityEnabled = _resolveWireguardCapabilityEnabled(
-      initialFlags,
+    final bool initialCapabilityEnabled = ref.read(
+      featureFlagsProvider.select(_resolveWireguardCapabilityEnabled),
     );
 
-    ref.listen<FeatureFlagsViewState>(
-      featureFlagsProvider,
-      _handleFeatureFlagsChanged,
+    ref.listen<bool>(
+      featureFlagsProvider.select(_resolveWireguardCapabilityEnabled),
+      _handleWireguardCapabilityFlagChanged,
     );
 
     // WHY: When `startupPreferencesSnapshotProvider` is pre-hydrated prior to
@@ -537,6 +560,16 @@ final class NetworkTransportNotifier
         ? null
         : OpenfinServerUrlValidator.extractCanonicalOrigin(normalizedVpnUrl);
 
+    final String? previousDesiredOrigin = _desiredOriginsBySlot[slot];
+    final String? registeredOrigin =
+        state.telemetry.registeredOriginsBySlot[slot];
+    // WHY: Avoid redundant bridge/FFI origin-update IPC and state emissions
+    // when the requested canonical origin is already registered for [slot].
+    if (previousDesiredOrigin == canonicalOrigin &&
+        registeredOrigin == canonicalOrigin) {
+      return;
+    }
+
     if (canonicalOrigin == null) {
       _desiredOriginsBySlot.remove(slot);
     } else {
@@ -587,16 +620,95 @@ final class NetworkTransportNotifier
     }
   }
 
-  /// Re-verifies the WireGuard UDP tunnel when the application returns to the
-  /// foreground (`AppLifecycleState.resumed`) while VPN mode is active so
-  /// Wi-Fi ↔ cellular roaming recovers seamlessly (`Reconnecting -> Connected`).
+  /// Re-verifies the WireGuard UDP tunnel non-destructively when the
+  /// application returns to the foreground (`AppLifecycleState.resumed`) while
+  /// VPN mode is active, escalating to a full reconnect only if the fast
+  /// socket-rebind liveness probe fails or the tunnel was not connected.
   Future<void> handleAppResumed() async {
+    await _reverifyOrReconnectTunnel(reason: 'app_resumed');
+  }
+
+  /// Re-verifies the WireGuard UDP tunnel non-destructively after a host OS
+  /// network path change (such as Wi-Fi <-> 5G/LTE handoff or connectivity
+  /// restoration), preserving the active loopback capability port, session
+  /// token, and in-flight streams whenever the peer remains reachable.
+  Future<void> handleNetworkChanged() async {
+    await _reverifyOrReconnectTunnel(reason: 'network_roaming');
+  }
+
+  /// Attempts a non-destructive UDP socket rebind and fast liveness probe via
+  /// [WireguardTunnelService.notifyNetworkChanged] before escalating to
+  /// [connectOrReconnect].
+  ///
+  /// // WHY: Tearing down and recreating the loopback capability bridge on
+  /// // every foreground resume or Wi-Fi/5G transition rotates the ephemeral port
+  /// // and 256-bit token, immediately killing active video playback and HTTP
+  /// // downloads. Probing in place preserves active streams whenever the peer
+  /// // still answers after `BindUpdate`.
+  Future<void> _reverifyOrReconnectTunnel({required String reason}) async {
     if (state.effectiveMode != NetworkTransportMode.vpn ||
+        state.storedProfile == null ||
+        state.isActionInFlight ||
+        _isNetworkProbeInFlight) {
+      return;
+    }
+
+    if (state.isTunnelConnected) {
+      final int activeEpoch = _operationEpoch;
+      final WireguardTunnelService tunnelService = ref.read(
+        wireguardTunnelServiceProvider,
+      );
+      _isNetworkProbeInFlight = true;
+      final ObjectResult<WireguardTunnelTelemetry> probeResult;
+      try {
+        probeResult = await tunnelService.notifyNetworkChanged(
+          NotifyWireguardNetworkChangedRequest(reason: reason),
+        );
+      } finally {
+        _isNetworkProbeInFlight = false;
+      }
+
+      if (!ref.mounted || activeEpoch != _operationEpoch) {
+        return;
+      }
+
+      final WireguardTunnelTelemetry? probedTelemetry = probeResult.data;
+      if (probeResult.isSuccess &&
+          probedTelemetry != null &&
+          probedTelemetry.hasVerifiedConnection) {
+        state = state.copyWith(telemetry: probedTelemetry, clearError: true);
+        return;
+      }
+    }
+
+    if (!ref.mounted ||
+        state.effectiveMode != NetworkTransportMode.vpn ||
         state.storedProfile == null ||
         state.isActionInFlight) {
       return;
     }
     await connectOrReconnect(isReconnect: true);
+  }
+
+  void _handleConnectivityEvent(NetworkConnectivityEvent event) {
+    if (!ref.mounted) {
+      return;
+    }
+    // WHY: When all OS network paths are lost, cancel any pending roaming
+    // probe instead of issuing doomed UDP handshakes until connectivity returns.
+    if (event == NetworkConnectivityEvent.connectivityLost) {
+      _networkChangeDebounceTimer?.cancel();
+      _networkChangeDebounceTimer = null;
+      return;
+    }
+    _networkChangeDebounceTimer?.cancel();
+    _networkChangeDebounceTimer = Timer(networkChangeDebounceDuration, () {
+      _networkChangeDebounceTimer = null;
+      if (!ref.mounted) {
+        return;
+      }
+      unawaited(handleNetworkChanged());
+    });
   }
 
   /// Dismisses the currently displayed diagnostic error banner.
@@ -831,16 +943,45 @@ final class NetworkTransportNotifier
   Future<void> _seedDesiredOriginsFromVaultIfEmpty(
     WireguardTunnelProfile profile,
   ) async {
+    final bool needsJellyfinOrigin = !_desiredOriginsBySlot.containsKey(
+      VpnOriginSlot.jellyfin,
+    );
+    final bool needsSeerrOrigin = !_desiredOriginsBySlot.containsKey(
+      VpnOriginSlot.seerr,
+    );
+    if (!needsJellyfinOrigin && !needsSeerrOrigin) {
+      return;
+    }
+
     final ServerCredentialsVaultService credentialsVault = ref.read(
       serverCredentialsVaultServiceProvider,
     );
     final List<IpCidrBlock> allowedBlocks = profile.parsedAllowedIpBlocks;
 
-    if (!_desiredOriginsBySlot.containsKey(VpnOriginSlot.jellyfin)) {
-      final ObjectResult<JellyfinSessionCredentials?> jellyfinResult =
-          await credentialsVault.getJellyfinCredentials(
+    final Future<ObjectResult<JellyfinSessionCredentials?>?> jellyfinFuture =
+        needsJellyfinOrigin
+        ? credentialsVault.getJellyfinCredentials(
             const GetJellyfinCredentialsRequest(),
-          );
+          )
+        : Future<ObjectResult<JellyfinSessionCredentials?>?>.value();
+    final Future<ObjectResult<SeerrSessionCredentials?>?> seerrFuture =
+        needsSeerrOrigin
+        ? credentialsVault.getSeerrCredentials(
+            const GetSeerrCredentialsRequest(),
+          )
+        : Future<ObjectResult<SeerrSessionCredentials?>?>.value();
+
+    // WHY: Reading Jellyfin and Seerr credentials concurrently cuts cold-start
+    // VPN vault seeding latency in half on encrypted OS keyrings.
+    final (
+      ObjectResult<JellyfinSessionCredentials?>? jellyfinResult,
+      ObjectResult<SeerrSessionCredentials?>? seerrResult,
+    ) = await (
+      jellyfinFuture,
+      seerrFuture,
+    ).wait;
+
+    if (jellyfinResult != null) {
       final String? logicalUrl = jellyfinResult.data?.resolveLogicalServerUrl(
         NetworkTransportMode.vpn,
       );
@@ -858,11 +999,7 @@ final class NetworkTransportNotifier
       }
     }
 
-    if (!_desiredOriginsBySlot.containsKey(VpnOriginSlot.seerr)) {
-      final ObjectResult<SeerrSessionCredentials?> seerrResult =
-          await credentialsVault.getSeerrCredentials(
-            const GetSeerrCredentialsRequest(),
-          );
+    if (seerrResult != null) {
       final String? logicalUrl = seerrResult.data?.resolveLogicalServerUrl(
         NetworkTransportMode.vpn,
       );
@@ -888,13 +1025,10 @@ final class NetworkTransportNotifier
     state = state.copyWith(telemetry: nextTelemetry);
   }
 
-  void _handleFeatureFlagsChanged(
-    FeatureFlagsViewState? previousFlags,
-    FeatureFlagsViewState nextFlags,
+  void _handleWireguardCapabilityFlagChanged(
+    bool? previousEnabled,
+    bool nextCapabilityEnabled,
   ) {
-    final bool nextCapabilityEnabled = _resolveWireguardCapabilityEnabled(
-      nextFlags,
-    );
     if (nextCapabilityEnabled == state.isWireguardCapabilityEnabled) {
       return;
     }

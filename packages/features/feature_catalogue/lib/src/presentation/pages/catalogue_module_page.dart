@@ -130,20 +130,27 @@ final class _CatalogueModulePageState
 
   @override
   Widget build(BuildContext context) {
-    final CatalogueFeatureFlagsState flags = ref.watch(
-      catalogueFeatureFlagsProvider,
+    final ({bool isModuleEnabled, bool isFiltersEnabled}) flags = ref.watch(
+      catalogueFeatureFlagsProvider.select(
+        (CatalogueFeatureFlagsState flagsState) => (
+          isModuleEnabled: flagsState.isModuleEnabled,
+          isFiltersEnabled: flagsState.isFiltersEnabled,
+        ),
+      ),
     );
 
     // Dismiss any open Filter Popup immediately if `section.catalogue.filters`
     // is disabled live while the dialog is visible.
-    ref.listen<CatalogueFeatureFlagsState>(catalogueFeatureFlagsProvider, (
-      previous,
-      next,
-    ) {
-      if (_isFilterDialogOpen && !next.isFiltersEnabled && mounted) {
-        Navigator.of(context).maybePop();
-      }
-    });
+    ref.listen<bool>(
+      catalogueFeatureFlagsProvider.select(
+        (CatalogueFeatureFlagsState flagsState) => flagsState.isFiltersEnabled,
+      ),
+      (bool? previousEnabled, bool isFiltersEnabled) {
+        if (_isFilterDialogOpen && !isFiltersEnabled && mounted) {
+          Navigator.of(context).maybePop();
+        }
+      },
+    );
 
     if (!flags.isModuleEnabled) {
       return const SizedBox.shrink();
@@ -164,7 +171,31 @@ final class _CatalogueModulePageState
     final FeatureCatalogueLocalizations l10n = FeatureCatalogueLocalizations.of(
       context,
     );
-    final CatalogueViewState viewState = ref.watch(catalogueProvider);
+    // WHY: Exclude genre-loading flags and raw search-query text changes (after
+    // search becomes active) from the page-level watch so typing or background
+    // genre fetches do not trigger full-page rebuilds.
+    final ({
+      CatalogueTab activeTab,
+      bool isSearchActive,
+      bool canUseDiscoveryFilters,
+      bool hasActiveFilters,
+      int activeFilterCount,
+      SeerrCatalogueItem? selectedItem,
+      CatalogueFeedViewState feed,
+    })
+    viewState = ref.watch(
+      catalogueProvider.select(
+        (CatalogueViewState state) => (
+          activeTab: state.activeTab,
+          isSearchActive: state.isSearchActive,
+          canUseDiscoveryFilters: state.canUseDiscoveryFilters,
+          hasActiveFilters: state.filters.hasActiveFilters,
+          activeFilterCount: state.filters.activeFilterCount,
+          selectedItem: state.selectedItem,
+          feed: state.feed,
+        ),
+      ),
+    );
     final CatalogueNotifier notifier = ref.read(catalogueProvider.notifier);
     final CatalogueFeedViewState feed = viewState.feed;
     final SeerrCatalogueItem? selectedItem = viewState.selectedItem;
@@ -175,14 +206,38 @@ final class _CatalogueModulePageState
     if (session.isRestoring) {
       bodyContent = const CatalogueSkeletonGridWidget();
     } else if (isForYouActive) {
-      bodyContent = CatalogueForYouHubWidget(
-        flags: flags,
-        onItemSelected: notifier.selectItem,
-        onItemSelectedWithOrigin: _handleSelectForYouItem,
-        onSwitchTab: _handleTabSelected,
-        onOpenIntegrations: widget.onOpenIntegrations,
-        onOpenModulesSettings: widget.onOpenModulesSettings,
-        scrollController: _forYouScrollController,
+      bodyContent = Consumer(
+        builder: (BuildContext hubContext, WidgetRef hubRef, Widget? hubChild) {
+          // WHY: Scope For You rail flag watches strictly to this sub-tree
+          // and omit unrelated trailer/cross-link/filter flags so toggling
+          // them never rebuilds the For You hub.
+          final CatalogueFeatureFlagsState forYouFlags = hubRef.watch(
+            catalogueFeatureFlagsProvider.select(
+              (CatalogueFeatureFlagsState flagsState) =>
+                  CatalogueFeatureFlagsState(
+                    isModuleEnabled: flagsState.isModuleEnabled,
+                    isTrendingEnabled: flagsState.isTrendingEnabled,
+                    isRecommendationsEnabled:
+                        flagsState.isRecommendationsEnabled,
+                    isWatchlistEnabled: flagsState.isWatchlistEnabled,
+                    isRecentRequestsEnabled: flagsState.isRecentRequestsEnabled,
+                    isPopularMoviesEnabled: flagsState.isPopularMoviesEnabled,
+                    isPopularSeriesEnabled: flagsState.isPopularSeriesEnabled,
+                    isUpcomingMoviesEnabled: flagsState.isUpcomingMoviesEnabled,
+                    isUpcomingSeriesEnabled: flagsState.isUpcomingSeriesEnabled,
+                  ),
+            ),
+          );
+          return CatalogueForYouHubWidget(
+            flags: forYouFlags,
+            onItemSelected: notifier.selectItem,
+            onItemSelectedWithOrigin: _handleSelectForYouItem,
+            onSwitchTab: _handleTabSelected,
+            onOpenIntegrations: widget.onOpenIntegrations,
+            onOpenModulesSettings: widget.onOpenModulesSettings,
+            scrollController: _forYouScrollController,
+          );
+        },
       );
     } else if (feed.isLoadingInitial && feed.items.isEmpty) {
       bodyContent = const CatalogueSkeletonGridWidget();
@@ -191,7 +246,7 @@ final class _CatalogueModulePageState
         error: feed.initialError,
         isAuthExpired: feed.isAuthExpiredError,
         isSearchActive: viewState.isSearchActive,
-        hasActiveFilters: viewState.filters.hasActiveFilters,
+        hasActiveFilters: viewState.hasActiveFilters,
         onRetry: notifier.retryInitialLoad,
         onOpenIntegrations: widget.onOpenIntegrations,
         onClearSearch: _handleClearSearch,
@@ -202,7 +257,7 @@ final class _CatalogueModulePageState
         error: null,
         isAuthExpired: false,
         isSearchActive: viewState.isSearchActive,
-        hasActiveFilters: viewState.filters.hasActiveFilters,
+        hasActiveFilters: viewState.hasActiveFilters,
         onRetry: notifier.retryInitialLoad,
         onOpenIntegrations: widget.onOpenIntegrations,
         onClearSearch: _handleClearSearch,
@@ -246,7 +301,7 @@ final class _CatalogueModulePageState
             isSearchActive: viewState.isSearchActive,
             isFiltersFeatureEnabled: flags.isFiltersEnabled,
             canUseDiscoveryFilters: viewState.canUseDiscoveryFilters,
-            activeFilterCount: viewState.filters.activeFilterCount,
+            activeFilterCount: viewState.activeFilterCount,
             onTabSelected: _handleTabSelected,
             onSearchChanged: notifier.updateSearchQuery,
             onSearchClear: _handleClearSearch,

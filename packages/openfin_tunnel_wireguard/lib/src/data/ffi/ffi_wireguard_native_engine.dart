@@ -12,61 +12,97 @@ import '../../domain/wireguard_engine_stats_snapshot.dart';
 import '../../domain/wireguard_http_proxy_request.dart';
 import '../../domain/wireguard_http_proxy_response.dart';
 import '../../domain/wireguard_native_engine.dart';
-import 'ffi_wireguard_library_loader.dart';
+import 'ffi_wireguard_control_isolate.dart';
+import 'ffi_wireguard_library_cache.dart';
 import 'ffi_wireguard_native_bindings.dart';
 
 /// Production [WireguardNativeEngine] bridging Dart to `openfin_wg_netstack`
 /// (`wireguard-go` + `gVisor netstack`) via `dart:ffi`.
 ///
-/// Executes blocking FFI calls (`openfin_wg_start`, `openfin_wg_http_open`,
-/// and 64 KiB `openfin_wg_http_read_chunk` reads) on background worker isolates
-/// via [Isolate.run] so the Flutter UI isolate never stalls during handshake
-/// verification or high-bitrate video streaming.
+/// ### Performance & Compatibility Architecture (Issue #54)
+/// - Uses [FfiWireguardLibraryCache] so `DynamicLibrary.open` and FFI symbol
+///   lookups occur at most once per isolate instead of per request or chunk.
+/// - Routes blocking control-plane calls (`start`, `stop`, `getStats`,
+///   `updateOrigins`, `networkChanged`) through a single lazy
+///   [FfiWireguardControlIsolate] so the UI isolate never stalls.
+/// - When the loaded native shared library exports `openfin_wg_start_with_bridge`
+///   and `openfin_wg_update_origins`, [supportsNativeLoopbackBridge] returns
+///   `true` and all HTTP/media streaming runs directly inside Go with zero
+///   per-chunk Dart FFI overhead; legacy prebuilt binaries seamlessly fall back
+///   to Dart's `LoopbackCapabilityBridgeServer`.
 final class FfiWireguardNativeEngine implements WireguardNativeEngine {
   /// Creates an [FfiWireguardNativeEngine] with an optional
   /// [overrideLibraryPath].
   FfiWireguardNativeEngine({String? overrideLibraryPath})
-    : _overrideLibraryPath = overrideLibraryPath;
+    : _overrideLibraryPath = overrideLibraryPath,
+      _controlIsolate = FfiWireguardControlIsolate(
+        overrideLibraryPath: overrideLibraryPath,
+      );
 
   static const int _streamChunkSizeBytes = 64 * 1024;
 
   final String? _overrideLibraryPath;
+  final FfiWireguardControlIsolate _controlIsolate;
 
   @override
   bool get isNativeLibraryAvailable =>
-      FfiWireguardLibraryLoader.tryOpen(
+      FfiWireguardLibraryCache.tryGetBindings(
         overrideLibraryPath: _overrideLibraryPath,
       ) !=
       null;
+
+  @override
+  bool get supportsNativeLoopbackBridge =>
+      FfiWireguardLibraryCache.tryGetBindings(
+        overrideLibraryPath: _overrideLibraryPath,
+      )?.supportsNativeLoopbackBridge ??
+      false;
 
   @override
   Future<ObjectResult<WireguardEngineStatsSnapshot>> startTunnel({
     required WireguardTunnelProfile profile,
     required String uapiConfiguration,
     required Duration handshakeTimeout,
+    Map<VpnOriginSlot, String> allowedOriginsBySlot =
+        const <VpnOriginSlot, String>{},
   }) async {
-    if (!isNativeLibraryAvailable) {
+    final FfiWireguardNativeBindings? bindings =
+        FfiWireguardLibraryCache.tryGetBindings(
+          overrideLibraryPath: _overrideLibraryPath,
+        );
+    if (bindings == null) {
       return ObjectResult<WireguardEngineStatsSnapshot>.failure(
         actionType: ResultActionType.command,
         error: _unavailableEngineError(),
       );
     }
 
-    final String? libraryPath = _overrideLibraryPath;
     final String addressesCsv = profile.interfaceConfig.addresses.join(',');
     final String dnsCsv = profile.interfaceConfig.dnsServers.join(',');
     final int mtu = profile.interfaceConfig.mtu;
     final int timeoutMilliseconds = handshakeTimeout.inMilliseconds;
 
     try {
-      final String rawJson = await _runStartTunnelIsolate(
-        libraryPath: libraryPath,
-        uapiConfiguration: uapiConfiguration,
-        addressesCsv: addressesCsv,
-        dnsCsv: dnsCsv,
-        mtu: mtu,
-        timeoutMilliseconds: timeoutMilliseconds,
-      );
+      final String rawJson;
+      if (bindings.supportsNativeLoopbackBridge) {
+        final String originsJson = _encodeOriginsJson(allowedOriginsBySlot);
+        rawJson = await _controlIsolate.startTunnelWithBridge(
+          uapiConfiguration: uapiConfiguration,
+          addressesCsv: addressesCsv,
+          dnsCsv: dnsCsv,
+          mtu: mtu,
+          handshakeTimeoutMilliseconds: timeoutMilliseconds,
+          originsJson: originsJson,
+        );
+      } else {
+        rawJson = await _controlIsolate.startTunnel(
+          uapiConfiguration: uapiConfiguration,
+          addressesCsv: addressesCsv,
+          dnsCsv: dnsCsv,
+          mtu: mtu,
+          handshakeTimeoutMilliseconds: timeoutMilliseconds,
+        );
+      }
 
       return _decodeStatsResponse(
         rawJson,
@@ -89,17 +125,107 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
   }
 
   @override
+  Future<ActionResult> updateAllowedOrigins(
+    Map<VpnOriginSlot, String> allowedOriginsBySlot,
+  ) async {
+    final FfiWireguardNativeBindings? bindings =
+        FfiWireguardLibraryCache.tryGetBindings(
+          overrideLibraryPath: _overrideLibraryPath,
+        );
+    if (bindings == null || !bindings.supportsNativeLoopbackBridge) {
+      return const ActionResult.success(actionType: ResultActionType.update);
+    }
+
+    try {
+      final String rawJson = await _controlIsolate.updateOrigins(
+        originsJson: _encodeOriginsJson(allowedOriginsBySlot),
+      );
+      return _decodeActionResponse(
+        rawJson,
+        actionType: ResultActionType.update,
+      );
+    } on Object catch (caughtError, stackTrace) {
+      return ActionResult.failure(
+        actionType: ResultActionType.update,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.wireguardTunnelConnectionFailed,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.wireguardTunnelConnectionFailed,
+          technicalMessage:
+              'FFI userspace WireGuard engine threw while updating allowed '
+              'origins.',
+          cause: caughtError.runtimeType,
+          stackTrace: stackTrace,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<ObjectResult<WireguardEngineStatsSnapshot>> notifyNetworkChanged({
+    required Duration probeTimeout,
+  }) async {
+    final FfiWireguardNativeBindings? bindings =
+        FfiWireguardLibraryCache.tryGetBindings(
+          overrideLibraryPath: _overrideLibraryPath,
+        );
+    if (bindings == null) {
+      return ObjectResult<WireguardEngineStatsSnapshot>.failure(
+        actionType: ResultActionType.command,
+        error: _unavailableEngineError(),
+      );
+    }
+    if (!bindings.supportsNetworkChanged) {
+      return const ObjectResult<WireguardEngineStatsSnapshot>.failure(
+        actionType: ResultActionType.command,
+        status: ResultStatus.offline,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.wireguardHandshakeTimeout,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.wireguardHandshakeTimeout,
+          technicalMessage:
+              'Loaded openfin_wg_netstack library does not export '
+              'openfin_wg_network_changed; caller should fall back to full '
+              'reconnect.',
+        ),
+      );
+    }
+
+    try {
+      final String rawJson = await _controlIsolate.notifyNetworkChanged(
+        probeTimeoutMilliseconds: probeTimeout.inMilliseconds,
+      );
+      return _decodeStatsResponse(
+        rawJson,
+        actionType: ResultActionType.command,
+      );
+    } on Object catch (caughtError, stackTrace) {
+      return ObjectResult<WireguardEngineStatsSnapshot>.failure(
+        actionType: ResultActionType.command,
+        status: ResultStatus.offline,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.wireguardTunnelConnectionFailed,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.wireguardTunnelConnectionFailed,
+          technicalMessage:
+              'FFI userspace WireGuard engine threw during network-change '
+              'rebind probe.',
+          cause: caughtError.runtimeType,
+          stackTrace: stackTrace,
+        ),
+      );
+    }
+  }
+
+  @override
   Future<ActionResult> stopTunnel() async {
-    final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
-      overrideLibraryPath: _overrideLibraryPath,
-    );
-    if (library == null) {
+    if (!isNativeLibraryAvailable) {
+      await _controlIsolate.close();
       return const ActionResult.success(actionType: ResultActionType.command);
     }
 
-    final String? libraryPath = _overrideLibraryPath;
     try {
-      await _runStopTunnelIsolate(libraryPath: libraryPath);
+      await _controlIsolate.stopTunnelAndClose();
       return const ActionResult.success(actionType: ResultActionType.command);
     } on Object catch (caughtError, stackTrace) {
       return ActionResult.failure(
@@ -126,12 +252,8 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
       );
     }
 
-    final String? libraryPath = _overrideLibraryPath;
     try {
-      final String rawJson = await _runReadStatsIsolate(
-        libraryPath: libraryPath,
-      );
-
+      final String rawJson = await _controlIsolate.getStats();
       return _decodeStatsResponse(rawJson, actionType: ResultActionType.fetch);
     } on Object catch (caughtError, stackTrace) {
       return ObjectResult<WireguardEngineStatsSnapshot>.failure(
@@ -196,6 +318,57 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
     }
   }
 
+  static String _encodeOriginsJson(
+    Map<VpnOriginSlot, String> allowedOriginsBySlot,
+  ) {
+    return jsonEncode(<String, String>{
+      for (final MapEntry<VpnOriginSlot, String> entry
+          in allowedOriginsBySlot.entries)
+        entry.key.pathSegment: entry.value,
+    });
+  }
+
+  static ActionResult _decodeActionResponse(
+    String rawJson, {
+    required ResultActionType actionType,
+  }) {
+    if (rawJson.isEmpty) {
+      return ActionResult.failure(
+        actionType: actionType,
+        error: _unavailableEngineError(),
+      );
+    }
+    final Object? decoded = jsonDecode(rawJson);
+    if (decoded is! Map<Object?, Object?>) {
+      return ActionResult.failure(
+        actionType: actionType,
+        error: const OpenfinError(
+          code: OpenfinErrorCodes.wireguardTunnelConnectionFailed,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.wireguardTunnelConnectionFailed,
+          technicalMessage: 'Malformed JSON payload from openfin_wg_netstack.',
+        ),
+      );
+    }
+    if (decoded['ok'] == true) {
+      return ActionResult.success(actionType: actionType);
+    }
+    final String errorCode =
+        (decoded['errorCode'] as String?) ??
+        OpenfinErrorCodes.wireguardTunnelConnectionFailed;
+    final String message =
+        (decoded['message'] as String?) ??
+        'Userspace WireGuard native engine reported an error.';
+    return ActionResult.failure(
+      actionType: actionType,
+      error: OpenfinError(
+        code: errorCode,
+        localizationKey: _localizationKeyForErrorCode(errorCode),
+        technicalMessage: message,
+      ),
+    );
+  }
+
   static ObjectResult<WireguardEngineStatsSnapshot> _decodeStatsResponse(
     String rawJson, {
     required ResultActionType actionType,
@@ -228,8 +401,13 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
       final String message =
           (decoded['message'] as String?) ??
           'Userspace WireGuard native engine reported an error.';
+      final ResultStatus failureStatus =
+          errorCode == OpenfinErrorCodes.wireguardHandshakeTimeout
+          ? ResultStatus.offline
+          : ResultStatus.failure;
       return ObjectResult<WireguardEngineStatsSnapshot>.failure(
         actionType: actionType,
+        status: failureStatus,
         error: OpenfinError(
           code: errorCode,
           localizationKey: _localizationKeyForErrorCode(errorCode),
@@ -242,6 +420,10 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
         (decoded['lastHandshakeSec'] as num?)?.toInt() ?? 0;
     final int rxBytes = (decoded['rxBytes'] as num?)?.toInt() ?? 0;
     final int txBytes = (decoded['txBytes'] as num?)?.toInt() ?? 0;
+    final String? nativeLoopbackBridgeBaseUrl =
+        (decoded['loopbackBridgeBaseUrl'] as String?)?.trim().isNotEmpty == true
+        ? (decoded['loopbackBridgeBaseUrl']! as String).trim()
+        : null;
 
     return ObjectResult<WireguardEngineStatsSnapshot>.success(
       actionType: actionType,
@@ -249,6 +431,7 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
         lastHandshakeEpochSeconds: lastHandshake,
         rxBytes: rxBytes,
         txBytes: txBytes,
+        nativeLoopbackBridgeBaseUrl: nativeLoopbackBridgeBaseUrl,
       ),
     );
   }
@@ -400,113 +583,21 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
     return controller.stream;
   }
 
-  /// Executes `openfin_wg_start` inside a dedicated isolate with strictly
-  /// sendable primitive arguments so no outer instance or `StreamController`
-  /// closure context is captured.
-  static Future<String> _runStartTunnelIsolate({
-    required String? libraryPath,
-    required String uapiConfiguration,
-    required String addressesCsv,
-    required String dnsCsv,
-    required int mtu,
-    required int timeoutMilliseconds,
-  }) {
-    return Isolate.run<String>(() {
-      final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
-        overrideLibraryPath: libraryPath,
-      );
-      if (library == null) {
-        return '';
-      }
-      final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
-        library,
-      );
-      final Pointer<Utf8> uapiConfigPointer = uapiConfiguration.toNativeUtf8();
-      final Pointer<Utf8> addressesCsvPointer = addressesCsv.toNativeUtf8();
-      final Pointer<Utf8> dnsCsvPointer = dnsCsv.toNativeUtf8();
-      try {
-        final Pointer<Utf8> nativeResultPointer = bindings.wgStart(
-          uapiConfigPointer,
-          addressesCsvPointer,
-          dnsCsvPointer,
-          mtu,
-          timeoutMilliseconds,
-        );
-        try {
-          return nativeResultPointer == nullptr
-              ? ''
-              : nativeResultPointer.toDartString();
-        } finally {
-          if (nativeResultPointer != nullptr) {
-            bindings.wgFreeString(nativeResultPointer);
-          }
-        }
-      } finally {
-        malloc
-          ..free(uapiConfigPointer)
-          ..free(addressesCsvPointer)
-          ..free(dnsCsvPointer);
-      }
-    });
-  }
-
-  /// Executes `openfin_wg_stop` inside a dedicated isolate with strictly
-  /// sendable arguments.
-  static Future<void> _runStopTunnelIsolate({required String? libraryPath}) {
-    return Isolate.run<void>(() {
-      final DynamicLibrary? workerLibrary = FfiWireguardLibraryLoader.tryOpen(
-        overrideLibraryPath: libraryPath,
-      );
-      if (workerLibrary == null) {
-        return;
-      }
-      FfiWireguardNativeBindings(workerLibrary).wgStop();
-    });
-  }
-
-  /// Executes `openfin_wg_get_stats` inside a dedicated isolate with strictly
-  /// sendable arguments.
-  static Future<String> _runReadStatsIsolate({required String? libraryPath}) {
-    return Isolate.run<String>(() {
-      final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
-        overrideLibraryPath: libraryPath,
-      );
-      if (library == null) {
-        return '';
-      }
-      final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
-        library,
-      );
-      final Pointer<Utf8> nativeResultPointer = bindings.wgGetStats();
-      try {
-        return nativeResultPointer == nullptr
-            ? ''
-            : nativeResultPointer.toDartString();
-      } finally {
-        if (nativeResultPointer != nullptr) {
-          bindings.wgFreeString(nativeResultPointer);
-        }
-      }
-    });
-  }
-
-  /// Executes `openfin_wg_http_open` inside a dedicated isolate with strictly
-  /// sendable arguments.
+  /// Executes legacy `openfin_wg_http_open` inside a dedicated isolate with
+  /// cached symbol lookup and strictly sendable arguments.
   static Future<String> _runHttpOpenIsolate({
     required String? libraryPath,
     required String requestDescriptorJson,
     required Uint8List bodyBytes,
   }) {
     return Isolate.run<String>(() {
-      final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
-        overrideLibraryPath: libraryPath,
-      );
-      if (library == null) {
+      final FfiWireguardNativeBindings? bindings =
+          FfiWireguardLibraryCache.tryGetBindings(
+            overrideLibraryPath: libraryPath,
+          );
+      if (bindings == null) {
         return '';
       }
-      final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
-        library,
-      );
       final Pointer<Utf8> requestDescriptorPointer = requestDescriptorJson
           .toNativeUtf8();
       Pointer<Uint8> requestBodyPointer = nullptr;
@@ -538,22 +629,20 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
     });
   }
 
-  /// Reads one up-to-64 KiB body chunk from `openfin_wg_http_read_chunk`
-  /// inside a dedicated isolate with strictly sendable primitive arguments.
+  /// Reads one up-to-64 KiB body chunk from legacy `openfin_wg_http_read_chunk`
+  /// inside a dedicated isolate with cached symbol lookup.
   static Future<Uint8List?> _runReadHttpChunkIsolate({
     required int handle,
     required String? libraryPath,
   }) {
     return Isolate.run<Uint8List?>(() {
-      final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
-        overrideLibraryPath: libraryPath,
-      );
-      if (library == null) {
+      final FfiWireguardNativeBindings? bindings =
+          FfiWireguardLibraryCache.tryGetBindings(
+            overrideLibraryPath: libraryPath,
+          );
+      if (bindings == null) {
         return null;
       }
-      final FfiWireguardNativeBindings bindings = FfiWireguardNativeBindings(
-        library,
-      );
       final Pointer<Uint8> chunkBufferPointer = malloc.allocate<Uint8>(
         _streamChunkSizeBytes,
       );
@@ -573,20 +662,21 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
     });
   }
 
-  /// Closes a native HTTP response body handle inside a dedicated isolate with
-  /// strictly sendable primitive arguments.
+  /// Closes a legacy native HTTP response body handle inside a dedicated
+  /// isolate with cached symbol lookup.
   static Future<void> _runCloseHttpHandleIsolate({
     required int handle,
     required String? libraryPath,
   }) {
     return Isolate.run<void>(() {
-      final DynamicLibrary? library = FfiWireguardLibraryLoader.tryOpen(
-        overrideLibraryPath: libraryPath,
-      );
-      if (library == null) {
+      final FfiWireguardNativeBindings? bindings =
+          FfiWireguardLibraryCache.tryGetBindings(
+            overrideLibraryPath: libraryPath,
+          );
+      if (bindings == null) {
         return;
       }
-      FfiWireguardNativeBindings(library).wgHttpClose(handle);
+      bindings.wgHttpClose(handle);
     });
   }
 

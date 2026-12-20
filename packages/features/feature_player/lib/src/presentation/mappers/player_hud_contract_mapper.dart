@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
@@ -52,6 +53,7 @@ abstract final class PlayerHudContractMapper {
     VoidCallback? onDismissTransientNotice,
     VoidCallback? onEnterPip,
     VoidCallback? onOpenCastPicker,
+    ValueListenable<PlayerTimelineProgressData>? timelineProgressListenable,
   }) {
     final Duration position = state.effectivePosition;
     final Duration duration = state.effectiveDuration;
@@ -208,6 +210,7 @@ abstract final class PlayerHudContractMapper {
           ? onDismissTransientNotice
           : null,
       castData: castData,
+      timelineProgressListenable: timelineProgressListenable,
     );
   }
 

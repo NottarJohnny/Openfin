@@ -5,12 +5,15 @@ import 'package:openfin_tunnel_wireguard/openfin_tunnel_wireguard.dart';
 /// `UserspaceWireguardTunnelService` and `LoopbackCapabilityBridgeServer`
 /// without requiring compiled C/Go FFI binaries.
 final class FakeWireguardNativeEngine implements WireguardNativeEngine {
-  /// Creates a [FakeWireguardNativeEngine] with configurable start, stats, and
-  /// HTTP proxy responses.
+  /// Creates a [FakeWireguardNativeEngine] with configurable start, stats,
+  /// native-bridge mode, roaming probe, and HTTP proxy responses.
   FakeWireguardNativeEngine({
     this.isNativeLibraryAvailable = true,
+    this.supportsNativeLoopbackBridge = false,
     ObjectResult<WireguardEngineStatsSnapshot>? startResult,
     ObjectResult<WireguardEngineStatsSnapshot>? statsResult,
+    ObjectResult<WireguardEngineStatsSnapshot>? networkChangedResult,
+    this.startTunnelCallback,
     this.httpRequestCallback,
   }) : startTunnelResult =
            startResult ??
@@ -31,21 +34,51 @@ final class FakeWireguardNativeEngine implements WireguardNativeEngine {
                rxBytes: 8192,
                txBytes: 4096,
              ),
+           ),
+       notifyNetworkChangedResult =
+           networkChangedResult ??
+           const ObjectResult<WireguardEngineStatsSnapshot>.success(
+             actionType: ResultActionType.command,
+             data: WireguardEngineStatsSnapshot(
+               lastHandshakeEpochSeconds: 1765910060,
+               rxBytes: 16384,
+               txBytes: 8192,
+             ),
            );
 
   @override
   bool isNativeLibraryAvailable;
 
-  /// Result returned when [startTunnel] is invoked.
+  @override
+  bool supportsNativeLoopbackBridge;
+
+  /// Result returned when [startTunnel] is invoked (unless
+  /// [startTunnelCallback] is supplied).
   ObjectResult<WireguardEngineStatsSnapshot> startTunnelResult;
 
   /// Result returned when [readStats] is invoked.
   ObjectResult<WireguardEngineStatsSnapshot> readStatsResult;
 
+  /// Result returned when [notifyNetworkChanged] is invoked.
+  ObjectResult<WireguardEngineStatsSnapshot> notifyNetworkChangedResult;
+
+  /// Result returned when [updateAllowedOrigins] is invoked.
+  ActionResult updateAllowedOriginsResult = const ActionResult.success(
+    actionType: ResultActionType.update,
+  );
+
   /// Result returned when [stopTunnel] is invoked.
   ActionResult stopTunnelResult = const ActionResult.success(
     actionType: ResultActionType.command,
   );
+
+  /// Optional custom handler invoked per [startTunnel] attempt (useful for
+  /// testing multi-candidate DDNS failover).
+  Future<ObjectResult<WireguardEngineStatsSnapshot>> Function(
+    String uapiConfiguration,
+    Map<VpnOriginSlot, String> allowedOriginsBySlot,
+  )?
+  startTunnelCallback;
 
   /// Optional handler invoked for every forwarded [WireguardHttpProxyRequest].
   Future<ObjectResult<WireguardHttpProxyResponse>> Function(
@@ -59,8 +92,22 @@ final class FakeWireguardNativeEngine implements WireguardNativeEngine {
   /// Number of times [stopTunnel] has been called.
   int stopCallCount = 0;
 
+  /// Number of times [updateAllowedOrigins] has been called.
+  int updateAllowedOriginsCallCount = 0;
+
+  /// Number of times [notifyNetworkChanged] has been called.
+  int notifyNetworkChangedCallCount = 0;
+
   /// Latest UAPI text payload passed to [startTunnel].
   String? lastUapiConfiguration;
+
+  /// Ordered log of every UAPI configuration passed to [startTunnel].
+  final List<String> recordedUapiConfigurations = <String>[];
+
+  /// Latest allowed origin map passed to [startTunnel] or
+  /// [updateAllowedOrigins].
+  Map<VpnOriginSlot, String> lastAllowedOriginsBySlot =
+      const <VpnOriginSlot, String>{};
 
   /// Ordered log of upstream HTTP requests forwarded by the loopback bridge.
   final List<WireguardHttpProxyRequest> recordedHttpRequests =
@@ -71,10 +118,43 @@ final class FakeWireguardNativeEngine implements WireguardNativeEngine {
     required WireguardTunnelProfile profile,
     required String uapiConfiguration,
     required Duration handshakeTimeout,
+    Map<VpnOriginSlot, String> allowedOriginsBySlot =
+        const <VpnOriginSlot, String>{},
   }) async {
     startCallCount++;
     lastUapiConfiguration = uapiConfiguration;
+    recordedUapiConfigurations.add(uapiConfiguration);
+    lastAllowedOriginsBySlot = Map<VpnOriginSlot, String>.unmodifiable(
+      allowedOriginsBySlot,
+    );
+    final Future<ObjectResult<WireguardEngineStatsSnapshot>> Function(
+      String,
+      Map<VpnOriginSlot, String>,
+    )?
+    callback = startTunnelCallback;
+    if (callback != null) {
+      return callback(uapiConfiguration, allowedOriginsBySlot);
+    }
     return startTunnelResult;
+  }
+
+  @override
+  Future<ActionResult> updateAllowedOrigins(
+    Map<VpnOriginSlot, String> allowedOriginsBySlot,
+  ) async {
+    updateAllowedOriginsCallCount++;
+    lastAllowedOriginsBySlot = Map<VpnOriginSlot, String>.unmodifiable(
+      allowedOriginsBySlot,
+    );
+    return updateAllowedOriginsResult;
+  }
+
+  @override
+  Future<ObjectResult<WireguardEngineStatsSnapshot>> notifyNetworkChanged({
+    required Duration probeTimeout,
+  }) async {
+    notifyNetworkChangedCallCount++;
+    return notifyNetworkChangedResult;
   }
 
   @override

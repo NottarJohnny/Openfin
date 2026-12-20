@@ -85,5 +85,34 @@ void main() {
         );
       },
     );
+
+    // Context: A dual-stack DDNS hostname resolves to interleaved IPv6 and IPv4 records containing duplicates.
+    // Expected result: resolveCandidateEndpoints returns deduplicated IPv4-first candidates followed by bracketed IPv6 candidates preserving relative order.
+    test(
+      'resolveCandidateEndpoints_dualStackWithDuplicates_returnsOrderedDeduplicatedIpv4FirstList',
+      () async {
+        final WireguardEndpointResolver resolver = WireguardEndpointResolver(
+          dnsLookup: (String host) async => <InternetAddress>[
+            InternetAddress('2001:db8::10'),
+            InternetAddress('198.51.100.20'),
+            InternetAddress('2001:db8::10'),
+            InternetAddress('203.0.113.30'),
+            InternetAddress('198.51.100.20'),
+            InternetAddress('2001:db8::40'),
+          ],
+        );
+
+        final CollectionResult<String> candidatesResult = await resolver
+            .resolveCandidateEndpoints('ddns.example.com:51820');
+
+        expect(candidatesResult.isSuccess, isTrue);
+        expect(candidatesResult.items, <String>[
+          '198.51.100.20:51820',
+          '203.0.113.30:51820',
+          '[2001:db8::10]:51820',
+          '[2001:db8::40]:51820',
+        ]);
+      },
+    );
   });
 }

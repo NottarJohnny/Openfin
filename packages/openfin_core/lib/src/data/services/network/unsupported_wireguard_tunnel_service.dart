@@ -5,6 +5,7 @@ import '../../../domain/models/network/wireguard_tunnel_telemetry.dart';
 import '../../../domain/requests/network/connect_wireguard_tunnel_request.dart';
 import '../../../domain/requests/network/disconnect_wireguard_tunnel_request.dart';
 import '../../../domain/requests/network/get_wireguard_tunnel_telemetry_request.dart';
+import '../../../domain/requests/network/notify_wireguard_network_changed_request.dart';
 import '../../../domain/requests/network/parse_wireguard_config_request.dart';
 import '../../../domain/requests/network/reconnect_wireguard_tunnel_request.dart';
 import '../../../domain/requests/network/update_wireguard_allowed_origins_request.dart';
@@ -58,6 +59,13 @@ final class UnsupportedWireguardTunnelService
   @override
   Future<ObjectResult<WireguardTunnelTelemetry>> reconnectTunnel(
     ReconnectWireguardTunnelRequest request,
+  ) async {
+    return _unsupportedTelemetryFailure(request.actionType);
+  }
+
+  @override
+  Future<ObjectResult<WireguardTunnelTelemetry>> notifyNetworkChanged(
+    NotifyWireguardNetworkChangedRequest request,
   ) async {
     return _unsupportedTelemetryFailure(request.actionType);
   }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/openfin_glass_theme_extension.dart';
 import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/openfin_spacing.dart';
+import 'image_decode_dimension_bucket_resolver.dart';
 
 /// Reusable, zero-blur artwork surface rendering either a remote [imageUrl] or
 /// a calibrated themed Liquid Glass gradient placeholder with [fallbackIcon].
@@ -99,30 +100,47 @@ final class MediaArtworkSurfaceWidget extends StatelessWidget {
     final String? normalizedUrl = imageUrl?.trim();
     final Widget artworkContent =
         (normalizedUrl != null && normalizedUrl.isNotEmpty)
-        ? Image.network(
-            normalizedUrl,
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-            loadingBuilder:
-                (
-                  BuildContext imageContext,
-                  Widget child,
-                  ImageChunkEvent? loadingProgress,
-                ) {
-                  if (loadingProgress == null) {
-                    return child;
-                  }
-                  return placeholderSurface;
-                },
-            errorBuilder:
-                (
-                  BuildContext imageContext,
-                  Object error,
-                  StackTrace? stackTrace,
-                ) {
-                  return placeholderSurface;
-                },
+        ? LayoutBuilder(
+            builder: (BuildContext layoutContext, BoxConstraints constraints) {
+              // WHY: Bucketed `cacheWidth` caps decoded bitmap RAM and
+              // improves `ImageCache` hit rate across slightly varying
+              // card widths, while `gaplessPlayback` avoids blank flashes
+              // during URL updates.
+              final int? decodeWidth =
+                  ImageDecodeDimensionBucketResolver.resolve(
+                    logicalWidth: constraints.maxWidth,
+                    devicePixelRatio: MediaQuery.devicePixelRatioOf(
+                      layoutContext,
+                    ),
+                  );
+              return Image.network(
+                normalizedUrl,
+                fit: BoxFit.cover,
+                width: double.infinity,
+                height: double.infinity,
+                cacheWidth: decodeWidth,
+                gaplessPlayback: true,
+                loadingBuilder:
+                    (
+                      BuildContext imageContext,
+                      Widget child,
+                      ImageChunkEvent? loadingProgress,
+                    ) {
+                      if (loadingProgress == null) {
+                        return child;
+                      }
+                      return placeholderSurface;
+                    },
+                errorBuilder:
+                    (
+                      BuildContext imageContext,
+                      Object error,
+                      StackTrace? stackTrace,
+                    ) {
+                      return placeholderSurface;
+                    },
+              );
+            },
           )
         : placeholderSurface;
 

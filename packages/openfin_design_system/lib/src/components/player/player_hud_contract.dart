@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 
 import 'player_hud_cast_data.dart';
 import 'player_hud_feedback_pill_data.dart';
@@ -6,6 +6,7 @@ import 'player_hud_gesture_indicator_data.dart';
 import 'player_hud_popover_option_data.dart';
 import 'player_hud_popover_type.dart';
 import 'player_hud_up_next_data.dart';
+import 'player_timeline_progress_data.dart';
 
 /// Pure-UI headless contract consumed by all injectable video player HUD
 /// variants registered under `ComponentSlotIds.videoPlayerHud` (such as the
@@ -77,6 +78,7 @@ final class PlayerHudContract {
     this.muteTooltip,
     this.unmuteTooltip,
     this.onToggleMute,
+    this.timelineProgressListenable,
   });
 
   /// Formatted media title (`SxxExx — Episode Title` for TV episodes or movie
@@ -270,4 +272,12 @@ final class PlayerHudContract {
 
   /// Callback invoked when the user taps the fullscreen Mute/Unmute toggle.
   final VoidCallback? onToggleMute;
+
+  /// Optional decoupled timeline progress stream driving
+  /// `PlayerTimelineScrubberWidget` via `ValueListenableBuilder` without
+  /// rebuilding the enclosing player page on every playback tick.
+  ///
+  /// When `null`, HUD variants fall back cleanly to [progressFraction],
+  /// [bufferedFraction], [elapsedLabel], and [remainingLabel].
+  final ValueListenable<PlayerTimelineProgressData>? timelineProgressListenable;
 }

@@ -19,6 +19,35 @@ typedef _NativeWgStartDart =
       int handshakeTimeoutMilliseconds,
     );
 
+typedef _NativeWgStartWithBridgeC =
+    Pointer<Utf8> Function(
+      Pointer<Utf8> uapiConfig,
+      Pointer<Utf8> addressesCsv,
+      Pointer<Utf8> dnsCsv,
+      Int32 mtu,
+      Int32 handshakeTimeoutMilliseconds,
+      Pointer<Utf8> originsJson,
+    );
+typedef _NativeWgStartWithBridgeDart =
+    Pointer<Utf8> Function(
+      Pointer<Utf8> uapiConfig,
+      Pointer<Utf8> addressesCsv,
+      Pointer<Utf8> dnsCsv,
+      int mtu,
+      int handshakeTimeoutMilliseconds,
+      Pointer<Utf8> originsJson,
+    );
+
+typedef _NativeWgUpdateOriginsC =
+    Pointer<Utf8> Function(Pointer<Utf8> originsJson);
+typedef _NativeWgUpdateOriginsDart =
+    Pointer<Utf8> Function(Pointer<Utf8> originsJson);
+
+typedef _NativeWgNetworkChangedC =
+    Pointer<Utf8> Function(Int32 probeTimeoutMilliseconds);
+typedef _NativeWgNetworkChangedDart =
+    Pointer<Utf8> Function(int probeTimeoutMilliseconds);
+
 typedef _NativeWgStopC = Void Function();
 typedef _NativeWgStopDart = void Function();
 
@@ -60,11 +89,32 @@ typedef _NativeWgFreeStringDart =
 
 /// Typed `dart:ffi` symbol bindings for `openfin_wg_netstack`.
 final class FfiWireguardNativeBindings {
-  /// Resolves all required C-ABI entrypoints from [library].
+  /// Resolves all required C-ABI entrypoints from [library], plus optional
+  /// Issue #54 native-bridge and roaming entrypoints via `providesSymbol(...)`
+  /// so older prebuilt binaries continue to load cleanly with Dart loopback
+  /// fallback.
   FfiWireguardNativeBindings(DynamicLibrary library)
     : wgStart = library.lookupFunction<_NativeWgStartC, _NativeWgStartDart>(
         'openfin_wg_start',
       ),
+      wgStartWithBridge = library.providesSymbol('openfin_wg_start_with_bridge')
+          ? library.lookupFunction<
+              _NativeWgStartWithBridgeC,
+              _NativeWgStartWithBridgeDart
+            >('openfin_wg_start_with_bridge')
+          : null,
+      wgUpdateOrigins = library.providesSymbol('openfin_wg_update_origins')
+          ? library.lookupFunction<
+              _NativeWgUpdateOriginsC,
+              _NativeWgUpdateOriginsDart
+            >('openfin_wg_update_origins')
+          : null,
+      wgNetworkChanged = library.providesSymbol('openfin_wg_network_changed')
+          ? library.lookupFunction<
+              _NativeWgNetworkChangedC,
+              _NativeWgNetworkChangedDart
+            >('openfin_wg_network_changed')
+          : null,
       wgStop = library.lookupFunction<_NativeWgStopC, _NativeWgStopDart>(
         'openfin_wg_stop',
       ),
@@ -98,6 +148,34 @@ final class FfiWireguardNativeBindings {
     int handshakeTimeoutMilliseconds,
   )
   wgStart;
+
+  /// Optional native bridge startup symbol (`openfin_wg_start_with_bridge`).
+  final Pointer<Utf8> Function(
+    Pointer<Utf8> uapiConfig,
+    Pointer<Utf8> addressesCsv,
+    Pointer<Utf8> dnsCsv,
+    int mtu,
+    int handshakeTimeoutMilliseconds,
+    Pointer<Utf8> originsJson,
+  )?
+  wgStartWithBridge;
+
+  /// Optional native bridge atomic allowlist update symbol
+  /// (`openfin_wg_update_origins`).
+  final Pointer<Utf8> Function(Pointer<Utf8> originsJson)? wgUpdateOrigins;
+
+  /// Optional non-destructive roaming UDP rebind & liveness probe symbol
+  /// (`openfin_wg_network_changed`).
+  final Pointer<Utf8> Function(int probeTimeoutMilliseconds)? wgNetworkChanged;
+
+  /// Returns `true` when the loaded shared library exports both
+  /// `openfin_wg_start_with_bridge` and `openfin_wg_update_origins`.
+  bool get supportsNativeLoopbackBridge =>
+      wgStartWithBridge != null && wgUpdateOrigins != null;
+
+  /// Returns `true` when the loaded shared library exports
+  /// `openfin_wg_network_changed`.
+  bool get supportsNetworkChanged => wgNetworkChanged != null;
 
   /// Stops the active userspace WireGuard runtime.
   final void Function() wgStop;

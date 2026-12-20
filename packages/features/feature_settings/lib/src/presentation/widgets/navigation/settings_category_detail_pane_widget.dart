@@ -48,8 +48,12 @@ final class SettingsCategoryDetailPaneWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final FeatureSettingsLocalizations localizations =
         FeatureSettingsLocalizations.of(context);
-    final FeatureFlagsViewState featureFlagsState = ref.watch(
-      featureFlagsProvider,
+    final bool isDiagnosticsEnabled = ref.watch(
+      featureFlagsProvider.select(
+        (FeatureFlagsViewState flagsState) => flagsState.isEffectiveEnabled(
+          FeatureFlagIds.sectionSettingsDiagnostics,
+        ),
+      ),
     );
 
     return switch (categoryId) {
@@ -65,9 +69,7 @@ final class SettingsCategoryDetailPaneWidget extends ConsumerWidget {
       OpenfinSettingsCategoryIds.diagnostics => SettingsSlotCategoryDetailView(
         slotId: UiSlotIds.settingsDiagnostics,
         entries: <GlassSlotEntry>[
-          if (featureFlagsState.isEffectiveEnabled(
-            FeatureFlagIds.sectionSettingsDiagnostics,
-          ))
+          if (isDiagnosticsEnabled)
             GlassSlotEntry(
               id: SettingsModuleManifest.runtimeDiagnosticsSectionId,
               title: localizations.flagSectionSettingsDiagnosticsTitle,

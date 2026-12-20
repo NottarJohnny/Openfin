@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:openfin_core/openfin_core.dart';
 
+import '../domain/media_kit_engine_profile.dart';
 import 'media_kit_track_mapper.dart';
+import 'openfin_player_bootstrap.dart';
 
 /// Concrete [OpenfinPlayerEngine] implementation powered by `media_kit`
 /// (`libmpv`) and `media_kit_video`'s [VideoController].
@@ -15,15 +18,57 @@ import 'media_kit_track_mapper.dart';
 /// command behind structured `ActionResult` error handling.
 final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
   /// Creates a [MediaKitPlayerEngine] backed by a fresh `media_kit` [Player]
-  /// and [VideoController].
+  /// and [VideoController] tuned for [profile].
   ///
   /// Optional [player] and [videoController] parameters allow deterministic
   /// injection in unit tests.
-  MediaKitPlayerEngine({Player? player, VideoController? videoController})
-    : _player = player ?? Player(),
-      _stateController = StreamController<PlayerEngineState>.broadcast() {
-    _videoController = videoController ?? VideoController(_player);
+  MediaKitPlayerEngine({
+    Player? player,
+    VideoController? videoController,
+    this.profile = MediaKitEngineProfile.fullPlayback,
+  }) : _player = player ?? _createDefaultPlayer(profile),
+       _stateController = StreamController<PlayerEngineState>.broadcast() {
+    _videoController =
+        videoController ??
+        VideoController(
+          _player,
+          // `enableHardwareAcceleration` defaults to `true` in
+          // `VideoControllerConfiguration`; attach the Android surface after
+          // video parameters settle for clean zero-copy MediaCodec output.
+          configuration: const VideoControllerConfiguration(
+            androidAttachSurfaceAfterVideoParameters: true,
+          ),
+        );
     _attachSubscriptions();
+  }
+
+  /// Buffer and demuxer profile applied to this `libmpv` instance.
+  final MediaKitEngineProfile profile;
+
+  /// Network socket timeout (`15 seconds`) preventing indefinite stalls over
+  /// lossy mobile or WireGuard links.
+  static const int _networkTimeoutSeconds = 15;
+
+  /// FFmpeg/lavf HTTP reconnect options recovering automatically from
+  /// transient TCP/VPN resets during streaming.
+  static const String _streamReconnectLavfOptions =
+      'reconnect=1,reconnect_streamed=1,reconnect_delay_max=5';
+
+  /// Android zero-copy MediaCodec hardware decode preference order.
+  static const String _androidZeroCopyHwdecOrder =
+      'mediacodec,mediacodec-copy,auto-safe';
+
+  static Player _createDefaultPlayer(MediaKitEngineProfile profile) {
+    // WHY: Composition roots may defer `MediaKit` native warmup past Frame 1
+    // to speed up cold startup. Lazily calling `ensureInitialized()` right
+    // before allocating a default `Player` guarantees safety even if playback
+    // starts before the post-frame warmup runs.
+    OpenfinPlayerBootstrap.ensureInitialized();
+    return Player(
+      configuration: PlayerConfiguration(
+        bufferSize: profile.forwardBufferBytes,
+      ),
+    );
   }
 
   final Player _player;
@@ -34,6 +79,7 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
 
   PlayerEngineState _currentState = PlayerEngineState.initial;
   bool _isDisposed = false;
+  bool _hasConfiguredNativeProperties = false;
   int _openGeneration = 0;
   int _firstFrameGeneration = 0;
   Duration? _pendingInitialSeekPosition;
@@ -137,6 +183,10 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
         ),
       );
       _observeFirstFrameRendered(firstFrameGeneration);
+
+      // Configure `libmpv` cache, demuxer RAM bounds, network reconnect flags,
+      // and Android zero-copy hardware decoding idempotently before first open.
+      await _configureNativeEnginePropertiesIfNeeded();
 
       // Reset `start` on zero-offset opens so a previous resume timestamp
       // never leaks into a Restart or Next Episode open in `libmpv`, and reset
@@ -799,6 +849,36 @@ final class MediaKitPlayerEngine implements OpenfinPlayerEngine {
         _pendingInitialSeekPosition = null;
       }
       _isApplyingInitialSeek = false;
+    }
+  }
+
+  Future<void> _configureNativeEnginePropertiesIfNeeded() async {
+    if (_hasConfiguredNativeProperties || _isDisposed) {
+      return;
+    }
+    _hasConfiguredNativeProperties = true;
+
+    // WHY: Explicitly disable on-disk caching (`cache-on-disk=no`), bound RAM
+    // demuxer buffers by `profile`, enable FFmpeg HTTP reconnects for mobile
+    // roaming/VPN hiccups, and prefer zero-copy MediaCodec on Android.
+    await _setNativeProperty('cache', 'yes');
+    await _setNativeProperty('cache-on-disk', 'no');
+    await _setNativeProperty(
+      'demuxer-max-bytes',
+      '${profile.forwardBufferBytes}',
+    );
+    await _setNativeProperty(
+      'demuxer-max-back-bytes',
+      '${profile.backBufferBytes}',
+    );
+    await _setNativeProperty(
+      'demuxer-readahead-secs',
+      '${profile.readaheadSeconds}',
+    );
+    await _setNativeProperty('network-timeout', '$_networkTimeoutSeconds');
+    await _setNativeProperty('stream-lavf-o', _streamReconnectLavfOptions);
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      await _setNativeProperty('hwdec', _androidZeroCopyHwdecOrder);
     }
   }
 

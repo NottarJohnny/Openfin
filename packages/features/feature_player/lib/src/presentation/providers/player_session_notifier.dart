@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
@@ -16,6 +17,7 @@ import '../../domain/player_session_error_kind.dart';
 import '../../domain/player_session_switch_snapshot.dart';
 import '../../domain/player_track_continuity_resolver.dart';
 import '../../domain/player_transient_notice_kind.dart';
+import '../../l10n/player_time_formatter.dart';
 import '../state/player_session_view_state.dart';
 import 'jellyfin_playback_service_provider.dart';
 import 'player_cast_service_provider.dart';
@@ -93,6 +95,23 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   /// Auto-dismiss duration for non-fatal stream switch notices (`5 seconds`).
   static const Duration transientNoticeDuration = Duration(seconds: 5);
 
+  /// Throttle cadence (`300 ms`, ~3.3 Hz) for decoupled timeline scrubber
+  /// updates while the HUD is visible, unlocked, and not in PiP.
+  static const Duration timelineProgressUpdateInterval = Duration(
+    milliseconds: 300,
+  );
+
+  /// Trailing debounce window (`600 ms`) coalescing rapid double-tap seeks
+  /// into a single Jellyfin progress POST.
+  static const Duration doubleTapSeekProgressDebounceDuration = Duration(
+    milliseconds: 600,
+  );
+
+  final ValueNotifier<PlayerTimelineProgressData> _timelineProgressNotifier =
+      ValueNotifier<PlayerTimelineProgressData>(
+        PlayerTimelineProgressData.zero,
+      );
+
   late final OpenfinPlayerEngine _engine;
   late final PlayerDeviceControlService _deviceControls;
   late final PlayerCastService _castService;
@@ -110,11 +129,19 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   Timer? _progressSyncTimer;
   Timer? _unlockHintTimer;
   Timer? _seekFeedbackTimer;
+  Timer? _seekProgressDebounceTimer;
   Timer? _gestureFeedbackTimer;
   Timer? _zoomFeedbackTimer;
   Timer? _upNextCountdownTimer;
   Timer? _backgroundPauseGraceTimer;
   Timer? _transientNoticeTimer;
+
+  Duration _livePosition = Duration.zero;
+  Duration _liveBufferedPosition = Duration.zero;
+  Duration? _liveCastPosition;
+  DateTime? _lastTimelineProgressEmitAt;
+  int _lastEvaluatedSecond = -1;
+  Duration? _pendingDebouncedSeekPosition;
 
   bool _isDisposed = false;
   bool _hasReportedStart = false;
@@ -127,6 +154,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   bool _isEnteringPip = false;
   bool _isIntentionalCastDisconnect = false;
   bool _isCastHandoffInProgress = false;
+  bool _hasActiveCastDiscovery = false;
   Duration? _pendingCastHandoffPosition;
   bool _pendingCastHandoffAutoPlay = true;
   final Map<int, int> _castSubtitleTrackIdsByStreamIndex = <int, int>{};
@@ -147,6 +175,12 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   /// Exposes the active [OpenfinPlayerEngine] so `PlayerPage` can pass it to
   /// `playerVideoSurfaceBuilderProvider`.
   OpenfinPlayerEngine get engine => _engine;
+
+  /// Decoupled timeline scrubber progress stream updated at a throttled
+  /// cadence strictly while the HUD is visible, unlocked, and not in PiP so
+  /// steady playback causes zero full-page Riverpod rebuilds.
+  ValueListenable<PlayerTimelineProgressData> get timelineProgressListenable =>
+      _timelineProgressNotifier;
 
   @override
   set state(PlayerSessionViewState value) {
@@ -197,7 +231,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
 
   /// Retries loading the active item from the last known playback position.
   Future<void> retryPlayback() async {
-    final Duration resumePosition = state.effectivePosition;
+    final Duration resumePosition = _resolveEffectivePosition(state);
     final int resumeTicks =
         resumePosition.inMicroseconds *
         JellyfinMediaSegment.ticksPerMicrosecond;
@@ -232,6 +266,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final bool nextVisible = !state.isHudVisible;
     state = state.copyWith(isHudVisible: nextVisible);
     if (nextVisible) {
+      _syncTimelineProgress(force: true);
       _resetHudAutoHideTimer();
     } else {
       _hudAutoHideTimer?.cancel();
@@ -247,6 +282,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     _resetHudAutoHideTimer();
     if (state.isCasting) {
       if (state.effectiveIsPlaying) {
+        _flushPendingDebouncedSeekProgress();
+        _stopProgressSyncTimer();
         await _castService.pause(const CastPlaybackCommandRequest());
         if (_isDisposed) {
           return;
@@ -262,6 +299,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         if (_isDisposed) {
           return;
         }
+        if (_hasReportedStart) {
+          _startProgressSyncTimer();
+        }
         unawaited(
           _reportProgress(
             eventName: JellyfinPlaybackProgressEvent.unpause,
@@ -273,6 +313,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
 
     if (state.isPlaying) {
+      _flushPendingDebouncedSeekProgress();
+      _stopProgressSyncTimer();
       await _engine.pause(const PlayerPlaybackCommandRequest());
       if (_isDisposed) {
         return;
@@ -287,6 +329,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       await _engine.play(const PlayerPlaybackCommandRequest());
       if (_isDisposed) {
         return;
+      }
+      if (_hasReportedStart) {
+        _startProgressSyncTimer();
       }
       unawaited(
         _reportProgress(
@@ -307,13 +352,21 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     final Duration duration = state.effectiveDuration;
-    final Duration current = state.effectivePosition;
+    final Duration current = _resolveEffectivePosition(state);
     Duration target = current + Duration(seconds: deltaSeconds);
     if (target.isNegative) {
       target = Duration.zero;
     } else if (duration > Duration.zero && target > duration) {
       target = duration;
     }
+
+    if (state.isCasting) {
+      _liveCastPosition = target;
+    } else {
+      _livePosition = target;
+    }
+    _lastEvaluatedSecond = -1;
+    _syncTimelineProgress(force: true);
 
     if (isDoubleTapGesture) {
       // Accumulate consecutive taps in the same direction without revealing the
@@ -344,12 +397,20 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (_isDisposed) {
       return;
     }
-    unawaited(
-      _reportProgress(
-        eventName: JellyfinPlaybackProgressEvent.seek,
-        overridePosition: target,
-      ),
-    );
+    if (isDoubleTapGesture) {
+      // WHY: Coalesce rapid consecutive double-tap seeks into one trailing
+      // Jellyfin progress POST after 600 ms (flushed immediately on pause,
+      // stop, or dispose) instead of firing an HTTP request on every tap.
+      _scheduleDebouncedSeekProgressReport(target);
+    } else {
+      _cancelPendingDebouncedSeekProgress();
+      unawaited(
+        _reportProgress(
+          eventName: JellyfinPlaybackProgressEvent.seek,
+          overridePosition: target,
+        ),
+      );
+    }
   }
 
   /// Begins timeline scrubbing and pauses HUD auto-hide.
@@ -357,8 +418,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     _hudAutoHideTimer?.cancel();
     state = state.copyWith(
       isScrubbing: true,
-      scrubPreviewPosition: state.effectivePosition,
+      scrubPreviewPosition: _resolveEffectivePosition(state),
     );
+    _syncTimelineProgress(force: true);
   }
 
   /// Updates the timeline preview timestamp during active scrubbing.
@@ -372,6 +434,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       milliseconds: (duration.inMilliseconds * clamped).round(),
     );
     state = state.copyWith(scrubPreviewPosition: previewPosition);
+    _syncTimelineProgress(force: true);
   }
 
   /// Commits the scrubbed timestamp to the engine and reports seek progress.
@@ -381,7 +444,15 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final Duration targetPosition = duration > Duration.zero
         ? Duration(milliseconds: (duration.inMilliseconds * clamped).round())
         : Duration.zero;
+    if (state.isCasting) {
+      _liveCastPosition = targetPosition;
+    } else {
+      _livePosition = targetPosition;
+    }
+    _lastEvaluatedSecond = -1;
+    _cancelPendingDebouncedSeekProgress();
     state = state.copyWith(isScrubbing: false, clearScrubPreviewPosition: true);
+    _syncTimelineProgress(force: true);
     _resetHudAutoHideTimer();
     if (state.isCasting) {
       await _castService.seek(CastSeekRequest(position: targetPosition));
@@ -410,6 +481,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
     _hudAutoHideTimer?.cancel();
     state = state.copyWith(isHudVisible: true, activePopover: popoverType);
+    _syncTimelineProgress(force: true);
   }
 
   /// Dismisses the currently open anchored popover menu and resumes HUD
@@ -713,6 +785,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         isUnlockHintVisible: false,
         isHudVisible: true,
       );
+      _syncTimelineProgress(force: true);
       _resetHudAutoHideTimer();
     }
   }
@@ -830,7 +903,15 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     final Duration targetPosition = segment.endDuration;
+    if (state.isCasting) {
+      _liveCastPosition = targetPosition;
+    } else {
+      _livePosition = targetPosition;
+    }
+    _lastEvaluatedSecond = -1;
+    _cancelPendingDebouncedSeekProgress();
     state = state.copyWith(clearActiveSkipSegment: true);
+    _syncTimelineProgress(force: true);
     if (state.isCasting) {
       await _castService.seek(CastSeekRequest(position: targetPosition));
     } else {
@@ -904,6 +985,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     _upNextCountdownTimer?.cancel();
 
     try {
+      _flushPendingDebouncedSeekProgress();
       await _reportStoppedOnce();
       final MediaPlaybackIntent targetIntent = MediaPlaybackIntent(
         itemId: targetEpisode.seriesId,
@@ -988,6 +1070,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   }
 
   Future<void> _pauseForBackground() async {
+    _flushPendingDebouncedSeekProgress();
+    _stopProgressSyncTimer();
     await _engine.pause(const PlayerPlaybackCommandRequest());
     if (_isDisposed) {
       return;
@@ -1005,9 +1089,13 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   /// session, and releases wakelock/brightness cleanly before popping
   /// `PlayerPage`.
   Future<void> closeSession() async {
+    _flushPendingDebouncedSeekProgress();
     _cancelAllTimers();
     await _reportStoppedOnce();
-    if (state.isCastPickerOpen || state.isCastScanning) {
+    if (_hasActiveCastDiscovery ||
+        state.isCastPickerOpen ||
+        state.isCastScanning) {
+      _hasActiveCastDiscovery = false;
       await _castService.stopDiscovery(const StopCastDiscoveryRequest());
     }
     if (state.isCasting || state.isCastConnecting) {
@@ -1045,7 +1133,12 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     final int loadGeneration = ++_loadGeneration;
+    _cancelPendingDebouncedSeekProgress();
     _cancelAllTimers();
+    _livePosition = Duration.zero;
+    _liveBufferedPosition = Duration.zero;
+    _lastTimelineProgressEmitAt = null;
+    _lastEvaluatedSecond = -1;
     _hasReportedStart = false;
     _hasReportedStop = false;
     _hasAttemptedHlsFallback = forceTranscoding;
@@ -1214,6 +1307,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final Duration startPosition = Duration(
       microseconds: startTimeTicks ~/ JellyfinMediaSegment.ticksPerMicrosecond,
     );
+    _livePosition = startPosition;
+    _liveBufferedPosition = Duration.zero;
+    _syncTimelineProgress(force: true);
     final SubtitleAppearancePreferences subtitlePreferences = ref.read(
       playerSubtitlePreferencesProvider,
     );
@@ -1327,7 +1423,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
     _isRenegotiatingStream = true;
     final int loadGeneration = ++_loadGeneration;
-    final Duration currentPosition = state.effectivePosition;
+    final Duration currentPosition = _resolveEffectivePosition(state);
     final int currentTicks =
         currentPosition.inMicroseconds *
         JellyfinMediaSegment.ticksPerMicrosecond;
@@ -1483,10 +1579,11 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
 
     final int switchGeneration = ++_loadGeneration;
+    _flushPendingDebouncedSeekProgress();
     final PlayerSessionSwitchSnapshot snapshot =
         _pendingSwitchRollbackSnapshot ??
         PlayerSessionSwitchSnapshot(
-          position: state.effectivePosition,
+          position: _resolveEffectivePosition(state),
           wasPlaying: state.isPlaying,
           playbackInfo: currentPlaybackInfo,
           activeSource: currentSource,
@@ -1993,13 +2090,26 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
 
+    // Always capture the freshest position and buffered range off-state so
+    // seeks, progress sync, cast handoff, and timeline rendering stay accurate
+    // even when Riverpod `state` is intentionally not mutated on steady ticks.
+    _livePosition = engineState.position;
+    _liveBufferedPosition = engineState.bufferedPosition;
+
+    final bool isStructuralChange = _hasStructuralEngineStateChange(
+      state.engineState,
+      engineState,
+    );
+
     // While actively casting, local engine emissions must not overwrite remote
     // playback telemetry, skip segments, or Up Next triggers.
     if (state.isCasting) {
-      state = state.copyWith(
-        engineState: engineState,
-        isAwaitingFirstFrame: false,
-      );
+      if (isStructuralChange || state.isAwaitingFirstFrame) {
+        state = state.copyWith(
+          engineState: engineState,
+          isAwaitingFirstFrame: false,
+        );
+      }
       return;
     }
 
@@ -2007,16 +2117,40 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final bool isNowPlaying = engineState.isPlaying;
     final PlayerFeatureFlagsState flags = ref.read(playerFeatureFlagsProvider);
 
-    final JellyfinMediaSegment? activeSkipSegment =
-        PlayerActiveSegmentResolver.resolveActiveSkippableSegment(
-          segments: state.mediaSegments,
-          position: engineState.position,
-          isSkipSegmentsEnabled: flags.isSkipSegmentsEnabled,
-        );
-
     final Duration effectiveDuration = engineState.duration > Duration.zero
         ? engineState.duration
         : state.effectiveDuration;
+
+    // WHY: Quantize Skip Segment and Up Next checks to 1-second boundaries (or
+    // structural state transitions) instead of scanning segment lists at
+    // 15–30+ Hz on every sub-second `position` emission.
+    final int currentSecond = engineState.position.inSeconds;
+    final bool shouldEvaluateTimedOverlays =
+        isStructuralChange || currentSecond != _lastEvaluatedSecond;
+
+    final JellyfinMediaSegment? activeSkipSegment;
+    final bool shouldShowUpNext;
+    if (shouldEvaluateTimedOverlays) {
+      _lastEvaluatedSecond = currentSecond;
+      activeSkipSegment =
+          PlayerActiveSegmentResolver.resolveActiveSkippableSegment(
+            segments: state.mediaSegments,
+            position: engineState.position,
+            isSkipSegmentsEnabled: flags.isSkipSegmentsEnabled,
+          );
+      shouldShowUpNext = PlayerActiveSegmentResolver.shouldTriggerUpNext(
+        segments: state.mediaSegments,
+        position: engineState.position,
+        duration: effectiveDuration,
+        isCompleted: engineState.status == PlayerEngineStatus.completed,
+        isAutoplayNextEnabled: flags.isAutoplayNextEnabled,
+        hasNextEpisode: state.nextEpisode != null,
+        isUpNextCancelled: state.isUpNextCancelled,
+      );
+    } else {
+      activeSkipSegment = state.activeSkipSegment;
+      shouldShowUpNext = false;
+    }
 
     final bool isLocalStreamReady =
         engineState.isPlaying ||
@@ -2034,19 +2168,41 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final bool nextAwaitingFirstFrame = isFirstFrameResolved
         ? false
         : state.isAwaitingFirstFrame;
+    final bool nextIsInitializing =
+        engineState.status == PlayerEngineStatus.loading &&
+        state.isInitializing;
+    final bool nextAwaitingVideoLoad = isLocalStreamReady
+        ? false
+        : state.isAwaitingVideoLoad;
+    final bool didSkipSegmentChange =
+        activeSkipSegment != state.activeSkipSegment;
 
-    state = state.copyWith(
-      engineState: engineState,
-      isInitializing:
-          engineState.status == PlayerEngineStatus.loading &&
-          state.isInitializing,
-      isAwaitingFirstFrame: nextAwaitingFirstFrame,
-      isAwaitingVideoLoad: isLocalStreamReady
-          ? false
-          : state.isAwaitingVideoLoad,
-      activeSkipSegment: activeSkipSegment,
-      clearActiveSkipSegment: activeSkipSegment == null,
-    );
+    // WHY: Only mutate Riverpod `state` when structural playback state,
+    // readiness, or timed overlay visibility actually changed. Pure
+    // `position` / `bufferedPosition` ticks update `_livePosition` and
+    // `_timelineProgressNotifier` exclusively so `PlayerPage` triggers 0
+    // rebuilds/sec during steady playback.
+    final bool shouldMutateState =
+        isStructuralChange ||
+        nextIsInitializing != state.isInitializing ||
+        nextAwaitingFirstFrame != state.isAwaitingFirstFrame ||
+        nextAwaitingVideoLoad != state.isAwaitingVideoLoad ||
+        didSkipSegmentChange;
+
+    if (shouldMutateState) {
+      state = state.copyWith(
+        engineState: engineState,
+        isInitializing: nextIsInitializing,
+        isAwaitingFirstFrame: nextAwaitingFirstFrame,
+        isAwaitingVideoLoad: nextAwaitingVideoLoad,
+        activeSkipSegment: activeSkipSegment,
+        clearActiveSkipSegment: activeSkipSegment == null,
+      );
+    }
+
+    // Push timeline scrubber updates only when the HUD is visible, unlocked,
+    // and not in PiP (throttled on steady ticks, flushed on structural changes).
+    _syncTimelineProgress(force: isStructuralChange);
 
     // WHY: Restart the 5-second HUD auto-hide countdown when the launch
     // backdrop dismisses (`true -> false`) so the HUD stays legible for its
@@ -2056,6 +2212,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
 
     if (engineState.status == PlayerEngineStatus.error) {
+      _stopProgressSyncTimer();
       unawaited(
         _attemptAutomaticHlsFallbackOrFail(
           failureMessage: engineState.error?.technicalMessage,
@@ -2079,18 +2236,16 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (wasPlaying != isNowPlaying) {
       unawaited(_setWakelock(isNowPlaying));
       unawaited(_configureAutoPip(isNowPlaying));
+      if (isNowPlaying) {
+        if (_hasReportedStart) {
+          _startProgressSyncTimer();
+        }
+      } else {
+        // WHY: Pause the 30-second periodic Jellyfin heartbeat while playback
+        // is paused so idle paused sessions do not fire background timers.
+        _stopProgressSyncTimer();
+      }
     }
-
-    final bool shouldShowUpNext =
-        PlayerActiveSegmentResolver.shouldTriggerUpNext(
-          segments: state.mediaSegments,
-          position: engineState.position,
-          duration: effectiveDuration,
-          isCompleted: engineState.status == PlayerEngineStatus.completed,
-          isAutoplayNextEnabled: flags.isAutoplayNextEnabled,
-          hasNextEpisode: state.nextEpisode != null,
-          isUpNextCancelled: state.isUpNextCancelled,
-        );
 
     if (shouldShowUpNext && !state.isUpNextVisible) {
       _startUpNextCountdown();
@@ -2098,6 +2253,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
 
     if (engineState.status == PlayerEngineStatus.completed &&
         !shouldShowUpNext) {
+      _stopProgressSyncTimer();
       unawaited(_setWakelock(false));
       unawaited(_configureAutoPip(false));
       unawaited(_reportStoppedOnce());
@@ -2117,6 +2273,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       isHudVisible: isInPip ? false : state.isHudVisible,
       clearActivePopover: isInPip,
     );
+    if (!isInPip) {
+      _syncTimelineProgress(force: true);
+    }
   }
 
   Future<void> _fetchMediaSegments({
@@ -2135,7 +2294,21 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
           ),
         );
     if (!_isDisposed && loadGeneration == _loadGeneration && result.isSuccess) {
-      state = state.copyWith(mediaSegments: result.items);
+      _lastEvaluatedSecond = -1;
+      final PlayerFeatureFlagsState flags = ref.read(
+        playerFeatureFlagsProvider,
+      );
+      final JellyfinMediaSegment? activeSkipSegment =
+          PlayerActiveSegmentResolver.resolveActiveSkippableSegment(
+            segments: result.items,
+            position: _resolveEffectivePosition(state),
+            isSkipSegmentsEnabled: flags.isSkipSegmentsEnabled,
+          );
+      state = state.copyWith(
+        mediaSegments: result.items,
+        activeSkipSegment: activeSkipSegment,
+        clearActiveSkipSegment: activeSkipSegment == null,
+      );
     }
   }
 
@@ -2161,6 +2334,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         loadGeneration == _loadGeneration &&
         result.isSuccess &&
         result.data != null) {
+      _lastEvaluatedSecond = -1;
       final JellyfinAdjacentEpisodes adjacent = result.data!;
       state = state.copyWith(
         previousEpisode: adjacent.previousEpisode,
@@ -2192,7 +2366,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         itemId: _resolveActiveItemId(state.activeIntent),
         mediaSourceId: activeSource.mediaSourceId,
         playSessionId: playbackInfo.playSessionId,
-        positionTicks: _toJellyfinTicks(state.effectivePosition),
+        positionTicks: _toJellyfinTicks(_resolveEffectivePosition(state)),
         playMethod: activeSource.resolvedPlayMethod,
         audioStreamIndex: state.activeAudioStreamIndex,
         subtitleStreamIndex: state.activeSubtitleStreamIndex ?? -1,
@@ -2227,7 +2401,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         mediaSourceId: activeSource.mediaSourceId,
         playSessionId: playbackInfo.playSessionId,
         positionTicks: _toJellyfinTicks(
-          overridePosition ?? state.effectivePosition,
+          overridePosition ?? _resolveEffectivePosition(state),
         ),
         playMethod: activeSource.resolvedPlayMethod,
         eventName: eventName,
@@ -2263,7 +2437,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         itemId: _resolveActiveItemId(snapshot.activeIntent),
         mediaSourceId: activeSource.mediaSourceId,
         playSessionId: playbackInfo.playSessionId,
-        positionTicks: _toJellyfinTicks(snapshot.effectivePosition),
+        positionTicks: _toJellyfinTicks(_resolveEffectivePosition(snapshot)),
       ),
     );
   }
@@ -2277,6 +2451,142 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         );
       }
     });
+  }
+
+  void _stopProgressSyncTimer() {
+    _progressSyncTimer?.cancel();
+    _progressSyncTimer = null;
+  }
+
+  Duration _resolveEffectivePosition(PlayerSessionViewState snapshot) {
+    if (snapshot.scrubPreviewPosition != null) {
+      return snapshot.scrubPreviewPosition!;
+    }
+    if (snapshot.isCasting) {
+      return _liveCastPosition ?? snapshot.castSessionState.position;
+    }
+    return _livePosition;
+  }
+
+  bool _hasStructuralEngineStateChange(
+    PlayerEngineState? previous,
+    PlayerEngineState next,
+  ) {
+    if (previous == null) {
+      return true;
+    }
+    if (previous.status != next.status ||
+        previous.duration != next.duration ||
+        previous.playbackSpeed != next.playbackSpeed ||
+        previous.videoFitMode != next.videoFitMode ||
+        previous.videoWidth != next.videoWidth ||
+        previous.videoHeight != next.videoHeight ||
+        previous.activeAudioTrackId != next.activeAudioTrackId ||
+        previous.activeSubtitleTrackId != next.activeSubtitleTrackId ||
+        previous.isActiveSubtitleText != next.isActiveSubtitleText ||
+        previous.hasRenderedFirstFrame != next.hasRenderedFirstFrame ||
+        previous.error != next.error ||
+        previous.audioTracks.length != next.audioTracks.length ||
+        previous.subtitleTracks.length != next.subtitleTracks.length) {
+      return true;
+    }
+    for (int index = 0; index < next.audioTracks.length; index += 1) {
+      if (previous.audioTracks[index] != next.audioTracks[index]) {
+        return true;
+      }
+    }
+    for (int index = 0; index < next.subtitleTracks.length; index += 1) {
+      if (previous.subtitleTracks[index] != next.subtitleTracks[index]) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _syncTimelineProgress({bool force = false}) {
+    if (_isDisposed) {
+      return;
+    }
+    // WHY: When the HUD is auto-hidden, controls are locked, or PiP is active,
+    // no timeline scrubber is mounted — emit 0 timeline notifications.
+    final bool isTimelineVisible =
+        state.isHudVisible && !state.isControlsLocked && !state.isInPipMode;
+    if (!isTimelineVisible) {
+      return;
+    }
+    final DateTime now = DateTime.now();
+    if (!force &&
+        _lastTimelineProgressEmitAt != null &&
+        now.difference(_lastTimelineProgressEmitAt!) <
+            timelineProgressUpdateInterval) {
+      return;
+    }
+    _lastTimelineProgressEmitAt = now;
+    final Duration position = _resolveEffectivePosition(state);
+    final Duration duration = state.effectiveDuration;
+    final Duration buffered = state.isCasting
+        ? (_liveCastPosition ?? state.castSessionState.position)
+        : _liveBufferedPosition;
+    final double progressFraction = duration.inMilliseconds > 0
+        ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
+        : 0.0;
+    final double bufferedFraction = duration.inMilliseconds > 0
+        ? (buffered.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
+        : 0.0;
+    final PlayerTimelineProgressData nextData = PlayerTimelineProgressData(
+      progressFraction: progressFraction,
+      bufferedFraction: bufferedFraction,
+      elapsedLabel: PlayerTimeFormatter.formatDuration(position),
+      remainingLabel: PlayerTimeFormatter.formatRemaining(
+        position: position,
+        duration: duration,
+      ),
+    );
+    if (_timelineProgressNotifier.value != nextData) {
+      _timelineProgressNotifier.value = nextData;
+    }
+  }
+
+  void _scheduleDebouncedSeekProgressReport(Duration targetPosition) {
+    _pendingDebouncedSeekPosition = targetPosition;
+    _seekProgressDebounceTimer?.cancel();
+    _seekProgressDebounceTimer = Timer(
+      doubleTapSeekProgressDebounceDuration,
+      () {
+        _seekProgressDebounceTimer = null;
+        final Duration? pendingPosition = _pendingDebouncedSeekPosition;
+        _pendingDebouncedSeekPosition = null;
+        if (!_isDisposed && pendingPosition != null) {
+          unawaited(
+            _reportProgress(
+              eventName: JellyfinPlaybackProgressEvent.seek,
+              overridePosition: pendingPosition,
+            ),
+          );
+        }
+      },
+    );
+  }
+
+  void _cancelPendingDebouncedSeekProgress() {
+    _seekProgressDebounceTimer?.cancel();
+    _seekProgressDebounceTimer = null;
+    _pendingDebouncedSeekPosition = null;
+  }
+
+  void _flushPendingDebouncedSeekProgress() {
+    _seekProgressDebounceTimer?.cancel();
+    _seekProgressDebounceTimer = null;
+    final Duration? pendingPosition = _pendingDebouncedSeekPosition;
+    _pendingDebouncedSeekPosition = null;
+    if (!_isDisposed && pendingPosition != null) {
+      unawaited(
+        _reportProgress(
+          eventName: JellyfinPlaybackProgressEvent.seek,
+          overridePosition: pendingPosition,
+        ),
+      );
+    }
   }
 
   void _startUpNextCountdown() {
@@ -2354,9 +2664,11 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
 
   void _cancelAllTimers() {
     _hudAutoHideTimer?.cancel();
-    _progressSyncTimer?.cancel();
+    _stopProgressSyncTimer();
     _unlockHintTimer?.cancel();
     _seekFeedbackTimer?.cancel();
+    _seekProgressDebounceTimer?.cancel();
+    _seekProgressDebounceTimer = null;
     _gestureFeedbackTimer?.cancel();
     _zoomFeedbackTimer?.cancel();
     _upNextCountdownTimer?.cancel();
@@ -2365,13 +2677,22 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   }
 
   void _cleanupResources() {
+    _flushPendingDebouncedSeekProgress();
     _isDisposed = true;
     _cancelAllTimers();
     unawaited(_engineSubscription?.cancel());
     unawaited(_pipSubscription?.cancel());
     unawaited(_castSessionSubscription?.cancel());
     unawaited(_castDevicesSubscription?.cancel());
-    unawaited(_castService.stopDiscovery(const StopCastDiscoveryRequest()));
+    // WHY: Only invoke native Cast `stopDiscovery` when discovery was actually
+    // started so closing a local playback session never wakes up the lazy Cast
+    // platform channel unnecessarily.
+    if (_hasActiveCastDiscovery ||
+        _latestState.isCastPickerOpen ||
+        _latestState.isCastScanning) {
+      _hasActiveCastDiscovery = false;
+      unawaited(_castService.stopDiscovery(const StopCastDiscoveryRequest()));
+    }
     unawaited(_setWakelock(false));
     unawaited(_configureAutoPip(false));
     unawaited(
@@ -2381,6 +2702,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     );
     unawaited(_reportStoppedOnce());
     unawaited(_engine.disposeEngine(const PlayerPlaybackCommandRequest()));
+    _timelineProgressNotifier.dispose();
   }
 
   String _resolveActiveItemId(MediaPlaybackIntent intent) {
@@ -2605,6 +2927,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     _hudAutoHideTimer?.cancel();
+    _hasActiveCastDiscovery = true;
     state = state.copyWith(
       isHudVisible: true,
       clearActivePopover: true,
@@ -2619,6 +2942,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     if (discoveryResult.isFailure) {
+      _hasActiveCastDiscovery = false;
       final bool isPermissionDenied =
           discoveryResult.error?.code ==
           OpenfinErrorCodes.playerCastPermissionDenied;
@@ -2639,6 +2963,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (!state.isCastPickerOpen && !state.isCastScanning) {
       return;
     }
+    _hasActiveCastDiscovery = false;
     state = state.copyWith(isCastPickerOpen: false, isCastScanning: false);
     await _castService.stopDiscovery(const StopCastDiscoveryRequest());
     if (!_isDisposed) {
@@ -2653,6 +2978,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         state.isVpnTransportActive) {
       return;
     }
+    _hasActiveCastDiscovery = true;
     state = state.copyWith(isCastScanning: true, clearCastErrorKind: true);
     await _castService.stopDiscovery(const StopCastDiscoveryRequest());
     if (_isDisposed) {
@@ -2665,6 +2991,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     if (result.isFailure) {
+      _hasActiveCastDiscovery = false;
       final bool isPermissionDenied =
           result.error?.code == OpenfinErrorCodes.playerCastPermissionDenied;
       state = state.copyWith(
@@ -2688,7 +3015,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       _showTransientNotice(PlayerTransientNoticeKind.castUnavailableInVpnMode);
       return;
     }
-    _pendingCastHandoffPosition = state.effectivePosition;
+    _pendingCastHandoffPosition = _resolveEffectivePosition(state);
     _pendingCastHandoffAutoPlay = state.effectiveIsPlaying;
     await _castService.openAirPlayRoutePicker(
       const OpenAirPlayRoutePickerRequest(),
@@ -2707,7 +3034,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       _showTransientNotice(PlayerTransientNoticeKind.castUnavailableInVpnMode);
       return;
     }
-    _pendingCastHandoffPosition = state.effectivePosition;
+    _pendingCastHandoffPosition = _resolveEffectivePosition(state);
     _pendingCastHandoffAutoPlay = state.effectiveIsPlaying;
     _isIntentionalCastDisconnect = false;
 
@@ -2729,7 +3056,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final CastSessionState latestCast = _castService.currentSessionState;
     if (latestCast.isConnected && !_isCastHandoffInProgress) {
       final Duration handoffPosition =
-          _pendingCastHandoffPosition ?? state.effectivePosition;
+          _pendingCastHandoffPosition ?? _resolveEffectivePosition(state);
       final bool handoffAutoPlay = _pendingCastHandoffAutoPlay;
       _pendingCastHandoffPosition = null;
       await _handoffLocalToCast(
@@ -2750,9 +3077,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (_isDisposed) {
       return;
     }
-    final Duration remotePosition = state.effectivePosition;
+    final Duration remotePosition = _resolveEffectivePosition(state);
     final bool wasPlaying = state.effectiveIsPlaying;
     _isIntentionalCastDisconnect = true;
+    _hasActiveCastDiscovery = false;
     state = state.copyWith(isCastPickerOpen: false, isCastScanning: false);
     await _castService.stopDiscovery(const StopCastDiscoveryRequest());
     await _castService.disconnect(const DisconnectCastSessionRequest());
@@ -2813,6 +3141,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         return;
       }
 
+      _hasActiveCastDiscovery = false;
       state = state.copyWith(
         isCastPickerOpen: false,
         isCastScanning: false,
@@ -2892,8 +3221,14 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
 
       _hasReportedStart = true;
       _hasReportedStop = false;
+      _liveCastPosition = targetPosition;
       state = state.copyWith(playbackInfo: castInfo, activeSource: castSource);
-      _startProgressSyncTimer();
+      if (autoPlay) {
+        _startProgressSyncTimer();
+      } else {
+        _stopProgressSyncTimer();
+      }
+      _syncTimelineProgress(force: true);
       unawaited(_reportPlaybackStart());
     } finally {
       _isCastHandoffInProgress = false;
@@ -2925,6 +3260,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     _castSubtitleTrackIdsByStreamIndex.clear();
+    _liveCastPosition = null;
+    _livePosition = resumePosition;
     final JellyfinPlaybackSource? existingSource = state.activeSource;
     final PlayerJellyfinSessionState session = _cachedSession;
 
@@ -3033,9 +3370,20 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     final CastSessionState previousCastState = state.castSessionState;
-    final Duration previousPosition = state.effectivePosition;
+    final Duration previousPosition = _resolveEffectivePosition(state);
     final bool wasConnected = previousCastState.isConnected;
     final bool isNowConnected = nextCastState.isConnected;
+    if (isNowConnected) {
+      _liveCastPosition = nextCastState.position;
+    }
+
+    final bool isCastStructuralChange =
+        previousCastState.isConnected != nextCastState.isConnected ||
+        previousCastState.isConnecting != nextCastState.isConnecting ||
+        previousCastState.playbackStatus != nextCastState.playbackStatus ||
+        previousCastState.duration != nextCastState.duration ||
+        previousCastState.volume != nextCastState.volume ||
+        previousCastState.connectedDevice != nextCastState.connectedDevice;
 
     final PlayerFeatureFlagsState flags = ref.read(playerFeatureFlagsProvider);
     final JellyfinMediaSegment? activeSkipSegment = isNowConnected
@@ -3062,6 +3410,18 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       activeSkipSegment: activeSkipSegment,
       clearActiveSkipSegment: isNowConnected && activeSkipSegment == null,
     );
+    _syncTimelineProgress(force: isCastStructuralChange);
+
+    if (isNowConnected &&
+        previousCastState.isPlaying != nextCastState.isPlaying) {
+      if (nextCastState.isPlaying) {
+        if (_hasReportedStart) {
+          _startProgressSyncTimer();
+        }
+      } else {
+        _stopProgressSyncTimer();
+      }
+    }
 
     if (!wasConnected && isNowConnected && !_isCastHandoffInProgress) {
       if (state.isVpnTransportActive) {

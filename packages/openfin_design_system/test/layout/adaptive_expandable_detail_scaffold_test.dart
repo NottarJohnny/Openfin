@@ -431,5 +431,60 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+
+    // Context: Portrait viewport transitions from closed detail to an open compact detail popup with animations enabled.
+    // Expected result: Disables Master pane BackdropFilter while popup is open, keeps popup blur deferred mid-transition (0 BackdropFilters), and activates popup blur (1 BackdropFilter) once settled.
+    testWidgets(
+      'build_compactPopupTransition_disablesMasterBlurAndDefersPopupBlurUntilSettled',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        bool isDetailOpen = false;
+        late StateSetter triggerSetState;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildDarkTheme(),
+            home: StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) {
+                triggerSetState = setState;
+                return Scaffold(
+                  body: AdaptiveExpandableDetailScaffold(
+                    master: const Center(child: Text('Master Catalog')),
+                    detail: isDetailOpen
+                        ? const Center(child: Text('Popup Detail Body'))
+                        : null,
+                    detailTitle: 'Details',
+                    closeDetailTooltip: 'Close details',
+                    onCloseDetail: () => setState(() => isDetailOpen = false),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Master pane alone uses 1 BackdropFilter when closed.
+        expect(find.byType(BackdropFilter), findsOneWidget);
+
+        // Open compact popup and advance mid-transition before completion.
+        triggerSetState(() => isDetailOpen = true);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        // Master blur is disabled and popup blur is still deferred mid-morph.
+        final GlassSurfaceWidget masterSurfaceDuringPopup = tester
+            .widget<GlassSurfaceWidget>(find.byType(GlassSurfaceWidget).first);
+        expect(masterSurfaceDuringPopup.enableBlur, isFalse);
+        expect(find.byType(BackdropFilter), findsNothing);
+
+        // Once settled, popup enables its BackdropFilter while Master stays unblurred (1 total).
+        await tester.pumpAndSettle();
+        expect(find.byType(BackdropFilter), findsOneWidget);
+      },
+    );
   });
 }

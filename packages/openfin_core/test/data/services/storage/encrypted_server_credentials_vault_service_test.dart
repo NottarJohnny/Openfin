@@ -5,6 +5,32 @@ import 'package:test/test.dart';
 
 import '../../../support/throwing_secure_key_value_store.dart';
 
+final class _CountingSecureKeyValueStore implements SecureKeyValueStore {
+  _CountingSecureKeyValueStore({Map<String, String>? initialEntries})
+    : _delegate = InMemorySecureKeyValueStore(initialEntries: initialEntries);
+
+  final InMemorySecureKeyValueStore _delegate;
+  final Map<String, int> readCountsByKey = <String, int>{};
+
+  int readCountFor(String key) => readCountsByKey[key] ?? 0;
+
+  @override
+  Future<String?> readSecret(String key) {
+    readCountsByKey[key] = (readCountsByKey[key] ?? 0) + 1;
+    return _delegate.readSecret(key);
+  }
+
+  @override
+  Future<void> writeSecret(String key, String value) {
+    return _delegate.writeSecret(key, value);
+  }
+
+  @override
+  Future<void> deleteSecret(String key) {
+    return _delegate.deleteSecret(key);
+  }
+}
+
 void main() {
   group('EncryptedServerCredentialsVaultServiceTest', () {
     const JellyfinSessionCredentials jellyfinCredentials =
@@ -730,6 +756,63 @@ void main() {
           (await readJellyfin(credentialsVault)).data?.vpnServerUrl,
           'http://198.51.100.25:8096',
         );
+      },
+    );
+
+    // Context: Jellyfin and Seerr credentials are read repeatedly, updated, and cleared on the same vault instance.
+    // Expected result: Repeated reads hit per-integration read-through caches without extra keyring reads, and save/clear update caches independently.
+    test(
+      'getCredentials_repeatedReadsAndMutations_hitsReadThroughCacheAndInvalidates',
+      () async {
+        final _CountingSecureKeyValueStore countingStore =
+            _CountingSecureKeyValueStore();
+        final EncryptedServerCredentialsVaultService vault = buildVault(
+          countingStore,
+        );
+
+        // Initial cold reads hit the backing store once per integration.
+        expect((await readJellyfin(vault)).data, isNull);
+        expect((await readJellyfin(vault)).data, isNull);
+        expect((await readSeerr(vault)).data, isNull);
+        expect((await readSeerr(vault)).data, isNull);
+        expect(countingStore.readCountFor(jellyfinKey), 1);
+        expect(countingStore.readCountFor(seerrKey), 1);
+
+        // Saving refreshes cache; repeated reads trigger zero additional keyring reads.
+        await saveJellyfin(vault, jellyfinCredentials);
+        await saveSeerr(vault, seerrCredentials);
+        expect(
+          (await readJellyfin(vault)).data?.accessToken,
+          'jellyfin-secret-token',
+        );
+        expect(
+          (await readJellyfin(vault)).data?.accessToken,
+          'jellyfin-secret-token',
+        );
+        expect(
+          (await readSeerr(vault)).data?.sessionCredential,
+          'connect.sid=seerr-secret-cookie',
+        );
+        expect(
+          (await readSeerr(vault)).data?.sessionCredential,
+          'connect.sid=seerr-secret-cookie',
+        );
+        expect(countingStore.readCountFor(jellyfinKey), 1);
+        expect(countingStore.readCountFor(seerrKey), 1);
+
+        // Clearing Jellyfin updates only Jellyfin's cached slot to null.
+        await vault.clearJellyfinCredentials(
+          const ClearJellyfinCredentialsRequest(),
+        );
+        expect((await readJellyfin(vault)).data, isNull);
+        expect((await readSeerr(vault)).data, seerrCredentials);
+        expect(countingStore.readCountFor(jellyfinKey), 1);
+        expect(countingStore.readCountFor(seerrKey), 1);
+
+        // Clearing Seerr updates Seerr's cached slot to null.
+        await vault.clearSeerrCredentials(const ClearSeerrCredentialsRequest());
+        expect((await readSeerr(vault)).data, isNull);
+        expect(countingStore.readCountFor(seerrKey), 1);
       },
     );
   });

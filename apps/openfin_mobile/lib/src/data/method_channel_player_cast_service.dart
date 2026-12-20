@@ -10,6 +10,10 @@ import 'package:openfin_core/openfin_core.dart';
 final class MethodChannelPlayerCastService implements PlayerCastService {
   /// Creates a [MethodChannelPlayerCastService] with optional injectable
   /// [methodChannel] and [eventChannel] for deterministic unit testing.
+  ///
+  /// The native Cast [EventChannel] stream is attached lazily on the first
+  /// Dart stream subscription or Cast operation so cold app startup avoids
+  /// eager platform-channel/Cast SDK initialization overhead.
   MethodChannelPlayerCastService({
     MethodChannel? methodChannel,
     EventChannel? eventChannel,
@@ -17,7 +21,12 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
            methodChannel ?? const MethodChannel(castMethodChannelName),
        _eventChannel =
            eventChannel ?? const EventChannel(castEventChannelName) {
-    _attachEventStream();
+    _sessionController = StreamController<CastSessionState>.broadcast(
+      onListen: _ensureEventStreamAttached,
+    );
+    _devicesController = StreamController<List<CastDeviceDescriptor>>.broadcast(
+      onListen: _ensureEventStreamAttached,
+    );
   }
 
   /// Canonical Flutter MethodChannel name for Cast commands.
@@ -29,10 +38,8 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
 
   final MethodChannel _methodChannel;
   final EventChannel _eventChannel;
-  final StreamController<CastSessionState> _sessionController =
-      StreamController<CastSessionState>.broadcast();
-  final StreamController<List<CastDeviceDescriptor>> _devicesController =
-      StreamController<List<CastDeviceDescriptor>>.broadcast();
+  late final StreamController<CastSessionState> _sessionController;
+  late final StreamController<List<CastDeviceDescriptor>> _devicesController;
 
   StreamSubscription<Object?>? _eventSubscription;
   CastSessionState _currentSessionState = CastSessionState.disconnected;
@@ -294,17 +301,24 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
     return ActionResult.success(actionType: request.actionType);
   }
 
-  void _attachEventStream() {
-    _eventSubscription = _eventChannel.receiveBroadcastStream().listen(
-      _handlePlatformEvent,
-      onError: (Object error, StackTrace stackTrace) {
-        if (_isDisposed) {
-          return;
-        }
-        // Keep the stream alive when the native EventChannel is unavailable
-        // (for example in headless tests).
-      },
-    );
+  void _ensureEventStreamAttached() {
+    if (_isDisposed || _eventSubscription != null) {
+      return;
+    }
+    try {
+      _eventSubscription = _eventChannel.receiveBroadcastStream().listen(
+        _handlePlatformEvent,
+        onError: (Object error, StackTrace stackTrace) {
+          if (_isDisposed) {
+            return;
+          }
+          // Keep the stream alive when the native EventChannel is unavailable
+          // (for example in headless tests).
+        },
+      );
+    } on MissingPluginException {
+      // Headless widget tests without a native Cast EventChannel.
+    }
   }
 
   void _handlePlatformEvent(Object? rawEvent) {
@@ -426,6 +440,7 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
     required ResultActionType actionType,
     Map<String, Object?>? arguments,
   }) async {
+    _ensureEventStreamAttached();
     try {
       await _methodChannel.invokeMethod<Object?>(methodName, arguments);
       return ActionResult.success(actionType: actionType);

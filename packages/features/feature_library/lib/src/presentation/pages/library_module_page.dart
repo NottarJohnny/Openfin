@@ -210,30 +210,45 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
 
   @override
   Widget build(BuildContext context) {
-    final ({
-      bool isModuleEnabled,
-      bool isFiltersEnabled,
-      bool isPlayerEnabled,
-      bool isDetailTrailersEnabled,
-      bool isBackgroundTrailerAutoplayEnabled,
-    })
-    flags = ref.watch(libraryFeatureFlagsProvider);
+    final ({bool isModuleEnabled, bool isFiltersEnabled}) flags = ref.watch(
+      libraryFeatureFlagsProvider.select(
+        (
+          ({
+            bool isModuleEnabled,
+            bool isFiltersEnabled,
+            bool isPlayerEnabled,
+            bool isDetailTrailersEnabled,
+            bool isBackgroundTrailerAutoplayEnabled,
+          })
+          flagsState,
+        ) => (
+          isModuleEnabled: flagsState.isModuleEnabled,
+          isFiltersEnabled: flagsState.isFiltersEnabled,
+        ),
+      ),
+    );
 
     // Dismiss any open Glass Filter Popup immediately if
     // `section.library.filters` is toggled OFF live in Settings.
-    ref.listen<
-      ({
-        bool isModuleEnabled,
-        bool isFiltersEnabled,
-        bool isPlayerEnabled,
-        bool isDetailTrailersEnabled,
-        bool isBackgroundTrailerAutoplayEnabled,
-      })
-    >(libraryFeatureFlagsProvider, (previous, next) {
-      if (_isFilterDialogOpen && !next.isFiltersEnabled && mounted) {
-        Navigator.of(context).maybePop();
-      }
-    });
+    ref.listen<bool>(
+      libraryFeatureFlagsProvider.select(
+        (
+          ({
+            bool isModuleEnabled,
+            bool isFiltersEnabled,
+            bool isPlayerEnabled,
+            bool isDetailTrailersEnabled,
+            bool isBackgroundTrailerAutoplayEnabled,
+          })
+          flagsState,
+        ) => flagsState.isFiltersEnabled,
+      ),
+      (bool? previousEnabled, bool isFiltersEnabled) {
+        if (_isFilterDialogOpen && !isFiltersEnabled && mounted) {
+          Navigator.of(context).maybePop();
+        }
+      },
+    );
 
     if (!flags.isModuleEnabled) {
       return const SizedBox.shrink();
@@ -254,29 +269,63 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
     final FeatureLibraryLocalizations l10n = FeatureLibraryLocalizations.of(
       context,
     );
-    final LibraryViewState viewState = ref.watch(libraryProvider);
+    // WHY: Exclude raw search-query string edits (after search becomes active),
+    // background genre fetches, and inactive-tab mutations from page-level
+    // rebuilds.
+    final ({
+      LibraryTab activeTab,
+      bool isSearchActive,
+      int activeTabFilterCount,
+      LibrarySelectedItem? activeSelectedItem,
+      LibraryFeedViewState<JellyfinMovieItem> moviesFeed,
+      bool moviesHasNoLibraries,
+      bool moviesHasActiveFilters,
+      String? selectedMovieId,
+      LibraryFeedViewState<JellyfinSeriesItem> seriesFeed,
+      bool seriesHasNoLibraries,
+      bool seriesHasActiveFilters,
+      String? selectedSeriesId,
+    })
+    viewState = ref.watch(
+      libraryProvider.select(
+        (LibraryViewState state) => (
+          activeTab: state.activeTab,
+          isSearchActive: state.isSearchActive,
+          activeTabFilterCount: state.activeTabFilterCount,
+          activeSelectedItem: state.activeSelectedItem,
+          moviesFeed: state.moviesTab.feed,
+          moviesHasNoLibraries: state.moviesTab.hasNoLibraries,
+          moviesHasActiveFilters: state.moviesTab.hasActiveFilters,
+          selectedMovieId: state.moviesTab.selectedMovie?.id,
+          seriesFeed: state.seriesTab.feed,
+          seriesHasNoLibraries: state.seriesTab.hasNoLibraries,
+          seriesHasActiveFilters: state.seriesTab.hasActiveFilters,
+          selectedSeriesId: state.seriesTab.selectedSeries?.id,
+        ),
+      ),
+    );
     final LibraryNotifier notifier = ref.read(libraryProvider.notifier);
     final LibrarySelectedItem? selectedItem = viewState.activeSelectedItem;
 
     final Widget bodyContent;
     if (viewState.activeTab == LibraryTab.movies) {
-      final LibraryMoviesTabState tab = viewState.moviesTab;
-      final LibraryFeedViewState<JellyfinMovieItem> feed = tab.feed;
+      final LibraryFeedViewState<JellyfinMovieItem> feed = viewState.moviesFeed;
       if (session.isRestoring ||
           (feed.isLoadingInitial && feed.items.isEmpty)) {
         bodyContent = const FullBleedMediaPosterSkeletonGridWidget(
           key: ValueKey<String>('library_skeleton_grid'),
         );
       } else if ((feed.initialError != null && feed.items.isEmpty) ||
-          tab.hasNoLibraries ||
+          viewState.moviesHasNoLibraries ||
           (feed.items.isEmpty && feed.hasLoadedOnce)) {
         bodyContent = LibraryFeedStatePanelWidget(
           activeTab: LibraryTab.movies,
           error: feed.initialError,
           isAuthExpired: feed.isAuthExpiredError,
-          hasNoLibraries: tab.hasNoLibraries,
+          hasNoLibraries: viewState.moviesHasNoLibraries,
           isSearchActive: viewState.isSearchActive,
-          hasActiveFilters: flags.isFiltersEnabled && tab.hasActiveFilters,
+          hasActiveFilters:
+              flags.isFiltersEnabled && viewState.moviesHasActiveFilters,
           onRetry: notifier.retryInitialLoad,
           onOpenIntegrations: widget.onOpenIntegrations,
           onClearSearch: _handleClearSearch,
@@ -285,7 +334,7 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
       } else {
         bodyContent = LibraryMoviesPosterGridWidget(
           movies: feed.items,
-          selectedMovieId: tab.selectedMovie?.id,
+          selectedMovieId: viewState.selectedMovieId,
           hasMore: feed.hasMore,
           isLoadingMore: feed.isLoadingMore,
           paginationError: feed.paginationError,
@@ -297,23 +346,24 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
         );
       }
     } else {
-      final LibrarySeriesTabState tab = viewState.seriesTab;
-      final LibraryFeedViewState<JellyfinSeriesItem> feed = tab.feed;
+      final LibraryFeedViewState<JellyfinSeriesItem> feed =
+          viewState.seriesFeed;
       if (session.isRestoring ||
           (feed.isLoadingInitial && feed.items.isEmpty)) {
         bodyContent = const FullBleedMediaPosterSkeletonGridWidget(
           key: ValueKey<String>('library_skeleton_grid'),
         );
       } else if ((feed.initialError != null && feed.items.isEmpty) ||
-          tab.hasNoLibraries ||
+          viewState.seriesHasNoLibraries ||
           (feed.items.isEmpty && feed.hasLoadedOnce)) {
         bodyContent = LibraryFeedStatePanelWidget(
           activeTab: LibraryTab.series,
           error: feed.initialError,
           isAuthExpired: feed.isAuthExpiredError,
-          hasNoLibraries: tab.hasNoLibraries,
+          hasNoLibraries: viewState.seriesHasNoLibraries,
           isSearchActive: viewState.isSearchActive,
-          hasActiveFilters: flags.isFiltersEnabled && tab.hasActiveFilters,
+          hasActiveFilters:
+              flags.isFiltersEnabled && viewState.seriesHasActiveFilters,
           onRetry: notifier.retryInitialLoad,
           onOpenIntegrations: widget.onOpenIntegrations,
           onClearSearch: _handleClearSearch,
@@ -322,7 +372,7 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
       } else {
         bodyContent = LibrarySeriesPosterGridWidget(
           seriesList: feed.items,
-          selectedSeriesId: tab.selectedSeries?.id,
+          selectedSeriesId: viewState.selectedSeriesId,
           hasMore: feed.hasMore,
           isLoadingMore: feed.isLoadingMore,
           paginationError: feed.paginationError,

@@ -6,11 +6,15 @@ import '../surfaces/glass_surface_widget.dart';
 
 /// Reusable circular Liquid Glass icon button shared across every video player
 /// HUD action (Back, Lock, PiP, Play/Pause, `-10s`/`+10s`, Quality, Audio,
-/// Subtitles, and More `⋮`).
+/// Subtitles, and More `⋮`) as well as modal sheets such as the Cast picker.
 ///
-/// Uses `GlassSurfaceLevel.regular` with real backdrop blur matching the rest
-/// of Openfin's Liquid Glass chrome, while automatically disabling blur under
-/// Reduced Transparency and unmounting completely when the HUD auto-hides.
+/// ### GPU Blur Budget Invariant
+/// Defaults [enableBlur] to `false` so secondary HUD buttons and nested sheet
+/// close controls render lightweight translucent Liquid Glass surfaces without
+/// multiplying `BackdropFilter` layers. Pass `enableBlur: true` strictly on the
+/// single primary hero Play/Pause button so the full HUD stays within Openfin's
+/// `<= 2` active `BackdropFilter` budget (1 hero button + at most 1 open
+/// anchored popover).
 final class PlayerRoundIconButtonWidget extends StatelessWidget {
   /// Creates a [PlayerRoundIconButtonWidget].
   const PlayerRoundIconButtonWidget({
@@ -18,6 +22,7 @@ final class PlayerRoundIconButtonWidget extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.isActive = false,
+    this.enableBlur = false,
     this.diameter = OpenfinSpacing.minimumTouchTarget,
     this.iconSize = OpenfinSpacing.standardIconSize,
     super.key,
@@ -55,6 +60,10 @@ final class PlayerRoundIconButtonWidget extends StatelessWidget {
   /// when `true` (for example, when its anchored popover is open).
   final bool isActive;
 
+  /// Whether to apply a `BackdropFilter` blur layer behind this circular
+  /// surface. Defaults to `false` to preserve Openfin's `<= 2` GPU blur budget.
+  final bool enableBlur;
+
   /// Outer circular button diameter in logical pixels.
   final double diameter;
 
@@ -81,6 +90,7 @@ final class PlayerRoundIconButtonWidget extends StatelessWidget {
           width: diameter,
           height: diameter,
           child: GlassSurfaceWidget(
+            enableBlur: enableBlur,
             borderRadius: OpenfinRadius.pill,
             isSelected: isEnabled && isActive,
             tintColor: isEnabled && isActive

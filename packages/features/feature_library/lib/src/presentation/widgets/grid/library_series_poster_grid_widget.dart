@@ -79,97 +79,103 @@ final class LibrarySeriesPosterGridWidget extends StatelessWidget {
         }
         return false;
       },
-      child: RefreshIndicator(
-        onRefresh: onRefresh,
-        child: CustomScrollView(
-          key: const PageStorageKey<String>('library_series_poster_grid'),
-          controller: scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: <Widget>[
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                OpenfinSpacing.medium,
-                OpenfinSpacing.extraSmall,
-                OpenfinSpacing.medium,
-                OpenfinSpacing.small,
-              ),
-              sliver: SliverGrid(
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: FullBleedMediaPosterSkeletonGridWidget
-                      .defaultMaxCrossAxisExtent,
-                  childAspectRatio:
-                      FullBleedMediaPosterCardWidget.posterAspectRatio,
-                  crossAxisSpacing: OpenfinSpacing.small,
-                  mainAxisSpacing: OpenfinSpacing.small,
+      child: RepaintBoundary(
+        child: RefreshIndicator(
+          onRefresh: onRefresh,
+          child: CustomScrollView(
+            key: const PageStorageKey<String>('library_series_poster_grid'),
+            controller: scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: <Widget>[
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  OpenfinSpacing.medium,
+                  OpenfinSpacing.extraSmall,
+                  OpenfinSpacing.medium,
+                  OpenfinSpacing.small,
                 ),
-                delegate: SliverChildBuilderDelegate((
-                  BuildContext itemContext,
-                  int index,
-                ) {
-                  final JellyfinSeriesItem series = seriesList[index];
-                  final String? formattedRating =
-                      (series.communityRating != null &&
-                          series.communityRating! > 0)
-                      ? series.communityRating!.toStringAsFixed(1)
-                      : null;
-                  final String? premiereYearText = series.premiereYear != null
-                      ? '${series.premiereYear}'
-                      : null;
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: FullBleedMediaPosterSkeletonGridWidget
+                        .defaultMaxCrossAxisExtent,
+                    childAspectRatio:
+                        FullBleedMediaPosterCardWidget.posterAspectRatio,
+                    crossAxisSpacing: OpenfinSpacing.small,
+                    mainAxisSpacing: OpenfinSpacing.small,
+                  ),
+                  delegate: SliverChildBuilderDelegate((
+                    BuildContext itemContext,
+                    int index,
+                  ) {
+                    final JellyfinSeriesItem series = seriesList[index];
+                    final String? formattedRating =
+                        (series.communityRating != null &&
+                            series.communityRating! > 0)
+                        ? series.communityRating!.toStringAsFixed(1)
+                        : null;
+                    final String? premiereYearText = series.premiereYear != null
+                        ? '${series.premiereYear}'
+                        : null;
 
-                  // WHY: Series poster cards display `Watched` when fully
-                  // played OR a compact unplayed episode count badge when
-                  // unplayed episodes remain, and strictly omit any resume
-                  // progress bar by product design.
-                  final String? statusBadgeLabel;
-                  final GlassStatusTone statusBadgeTone;
-                  final String? statusBadgeSemanticsLabel;
-                  if (series.isPlayed) {
-                    statusBadgeLabel = l10n.libraryPosterWatchedBadge;
-                    statusBadgeTone = GlassStatusTone.positive;
-                    statusBadgeSemanticsLabel = null;
-                  } else if (series.hasUnplayedEpisodes) {
-                    statusBadgeLabel = '${series.unplayedEpisodeCount}';
-                    statusBadgeTone = GlassStatusTone.info;
-                    statusBadgeSemanticsLabel = l10n
-                        .libraryPosterUnplayedEpisodesSemanticLabel(
-                          series.unplayedEpisodeCount,
-                        );
-                  } else {
-                    statusBadgeLabel = null;
-                    statusBadgeTone = GlassStatusTone.neutral;
-                    statusBadgeSemanticsLabel = null;
-                  }
+                    // WHY: Series poster cards display `Watched` when fully
+                    // played OR a compact unplayed episode count badge when
+                    // unplayed episodes remain, and strictly omit any resume
+                    // progress bar by product design.
+                    final String? statusBadgeLabel;
+                    final GlassStatusTone statusBadgeTone;
+                    final String? statusBadgeSemanticsLabel;
+                    if (series.isPlayed) {
+                      statusBadgeLabel = l10n.libraryPosterWatchedBadge;
+                      statusBadgeTone = GlassStatusTone.positive;
+                      statusBadgeSemanticsLabel = null;
+                    } else if (series.hasUnplayedEpisodes) {
+                      statusBadgeLabel = '${series.unplayedEpisodeCount}';
+                      statusBadgeTone = GlassStatusTone.info;
+                      statusBadgeSemanticsLabel = l10n
+                          .libraryPosterUnplayedEpisodesSemanticLabel(
+                            series.unplayedEpisodeCount,
+                          );
+                    } else {
+                      statusBadgeLabel = null;
+                      statusBadgeTone = GlassStatusTone.neutral;
+                      statusBadgeSemanticsLabel = null;
+                    }
 
-                  return FullBleedMediaPosterCardWidget(
-                    key: ValueKey<String>('library_series_poster_${series.id}'),
-                    title: series.title,
-                    subtitle: premiereYearText,
-                    imageUrl: series.posterUrl,
-                    ratingLabel: formattedRating,
-                    statusBadgeLabel: statusBadgeLabel,
-                    statusBadgeTone: statusBadgeTone,
-                    statusBadgeSemanticsLabel: statusBadgeSemanticsLabel,
-                    fallbackIcon: Icons.tv_outlined,
-                    isSelected: series.id == selectedSeriesId,
-                    onPressed: () => onSeriesSelected(series),
-                  );
-                }, childCount: seriesList.length),
+                    return FullBleedMediaPosterCardWidget(
+                      key: ValueKey<String>(
+                        'library_series_poster_${series.id}',
+                      ),
+                      title: series.title,
+                      subtitle: premiereYearText,
+                      imageUrl: series.posterUrl,
+                      ratingLabel: formattedRating,
+                      statusBadgeLabel: statusBadgeLabel,
+                      statusBadgeTone: statusBadgeTone,
+                      statusBadgeSemanticsLabel: statusBadgeSemanticsLabel,
+                      fallbackIcon: Icons.tv_outlined,
+                      isSelected: series.id == selectedSeriesId,
+                      onPressed: () => onSeriesSelected(series),
+                    );
+                  }, childCount: seriesList.length),
+                ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: GlassPaginationFooterWidget(
-                key: const ValueKey<String>('library_series_pagination_footer'),
-                isLoadingMore: isLoadingMore,
-                loadingLabel: l10n.libraryPaginationLoading,
-                errorMessage: paginationError != null
-                    ? l10n.libraryPaginationError
-                    : null,
-                retryActionLabel: l10n.libraryPaginationRetryAction,
-                onRetry: onRetryNextPage,
+              SliverToBoxAdapter(
+                child: GlassPaginationFooterWidget(
+                  key: const ValueKey<String>(
+                    'library_series_pagination_footer',
+                  ),
+                  isLoadingMore: isLoadingMore,
+                  loadingLabel: l10n.libraryPaginationLoading,
+                  errorMessage: paginationError != null
+                      ? l10n.libraryPaginationError
+                      : null,
+                  retryActionLabel: l10n.libraryPaginationRetryAction,
+                  onRetry: onRetryNextPage,
+                ),
               ),
-            ),
-            SliverToBoxAdapter(child: SizedBox(height: dockInset)),
-          ],
+              SliverToBoxAdapter(child: SizedBox(height: dockInset)),
+            ],
+          ),
         ),
       ),
     );

@@ -1,9 +1,10 @@
 // Package main compiles Openfin's embedded userspace WireGuard + gVisor netstack
 // C-ABI shared/static library (`openfin_wg_netstack`).
 //
-// Per ADR-0013, all WireGuard packet framing, DNS resolution, and TCP/TLS media
-// sockets run strictly inside application userspace over a standard outbound UDP
-// socket — requiring zero Android VpnService prompts, zero Apple
+// Per ADR-0013 and Issue #54, all WireGuard packet framing, DNS resolution,
+// TCP/TLS media sockets, and the hardened `127.0.0.1` loopback capability bridge
+// run strictly inside application userspace over a standard outbound UDP socket
+// — requiring zero Android VpnService prompts, zero Apple
 // NEPacketTunnelProvider entitlements, and zero Windows Wintun kernel drivers.
 package main
 
@@ -16,7 +17,6 @@ import "C"
 import (
 	"bytes"
 	"context"
-	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -36,10 +36,13 @@ import (
 )
 
 type activeTunnelRuntime struct {
-	wgDevice   *device.Device
-	tunnelNet  *netstack.Net
-	httpClient *http.Client
-	dnsServers []netip.Addr
+	wgDevice        *device.Device
+	tunnelNet       *netstack.Net
+	httpClient      *http.Client
+	localAddresses  []netip.Addr
+	dnsServers      []netip.Addr
+	allowedPrefixes []netip.Prefix
+	bridge          *loopbackCapabilityBridge
 }
 
 type openStreamEntry struct {
@@ -50,18 +53,25 @@ var (
 	runtimeMutex  sync.RWMutex
 	activeRuntime *activeTunnelRuntime
 
-	streamsMutex   sync.Mutex
-	nextStreamID   int64
-	activeStreams  = make(map[int64]*openStreamEntry)
+	streamsMutex  sync.Mutex
+	nextStreamID  int64
+	activeStreams = make(map[int64]*openStreamEntry)
 )
 
 type statsResponsePayload struct {
-	Ok               bool   `json:"ok"`
-	LastHandshakeSec int64  `json:"lastHandshakeSec"`
-	RxBytes          int64  `json:"rxBytes"`
-	TxBytes          int64  `json:"txBytes"`
-	ErrorCode        string `json:"errorCode,omitempty"`
-	Message          string `json:"message,omitempty"`
+	Ok                    bool   `json:"ok"`
+	LastHandshakeSec      int64  `json:"lastHandshakeSec"`
+	RxBytes               int64  `json:"rxBytes"`
+	TxBytes               int64  `json:"txBytes"`
+	LoopbackBridgeBaseURL string `json:"loopbackBridgeBaseUrl,omitempty"`
+	ErrorCode             string `json:"errorCode,omitempty"`
+	Message               string `json:"message,omitempty"`
+}
+
+type simpleActionResponsePayload struct {
+	Ok        bool   `json:"ok"`
+	ErrorCode string `json:"errorCode,omitempty"`
+	Message   string `json:"message,omitempty"`
 }
 
 type httpOpenRequestPayload struct {
@@ -87,46 +97,44 @@ func encodeJSONCString(payload any) *C.char {
 	return C.CString(string(encoded))
 }
 
-//export openfin_wg_start
-func openfin_wg_start(
-	uapiConfigCStr *C.char,
-	addressesCsvCStr *C.char,
-	dnsCsvCStr *C.char,
-	mtu C.int,
-	handshakeTimeoutMs C.int,
-) *C.char {
-	uapiConfig := C.GoString(uapiConfigCStr)
-	addressesCsv := C.GoString(addressesCsvCStr)
-	dnsCsv := C.GoString(dnsCsvCStr)
-
+func startRuntimeInternal(
+	uapiConfig string,
+	addressesCsv string,
+	dnsCsv string,
+	mtu int,
+	handshakeTimeoutMs int,
+	withNativeBridge bool,
+	initialOrigins map[string]string,
+) statsResponsePayload {
 	localAddresses, err := parseTunnelPrefixes(addressesCsv)
 	if err != nil {
-		return encodeJSONCString(statsResponsePayload{
+		return statsResponsePayload{
 			Ok:        false,
 			ErrorCode: "OPENFIN_WIREGUARD_INVALID_ADDRESS_CIDR",
 			Message:   err.Error(),
-		})
+		}
 	}
 
 	dnsAddrs, err := parseDNSAddrs(dnsCsv)
 	if err != nil {
-		return encodeJSONCString(statsResponsePayload{
+		return statsResponsePayload{
 			Ok:        false,
 			ErrorCode: "OPENFIN_WIREGUARD_INVALID_DNS_ADDRESS",
 			Message:   err.Error(),
-		})
+		}
 	}
 
-	// Tear down any previous userspace tunnel instance before starting a new one.
+	// Tear down any previous userspace tunnel instance and bridge before
+	// starting a new one.
 	stopActiveRuntime()
 
-	tunDevice, tunnelNet, err := netstack.CreateNetTUN(localAddresses, dnsAddrs, int(mtu))
+	tunDevice, tunnelNet, err := netstack.CreateNetTUN(localAddresses, dnsAddrs, mtu)
 	if err != nil {
-		return encodeJSONCString(statsResponsePayload{
+		return statsResponsePayload{
 			Ok:        false,
 			ErrorCode: "OPENFIN_WIREGUARD_TUNNEL_CONNECTION_FAILED",
 			Message:   fmt.Sprintf("failed to initialize userspace netstack TUN: %v", err),
-		})
+		}
 	}
 
 	// Silent logger ensures PrivateKey / PresharedKey / UAPI material never
@@ -137,23 +145,23 @@ func openfin_wg_start(
 	// IpcSet so zero plaintext .conf files ever touch the filesystem.
 	if err := wgDevice.IpcSet(uapiConfig); err != nil {
 		wgDevice.Close()
-		return encodeJSONCString(statsResponsePayload{
+		return statsResponsePayload{
 			Ok:        false,
 			ErrorCode: "OPENFIN_WIREGUARD_INVALID_CONFIG_FORMAT",
 			Message:   "failed to apply in-memory WireGuard UAPI configuration",
-		})
+		}
 	}
 
 	if err := wgDevice.Up(); err != nil {
 		wgDevice.Close()
-		return encodeJSONCString(statsResponsePayload{
+		return statsResponsePayload{
 			Ok:        false,
 			ErrorCode: "OPENFIN_WIREGUARD_TUNNEL_CONNECTION_FAILED",
 			Message:   fmt.Sprintf("failed to bring WireGuard device up: %v", err),
-		})
+		}
 	}
 
-	httpClient := buildNetstackHTTPClient(tunnelNet, dnsAddrs)
+	httpClient := buildNetstackHTTPClient(tunnelNet, localAddresses, dnsAddrs)
 	allowedPrefixes := parseUapiAllowedPrefixes(uapiConfig)
 
 	// WHY: WireGuard initiates its Noise_IKpsk2 handshake lazily upon outbound
@@ -162,7 +170,7 @@ func openfin_wg_start(
 	// until `last_handshake_time_sec > 0` within the caller's bounded timeout so
 	// wrong keys, blocked UDP ports, or offline peers never report false-positive
 	// `Connected` status.
-	timeoutDuration := time.Duration(int(handshakeTimeoutMs)) * time.Millisecond
+	timeoutDuration := time.Duration(handshakeTimeoutMs) * time.Millisecond
 	if timeoutDuration <= 0 {
 		timeoutDuration = 12 * time.Second
 	}
@@ -176,24 +184,198 @@ func openfin_wg_start(
 	)
 	if !verified {
 		wgDevice.Close()
-		return encodeJSONCString(statsResponsePayload{
+		return statsResponsePayload{
 			Ok:        false,
 			ErrorCode: "OPENFIN_WIREGUARD_HANDSHAKE_TIMEOUT",
 			Message:   "WireGuard Noise_IKpsk2 peer handshake did not complete before timeout",
-		})
+		}
+	}
+
+	var bridge *loopbackCapabilityBridge
+	if withNativeBridge {
+		var bridgeErr error
+		bridge, bridgeErr = startLoopbackCapabilityBridge(httpClient, initialOrigins)
+		if bridgeErr != nil {
+			wgDevice.Close()
+			return statsResponsePayload{
+				Ok:        false,
+				ErrorCode: "OPENFIN_WIREGUARD_TUNNEL_CONNECTION_FAILED",
+				Message:   bridgeErr.Error(),
+			}
+		}
+		stats.LoopbackBridgeBaseURL = bridge.BaseURL()
 	}
 
 	runtimeMutex.Lock()
 	activeRuntime = &activeTunnelRuntime{
-		wgDevice:   wgDevice,
-		tunnelNet:  tunnelNet,
-		httpClient: httpClient,
-		dnsServers: dnsAddrs,
+		wgDevice:        wgDevice,
+		tunnelNet:       tunnelNet,
+		httpClient:      httpClient,
+		localAddresses:  localAddresses,
+		dnsServers:      dnsAddrs,
+		allowedPrefixes: allowedPrefixes,
+		bridge:          bridge,
 	}
 	runtimeMutex.Unlock()
 
 	stats.Ok = true
-	return encodeJSONCString(stats)
+	return stats
+}
+
+//export openfin_wg_start
+func openfin_wg_start(
+	uapiConfigCStr *C.char,
+	addressesCsvCStr *C.char,
+	dnsCsvCStr *C.char,
+	mtu C.int,
+	handshakeTimeoutMs C.int,
+) *C.char {
+	result := startRuntimeInternal(
+		C.GoString(uapiConfigCStr),
+		C.GoString(addressesCsvCStr),
+		C.GoString(dnsCsvCStr),
+		int(mtu),
+		int(handshakeTimeoutMs),
+		false,
+		nil,
+	)
+	return encodeJSONCString(result)
+}
+
+//export openfin_wg_start_with_bridge
+func openfin_wg_start_with_bridge(
+	uapiConfigCStr *C.char,
+	addressesCsvCStr *C.char,
+	dnsCsvCStr *C.char,
+	mtu C.int,
+	handshakeTimeoutMs C.int,
+	originsJsonCStr *C.char,
+) *C.char {
+	originsMap := make(map[string]string)
+	if originsJsonCStr != nil {
+		rawOrigins := strings.TrimSpace(C.GoString(originsJsonCStr))
+		if rawOrigins != "" {
+			if err := json.Unmarshal([]byte(rawOrigins), &originsMap); err != nil {
+				return encodeJSONCString(statsResponsePayload{
+					Ok:        false,
+					ErrorCode: "OPENFIN_UNEXPECTED_ERROR",
+					Message:   "invalid allowed origins JSON payload",
+				})
+			}
+		}
+	}
+
+	result := startRuntimeInternal(
+		C.GoString(uapiConfigCStr),
+		C.GoString(addressesCsvCStr),
+		C.GoString(dnsCsvCStr),
+		int(mtu),
+		int(handshakeTimeoutMs),
+		true,
+		originsMap,
+	)
+	return encodeJSONCString(result)
+}
+
+//export openfin_wg_update_origins
+func openfin_wg_update_origins(originsJsonCStr *C.char) *C.char {
+	runtimeMutex.RLock()
+	rt := activeRuntime
+	runtimeMutex.RUnlock()
+
+	if rt == nil || rt.bridge == nil {
+		return encodeJSONCString(simpleActionResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_NOT_CONNECTED",
+			Message:   "WireGuard native loopback capability bridge is not running",
+		})
+	}
+
+	originsMap := make(map[string]string)
+	if originsJsonCStr != nil {
+		rawOrigins := strings.TrimSpace(C.GoString(originsJsonCStr))
+		if rawOrigins != "" {
+			if err := json.Unmarshal([]byte(rawOrigins), &originsMap); err != nil {
+				return encodeJSONCString(simpleActionResponsePayload{
+					Ok:        false,
+					ErrorCode: "OPENFIN_UNEXPECTED_ERROR",
+					Message:   "invalid allowed origins JSON payload",
+				})
+			}
+		}
+	}
+
+	rt.bridge.UpdateAllowedOrigins(originsMap)
+	return encodeJSONCString(simpleActionResponsePayload{Ok: true})
+}
+
+//export openfin_wg_network_changed
+func openfin_wg_network_changed(probeTimeoutMs C.int) *C.char {
+	runtimeMutex.RLock()
+	rt := activeRuntime
+	runtimeMutex.RUnlock()
+
+	if rt == nil || rt.wgDevice == nil {
+		return encodeJSONCString(statsResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_NOT_CONNECTED",
+			Message:   "WireGuard userspace engine is not running",
+		})
+	}
+
+	previousStats, _ := readUapiStats(rt.wgDevice)
+
+	// Rebind underlying UDP sockets non-destructively so the active loopback
+	// port, 256-bit capability token, and in-flight streams survive Wi-Fi <->
+	// 5G/LTE handoffs whenever the peer remains reachable.
+	if err := rt.wgDevice.BindUpdate(); err != nil {
+		return encodeJSONCString(statsResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_TUNNEL_CONNECTION_FAILED",
+			Message:   fmt.Sprintf("failed to rebind WireGuard UDP socket: %v", err),
+		})
+	}
+
+	if rt.httpClient != nil {
+		rt.httpClient.CloseIdleConnections()
+	}
+
+	probeTimeout := time.Duration(int(probeTimeoutMs)) * time.Millisecond
+	if probeTimeout <= 0 {
+		probeTimeout = 2500 * time.Millisecond
+	}
+	deadline := time.Now().Add(probeTimeout)
+
+	triggerTunnelInitiationPacket(rt.tunnelNet, rt.dnsServers, rt.localAddresses, rt.allowedPrefixes)
+
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+
+	probeCounter := 0
+	for {
+		stats, err := readUapiStats(rt.wgDevice)
+		if err == nil &&
+			stats.LastHandshakeSec > 0 &&
+			(stats.LastHandshakeSec > previousStats.LastHandshakeSec || stats.RxBytes > previousStats.RxBytes) {
+			stats.Ok = true
+			if rt.bridge != nil {
+				stats.LoopbackBridgeBaseURL = rt.bridge.BaseURL()
+			}
+			return encodeJSONCString(stats)
+		}
+		if time.Now().After(deadline) {
+			return encodeJSONCString(statsResponsePayload{
+				Ok:        false,
+				ErrorCode: "OPENFIN_WIREGUARD_HANDSHAKE_TIMEOUT",
+				Message:   "WireGuard peer did not confirm liveness after UDP socket rebind",
+			})
+		}
+		<-ticker.C
+		probeCounter++
+		if probeCounter%6 == 0 {
+			triggerTunnelInitiationPacket(rt.tunnelNet, rt.dnsServers, rt.localAddresses, rt.allowedPrefixes)
+		}
+	}
 }
 
 //export openfin_wg_stop
@@ -222,6 +404,9 @@ func openfin_wg_get_stats() *C.char {
 			ErrorCode: "OPENFIN_WIREGUARD_TUNNEL_CONNECTION_FAILED",
 			Message:   err.Error(),
 		})
+	}
+	if rt.bridge != nil {
+		stats.LoopbackBridgeBaseURL = rt.bridge.BaseURL()
 	}
 	stats.Ok = true
 	return encodeJSONCString(stats)
@@ -277,24 +462,10 @@ func openfin_wg_http_open(
 
 	resp, err := rt.httpClient.Do(httpReq)
 	if err != nil {
-		lowerErr := strings.ToLower(err.Error())
-		errorCode := "OPENFIN_WIREGUARD_TUNNEL_CONNECTION_FAILED"
-		if strings.Contains(lowerErr, "lookup") ||
-			strings.Contains(lowerErr, "no such host") ||
-			strings.Contains(lowerErr, "no [interface] dns") {
-			errorCode = "OPENFIN_WIREGUARD_TUNNEL_DNS_RESOLUTION_FAILED"
-		} else if strings.Contains(lowerErr, "x509:") ||
-			strings.Contains(lowerErr, "tls:") ||
-			strings.Contains(lowerErr, "certificate") {
-			errorCode = "OPENFIN_WIREGUARD_TLS_ERROR"
-		} else if strings.Contains(lowerErr, "timeout") ||
-			strings.Contains(lowerErr, "deadline exceeded") {
-			errorCode = "OPENFIN_WIREGUARD_TIMEOUT"
-		}
 		return encodeJSONCString(httpOpenResponsePayload{
 			Ok:        false,
-			ErrorCode: errorCode,
-			Message:   err.Error(),
+			ErrorCode: classifyBridgeError(err),
+			Message:   redactCapabilityTokens(err.Error()),
 		})
 	}
 
@@ -381,75 +552,15 @@ func stopActiveRuntime() {
 	runtimeMutex.Unlock()
 
 	if rt != nil {
+		if rt.bridge != nil {
+			rt.bridge.Close()
+		}
 		if rt.httpClient != nil {
 			rt.httpClient.CloseIdleConnections()
 		}
 		if rt.wgDevice != nil {
 			rt.wgDevice.Close()
 		}
-	}
-}
-
-func buildNetstackHTTPClient(tunnelNet *netstack.Net, dnsServers []netip.Addr) *http.Client {
-	// WHY: Resolve hostnames strictly inside gVisor netstack against configured
-	// `[Interface] DNS` servers so private LAN/VPN names never leak to ISP or
-	// host OS DNS resolvers.
-	var customResolver *net.Resolver
-	if len(dnsServers) > 0 {
-		dnsTarget := net.JoinHostPort(dnsServers[0].String(), "53")
-		customResolver = &net.Resolver{
-			PreferGo: true,
-			Dial: func(ctx context.Context, network, _ string) (net.Conn, error) {
-				if strings.HasPrefix(network, "tcp") {
-					return tunnelNet.DialContext(ctx, "tcp", dnsTarget)
-				}
-				return tunnelNet.DialContext(ctx, "udp", dnsTarget)
-			},
-		}
-	}
-
-	dialTunnel := func(ctx context.Context, network, address string) (net.Conn, error) {
-		dialCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-		defer cancel()
-
-		host, port, err := net.SplitHostPort(address)
-		if err != nil {
-			return nil, err
-		}
-		if _, parseErr := netip.ParseAddr(host); parseErr != nil {
-			if customResolver == nil {
-				return nil, fmt.Errorf("lookup %s: no [Interface] DNS configured in WireGuard profile", host)
-			}
-			resolvedAddrs, lookupErr := customResolver.LookupIPAddr(dialCtx, host)
-			if lookupErr != nil || len(resolvedAddrs) == 0 {
-				return nil, fmt.Errorf("lookup %s over WireGuard DNS failed: %v", host, lookupErr)
-			}
-			return tunnelNet.DialContext(dialCtx, network, net.JoinHostPort(resolvedAddrs[0].IP.String(), port))
-		}
-		return tunnelNet.DialContext(dialCtx, network, address)
-	}
-
-	transport := &http.Transport{
-		DialContext:           dialTunnel,
-		ForceAttemptHTTP2:     true,
-		MaxIdleConns:          32,
-		IdleConnTimeout:       60 * time.Second,
-		TLSHandshakeTimeout:   10 * time.Second,
-		ExpectContinueTimeout: 1 * time.Second,
-		DisableCompression:    true,
-		TLSClientConfig: &tls.Config{
-			MinVersion: tls.VersionTLS12,
-		},
-	}
-
-	return &http.Client{
-		Transport: transport,
-		// WHY: Never follow 3xx redirects automatically inside Go; return the raw
-		// 3xx response to LoopbackCapabilityBridgeServer so it can enforce the
-		// registered-origin anti-SSRF allowlist before rewriting Location headers.
-		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
 	}
 }
 
@@ -506,26 +617,12 @@ func triggerTunnelInitiationPacket(
 
 // selectHandshakeProbeAddress picks a UDP probe destination `<ip>:53` whose IP
 // family matches one of `localAddresses` AND lies inside `allowedPrefixes`.
-//
-// WHY: `wireguard-go` only transmits a `Noise_IKpsk2` handshake initiation
-// packet when `PersistentKeepalive > 0` or when an outbound TUN packet matches
-// the peer's cryptokey routing table (`AllowedIPs`). Narrow split-tunnel
-// configurations (e.g. `AllowedIPs = 10.8.0.0/24, 192.168.1.0/24` without a
-// configured `DNS` server) silently drop probes addressed outside `AllowedIPs`.
 func selectHandshakeProbeAddress(
 	dnsServers []netip.Addr,
 	localAddresses []netip.Addr,
 	allowedPrefixes []netip.Prefix,
 ) string {
-	hasLocalIPv4 := false
-	hasLocalIPv6 := false
-	for _, localAddr := range localAddresses {
-		if localAddr.Is4() {
-			hasLocalIPv4 = true
-		} else if localAddr.Is6() {
-			hasLocalIPv6 = true
-		}
-	}
+	hasLocalIPv4, hasLocalIPv6 := detectLocalIPFamilies(localAddresses)
 
 	matchesLocalFamily := func(candidate netip.Addr) bool {
 		return (candidate.Is4() && hasLocalIPv4) || (candidate.Is6() && hasLocalIPv6)

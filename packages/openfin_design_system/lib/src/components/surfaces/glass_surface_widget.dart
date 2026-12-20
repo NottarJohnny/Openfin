@@ -115,7 +115,7 @@ final class GlassSurfaceWidget extends StatelessWidget {
             ? OpenfinSpacing.selectedBorderWidth
             : surfaceStyle.borderWidth);
 
-    Widget decoratedSurface = DecoratedBox(
+    final Widget decoratedSurface = DecoratedBox(
       decoration: BoxDecoration(
         color: effectiveFillColor,
         borderRadius: borderRadius,
@@ -140,19 +140,32 @@ final class GlassSurfaceWidget extends StatelessWidget {
       child: padding != null ? Padding(padding: padding!, child: child) : child,
     );
 
-    if (shouldApplyBackdropBlur) {
-      decoratedSurface = BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: surfaceStyle.blurSigma,
-          sigmaY: surfaceStyle.blurSigma,
+    // WHY: Hosting the optional `BackdropFilter` in a fixed background
+    // `Positioned.fill` slot keeps `decoratedSurface` at a stable element slot
+    // so live `enableBlur` transitions (such as disabling Master blur under a
+    // compact popup, deferring popup blur until settled, or toggling Reduced
+    // Transparency) never unmount stateful children or reset scroll offsets.
+    final Widget surfaceContent = Stack(
+      fit: StackFit.passthrough,
+      children: <Widget>[
+        Positioned.fill(
+          child: shouldApplyBackdropBlur
+              ? BackdropFilter(
+                  filter: ImageFilter.blur(
+                    sigmaX: surfaceStyle.blurSigma,
+                    sigmaY: surfaceStyle.blurSigma,
+                  ),
+                  child: const SizedBox.expand(),
+                )
+              : const SizedBox.shrink(),
         ),
-        child: decoratedSurface,
-      );
-    }
+        decoratedSurface,
+      ],
+    );
 
     final Widget clippedSurface = ClipRRect(
       borderRadius: borderRadius,
-      child: decoratedSurface,
+      child: surfaceContent,
     );
 
     final bool hasElevationShadow =

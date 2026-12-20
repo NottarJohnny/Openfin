@@ -197,6 +197,9 @@ final class AmbientTrailerPlaybackController {
 
   /// Updates whether the host application is currently in the foreground
   /// (`AppLifecycleState.resumed`).
+  ///
+  /// When backgrounded (`isResumed == false`), fully disposes the ambient
+  /// player engine so backgrounded tabs release 100% of libmpv / WebView RAM.
   Future<void> setAppResumed(bool isResumed) async {
     if (_isDisposed || _isAppResumed == isResumed) {
       return;
@@ -204,21 +207,22 @@ final class AmbientTrailerPlaybackController {
     _isAppResumed = isResumed;
 
     if (!isResumed) {
-      await _pauseActiveEngine();
+      await _suspendAndDisposeActiveEngine();
       return;
     }
 
     await _resumeMutedIfEligible();
   }
 
-  /// Immediately pauses ambient playback when another destination, fullscreen
-  /// trailer player, or main video player claims foreground focus.
+  /// Immediately suspends ambient playback and disposes the underlying player
+  /// engine when another destination, fullscreen trailer player, or main video
+  /// player claims foreground focus so zero decoder/WebView RAM is retained.
   Future<void> pauseForExternalFocus() async {
     if (_isDisposed) {
       return;
     }
     _isExternallySuspended = true;
-    await _pauseActiveEngine();
+    await _suspendAndDisposeActiveEngine();
   }
 
   /// Releases external focus suspension (for example after returning from
@@ -361,7 +365,14 @@ final class AmbientTrailerPlaybackController {
     );
 
     if (_isStaleOrDisposed(expectedGeneration)) {
-      await _disposeActiveEngine();
+      // WHY: Only dispose `_activeEngine` if it is still this generation's
+      // engine. If a concurrent suspend/switch already incremented
+      // `_generation` and replaced or cleared `_activeEngine`, we must never
+      // dispose the newer generation's engine; if this `engine` was detached
+      // before `openMedia` returned, dispose it directly to avoid leaks.
+      if (identical(_activeEngine, engine)) {
+        await _disposeActiveEngine();
+      }
       return;
     }
 
@@ -408,6 +419,32 @@ final class AmbientTrailerPlaybackController {
         _currentState.copyWith(
           status: AmbientTrailerPlaybackStatus.playing,
           isVideoReady: true,
+        ),
+      );
+    }
+  }
+
+  /// Suspends ambient playback on external focus loss or app backgrounding by
+  /// incrementing [_generation] before disposing [_activeEngine], releasing
+  /// 100% of native libmpv/WebView memory and invalidating any in-flight
+  /// `openMedia` or stream resolution call.
+  Future<void> _suspendAndDisposeActiveEngine() async {
+    _generation += 1;
+    _cancelSettleTimer();
+    final bool hadActivePlaybackOrPendingWork =
+        _activeEngine != null ||
+        _currentState.hasActiveEngine ||
+        _currentState.status == AmbientTrailerPlaybackStatus.playing ||
+        _currentState.status == AmbientTrailerPlaybackStatus.resolving ||
+        _currentState.status == AmbientTrailerPlaybackStatus.settling;
+    await _disposeActiveEngine();
+    if (!_isDisposed && hadActivePlaybackOrPendingWork) {
+      _emitState(
+        _currentState.copyWith(
+          status: AmbientTrailerPlaybackStatus.paused,
+          isVideoReady: false,
+          isMuted: true,
+          hasActiveEngine: false,
         ),
       );
     }
@@ -518,7 +555,9 @@ final class AmbientTrailerPlaybackController {
     final OpenfinPlayerEngine? engine = _activeEngine;
     _activeEngine = null;
     if (engine != null) {
-      await engine.stop(const PlayerPlaybackCommandRequest());
+      // WHY: `disposeEngine()` already stops native media_kit/libmpv and
+      // clears WebView playback cleanly; calling `stop()` immediately before
+      // `disposeEngine()` adds a redundant native IPC roundtrip on teardown.
       await engine.disposeEngine(const PlayerPlaybackCommandRequest());
     }
   }

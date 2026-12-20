@@ -240,5 +240,155 @@ void main() {
         expect(tunnelService.currentTelemetry.loopbackBridgeBaseUrl, isNull);
       },
     );
+
+    // Context: DDNS hostname resolves to two IP candidates; candidate 1 times out during handshake while candidate 2 completes handshake.
+    // Expected result: Stops failed candidate 1, dials candidate 2 with its numeric endpoint, and transitions cleanly to connected.
+    test(
+      'connectTunnel_ddnsHandshakeTimeoutOnFirstCandidate_fallsBackToSecondCandidate',
+      () async {
+        final FakeWireguardNativeEngine
+        failoverEngine = FakeWireguardNativeEngine(
+          startTunnelCallback:
+              (
+                String uapiConfiguration,
+                Map<VpnOriginSlot, String> allowedOriginsBySlot,
+              ) async {
+                if (uapiConfiguration.contains('endpoint=198.51.100.1:51820')) {
+                  return const ObjectResult<
+                    WireguardEngineStatsSnapshot
+                  >.failure(
+                    actionType: ResultActionType.command,
+                    status: ResultStatus.offline,
+                    error: OpenfinError(
+                      code: OpenfinErrorCodes.wireguardHandshakeTimeout,
+                      localizationKey: OpenfinErrorLocalizationKeys
+                          .wireguardHandshakeTimeout,
+                      technicalMessage: 'Candidate 1 handshake timed out.',
+                    ),
+                  );
+                }
+                return const ObjectResult<WireguardEngineStatsSnapshot>.success(
+                  actionType: ResultActionType.command,
+                  data: WireguardEngineStatsSnapshot(
+                    lastHandshakeEpochSeconds: 1765910200,
+                    rxBytes: 1024,
+                    txBytes: 512,
+                  ),
+                );
+              },
+        );
+        final WireguardEndpointResolver multiCandidateResolver =
+            WireguardEndpointResolver(
+              dnsLookup: (String host) async => <InternetAddress>[
+                InternetAddress('198.51.100.1'),
+                InternetAddress('2001:db8::2'),
+              ],
+            );
+        final UserspaceWireguardTunnelService tunnelService =
+            UserspaceWireguardTunnelService(
+              nativeEngine: failoverEngine,
+              endpointResolver: multiCandidateResolver,
+            );
+        addTearDown(tunnelService.dispose);
+
+        final ObjectResult<WireguardTunnelTelemetry> connectResult =
+            await tunnelService.connectTunnel(
+              ConnectWireguardTunnelRequest(
+                profile: buildProfile(),
+                handshakeTimeout: const Duration(seconds: 4),
+              ),
+            );
+
+        expect(connectResult.isSuccess, isTrue);
+        expect(connectResult.data?.status, WireguardConnectionStatus.connected);
+        expect(failoverEngine.startCallCount, 2);
+        expect(failoverEngine.stopCallCount, 1);
+        expect(
+          failoverEngine.recordedUapiConfigurations.first,
+          contains('endpoint=198.51.100.1:51820'),
+        );
+        expect(
+          failoverEngine.recordedUapiConfigurations.last,
+          contains('endpoint=[2001:db8::2]:51820'),
+        );
+      },
+    );
+
+    // Context: WireguardNativeEngine reports supportsNativeLoopbackBridge == true and returns a Go-hosted loopback bridge URL.
+    // Expected result: Skips Dart LoopbackCapabilityBridgeServer, adopts nativeLoopbackBridgeBaseUrl verbatim, and delegates updateAllowedOrigins and notifyNetworkChanged directly to the native engine.
+    test(
+      'connectTunnel_nativeLoopbackBridgeSupported_usesNativeUrlAndDelegatesOriginAndNetworkCalls',
+      () async {
+        const String nativeBridgeUrl =
+            'http://127.0.0.1:54321/openfin-wg/native-token-abc';
+        final FakeWireguardNativeEngine nativeBridgeEngine =
+            FakeWireguardNativeEngine(
+              supportsNativeLoopbackBridge: true,
+              startResult:
+                  const ObjectResult<WireguardEngineStatsSnapshot>.success(
+                    actionType: ResultActionType.command,
+                    data: WireguardEngineStatsSnapshot(
+                      lastHandshakeEpochSeconds: 1765910100,
+                      rxBytes: 4096,
+                      txBytes: 2048,
+                      nativeLoopbackBridgeBaseUrl: nativeBridgeUrl,
+                    ),
+                  ),
+            );
+        final UserspaceWireguardTunnelService tunnelService =
+            UserspaceWireguardTunnelService(
+              nativeEngine: nativeBridgeEngine,
+              endpointResolver: buildStubEndpointResolver(),
+            );
+        addTearDown(tunnelService.dispose);
+
+        final ObjectResult<WireguardTunnelTelemetry> connectResult =
+            await tunnelService.connectTunnel(
+              ConnectWireguardTunnelRequest(
+                profile: buildProfile(),
+                allowedOriginsBySlot: const <VpnOriginSlot, String>{
+                  VpnOriginSlot.jellyfin: 'http://10.8.0.1:8096/jellyfin',
+                },
+              ),
+            );
+
+        expect(connectResult.isSuccess, isTrue);
+        expect(connectResult.data?.loopbackBridgeBaseUrl, nativeBridgeUrl);
+        expect(
+          nativeBridgeEngine.lastAllowedOriginsBySlot,
+          const <VpnOriginSlot, String>{
+            VpnOriginSlot.jellyfin: 'http://10.8.0.1:8096',
+          },
+        );
+
+        final ObjectResult<WireguardTunnelTelemetry> updateResult =
+            await tunnelService.updateAllowedOrigins(
+              UpdateWireguardAllowedOriginsRequest(
+                allowedOriginsBySlot: const <VpnOriginSlot, String>{
+                  VpnOriginSlot.jellyfin: 'http://10.8.0.1:8096',
+                  VpnOriginSlot.seerr: 'http://10.8.0.1:5055',
+                },
+              ),
+            );
+        expect(updateResult.isSuccess, isTrue);
+        expect(nativeBridgeEngine.updateAllowedOriginsCallCount, 1);
+        expect(
+          nativeBridgeEngine.lastAllowedOriginsBySlot[VpnOriginSlot.seerr],
+          'http://10.8.0.1:5055',
+        );
+
+        final ObjectResult<WireguardTunnelTelemetry> roamingResult =
+            await tunnelService.notifyNetworkChanged(
+              const NotifyWireguardNetworkChangedRequest(
+                reason: 'network_roaming',
+              ),
+            );
+        expect(roamingResult.isSuccess, isTrue);
+        expect(nativeBridgeEngine.notifyNetworkChangedCallCount, 1);
+        expect(roamingResult.data?.loopbackBridgeBaseUrl, nativeBridgeUrl);
+        expect(roamingResult.data?.rxBytes, 16384);
+        expect(roamingResult.data?.txBytes, 8192);
+      },
+    );
   });
 }

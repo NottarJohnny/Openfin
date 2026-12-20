@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/openfin_radius.dart';
+import 'glass_shimmer_animation_scope.dart';
+import 'glass_shimmer_scope_widget.dart';
 
 /// Zero-blur Glass shimmer placeholder box for loading skeletons across grids,
 /// rails, and panels.
@@ -9,6 +11,10 @@ import '../../tokens/openfin_radius.dart';
 /// ### Accessibility & Performance Invariants
 /// - Uses zero `BackdropFilter` layers so dozens of skeleton tiles animate at
 ///   60/120fps without exhausting Openfin's blur budget.
+/// - Subscribes to an enclosing [GlassShimmerScopeWidget] via
+///   [GlassShimmerAnimationScope] whenever present, allocating **zero** local
+///   `AnimationController`s; falls back lazily to a single local controller
+///   only when mounted standalone outside any scope.
 /// - Respects `context.isReducedMotionActive`: stops the shimmer animation and
 ///   renders a calm static placeholder whenever reduced motion is enabled.
 /// - Respects `context.isReducedTransparencyActive`: increases contrast subtly
@@ -21,9 +27,6 @@ final class GlassShimmerBoxWidget extends StatefulWidget {
     this.borderRadius = OpenfinRadius.small,
     super.key,
   });
-
-  /// Duration of one complete shimmer sweep cycle.
-  static const Duration _shimmerCycleDuration = Duration(milliseconds: 1400);
 
   /// Base placeholder alpha in standard translucent Glass mode.
   static const double _standardBaseAlpha = 0.12;
@@ -52,33 +55,43 @@ final class GlassShimmerBoxWidget extends StatefulWidget {
 
 final class _GlassShimmerBoxWidgetState extends State<GlassShimmerBoxWidget>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _shimmerController;
-
-  @override
-  void initState() {
-    super.initState();
-    _shimmerController = AnimationController(
-      vsync: this,
-      duration: GlassShimmerBoxWidget._shimmerCycleDuration,
-    );
-  }
+  AnimationController? _localShimmerController;
+  Animation<double>? _sharedShimmerAnimation;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final Animation<double>? sharedAnimation =
+        GlassShimmerAnimationScope.maybeOf(context);
     final bool isReducedMotionActive = context.isReducedMotionActive;
-    if (isReducedMotionActive) {
-      if (_shimmerController.isAnimating) {
-        _shimmerController.stop();
-      }
-    } else if (!_shimmerController.isAnimating) {
-      _shimmerController.repeat(reverse: true);
+    _sharedShimmerAnimation = sharedAnimation;
+
+    // WHY: When a parent `GlassShimmerScopeWidget` supplies a shared animation
+    // (or when Reduced Motion is active), dispose any local controller so
+    // loading grids never keep dozens of redundant tickers alive.
+    if (sharedAnimation != null || isReducedMotionActive) {
+      _disposeLocalController();
+      return;
     }
+
+    final AnimationController controller = _localShimmerController ??=
+        AnimationController(
+          vsync: this,
+          duration: GlassShimmerScopeWidget.shimmerCycleDuration,
+        );
+    if (!controller.isAnimating) {
+      controller.repeat(reverse: true);
+    }
+  }
+
+  void _disposeLocalController() {
+    _localShimmerController?.dispose();
+    _localShimmerController = null;
   }
 
   @override
   void dispose() {
-    _shimmerController.dispose();
+    _disposeLocalController();
     super.dispose();
   }
 
@@ -94,8 +107,10 @@ final class _GlassShimmerBoxWidgetState extends State<GlassShimmerBoxWidget>
     final double highlightAlpha = isReducedTransparencyActive
         ? GlassShimmerBoxWidget._reducedTransparencyHighlightAlpha
         : GlassShimmerBoxWidget._standardHighlightAlpha;
+    final Animation<double>? activeAnimation =
+        _sharedShimmerAnimation ?? _localShimmerController;
 
-    if (isReducedMotionActive) {
+    if (isReducedMotionActive || activeAnimation == null) {
       return ExcludeSemantics(
         child: SizedBox(
           width: widget.width,
@@ -112,11 +127,11 @@ final class _GlassShimmerBoxWidgetState extends State<GlassShimmerBoxWidget>
 
     return ExcludeSemantics(
       child: AnimatedBuilder(
-        animation: _shimmerController,
+        animation: activeAnimation,
         builder: (BuildContext animatedContext, Widget? child) {
           final double currentAlpha =
               baseAlpha +
-              ((highlightAlpha - baseAlpha) * _shimmerController.value);
+              ((highlightAlpha - baseAlpha) * activeAnimation.value);
           return SizedBox(
             width: widget.width,
             height: widget.height,

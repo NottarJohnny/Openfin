@@ -1,10 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openfin_core/openfin_core.dart';
+import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../domain/trailer_player_error_kind.dart';
+import '../../l10n/player_time_formatter.dart';
 import '../state/trailer_player_view_state.dart';
 import 'external_url_launcher_service_provider.dart';
 import 'player_device_control_service_provider.dart';
@@ -49,18 +52,40 @@ final class TrailerPlayerSessionNotifier
   /// Muted engine gain used when fullscreen trailer audio is muted.
   static const double mutedEngineVolume = 0.0;
 
+  /// Throttle cadence (`300 ms`) for decoupled scrubber updates while the HUD
+  /// is visible.
+  static const Duration timelineProgressUpdateInterval = Duration(
+    milliseconds: 300,
+  );
+
   /// Immutable trailer intent passed to this family provider instance.
   final TrailerPlaybackIntent intent;
+
+  final ValueNotifier<PlayerTimelineProgressData> _timelineProgressNotifier =
+      ValueNotifier<PlayerTimelineProgressData>(
+        PlayerTimelineProgressData.zero,
+      );
 
   OpenfinPlayerEngine? _engine;
   PlayerDeviceControlService? _deviceControlService;
   StreamSubscription<PlayerEngineState>? _engineStateSubscription;
   Timer? _hudHideTimer;
+  Duration _livePosition = Duration.zero;
+  Duration _liveBufferedPosition = Duration.zero;
+  DateTime? _lastTimelineProgressEmitAt;
+  bool? _lastWakelockEnabled;
   bool _isClosed = false;
+  bool _isNotifierDisposed = false;
   int _loadGeneration = 0;
 
   /// Active [OpenfinPlayerEngine] instance rendered by `TrailerPlayerPage`.
   OpenfinPlayerEngine get engine => _engine!;
+
+  /// Decoupled timeline scrubber progress stream updated strictly while the
+  /// trailer HUD is visible, avoiding full-page Riverpod rebuilds during
+  /// steady playback.
+  ValueListenable<PlayerTimelineProgressData> get timelineProgressListenable =>
+      _timelineProgressNotifier;
 
   @override
   TrailerPlayerViewState build() {
@@ -72,6 +97,8 @@ final class TrailerPlayerSessionNotifier
     _engineStateSubscription = _engine!.stateStream.listen(_handleEngineState);
 
     ref.onDispose(() {
+      _isNotifierDisposed = true;
+      _timelineProgressNotifier.dispose();
       unawaited(_cleanupResources());
     });
 
@@ -94,6 +121,7 @@ final class TrailerPlayerSessionNotifier
     final bool nextVisible = !state.isHudVisible;
     state = state.copyWith(isHudVisible: nextVisible);
     if (nextVisible) {
+      _syncTimelineProgress(force: true);
       _restartHudAutoHideTimer();
     } else {
       _cancelHudAutoHideTimer();
@@ -120,13 +148,17 @@ final class TrailerPlayerSessionNotifier
     }
     _restartHudAutoHideTimer();
     final Duration duration = state.engineState.duration;
-    final Duration currentPosition = state.effectivePosition;
+    final Duration currentPosition = state.isScrubbing
+        ? state.scrubPosition
+        : _livePosition;
     final Duration rawTarget =
         currentPosition + Duration(seconds: deltaSeconds);
     Duration clampedTarget = rawTarget.isNegative ? Duration.zero : rawTarget;
     if (duration > Duration.zero && clampedTarget > duration) {
       clampedTarget = duration;
     }
+    _livePosition = clampedTarget;
+    _syncTimelineProgress(force: true);
     await _engine!.seek(SeekPlayerRequest(targetPosition: clampedTarget));
   }
 
@@ -136,10 +168,8 @@ final class TrailerPlayerSessionNotifier
       return;
     }
     _cancelHudAutoHideTimer();
-    state = state.copyWith(
-      isScrubbing: true,
-      scrubPosition: state.engineState.position,
-    );
+    state = state.copyWith(isScrubbing: true, scrubPosition: _livePosition);
+    _syncTimelineProgress(force: true);
   }
 
   /// Updates the live scrub preview position from normalized [fraction].
@@ -153,6 +183,7 @@ final class TrailerPlayerSessionNotifier
       isScrubbing: true,
       scrubPosition: Duration(milliseconds: targetMs),
     );
+    _syncTimelineProgress(force: true);
   }
 
   /// Commits the final timeline scrub position and restarts HUD auto-hide.
@@ -164,7 +195,9 @@ final class TrailerPlayerSessionNotifier
     final Duration targetPosition = Duration(
       milliseconds: (totalMs * fraction.clamp(0.0, 1.0)).round(),
     );
+    _livePosition = targetPosition;
     state = state.copyWith(isScrubbing: false, scrubPosition: targetPosition);
+    _syncTimelineProgress(force: true);
     await _engine!.seek(SeekPlayerRequest(targetPosition: targetPosition));
     _restartHudAutoHideTimer();
   }
@@ -250,12 +283,16 @@ final class TrailerPlayerSessionNotifier
     // HUD visible during stream extraction.
     _loadGeneration += 1;
     final int currentGeneration = _loadGeneration;
+    _livePosition = Duration.zero;
+    _liveBufferedPosition = Duration.zero;
+    _lastTimelineProgressEmitAt = null;
     state = state.copyWith(
       isInitializing: true,
       clearErrorKind: true,
       externalLaunchFailed: false,
       isHudVisible: true,
     );
+    _syncTimelineProgress(force: true);
 
     // Step 2: Resolve direct video (+ optional external audio) stream URLs via
     // the injected TrailerStreamResolverService.
@@ -323,6 +360,9 @@ final class TrailerPlayerSessionNotifier
     if (_isClosed || !ref.mounted) {
       return;
     }
+    _livePosition = engineState.position;
+    _liveBufferedPosition = engineState.bufferedPosition;
+
     if (engineState.status == PlayerEngineStatus.error) {
       unawaited(_setWakelock(false));
       final TrailerPlayerErrorKind resolvedErrorKind =
@@ -338,30 +378,105 @@ final class TrailerPlayerSessionNotifier
         isHudVisible: true,
         errorKind: resolvedErrorKind,
       );
+      _syncTimelineProgress(force: true);
       return;
     }
 
+    final bool isStructuralChange = _hasStructuralEngineStateChange(
+      state.engineState,
+      engineState,
+    );
     final bool shouldKeepAwake =
         engineState.status == PlayerEngineStatus.playing;
+
     if (engineState.status == PlayerEngineStatus.completed ||
         engineState.status == PlayerEngineStatus.paused) {
       unawaited(_setWakelock(false));
       _cancelHudAutoHideTimer();
-      state = state.copyWith(
-        engineState: engineState,
-        isInitializing: false,
-        isHudVisible: true,
-      );
+      if (isStructuralChange || state.isInitializing || !state.isHudVisible) {
+        state = state.copyWith(
+          engineState: engineState,
+          isInitializing: false,
+          isHudVisible: true,
+        );
+      }
+      _syncTimelineProgress(force: true);
       return;
     }
 
     if (shouldKeepAwake) {
       unawaited(_setWakelock(true));
     }
-    state = state.copyWith(
-      engineState: engineState,
-      isInitializing: engineState.status == PlayerEngineStatus.loading,
+
+    // WHY: High-frequency `position` / `bufferedPosition` ticks are pushed
+    // strictly through `_timelineProgressNotifier` so steady fullscreen
+    // trailer playback triggers 0 Riverpod state mutations and 0 page rebuilds.
+    final bool nextIsInitializing =
+        engineState.status == PlayerEngineStatus.loading;
+    if (isStructuralChange || nextIsInitializing != state.isInitializing) {
+      state = state.copyWith(
+        engineState: engineState,
+        isInitializing: nextIsInitializing,
+      );
+      _syncTimelineProgress(force: true);
+      return;
+    }
+
+    _syncTimelineProgress();
+  }
+
+  bool _hasStructuralEngineStateChange(
+    PlayerEngineState previous,
+    PlayerEngineState next,
+  ) {
+    return previous.status != next.status ||
+        previous.duration != next.duration ||
+        previous.playbackSpeed != next.playbackSpeed ||
+        previous.videoFitMode != next.videoFitMode ||
+        previous.videoWidth != next.videoWidth ||
+        previous.videoHeight != next.videoHeight ||
+        previous.hasRenderedFirstFrame != next.hasRenderedFirstFrame ||
+        previous.error != next.error;
+  }
+
+  void _syncTimelineProgress({bool force = false}) {
+    if (_isClosed || _isNotifierDisposed || !ref.mounted) {
+      return;
+    }
+    if (!state.isHudVisible) {
+      return;
+    }
+    final DateTime now = DateTime.now();
+    if (!force &&
+        _lastTimelineProgressEmitAt != null &&
+        now.difference(_lastTimelineProgressEmitAt!) <
+            timelineProgressUpdateInterval) {
+      return;
+    }
+    _lastTimelineProgressEmitAt = now;
+    final Duration duration = state.engineState.duration;
+    final Duration position = state.isScrubbing
+        ? state.scrubPosition
+        : _livePosition;
+    final double progressFraction = duration.inMilliseconds > 0
+        ? (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0)
+        : 0.0;
+    final double bufferedFraction = duration.inMilliseconds > 0
+        ? (_liveBufferedPosition.inMilliseconds / duration.inMilliseconds)
+              .clamp(0.0, 1.0)
+        : 0.0;
+    final PlayerTimelineProgressData nextData = PlayerTimelineProgressData(
+      progressFraction: progressFraction,
+      bufferedFraction: bufferedFraction,
+      elapsedLabel: PlayerTimeFormatter.formatDuration(position),
+      remainingLabel: PlayerTimeFormatter.formatRemaining(
+        position: position,
+        duration: duration,
+      ),
     );
+    if (_timelineProgressNotifier.value != nextData) {
+      _timelineProgressNotifier.value = nextData;
+    }
   }
 
   TrailerPlayerErrorKind _mapErrorToKind(
@@ -393,6 +508,12 @@ final class TrailerPlayerSessionNotifier
   }
 
   Future<void> _setWakelock(bool isEnabled) async {
+    // WHY: Edge-trigger wakelock platform IPCs so repeated playback ticks never
+    // send redundant MethodChannel calls when the desired state is unchanged.
+    if (_lastWakelockEnabled == isEnabled) {
+      return;
+    }
+    _lastWakelockEnabled = isEnabled;
     final PlayerDeviceControlService? deviceControlService =
         _deviceControlService ??
         (ref.mounted ? ref.read(playerDeviceControlServiceProvider) : null);
@@ -439,7 +560,9 @@ final class TrailerPlayerSessionNotifier
     final OpenfinPlayerEngine? engineToDispose = _engine;
     _engine = null;
     if (engineToDispose != null) {
-      await engineToDispose.stop(const PlayerPlaybackCommandRequest());
+      // WHY: `disposeEngine` already halts media playback and releases native
+      // resources; skipping a redundant preceding `stop` avoids duplicate
+      // WebView/libmpv teardown IPCs on close.
       await engineToDispose.disposeEngine(const PlayerPlaybackCommandRequest());
     }
   }
