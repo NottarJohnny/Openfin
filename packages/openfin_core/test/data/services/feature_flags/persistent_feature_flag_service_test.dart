@@ -267,5 +267,122 @@ void main() {
         OpenfinErrorCodes.preferencesStorageWriteFailed,
       );
     });
+
+    // Context: player.feature.cast_vpn_relay depends on both player.feature.cast (which depends on capability.player.enabled) and capability.vpn.wireguard.enabled.
+    // Expected result: Disabling either player.feature.cast or capability.vpn.wireguard.enabled cascades player.feature.cast_vpn_relay effectiveEnabled to false while preserving storedEnabled, and re-enabling restores it.
+    test(
+      'setFeatureFlag_parentCastOrVpnDisabled_cascadesCastVpnRelayOff',
+      () async {
+        final List<FeatureFlagDefinition> castVpnDefinitions =
+            <FeatureFlagDefinition>[
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.capabilityPlayerEnabled,
+                scope: FeatureFlagScope.capability,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: true,
+                titleKey: 'player',
+                descriptionKey: 'playerDesc',
+              ),
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.playerFeatureCast,
+                scope: FeatureFlagScope.capability,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: true,
+                titleKey: 'cast',
+                descriptionKey: 'castDesc',
+                dependsOnFlags: const <String>[
+                  FeatureFlagIds.capabilityPlayerEnabled,
+                ],
+              ),
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.capabilityVpnWireguardEnabled,
+                scope: FeatureFlagScope.capability,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: true,
+                titleKey: 'vpn',
+                descriptionKey: 'vpnDesc',
+              ),
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.playerFeatureCastVpnRelay,
+                scope: FeatureFlagScope.capability,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: true,
+                titleKey: 'castVpnRelay',
+                descriptionKey: 'castVpnRelayDesc',
+                dependsOnFlags: const <String>[
+                  FeatureFlagIds.playerFeatureCast,
+                  FeatureFlagIds.capabilityVpnWireguardEnabled,
+                ],
+              ),
+            ];
+
+        final PersistentFeatureFlagService service =
+            PersistentFeatureFlagService(
+              definitions: castVpnDefinitions,
+              keyValueStore: InMemoryKeyValueStore(),
+            );
+
+        // Disable parent `player.feature.cast`.
+        final CollectionResult<FeatureFlagState> castOffResult = await service
+            .setFeatureFlag(
+              const SetFeatureFlagRequest(
+                flagId: FeatureFlagIds.playerFeatureCast,
+                isEnabled: false,
+              ),
+            );
+        final FeatureFlagState relayWithCastOff = findFlag(
+          castOffResult,
+          FeatureFlagIds.playerFeatureCastVpnRelay,
+        );
+        expect(relayWithCastOff.storedEnabled, isTrue);
+        expect(relayWithCastOff.effectiveEnabled, isFalse);
+        expect(relayWithCastOff.isLockedByParentDependency, isTrue);
+        expect(
+          relayWithCastOff.disabledByParentFlagIds,
+          contains(FeatureFlagIds.playerFeatureCast),
+        );
+
+        // Re-enable `player.feature.cast` and disable `capability.vpn.wireguard.enabled`.
+        await service.setFeatureFlag(
+          const SetFeatureFlagRequest(
+            flagId: FeatureFlagIds.playerFeatureCast,
+            isEnabled: true,
+          ),
+        );
+        final CollectionResult<FeatureFlagState> vpnOffResult = await service
+            .setFeatureFlag(
+              const SetFeatureFlagRequest(
+                flagId: FeatureFlagIds.capabilityVpnWireguardEnabled,
+                isEnabled: false,
+              ),
+            );
+        final FeatureFlagState relayWithVpnOff = findFlag(
+          vpnOffResult,
+          FeatureFlagIds.playerFeatureCastVpnRelay,
+        );
+        expect(relayWithVpnOff.storedEnabled, isTrue);
+        expect(relayWithVpnOff.effectiveEnabled, isFalse);
+        expect(relayWithVpnOff.isLockedByParentDependency, isTrue);
+        expect(
+          relayWithVpnOff.disabledByParentFlagIds,
+          contains(FeatureFlagIds.capabilityVpnWireguardEnabled),
+        );
+
+        // Re-enable VPN parent and confirm relay flag becomes effectively enabled again.
+        final CollectionResult<FeatureFlagState> vpnRestoredResult =
+            await service.setFeatureFlag(
+              const SetFeatureFlagRequest(
+                flagId: FeatureFlagIds.capabilityVpnWireguardEnabled,
+                isEnabled: true,
+              ),
+            );
+        final FeatureFlagState relayRestored = findFlag(
+          vpnRestoredResult,
+          FeatureFlagIds.playerFeatureCastVpnRelay,
+        );
+        expect(relayRestored.effectiveEnabled, isTrue);
+        expect(relayRestored.isLockedByParentDependency, isFalse);
+      },
+    );
   });
 }

@@ -159,5 +159,51 @@ void main() {
       expect(frenchDescription, isNot(castFlagDefinition.descriptionKey));
       expect(frenchDescription, isNot(englishDescription));
     });
+
+    // Context: Resolving localized title and description for the player.feature.cast_vpn_relay capability flag in English and French.
+    // Expected result: Returns distinct, non-empty EN and FR localized copy without falling back to raw flag IDs or keys.
+    test(
+      'resolveTitleAndDescription_playerFeatureCastVpnRelay_returnsEnAndFrCopy',
+      () {
+        final FeatureFlagDefinition vpnRelayDefinition = FeatureFlagDefinition(
+          id: FeatureFlagIds.playerFeatureCastVpnRelay,
+          titleKey: 'flagPlayerFeatureCastVpnRelayTitle',
+          descriptionKey: 'flagPlayerFeatureCastVpnRelayDescription',
+          scope: FeatureFlagScope.capability,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+        );
+
+        final FeatureSettingsLocalizations enL10n =
+            FeatureSettingsLocalizationsEn();
+        final FeatureSettingsLocalizations frL10n =
+            FeatureSettingsLocalizationsFr();
+
+        final String enTitle = FeatureFlagLabelResolver.resolveTitle(
+          localizations: enL10n,
+          definition: vpnRelayDefinition,
+        );
+        final String enDesc = FeatureFlagLabelResolver.resolveDescription(
+          localizations: enL10n,
+          definition: vpnRelayDefinition,
+        );
+        final String frTitle = FeatureFlagLabelResolver.resolveTitle(
+          localizations: frL10n,
+          definition: vpnRelayDefinition,
+        );
+        final String frDesc = FeatureFlagLabelResolver.resolveDescription(
+          localizations: frL10n,
+          definition: vpnRelayDefinition,
+        );
+
+        expect(enTitle, 'Cast over WireGuard VPN');
+        expect(enDesc.trim(), isNotEmpty);
+        expect(enDesc, isNot(vpnRelayDefinition.descriptionKey));
+        expect(frTitle, 'Diffusion via VPN WireGuard');
+        expect(frDesc.trim(), isNotEmpty);
+        expect(frDesc, isNot(vpnRelayDefinition.descriptionKey));
+        expect(frDesc, isNot(enDesc));
+      },
+    );
   });
 }

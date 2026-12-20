@@ -211,5 +211,253 @@ void main() {
         expect(onListenCount, 1);
       },
     );
+
+    // Context: loadMedia receives cleartext http:// media, subtitle, and artwork URLs matching Openfin's active session-scoped LAN Cast relay validator.
+    // Expected result: Dispatches the loadMedia call to the native channel with all rewritten LAN relay URLs intact.
+    test(
+      'loadMedia_authorizedActiveLanRelayUrl_dispatchesToNativeChannel',
+      () async {
+        const String activeToken =
+            '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+        const String activeRelayBaseUrl =
+            'http://192.168.1.42:54321/c/$activeToken';
+        final List<MethodCall> recordedCalls = <MethodCall>[];
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(testMethodChannel, (
+              MethodCall call,
+            ) async {
+              recordedCalls.add(call);
+              return null;
+            });
+
+        final MethodChannelPlayerCastService service =
+            MethodChannelPlayerCastService(
+              methodChannel: testMethodChannel,
+              eventChannel: testEventChannel,
+              isAuthorizedLanRelayUrl: (String candidateUrl) =>
+                  OpenfinServerUrlValidator.isVerifiedLanCastRelayUrl(
+                    candidateUrl,
+                    expectedRelayBaseUrl: activeRelayBaseUrl,
+                  ),
+            );
+        addTearDown(
+          () => service.disposeService(const CastPlaybackCommandRequest()),
+        );
+
+        final ActionResult result = await service.loadMedia(
+          const LoadCastMediaRequest(
+            mediaUrl: '$activeRelayBaseUrl/Videos/item1/stream.mp4?Static=true',
+            contentType: 'video/mp4',
+            title: 'Dune',
+            artworkUrl: '$activeRelayBaseUrl/Items/item1/Images/Backdrop/0',
+            subtitleTracks: <CastSubtitleTrackDescriptor>[
+              CastSubtitleTrackDescriptor(
+                trackId: 1,
+                streamIndex: 3,
+                url: '$activeRelayBaseUrl/Videos/item1/Subtitles/3/Stream.vtt',
+                title: 'English',
+                languageCode: 'eng',
+              ),
+            ],
+            activeSubtitleTrackId: 1,
+          ),
+        );
+
+        expect(result.isSuccess, isTrue);
+        final MethodCall loadCall = recordedCalls.firstWhere(
+          (MethodCall call) => call.method == 'loadMedia',
+        );
+        final Map<Object?, Object?> args =
+            loadCall.arguments as Map<Object?, Object?>;
+        expect(
+          args['mediaUrl'],
+          '$activeRelayBaseUrl/Videos/item1/stream.mp4?Static=true',
+        );
+        expect(
+          args['artworkUrl'],
+          '$activeRelayBaseUrl/Items/item1/Images/Backdrop/0',
+        );
+      },
+    );
+
+    // Context: loadMedia receives an arbitrary private LAN http:// URL (not matching the active LAN relay token/port).
+    // Expected result: Rejects with OpenfinErrorCodes.insecureHttpUrlRejected without invoking the native channel.
+    test(
+      'loadMedia_unauthorizedPrivateLanHttpUrl_returnsInsecureHttpUrlRejected',
+      () async {
+        const String activeToken =
+            '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+        const String activeRelayBaseUrl =
+            'http://192.168.1.42:54321/c/$activeToken';
+        bool nativeCalled = false;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(testMethodChannel, (
+              MethodCall call,
+            ) async {
+              if (call.method == 'loadMedia') {
+                nativeCalled = true;
+              }
+              return null;
+            });
+
+        final MethodChannelPlayerCastService service =
+            MethodChannelPlayerCastService(
+              methodChannel: testMethodChannel,
+              eventChannel: testEventChannel,
+              isAuthorizedLanRelayUrl: (String candidateUrl) =>
+                  OpenfinServerUrlValidator.isVerifiedLanCastRelayUrl(
+                    candidateUrl,
+                    expectedRelayBaseUrl: activeRelayBaseUrl,
+                  ),
+            );
+        addTearDown(
+          () => service.disposeService(const CastPlaybackCommandRequest()),
+        );
+
+        final ActionResult result = await service.loadMedia(
+          const LoadCastMediaRequest(
+            mediaUrl: 'http://192.168.1.50:8096/Videos/item1/stream.mp4',
+            contentType: 'video/mp4',
+            title: 'Dune',
+          ),
+        );
+
+        expect(nativeCalled, isFalse);
+        expect(result.isFailure, isTrue);
+        expect(result.status, ResultStatus.validationError);
+        expect(result.error?.code, OpenfinErrorCodes.insecureHttpUrlRejected);
+      },
+    );
+
+    // Context: loadMedia has a valid HTTPS mediaUrl, but carries an unauthorized cleartext http:// subtitle or artwork URL.
+    // Expected result: Rejects both cases with OpenfinErrorCodes.insecureHttpUrlRejected without calling native loadMedia.
+    test(
+      'loadMedia_unauthorizedHttpSubtitleOrArtworkUrl_returnsInsecureHttpUrlRejected',
+      () async {
+        bool nativeCalled = false;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(testMethodChannel, (
+              MethodCall call,
+            ) async {
+              if (call.method == 'loadMedia') {
+                nativeCalled = true;
+              }
+              return null;
+            });
+
+        final MethodChannelPlayerCastService service =
+            MethodChannelPlayerCastService(
+              methodChannel: testMethodChannel,
+              eventChannel: testEventChannel,
+              isAuthorizedLanRelayUrl: (_) => false,
+            );
+        addTearDown(
+          () => service.disposeService(const CastPlaybackCommandRequest()),
+        );
+
+        final ActionResult badSubtitleResult = await service.loadMedia(
+          const LoadCastMediaRequest(
+            mediaUrl: 'https://media.example.com/Videos/item1/stream.mp4',
+            contentType: 'video/mp4',
+            title: 'Dune',
+            subtitleTracks: <CastSubtitleTrackDescriptor>[
+              CastSubtitleTrackDescriptor(
+                trackId: 1,
+                streamIndex: 3,
+                url:
+                    'http://192.168.1.50:8096/Videos/item1/Subtitles/3/Stream.vtt',
+                title: 'English',
+                languageCode: 'eng',
+              ),
+            ],
+          ),
+        );
+        expect(nativeCalled, isFalse);
+        expect(badSubtitleResult.isFailure, isTrue);
+        expect(
+          badSubtitleResult.error?.code,
+          OpenfinErrorCodes.insecureHttpUrlRejected,
+        );
+
+        final ActionResult badArtworkResult = await service.loadMedia(
+          const LoadCastMediaRequest(
+            mediaUrl: 'https://media.example.com/Videos/item1/stream.mp4',
+            contentType: 'video/mp4',
+            title: 'Dune',
+            artworkUrl: 'http://192.168.1.50:8096/Items/item1/Images/Backdrop',
+          ),
+        );
+        expect(nativeCalled, isFalse);
+        expect(badArtworkResult.isFailure, isTrue);
+        expect(
+          badArtworkResult.error?.code,
+          OpenfinErrorCodes.insecureHttpUrlRejected,
+        );
+      },
+    );
+
+    // Context: Native Cast EventChannel emits a sessionState payload containing connectedDevice.ipAddress for Hybrid IP Pinning.
+    // Expected result: Populates CastDeviceDescriptor.ipAddress with the normalized IPv4 address on sessionStateStream.
+    test(
+      'sessionStateEvent_withIpAddress_populatesConnectedDeviceIpAddress',
+      () async {
+        MockStreamHandlerEventSink? capturedSink;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(
+              testMethodChannel,
+              (MethodCall call) async => null,
+            );
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockStreamHandler(
+              testEventChannel,
+              MockStreamHandler.inline(
+                onListen:
+                    (Object? arguments, MockStreamHandlerEventSink events) {
+                      capturedSink = events;
+                    },
+                onCancel: (Object? arguments) {
+                  capturedSink = null;
+                },
+              ),
+            );
+
+        final MethodChannelPlayerCastService service =
+            MethodChannelPlayerCastService(
+              methodChannel: testMethodChannel,
+              eventChannel: testEventChannel,
+            );
+        addTearDown(
+          () => service.disposeService(const CastPlaybackCommandRequest()),
+        );
+
+        final Future<CastSessionState> nextStateFuture =
+            service.sessionStateStream.first;
+
+        capturedSink?.success(<String, Object?>{
+          'type': 'sessionState',
+          'connectionState': 'connected',
+          'playbackStatus': 'playing',
+          'positionMs': 12000,
+          'durationMs': 3600000,
+          'volume': 0.8,
+          'isMuted': false,
+          'connectedDevice': <String, Object?>{
+            'id': 'cast-living-room',
+            'name': 'Living Room TV',
+            'protocol': 'googleCast',
+            'modelName': 'Chromecast Ultra',
+            'ipAddress': '192.168.1.88',
+          },
+        });
+
+        final CastSessionState emittedState = await nextStateFuture;
+        expect(emittedState.isConnected, isTrue);
+        expect(emittedState.connectedDevice?.ipAddress, '192.168.1.88');
+        expect(
+          service.currentSessionState.connectedDevice?.ipAddress,
+          '192.168.1.88',
+        );
+      },
+    );
   });
 }

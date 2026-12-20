@@ -476,5 +476,120 @@ void main() {
         }
       },
     );
+
+    // Context: A log message contains a 256-bit LAN Cast relay URL with `/c/<64-hex-token>/...`.
+    // Expected result: redactCastRelayToken masks the token with `<redacted-cast-token>` without altering the remaining path.
+    test('redactCastRelayToken_validToken_redactsToPlaceholder', () {
+      const String castToken =
+          '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+      final String redacted = OpenfinServerUrlValidator.redactCastRelayToken(
+        'Relaying http://192.168.1.42:54321/c/$castToken/Videos/item1/stream.mp4?Static=true',
+      );
+
+      expect(redacted, isNot(contains(castToken)));
+      expect(
+        redacted,
+        'Relaying http://192.168.1.42:54321/c/${OpenfinServerUrlValidator.redactedCastRelayTokenPlaceholder}/Videos/item1/stream.mp4?Static=true',
+      );
+    });
+
+    // Context: A diagnostic message contains both a loopback bridge `/t/<64-hex>` token and a LAN Cast relay `/c/<64-hex>` token.
+    // Expected result: redactCapabilityTokens scrubs both tokens into their respective placeholders.
+    test('redactCapabilityTokens_loopbackAndCastTokens_redactsBoth', () {
+      const String bridgeToken =
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+      const String castToken =
+          'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+
+      final String redacted = OpenfinServerUrlValidator.redactCapabilityTokens(
+        'bridge=http://127.0.0.1:50000/t/$bridgeToken/jellyfin relay=http://192.168.1.42:54321/c/$castToken/Videos/1/master.m3u8',
+      );
+
+      expect(redacted, isNot(contains(bridgeToken)));
+      expect(redacted, isNot(contains(castToken)));
+      expect(
+        redacted,
+        contains(
+          '/t/${OpenfinServerUrlValidator.redactedBridgeTokenPlaceholder}/',
+        ),
+      );
+      expect(
+        redacted,
+        contains(
+          '/c/${OpenfinServerUrlValidator.redactedCastRelayTokenPlaceholder}/',
+        ),
+      );
+    });
+
+    // Context: Candidate media, subtitle, and artwork URLs match Openfin's active RFC 1918 LAN Cast relay base URL and 64-hex token.
+    // Expected result: isVerifiedLanCastRelayUrl returns true for every authorized URL while preserving query parameters.
+    test('isVerifiedLanCastRelayUrl_matchingActiveSession_returnsTrue', () {
+      const String activeToken =
+          'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210';
+      const String activeBaseUrl = 'http://192.168.1.42:54321/c/$activeToken';
+
+      for (final String authorizedUrl in <String>[
+        '$activeBaseUrl/Videos/item1/stream.mp4?Static=true&api_key=abc',
+        '$activeBaseUrl/Videos/item1/master.m3u8?PlaySessionId=p1',
+        '$activeBaseUrl/Videos/item1/Subtitles/3/Stream.vtt',
+        '$activeBaseUrl/Items/item1/Images/Backdrop?maxWidth=1920',
+      ]) {
+        expect(
+          OpenfinServerUrlValidator.isVerifiedLanCastRelayUrl(
+            authorizedUrl,
+            expectedRelayBaseUrl: activeBaseUrl,
+          ),
+          isTrue,
+          reason: authorizedUrl,
+        );
+      }
+    });
+
+    // Context: Candidate URLs have wrong token, wrong port, wrong host, non-RFC 1918 base, embedded credentials, fragment, or path traversal.
+    // Expected result: isVerifiedLanCastRelayUrl returns false for every unauthorized or malformed candidate URL.
+    test(
+      'isVerifiedLanCastRelayUrl_wrongTokenPortHostOrTraversal_returnsFalse',
+      () {
+        const String activeToken =
+            'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210';
+        const String wrongToken =
+            '0000000000000000000000000000000000000000000000000000000000000000';
+        const String activeBaseUrl = 'http://192.168.1.42:54321/c/$activeToken';
+
+        for (final String rejectedUrl in <String>[
+          'http://192.168.1.42:54321/c/$wrongToken/Videos/item1/stream.mp4',
+          'http://192.168.1.42:54322/c/$activeToken/Videos/item1/stream.mp4',
+          'http://192.168.1.99:54321/c/$activeToken/Videos/item1/stream.mp4',
+          'https://192.168.1.42:54321/c/$activeToken/Videos/item1/stream.mp4',
+          'http://user:pass@192.168.1.42:54321/c/$activeToken/Videos/item1/stream.mp4',
+          '$activeBaseUrl/Videos/item1/stream.mp4#frag',
+          '$activeBaseUrl/',
+          activeBaseUrl,
+          '$activeBaseUrl/Videos/item1/../Users',
+          '$activeBaseUrl/Videos/item1/%2e%2e/Users',
+          '$activeBaseUrl/Videos/item1//stream.mp4',
+          '$activeBaseUrl/Videos/item1/%2fstream.mp4',
+          '$activeBaseUrl/Videos/item1/%5cstream.mp4',
+        ]) {
+          expect(
+            OpenfinServerUrlValidator.isVerifiedLanCastRelayUrl(
+              rejectedUrl,
+              expectedRelayBaseUrl: activeBaseUrl,
+            ),
+            isFalse,
+            reason: rejectedUrl,
+          );
+        }
+
+        // Non-RFC 1918 base URL (loopback or public IP) must also be rejected.
+        expect(
+          OpenfinServerUrlValidator.isVerifiedLanCastRelayUrl(
+            'http://127.0.0.1:54321/c/$activeToken/Videos/item1/stream.mp4',
+            expectedRelayBaseUrl: 'http://127.0.0.1:54321/c/$activeToken',
+          ),
+          isFalse,
+        );
+      },
+    );
   });
 }
