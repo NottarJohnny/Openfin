@@ -2,7 +2,6 @@ package com.openfin.openfin_mobile
 
 import android.Manifest
 import android.app.Activity
-import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -22,9 +21,10 @@ import io.flutter.plugin.common.MethodChannel
  *
  * - `MethodChannel("com.openfin.openfin_mobile/vpn_cast_foreground")`:
  *   starts and stops [OpenfinVpnCastRelayService], checks/requests Android 13+
- *   `POST_NOTIFICATIONS` non-destructively, and catches Android 12+
- *   [ForegroundServiceStartNotAllowedException] cleanly so Flutter can abort
- *   relay startup without leaking sockets or locks.
+ *   `POST_NOTIFICATIONS` non-destructively, and catches `IllegalStateException`
+ *   (including Android 12+ `ForegroundServiceStartNotAllowedException` without
+ *   referencing API 31 symbols directly) cleanly so Flutter can abort relay
+ *   startup without leaking sockets or locks.
  * - `EventChannel("com.openfin.openfin_mobile/vpn_cast_foreground_events")`:
  *   forwards `"disconnectRequested"` whenever the user taps **Disconnect** on
  *   the persistent notification.
@@ -49,8 +49,19 @@ class OpenfinVpnCastForegroundBridge(
         methodChannel.setMethodCallHandler(this)
         eventChannel.setStreamHandler(this)
         OpenfinVpnCastRelayService.disconnectListener = {
-            mainHandler.post {
-                eventSink?.success(EVENT_DISCONNECT_REQUESTED)
+            if (Looper.myLooper() == Looper.getMainLooper()) {
+                val sink = eventSink
+                if (sink != null) {
+                    sink.success(EVENT_DISCONNECT_REQUESTED)
+                    true
+                } else {
+                    false
+                }
+            } else {
+                mainHandler.post {
+                    eventSink?.success(EVENT_DISCONNECT_REQUESTED)
+                }
+                eventSink != null
             }
         }
     }
@@ -87,13 +98,6 @@ class OpenfinVpnCastForegroundBridge(
                         serviceIntent,
                     )
                     result.success(true)
-                } catch (notAllowed: ForegroundServiceStartNotAllowedException) {
-                    result.error(
-                        "FOREGROUND_SERVICE_START_FAILED",
-                        notAllowed.message
-                            ?: "Android denied foreground service promotion in background.",
-                        null,
-                    )
                 } catch (securityError: SecurityException) {
                     result.error(
                         "FOREGROUND_SERVICE_START_FAILED",
@@ -102,10 +106,15 @@ class OpenfinVpnCastForegroundBridge(
                         null,
                     )
                 } catch (illegalState: IllegalStateException) {
+                    // WHY: Catching `IllegalStateException` handles both API 24–30
+                    // background start rejections and API 31+
+                    // `ForegroundServiceStartNotAllowedException` (a subclass of
+                    // `IllegalStateException`) without referencing API 31 classes
+                    // that would fail verification on Android API 24–30 devices.
                     result.error(
                         "FOREGROUND_SERVICE_START_FAILED",
                         illegalState.message
-                            ?: "IllegalStateException starting VPN Cast foreground service.",
+                            ?: "Android denied VPN Cast foreground service start.",
                         null,
                     )
                 }

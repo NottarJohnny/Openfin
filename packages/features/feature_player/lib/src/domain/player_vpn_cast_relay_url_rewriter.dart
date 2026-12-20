@@ -130,6 +130,7 @@ abstract final class PlayerVpnCastRelayUrlRewriter {
       mediaUrl: rewrittenMediaUrl,
       contentType: request.contentType,
       title: request.title,
+      subtitle: request.subtitle,
       artworkUrl: rewrittenArtworkUrl,
       startPosition: request.startPosition,
       autoPlay: request.autoPlay,

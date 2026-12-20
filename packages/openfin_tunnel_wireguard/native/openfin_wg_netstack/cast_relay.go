@@ -341,7 +341,9 @@ func (c *lanCastRelay) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if isHlsPlaylistResponse(upstreamPath, resp.Header, resp.StatusCode) {
+	// WHY: Skip playlist body buffering on `HEAD` requests so upstream
+	// `Content-Length` metadata is preserved instead of being overwritten with 0.
+	if r.Method != http.MethodHead && isHlsPlaylistResponse(upstreamPath, resp.Header, resp.StatusCode) {
 		c.serveRewrittenCastHlsPlaylist(w, resp, upstreamPath, capabilityPrefix, snapshot)
 		return
 	}

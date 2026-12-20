@@ -3753,6 +3753,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       unawaited(
         disconnectCastSession(
           overrideNoticeKind: PlayerTransientNoticeKind.castVpnRelayStartFailed,
+          overrideAutoPlay: !_isAppBackgrounded && state.effectiveIsPlaying,
         ),
       );
     }
@@ -3855,10 +3856,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       if (!_isIntentionalCastDisconnect) {
         final Duration lastRemotePosition = previousCastState.position;
         final bool wasPlaying = previousCastState.isPlaying;
-        final bool shouldAutoPlay =
-            !(nextCastState.wasDisconnectedFromNotification &&
-                _isAppBackgrounded) &&
-            wasPlaying;
+        // WHY: Never auto-resume audible local playback when Openfin is
+        // backgrounded or screen-locked, regardless of whether the disconnect
+        // came from the Android notification or an unexpected receiver drop.
+        final bool shouldAutoPlay = !_isAppBackgrounded && wasPlaying;
         unawaited(
           _handoffCastToLocal(
             resumePosition: lastRemotePosition,

@@ -45,6 +45,7 @@ type activeTunnelRuntime struct {
 	bridge          *loopbackCapabilityBridge
 	castRelay       *lanCastRelay
 	castRelayMutex  sync.Mutex
+	stopped         bool
 }
 
 type openStreamEntry struct {
@@ -344,6 +345,16 @@ func openfin_wg_start_cast_relay(configJsonCStr *C.char) *C.char {
 
 	rt.castRelayMutex.Lock()
 	defer rt.castRelayMutex.Unlock()
+
+	// WHY: Guard against concurrent `stopActiveRuntime()` tearing down the
+	// WireGuard runtime after `activeRuntime` was read under `runtimeMutex`.
+	if rt.stopped {
+		return encodeJSONCString(castRelayStartResponsePayload{
+			Ok:        false,
+			ErrorCode: "OPENFIN_WIREGUARD_NOT_CONNECTED",
+			Message:   "WireGuard tunnel is not connected",
+		})
+	}
 
 	// Tear down any previous LAN Cast relay instance before binding a fresh one.
 	if rt.castRelay != nil {
@@ -685,6 +696,7 @@ func stopActiveRuntime() {
 
 	if rt != nil {
 		rt.castRelayMutex.Lock()
+		rt.stopped = true
 		if rt.castRelay != nil {
 			rt.castRelay.Close()
 			rt.castRelay = nil

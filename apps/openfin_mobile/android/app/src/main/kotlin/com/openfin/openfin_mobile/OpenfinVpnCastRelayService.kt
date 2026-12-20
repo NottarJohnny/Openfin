@@ -10,9 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
 import android.os.Build
-import android.os.Handler
 import android.os.IBinder
-import android.os.Looper
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -51,10 +49,9 @@ class OpenfinVpnCastRelayService : Service() {
         private const val WAKE_LOCK_TAG = "Openfin:VpnCastRelayWakeLock"
 
         @Volatile
-        var disconnectListener: (() -> Unit)? = null
+        var disconnectListener: (() -> Boolean)? = null
     }
 
-    private val mainHandler = Handler(Looper.getMainLooper())
     private var wifiLock: WifiManager.WifiLock? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -81,20 +78,38 @@ class OpenfinVpnCastRelayService : Service() {
                 } else {
                     0
                 }
-                ServiceCompat.startForeground(
-                    this,
-                    NOTIFICATION_ID,
-                    notification,
-                    serviceType,
-                )
+                try {
+                    ServiceCompat.startForeground(
+                        this,
+                        NOTIFICATION_ID,
+                        notification,
+                        serviceType,
+                    )
+                } catch (_: SecurityException) {
+                    releaseLocks()
+                    stopSelf()
+                    return START_NOT_STICKY
+                } catch (_: IllegalStateException) {
+                    // WHY: Protects against Android 12+ background FGS promotion
+                    // rejections without crashing the process or leaking locks.
+                    releaseLocks()
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
                 acquireLocks()
             }
             ACTION_DISCONNECT -> {
                 releaseLocks()
-                endNativeCastSessionBestEffort()
+                // WHY: `onStartCommand` runs on the Android main looper. Notify
+                // Flutter synchronously BEFORE ending any native Cast session so
+                // `PlayerSessionNotifier` processes the intentional disconnect
+                // (and pauses local playback when backgrounded) ahead of native
+                // `cast_events` emitting `disconnected`. If Flutter is detached,
+                // end the native Cast session directly as a safety fallback.
                 val listener = disconnectListener
-                if (listener != null) {
-                    mainHandler.post { listener.invoke() }
+                val handledByFlutter = listener?.invoke() == true
+                if (!handledByFlutter) {
+                    endNativeCastSessionBestEffort()
                 }
                 ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
                 stopSelf()
