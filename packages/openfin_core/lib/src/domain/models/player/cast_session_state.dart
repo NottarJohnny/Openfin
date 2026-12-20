@@ -21,6 +21,7 @@ final class CastSessionState {
     this.activeAudioTrackId,
     this.activeSubtitleTrackId,
     this.error,
+    this.wasDisconnectedFromNotification = false,
   });
 
   /// Sentinel disconnected snapshot used before any Cast session starts.
@@ -56,6 +57,11 @@ final class CastSessionState {
   /// Optional structured error reported on connection or media failure.
   final OpenfinError? error;
 
+  /// Whether this disconnected transition was initiated from the Android VPN
+  /// Cast persistent notification's **Disconnect** action so the player knows
+  /// to restore local playback paused when backgrounded.
+  final bool wasDisconnectedFromNotification;
+
   /// Whether a Cast receiver is currently connected.
   bool get isConnected => connectionState == CastConnectionState.connected;
 
@@ -87,6 +93,7 @@ final class CastSessionState {
     bool clearActiveSubtitleTrackId = false,
     OpenfinError? error,
     bool clearError = false,
+    bool? wasDisconnectedFromNotification,
   }) {
     return CastSessionState(
       connectionState: connectionState ?? this.connectionState,
@@ -105,6 +112,9 @@ final class CastSessionState {
           ? null
           : (activeSubtitleTrackId ?? this.activeSubtitleTrackId),
       error: clearError ? null : (error ?? this.error),
+      wasDisconnectedFromNotification:
+          wasDisconnectedFromNotification ??
+          this.wasDisconnectedFromNotification,
     );
   }
 
@@ -123,7 +133,9 @@ final class CastSessionState {
         other.isMuted == isMuted &&
         other.activeAudioTrackId == activeAudioTrackId &&
         other.activeSubtitleTrackId == activeSubtitleTrackId &&
-        other.error == error;
+        other.error == error &&
+        other.wasDisconnectedFromNotification ==
+            wasDisconnectedFromNotification;
   }
 
   @override
@@ -138,6 +150,7 @@ final class CastSessionState {
     activeAudioTrackId,
     activeSubtitleTrackId,
     error,
+    wasDisconnectedFromNotification,
   );
 
   @override
@@ -149,7 +162,8 @@ final class CastSessionState {
         'position: $position, '
         'duration: $duration, '
         'volume: $volume, '
-        'isMuted: $isMuted'
+        'isMuted: $isMuted, '
+        'wasDisconnectedFromNotification: $wasDisconnectedFromNotification'
         ')';
   }
 }

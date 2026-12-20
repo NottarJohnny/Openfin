@@ -19,11 +19,17 @@ abstract final class OpenfinServerUrlValidator {
   static const String _schemeAuthoritySeparator = '://';
   static const String _loopbackIpv4Host = '127.0.0.1';
   static const String _capabilityTokenPathMarker = 't';
+  static const String _castRelayTokenPathMarker = 'c';
 
   /// Placeholder replacing 256-bit loopback capability tokens in logs and
   /// `toString()` diagnostics.
   static const String redactedBridgeTokenPlaceholder =
       '<redacted-bridge-token>';
+
+  /// Placeholder replacing 256-bit LAN Cast relay capability tokens in logs and
+  /// `toString()` diagnostics.
+  static const String redactedCastRelayTokenPlaceholder =
+      '<redacted-cast-token>';
 
   static const int _minimumTcpPort = 1;
   static const int _maximumTcpPort = 65535;
@@ -31,6 +37,9 @@ abstract final class OpenfinServerUrlValidator {
   static final RegExp _hexCapabilityTokenPattern = RegExp(r'^[0-9a-fA-F]{64}$');
   static final RegExp _inlineCapabilityTokenRedactionPattern = RegExp(
     r'/t/[0-9a-fA-F]{64}(?=/|$|\?|#)',
+  );
+  static final RegExp _inlineCastRelayTokenRedactionPattern = RegExp(
+    r'/c/[0-9a-fA-F]{64}(?=/|$|\?|#)',
   );
 
   /// Returns `true` when [rawUrl] is a valid `https` server base URL with a
@@ -405,6 +414,136 @@ abstract final class OpenfinServerUrlValidator {
       _inlineCapabilityTokenRedactionPattern,
       '/t/$redactedBridgeTokenPlaceholder',
     );
+  }
+
+  /// Replaces any `/c/<64-hex-token>` LAN Cast relay capability path segment
+  /// inside [input] with `/c/<redacted-cast-token>` so logs and diagnostics
+  /// never leak active Cast relay tokens.
+  static String redactCastRelayToken(String input) {
+    return input.replaceAll(
+      _inlineCastRelayTokenRedactionPattern,
+      '/c/$redactedCastRelayTokenPlaceholder',
+    );
+  }
+
+  /// Redacts both loopback bridge (`/t/<64-hex>`) and LAN Cast relay
+  /// (`/c/<64-hex>`) capability tokens from [input].
+  static String redactCapabilityTokens(String input) {
+    return redactCastRelayToken(redactLoopbackBridgeToken(input));
+  }
+
+  /// Returns `true` when [candidateUrl] is a strictly authorized URL belonging
+  /// to Openfin's currently active session-scoped LAN Cast relay identified by
+  /// [expectedRelayBaseUrl] (`http://<rfc1918-ipv4>:<port>/c/<64-hex-token>`).
+  ///
+  /// Used to enforce the narrow, governed `ADR-0005` / `ADR-0015` cleartext
+  /// exception inside `MethodChannelPlayerCastService.loadMedia`. Rejects:
+  /// - Non-`http` schemes, mismatched host or port, non-RFC 1918 hosts,
+  /// - Missing or mismatched 256-bit hex capability token,
+  /// - Embedded `userInfo` (`@`), URL fragments (`#`), NUL bytes, backslashes,
+  ///   empty/protocol-relative `//` path segments, or `.` / `..` traversal
+  ///   (including URL-encoded `%2e`, `%2f`, `%5c`).
+  static bool isVerifiedLanCastRelayUrl(
+    String candidateUrl, {
+    required String expectedRelayBaseUrl,
+  }) {
+    final String trimmedCandidate = candidateUrl.trim();
+    final String trimmedBase = expectedRelayBaseUrl.trim();
+    if (trimmedCandidate.isEmpty || trimmedBase.isEmpty) {
+      return false;
+    }
+
+    final Uri? baseUri = Uri.tryParse(trimmedBase);
+    if (baseUri == null ||
+        baseUri.scheme != _httpScheme ||
+        !baseUri.hasAuthority ||
+        !baseUri.hasPort ||
+        baseUri.port < _minimumTcpPort ||
+        baseUri.port > _maximumTcpPort ||
+        baseUri.userInfo.isNotEmpty ||
+        _rawAuthoritySegment(trimmedBase).contains('@') ||
+        baseUri.hasQuery ||
+        baseUri.hasFragment ||
+        !IpCidrValidator.isRfc1918Ipv4Address(baseUri.host)) {
+      return false;
+    }
+
+    final List<String> baseSegments = baseUri.pathSegments
+        .where((String segment) => segment.isNotEmpty)
+        .toList(growable: false);
+    if (baseSegments.length != 2 ||
+        baseSegments[0] != _castRelayTokenPathMarker ||
+        !_hexCapabilityTokenPattern.hasMatch(baseSegments[1])) {
+      return false;
+    }
+    final String expectedToken = baseSegments[1];
+
+    final Uri? candidateUri = Uri.tryParse(trimmedCandidate);
+    if (candidateUri == null ||
+        candidateUri.scheme != _httpScheme ||
+        !candidateUri.hasAuthority ||
+        !candidateUri.hasPort ||
+        candidateUri.host != baseUri.host ||
+        candidateUri.port != baseUri.port ||
+        candidateUri.userInfo.isNotEmpty ||
+        _rawAuthoritySegment(trimmedCandidate).contains('@') ||
+        candidateUri.hasFragment) {
+      return false;
+    }
+
+    // WHY: Inspect the raw path before any `Uri` normalization so double
+    // slashes (`//`), backslashes, NUL bytes, and URL-encoded traversal tokens
+    // (`%2e`, `%2f`, `%5c`) cannot bypass prefix or allowlist checks.
+    final String rawPath = _rawPathSegment(trimmedCandidate);
+    final String expectedPrefix = '/$_castRelayTokenPathMarker/$expectedToken/';
+    if (!rawPath.startsWith(expectedPrefix) ||
+        rawPath.length <= expectedPrefix.length) {
+      return false;
+    }
+
+    final String lowerRawPath = rawPath.toLowerCase();
+    if (lowerRawPath.contains('//') ||
+        lowerRawPath.contains(r'\') ||
+        lowerRawPath.contains('\x00') ||
+        lowerRawPath.contains('%00') ||
+        lowerRawPath.contains('%2e') ||
+        lowerRawPath.contains('%2f') ||
+        lowerRawPath.contains('%5c')) {
+      return false;
+    }
+
+    final List<String> candidateSegments = rawPath.split('/');
+    for (int index = 1; index < candidateSegments.length; index++) {
+      final String segment = candidateSegments[index];
+      if (segment == '.' || segment == '..') {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  /// Extracts the raw path segment (from the first `/` after the authority to
+  /// `?`, `#`, or end-of-string) without applying `Uri` path normalization.
+  static String _rawPathSegment(String trimmedUrl) {
+    final int authorityMarkerIndex = trimmedUrl.indexOf('//');
+    if (authorityMarkerIndex < 0) {
+      return '';
+    }
+    final int pathStartIndex = trimmedUrl.indexOf(
+      '/',
+      authorityMarkerIndex + 2,
+    );
+    if (pathStartIndex < 0) {
+      return '';
+    }
+    final int queryOrFragmentIndex = trimmedUrl.indexOf(
+      RegExp(r'[?#]'),
+      pathStartIndex,
+    );
+    return queryOrFragmentIndex < 0
+        ? trimmedUrl.substring(pathStartIndex)
+        : trimmedUrl.substring(pathStartIndex, queryOrFragmentIndex);
   }
 
   static String _stripTrailingSlashes(String url) {

@@ -203,6 +203,26 @@ abstract final class OpenfinErrorLocalizationKeys {
   /// Localization key when a requested Cast receiver volume is out of range.
   static const String playerCastInvalidVolume = 'errorPlayerCastInvalidVolume';
 
+  /// Localization key when no private RFC 1918 Wi-Fi/LAN IPv4 address is
+  /// available to bind the VPN Cast relay.
+  static const String playerCastVpnRelayNoLocalNetwork =
+      'errorPlayerCastVpnRelayNoLocalNetwork';
+
+  /// Localization key when the native VPN Cast relay is unavailable in the
+  /// current build.
+  static const String playerCastVpnRelayUnavailable =
+      'errorPlayerCastVpnRelayUnavailable';
+
+  /// Localization key when starting or maintaining the local VPN Cast relay
+  /// fails.
+  static const String playerCastVpnRelayStartFailed =
+      'errorPlayerCastVpnRelayStartFailed';
+
+  /// Localization key when the Android foreground keep-alive service for VPN
+  /// casting fails to start.
+  static const String playerCastVpnRelayForegroundServiceFailed =
+      'errorPlayerCastVpnRelayForegroundServiceFailed';
+
   /// Localization key when a requested engine volume is outside `0.0..100.0`.
   static const String playerInvalidVolume = 'errorPlayerInvalidVolume';
 

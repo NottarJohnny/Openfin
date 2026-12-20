@@ -236,6 +236,27 @@ abstract final class OpenfinErrorCodes {
   static const String playerCastInvalidVolume =
       'OPENFIN_PLAYER_CAST_INVALID_VOLUME';
 
+  /// No private RFC 1918 Wi-Fi or LAN IPv4 address was available on the host
+  /// device to bind the session-scoped VPN Cast relay (for example on a
+  /// cellular-only connection).
+  static const String playerCastVpnRelayNoLocalNetwork =
+      'OPENFIN_PLAYER_CAST_VPN_RELAY_NO_LOCAL_NETWORK';
+
+  /// Embedded LAN Cast relay support is unavailable in the current platform
+  /// build or loaded native `openfin_wg_netstack` library.
+  static const String playerCastVpnRelayUnavailable =
+      'OPENFIN_PLAYER_CAST_VPN_RELAY_UNAVAILABLE';
+
+  /// Starting, updating, or maintaining the session-scoped VPN LAN Cast relay
+  /// failed.
+  static const String playerCastVpnRelayStartFailed =
+      'OPENFIN_PLAYER_CAST_VPN_RELAY_START_FAILED';
+
+  /// Promoting or maintaining the Android Foreground Service required to keep
+  /// VPN Cast relaying alive in the background failed.
+  static const String playerCastVpnRelayForegroundServiceFailed =
+      'OPENFIN_PLAYER_CAST_VPN_RELAY_FOREGROUND_SERVICE_FAILED';
+
   /// Requested software engine volume was outside the valid `0.0..100.0` range.
   static const String playerInvalidVolume = 'OPENFIN_PLAYER_INVALID_VOLUME';
 

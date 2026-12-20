@@ -116,6 +116,13 @@ abstract final class FeatureFlagIds {
   /// AirPlay video casting (`dependsOnFlags: [capabilityPlayerEnabled]`).
   static const String playerFeatureCast = 'player.feature.cast';
 
+  /// Capability flag controlling the embedded session-scoped LAN Cast relay
+  /// proxy that enables Chromecast and AirPlay casting while WireGuard VPN
+  /// transport mode is active
+  /// (`dependsOnFlags: [playerFeatureCast, capabilityVpnWireguardEnabled]`).
+  static const String playerFeatureCastVpnRelay =
+      'player.feature.cast_vpn_relay';
+
   /// Capability flag controlling all Media Detail trailer discovery, ambient
   /// background trailer playback, and the fullscreen **Watch Trailer** action
   /// across Catalogue and Library detail views.

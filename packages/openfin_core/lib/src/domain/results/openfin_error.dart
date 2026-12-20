@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../models/credentials/openfin_server_url_validator.dart';
+
 /// Structured, immutable error payload attached to failed or partially failed
 /// [BaseResult] instances.
 ///
@@ -52,10 +54,12 @@ final class OpenfinError {
 
   @override
   String toString() {
+    final String redactedTechnicalMessage =
+        OpenfinServerUrlValidator.redactCapabilityTokens(technicalMessage);
     return 'OpenfinError('
         'code: $code, '
         'localizationKey: $localizationKey, '
-        'technicalMessage: $technicalMessage'
+        'technicalMessage: $redactedTechnicalMessage'
         ')';
   }
 }
