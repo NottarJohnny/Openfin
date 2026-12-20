@@ -162,6 +162,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   bool _isEnteringPip = false;
   bool _isIntentionalCastDisconnect = false;
   bool _isIntentionalRelayStop = false;
+  bool _hasActiveForegroundKeeper = false;
   bool _isAppBackgrounded = false;
   bool _isCastHandoffInProgress = false;
   bool _hasActiveCastDiscovery = false;
@@ -2750,6 +2751,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
           const StopVpnCastRelayRequest(reason: 'player_disposed'),
         ),
       );
+    }
+    if (_hasActiveForegroundKeeper) {
+      _hasActiveForegroundKeeper = false;
       unawaited(
         _vpnCastForegroundKeeperService.stopForegroundRelay(
           const StopVpnCastForegroundRequest(reason: 'player_disposed'),
@@ -3632,6 +3636,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
           );
           return foregroundResult;
         }
+        _hasActiveForegroundKeeper = true;
 
         // WHY (ADR-0014): Attach the notification disconnect listener lazily
         // strictly while VPN Cast relaying is active so idle sessions maintain
@@ -3693,19 +3698,23 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
 
     if (shouldStopRelay) {
       _isIntentionalRelayStop = true;
-      try {
-        await _vpnCastRelayService.stopRelay(
-          StopVpnCastRelayRequest(reason: reason),
-        );
-      } finally {
-        _isIntentionalRelayStop = false;
-      }
-      await _vpnCastForegroundKeeperService.stopForegroundRelay(
-        StopVpnCastForegroundRequest(reason: reason),
-      );
       if (!_isDisposed && state.isVpnCastRelayActive) {
         state = state.copyWith(isVpnCastRelayActive: false);
       }
+      await _vpnCastRelayService.stopRelay(
+        StopVpnCastRelayRequest(reason: reason),
+      );
+    }
+
+    // WHY: Always stop the Android Foreground Service and release WifiLock /
+    // partial WakeLock whenever `_hasActiveForegroundKeeper` is `true`, even if
+    // the underlying Go relay already tore itself down (e.g. tunnel or Wi-Fi
+    // drop) before `disconnectCastSession` ran.
+    if (_hasActiveForegroundKeeper) {
+      _hasActiveForegroundKeeper = false;
+      await _vpnCastForegroundKeeperService.stopForegroundRelay(
+        StopVpnCastForegroundRequest(reason: reason),
+      );
     }
   }
 
@@ -3726,6 +3735,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     if (session != null) {
+      _isIntentionalRelayStop = false;
       if (!state.isVpnCastRelayActive) {
         state = state.copyWith(isVpnCastRelayActive: true);
       }
@@ -3735,7 +3745,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     if (state.isVpnCastRelayActive) {
       state = state.copyWith(isVpnCastRelayActive: false);
     }
-    if (_isIntentionalRelayStop) {
+    if (_isIntentionalRelayStop || _isIntentionalCastDisconnect) {
+      _isIntentionalRelayStop = false;
       return;
     }
     if (state.isCasting || state.isCastConnecting) {
