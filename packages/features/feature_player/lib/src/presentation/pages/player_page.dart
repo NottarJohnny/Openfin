@@ -218,6 +218,18 @@ final class _PlayerPageState extends ConsumerState<PlayerPage>
           intent: sessionState.activeIntent,
           accessToken: jellyfinSession.accessToken,
         );
+    final bool isIosPlatform = Theme.of(context).platform == TargetPlatform.iOS;
+    final bool isVpnRelayPresentationActive =
+        sessionState.isVpnCastRelayActive ||
+        (sessionState.isVpnTransportActive &&
+            sessionState.isCastVpnRelayEnabled);
+    final String? vpnRelayBadgeLabel = isVpnRelayPresentationActive
+        ? l10n.playerCastVpnRelayBadge
+        : null;
+    final String? iosVpnForegroundBannerMessage =
+        isIosPlatform && isVpnRelayPresentationActive
+        ? l10n.playerCastIosVpnForegroundBanner
+        : null;
 
     return PopScope(
       canPop: false,
@@ -243,6 +255,8 @@ final class _PlayerPageState extends ConsumerState<PlayerPage>
                 castingStatusLabel: l10n.playerCastAmbientStatus(
                   sessionState.castSessionState.connectedDevice?.name ?? '',
                 ),
+                vpnRelayBadgeLabel: vpnRelayBadgeLabel,
+                infoBannerMessage: iosVpnForegroundBannerMessage,
               )
             else
               videoSurfaceBuilder(
@@ -365,9 +379,10 @@ final class _PlayerPageState extends ConsumerState<PlayerPage>
                 connectedDeviceName: sessionState.isCasting
                     ? sessionState.castSessionState.connectedDevice?.name
                     : null,
-                showAirPlayAction:
-                    Theme.of(context).platform == TargetPlatform.iOS,
+                showAirPlayAction: isIosPlatform,
                 airPlayButtonLabel: l10n.playerCastPickerAirPlayButton,
+                vpnRelayBadgeLabel: vpnRelayBadgeLabel,
+                infoBannerMessage: iosVpnForegroundBannerMessage,
                 onSelectDevice: (String deviceId) =>
                     unawaited(notifier.connectCastDevice(deviceId)),
                 onRescan: () => unawaited(notifier.rescanCastDevices()),

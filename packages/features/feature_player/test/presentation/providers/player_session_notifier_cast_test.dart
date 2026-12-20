@@ -644,8 +644,10 @@ void main() {
           playbackService: playbackService,
           deviceControls: deviceControls,
           castService: castService,
-          flagsReader: () =>
-              const PlayerFeatureFlagsState(isVpnTransportActive: true),
+          flagsReader: () => const PlayerFeatureFlagsState(
+            isVpnTransportActive: true,
+            isCastVpnRelayEnabled: false,
+          ),
         );
         addTearDown(() async {
           container.dispose();
@@ -681,7 +683,7 @@ void main() {
     );
 
     // Context: While casting in Web mode at 16:40, network transport switches live from Web to VPN (isVpnTransportActive becomes true).
-    // Expected result: Cleanly disconnects the active Cast session, resumes local playback at 16:40, and shows PlayerTransientNoticeKind.castDisconnectedForVpnMode.
+    // Expected result: Cleanly disconnects the active Cast session, resumes local playback at 16:40, and shows PlayerTransientNoticeKind.castDisconnectedForTransportSwitch.
     testWidgets(
       'featureFlagsChanged_webToVpnWhileCasting_disconnectsCastAndResumesLocally',
       (WidgetTester tester) async {
@@ -746,7 +748,7 @@ void main() {
         expect(finalState.isVpnTransportActive, isTrue);
         expect(
           finalState.transientNoticeKind,
-          PlayerTransientNoticeKind.castDisconnectedForVpnMode,
+          PlayerTransientNoticeKind.castDisconnectedForTransportSwitch,
         );
       },
     );

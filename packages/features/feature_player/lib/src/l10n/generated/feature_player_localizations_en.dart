@@ -266,6 +266,13 @@ class FeaturePlayerLocalizationsEn extends FeaturePlayerLocalizations {
   }
 
   @override
+  String get playerCastVpnRelayBadge => 'Relaying via VPN';
+
+  @override
+  String get playerCastIosVpnForegroundBanner =>
+      'Keep Openfin open in the foreground while casting over VPN so iOS doesn\'t pause the relay.';
+
+  @override
   String get playerNoticeCastConnectionFailed =>
       'Couldn\'t connect to the Cast device. Continuing playback locally.';
 
@@ -287,11 +294,31 @@ class FeaturePlayerLocalizationsEn extends FeaturePlayerLocalizations {
 
   @override
   String get playerNoticeCastUnavailableInVpnMode =>
-      'Chromecast and AirPlay are unavailable while WireGuard VPN mode is active because LAN receivers cannot access private tunnel streams.';
+      'Casting over WireGuard VPN is disabled. Enable Cast over WireGuard VPN in Settings → Modules & Feature Flags to cast in VPN mode.';
 
   @override
   String get playerNoticeCastDisconnectedForVpnMode =>
       'WireGuard VPN mode enabled. Disconnected Cast session and resumed playback locally.';
+
+  @override
+  String get playerNoticeCastVpnRelayDisabledResumedLocally =>
+      'Cast over WireGuard VPN was disabled. Disconnected Cast session and resumed playback locally.';
+
+  @override
+  String get playerNoticeCastDisconnectedForTransportSwitch =>
+      'Network transport mode changed. Disconnected Cast session and resumed playback locally.';
+
+  @override
+  String get playerNoticeCastVpnRelayNoLocalNetwork =>
+      'Connect to the same Wi-Fi network as your TV or Chromecast to cast while WireGuard VPN is active.';
+
+  @override
+  String get playerNoticeCastVpnRelayUnavailable =>
+      'VPN Cast relay is unavailable in this build. Continuing playback locally.';
+
+  @override
+  String get playerNoticeCastVpnRelayStartFailed =>
+      'Local VPN Cast relay was interrupted or couldn\'t start. Resumed playback locally.';
 
   @override
   String get trailerPlayerBadgeLabel => 'Trailer';

@@ -10,6 +10,7 @@ final class PlayerFeatureFlagsState {
     this.isSkipSegmentsEnabled = true,
     this.isAutoplayNextEnabled = true,
     this.isCastEnabled = true,
+    this.isCastVpnRelayEnabled = true,
     this.isVpnTransportActive = false,
   });
 
@@ -28,10 +29,14 @@ final class PlayerFeatureFlagsState {
   /// Effective runtime state of `player.feature.cast`.
   final bool isCastEnabled;
 
+  /// Effective runtime state of `player.feature.cast_vpn_relay`
+  /// (`dependsOnFlags: [playerFeatureCast, capabilityVpnWireguardEnabled]`).
+  final bool isCastVpnRelayEnabled;
+
   /// Whether Openfin's runtime network transport is currently routed over
-  /// `VPN (WireGuard)` (`ADR-0013`), requiring external LAN video casting
-  /// (`Chromecast` / `AirPlay`) to degrade gracefully without transmitting
-  /// device-local `127.0.0.1` capability or private tunnel URLs.
+  /// `VPN (WireGuard)` (`ADR-0013`), routing external LAN video casting through
+  /// the session-scoped embedded LAN Cast relay (`ADR-0015`) when
+  /// [isCastVpnRelayEnabled] is `true`.
   final bool isVpnTransportActive;
 
   @override
@@ -44,6 +49,7 @@ final class PlayerFeatureFlagsState {
         other.isSkipSegmentsEnabled == isSkipSegmentsEnabled &&
         other.isAutoplayNextEnabled == isAutoplayNextEnabled &&
         other.isCastEnabled == isCastEnabled &&
+        other.isCastVpnRelayEnabled == isCastVpnRelayEnabled &&
         other.isVpnTransportActive == isVpnTransportActive;
   }
 
@@ -53,6 +59,7 @@ final class PlayerFeatureFlagsState {
     isSkipSegmentsEnabled,
     isAutoplayNextEnabled,
     isCastEnabled,
+    isCastVpnRelayEnabled,
     isVpnTransportActive,
   );
 
@@ -63,6 +70,7 @@ final class PlayerFeatureFlagsState {
         'isSkipSegmentsEnabled: $isSkipSegmentsEnabled, '
         'isAutoplayNextEnabled: $isAutoplayNextEnabled, '
         'isCastEnabled: $isCastEnabled, '
+        'isCastVpnRelayEnabled: $isCastVpnRelayEnabled, '
         'isVpnTransportActive: $isVpnTransportActive'
         ')';
   }

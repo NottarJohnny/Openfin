@@ -266,6 +266,13 @@ class FeaturePlayerLocalizationsFr extends FeaturePlayerLocalizations {
   }
 
   @override
+  String get playerCastVpnRelayBadge => 'Relais via VPN';
+
+  @override
+  String get playerCastIosVpnForegroundBanner =>
+      'Gardez Openfin au premier plan pendant la diffusion via VPN afin qu\'iOS n\'interrompe pas le relais.';
+
+  @override
   String get playerNoticeCastConnectionFailed =>
       'Impossible de se connecter à l\'appareil Cast. Lecture maintenue en local.';
 
@@ -287,11 +294,31 @@ class FeaturePlayerLocalizationsFr extends FeaturePlayerLocalizations {
 
   @override
   String get playerNoticeCastUnavailableInVpnMode =>
-      'Chromecast et AirPlay sont indisponibles lorsque le mode VPN WireGuard est actif, car les récepteurs du réseau local ne peuvent pas accéder aux flux privés du tunnel.';
+      'La diffusion via VPN WireGuard est désactivée. Activez « Diffusion via VPN WireGuard » dans Paramètres → Modules et drapeaux pour diffuser en mode VPN.';
 
   @override
   String get playerNoticeCastDisconnectedForVpnMode =>
       'Mode VPN WireGuard activé. Session Cast interrompue et lecture reprise en local.';
+
+  @override
+  String get playerNoticeCastVpnRelayDisabledResumedLocally =>
+      'La diffusion via VPN WireGuard a été désactivée. Session Cast interrompue et lecture reprise en local.';
+
+  @override
+  String get playerNoticeCastDisconnectedForTransportSwitch =>
+      'Mode de transport réseau modifié. Session Cast interrompue et lecture reprise en local.';
+
+  @override
+  String get playerNoticeCastVpnRelayNoLocalNetwork =>
+      'Connectez-vous au même réseau Wi-Fi que votre téléviseur ou Chromecast pour diffuser avec le VPN WireGuard actif.';
+
+  @override
+  String get playerNoticeCastVpnRelayUnavailable =>
+      'Le relais Cast VPN est indisponible dans cette version. Lecture maintenue en local.';
+
+  @override
+  String get playerNoticeCastVpnRelayStartFailed =>
+      'Le relais Cast VPN local a été interrompu ou n\'a pas pu démarrer. Lecture reprise en local.';
 
   @override
   String get trailerPlayerBadgeLabel => 'Bande-annonce';

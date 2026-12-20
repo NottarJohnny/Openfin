@@ -65,6 +65,18 @@ abstract final class PlayerModuleManifest {
             FeatureFlagIds.capabilityPlayerEnabled,
           ],
         ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.playerFeatureCastVpnRelay,
+          scope: FeatureFlagScope.capability,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagPlayerFeatureCastVpnRelayTitle',
+          descriptionKey: 'flagPlayerFeatureCastVpnRelayDescription',
+          dependsOnFlags: const <String>[
+            FeatureFlagIds.playerFeatureCast,
+            FeatureFlagIds.capabilityVpnWireguardEnabled,
+          ],
+        ),
       ],
     );
   }
