@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../tokens/glass_surface_level.dart';
@@ -20,7 +21,9 @@ final class GlassPopoverMenuSurfaceWidget extends StatelessWidget {
     this.customBody,
     this.width = defaultWidth,
     this.maxHeight = defaultMaxHeight,
+    this.focusScopeNode,
     this.onDismissAfterSelect,
+    this.onDismissRequested,
     super.key,
   });
 
@@ -47,9 +50,21 @@ final class GlassPopoverMenuSurfaceWidget extends StatelessWidget {
   /// Maximum surface height in logical pixels before internal scrolling.
   final double maxHeight;
 
+  /// Optional external [FocusScopeNode] owned by the hosting overlay trigger
+  /// so focus can be explicitly transferred into the popover on open (even
+  /// inside an [OverlayPortal] outside the current [ModalRoute]).
+  final FocusScopeNode? focusScopeNode;
+
   /// Optional callback invoked when any [GlassPopoverMenuTileWidget] is
   /// activated so the hosting overlay dismisses immediately.
   final VoidCallback? onDismissAfterSelect;
+
+  /// Optional callback invoked when the user presses D-Pad `BACK` or `Escape`
+  /// while focus is inside the popover surface.
+  ///
+  /// Falls back to [onDismissAfterSelect] when omitted so standalone popovers
+  /// still consume `BACK` without leaking to underlying detail or shell layers.
+  final VoidCallback? onDismissRequested;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +75,21 @@ final class GlassPopoverMenuSurfaceWidget extends StatelessWidget {
     final bool hasHeader = trimmedTitle != null && trimmedTitle.isNotEmpty;
 
     return FocusScope(
+      node: focusScopeNode,
       autofocus: true,
+      onKeyEvent: (FocusNode node, KeyEvent event) {
+        if (event is KeyDownEvent &&
+            (event.logicalKey == LogicalKeyboardKey.goBack ||
+                event.logicalKey == LogicalKeyboardKey.escape)) {
+          final VoidCallback? dismissCallback =
+              onDismissRequested ?? onDismissAfterSelect;
+          if (dismissCallback != null) {
+            dismissCallback();
+            return KeyEventResult.handled;
+          }
+        }
+        return KeyEventResult.ignored;
+      },
       child: ConstrainedBox(
         constraints: BoxConstraints(
           minWidth: width,

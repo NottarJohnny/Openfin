@@ -347,6 +347,7 @@ final class _CatalogueModulePageState
             isFiltersFeatureEnabled: flags.isFiltersEnabled,
             canUseDiscoveryFilters: viewState.canUseDiscoveryFilters,
             activeFilterCount: viewState.activeFilterCount,
+            isBackInterceptEnabled: selectedItem == null,
             isRefreshing: _isRefreshing,
             onRefresh: () => unawaited(_handleManualRefresh()),
             onTabSelected: _handleTabSelected,

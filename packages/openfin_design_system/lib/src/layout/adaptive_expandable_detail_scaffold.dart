@@ -102,6 +102,17 @@ final class _AdaptiveExpandableDetailScaffoldState
     _detailFocusScopeNode = FocusScopeNode(
       debugLabel: 'expandable_detail_content_scope',
     );
+    if (widget.detail != null &&
+        widget.detailPresentationMode ==
+            AdaptiveDetailPresentationMode.fullscreen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            widget.detail != null &&
+            _detailFocusScopeNode.context != null) {
+          _focusScopeOrFirstDescendant(_detailFocusScopeNode);
+        }
+      });
+    }
   }
 
   @override
@@ -111,11 +122,13 @@ final class _AdaptiveExpandableDetailScaffoldState
     final bool hasDetail = widget.detail != null;
 
     if (!hadDetail && hasDetail) {
-      // WHY: Capture the originating master focus node (for example, poster
-      // card #N) before the detail overlay or fullscreen pane takes focus, so
-      // closing detail via BACK returns D-Pad focus to the exact same card.
+      // WHY: Capture the originating interactive master FocusNode (for example,
+      // poster card #N) before the detail overlay or fullscreen pane takes
+      // focus, so closing detail via BACK returns D-Pad focus to the exact
+      // same card rather than a bare FocusScopeNode.
       final FocusNode? currentFocus = FocusManager.instance.primaryFocus;
       if (currentFocus != null &&
+          currentFocus is! FocusScopeNode &&
           currentFocus.context != null &&
           !_isDescendantOfDetailScope(currentFocus)) {
         _previousMasterFocusNode = currentFocus;
@@ -127,7 +140,7 @@ final class _AdaptiveExpandableDetailScaffoldState
           if (mounted &&
               widget.detail != null &&
               _detailFocusScopeNode.context != null) {
-            _detailFocusScopeNode.requestFocus();
+            _focusScopeOrFirstDescendant(_detailFocusScopeNode);
           }
         });
       }
@@ -135,25 +148,66 @@ final class _AdaptiveExpandableDetailScaffoldState
       // WHY: Restore focus after the frame in which Master exits Offstage so
       // the originating card's RenderObject and FocusNode are active again. If
       // the list refreshed while detail was open and the original card was
-      // disposed, fall back cleanly to `_masterFocusScopeNode` so focus never
-      // strands on a dead node.
+      // disposed, fall back cleanly to the first focusable descendant inside
+      // `_masterFocusScopeNode` so focus never strands on a dead or bare node.
       final FocusNode? capturedMasterNode = _previousMasterFocusNode;
       _previousMasterFocusNode = null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || widget.detail != null) {
           return;
         }
-        if (capturedMasterNode != null &&
-            capturedMasterNode.canRequestFocus &&
-            capturedMasterNode.context != null) {
-          capturedMasterNode.requestFocus();
+        if (_isLiveFocusableNode(capturedMasterNode)) {
+          capturedMasterNode!.requestFocus();
           return;
         }
         if (_masterFocusScopeNode.context != null) {
-          _masterFocusScopeNode.requestFocus();
+          _focusScopeOrFirstDescendant(_masterFocusScopeNode);
         }
       });
     }
+  }
+
+  /// Returns `true` when [node] is still attached to an active mounted
+  /// [FocusScopeNode] and eligible to receive D-Pad focus.
+  ///
+  /// Checking `node.parent != null` and `node.context?.mounted ?? false`
+  /// guards against detached `FocusNode` instances whose stale `context`
+  /// reference has not yet been cleared by Flutter's `FocusAttachment.detach`.
+  bool _isLiveFocusableNode(FocusNode? node) {
+    return node != null &&
+        node is! FocusScopeNode &&
+        node.canRequestFocus &&
+        !node.skipTraversal &&
+        node.parent != null &&
+        (node.context?.mounted ?? false);
+  }
+
+  /// Transfers focus into [scopeNode] and advances onto a live interactive
+  /// descendant whenever [scopeNode] has no remembered non-scope focused child,
+  /// ensuring a visible TV focus ring instead of landing on a bare container.
+  void _focusScopeOrFirstDescendant(FocusScopeNode scopeNode) {
+    if (scopeNode.context == null) {
+      return;
+    }
+
+    FocusNode? rememberedLeaf = scopeNode.focusedChild;
+    while (rememberedLeaf is FocusScopeNode) {
+      rememberedLeaf = rememberedLeaf.focusedChild;
+    }
+    if (_isLiveFocusableNode(rememberedLeaf)) {
+      rememberedLeaf!.requestFocus();
+      return;
+    }
+
+    for (final FocusNode descendant in scopeNode.traversalDescendants) {
+      if (_isLiveFocusableNode(descendant)) {
+        descendant.requestFocus();
+        return;
+      }
+    }
+
+    scopeNode.requestFocus();
+    scopeNode.nextFocus();
   }
 
   bool _isDescendantOfDetailScope(FocusNode node) {
@@ -253,7 +307,6 @@ final class _AdaptiveExpandableDetailScaffoldState
                                       node: _masterFocusScopeNode,
                                       canRequestFocus: !hasDetail,
                                       descendantsAreFocusable: !hasDetail,
-                                      descendantsAreTraversable: !hasDetail,
                                       child: GlassSurfaceWidget(
                                         enableBlur: !hasDetail,
                                         borderRadius: OpenfinRadius.pane,

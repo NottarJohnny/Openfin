@@ -74,6 +74,7 @@ final class _OpenfinTvModularShellPageState
   late final FocusScopeNode _railFocusScopeNode;
   late final FocusScopeNode _contentFocusScopeNode;
   bool _isExitDialogOpen = false;
+  bool _isLeafFocusRecoveryScheduled = false;
 
   @override
   void initState() {
@@ -84,10 +85,29 @@ final class _OpenfinTvModularShellPageState
     _contentFocusScopeNode = FocusScopeNode(
       debugLabel: 'openfin_tv_content_scope',
     );
+    FocusManager.instance.addListener(_handleGlobalFocusChanged);
+    // WHY: On TV cold start, `FocusScope(autofocus: true)` lands on the bare
+    // `_contentFocusScopeNode` with zero visible focus ring unless an
+    // interactive descendant claims focus. Advance focus to the first
+    // interactive control after the initial frame settles.
+    _scheduleEnsureContentLeafFocus();
+  }
+
+  @override
+  void didUpdateWidget(covariant OpenfinTvModularShellPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // WHY: When the active route changes (for example via live module flag
+    // redirect or Rail activation), ensure the newly mounted destination lands
+    // focus on an interactive descendant instead of a bare FocusScopeNode.
+    if (oldWidget.currentLocation != widget.currentLocation &&
+        !_railFocusScopeNode.hasFocus) {
+      _scheduleEnsureContentLeafFocus();
+    }
   }
 
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_handleGlobalFocusChanged);
     _railFocusScopeNode.dispose();
     _contentFocusScopeNode.dispose();
     super.dispose();
@@ -106,9 +126,90 @@ final class _OpenfinTvModularShellPageState
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _contentFocusScopeNode.context != null) {
-        _contentFocusScopeNode.requestFocus();
+        _focusScopeOrFirstDescendant(_contentFocusScopeNode);
       }
     });
+  }
+
+  /// Observes [FocusManager] so that whenever an async state swap inside the
+  /// active page (such as credential restoration replacing a recovery screen
+  /// with Catalogue or Library) unmounts the focused widget and drops primary
+  /// focus onto a bare [FocusScopeNode], focus recovers onto the first live
+  /// interactive descendant inside [_contentFocusScopeNode].
+  void _handleGlobalFocusChanged() {
+    if (!mounted || _railFocusScopeNode.hasFocus || _isExitDialogOpen) {
+      return;
+    }
+    final FocusNode? currentFocus = FocusManager.instance.primaryFocus;
+    if (currentFocus != null && currentFocus is! FocusScopeNode) {
+      return;
+    }
+    _scheduleEnsureContentLeafFocus();
+  }
+
+  void _scheduleEnsureContentLeafFocus() {
+    if (_isLeafFocusRecoveryScheduled) {
+      return;
+    }
+    _isLeafFocusRecoveryScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _isLeafFocusRecoveryScheduled = false;
+      if (!mounted ||
+          _railFocusScopeNode.hasFocus ||
+          _isExitDialogOpen ||
+          _contentFocusScopeNode.context == null) {
+        return;
+      }
+      final ModalRoute<Object?>? activeRoute = ModalRoute.of(context);
+      if (activeRoute != null && !activeRoute.isCurrent) {
+        return;
+      }
+      final FocusNode? currentFocus = FocusManager.instance.primaryFocus;
+      if (currentFocus == null || currentFocus is FocusScopeNode) {
+        _focusScopeOrFirstDescendant(_contentFocusScopeNode);
+      }
+    });
+  }
+
+  /// Returns `true` when [node] is still attached to a mounted parent scope
+  /// and eligible to receive D-Pad focus.
+  bool _isLiveFocusableNode(FocusNode? node) {
+    return node != null &&
+        node is! FocusScopeNode &&
+        node.canRequestFocus &&
+        !node.skipTraversal &&
+        node.parent != null &&
+        (node.context?.mounted ?? false);
+  }
+
+  /// Transfers focus into [scopeNode] and advances onto a live interactive
+  /// descendant whenever [scopeNode] has no remembered non-scope focused child,
+  /// preventing invisible bare-[FocusScopeNode] landings on TV cold start and
+  /// Rail-to-content transitions.
+  void _focusScopeOrFirstDescendant(FocusScopeNode scopeNode) {
+    if (scopeNode.context == null) {
+      return;
+    }
+
+    FocusNode? rememberedLeaf = scopeNode.focusedChild;
+    while (rememberedLeaf is FocusScopeNode) {
+      rememberedLeaf = rememberedLeaf.focusedChild;
+    }
+    if (_isLiveFocusableNode(rememberedLeaf)) {
+      rememberedLeaf!.requestFocus();
+      return;
+    }
+
+    for (final FocusNode descendant in scopeNode.traversalDescendants) {
+      if (_isLiveFocusableNode(descendant)) {
+        descendant.requestFocus();
+        return;
+      }
+    }
+
+    if (!scopeNode.hasFocus) {
+      scopeNode.requestFocus();
+    }
   }
 
   /// Handles `LEFT` edge escape from [_contentFocusScopeNode] into

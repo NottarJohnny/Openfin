@@ -430,6 +430,7 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
             isSearchActive: viewState.isSearchActive,
             isFiltersFeatureEnabled: flags.isFiltersEnabled,
             activeFilterCount: viewState.activeTabFilterCount,
+            isBackInterceptEnabled: selectedItem == null,
             isRefreshing: _isRefreshing,
             onRefresh: () => unawaited(_handleManualRefresh()),
             onTabSelected: notifier.selectTab,

@@ -22,6 +22,7 @@ final class CatalogueTopControlBarWidget extends StatelessWidget {
     required this.onOpenFilters,
     this.isRefreshing = false,
     this.onRefresh,
+    this.isBackInterceptEnabled = true,
     super.key,
   });
 
@@ -63,6 +64,12 @@ final class CatalogueTopControlBarWidget extends StatelessWidget {
   /// Optional callback invoked when the user triggers the D-Pad Refresh action.
   final VoidCallback? onRefresh;
 
+  /// Whether system `BACK` may collapse an active search field.
+  ///
+  /// Disabled while a Media Detail pane is open on the same route so pressing
+  /// `BACK` dismisses only Media Detail and preserves the active search query.
+  final bool isBackInterceptEnabled;
+
   @override
   Widget build(BuildContext context) {
     final FeatureCatalogueLocalizations l10n = FeatureCatalogueLocalizations.of(
@@ -97,6 +104,7 @@ final class CatalogueTopControlBarWidget extends StatelessWidget {
         'catalogue_search_toggle_button',
       ),
       searchFieldKey: const ValueKey<String>('catalogue_search_field'),
+      isBackInterceptEnabled: isBackInterceptEnabled,
       tabOptions: <GlassSegmentedOption<CatalogueTab>>[
         GlassSegmentedOption<CatalogueTab>(
           value: CatalogueTab.movies,

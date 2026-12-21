@@ -91,9 +91,11 @@ final class _GlassAnchoredPopoverTriggerWidgetState
   final GlobalKey _triggerKey = GlobalKey();
   final OverlayPortalController _overlayPortalController =
       OverlayPortalController();
+  late final FocusScopeNode _popoverFocusScopeNode;
 
   GlassAnchoredPopoverController? _ownedController;
   _PopoverAnchorGeometry? _anchorGeometry;
+  FocusNode? _previousFocusNode;
 
   GlassAnchoredPopoverController get _effectiveController =>
       widget.controller ?? _ownedController!;
@@ -101,6 +103,9 @@ final class _GlassAnchoredPopoverTriggerWidgetState
   @override
   void initState() {
     super.initState();
+    _popoverFocusScopeNode = FocusScopeNode(
+      debugLabel: 'glass_anchored_popover_scope',
+    );
     if (widget.controller == null) {
       _ownedController = GlassAnchoredPopoverController();
     }
@@ -139,6 +144,7 @@ final class _GlassAnchoredPopoverTriggerWidgetState
   void dispose() {
     _effectiveController.removeListener(_handleControllerChanged);
     _ownedController?.dispose();
+    _popoverFocusScopeNode.dispose();
     super.dispose();
   }
 
@@ -153,14 +159,90 @@ final class _GlassAnchoredPopoverTriggerWidgetState
       }
       _computeAnchorGeometry();
       if (!_overlayPortalController.isShowing) {
+        // WHY: Capture the originating trigger FocusNode before the OverlayPortal
+        // mounts and steals focus via FocusScope(autofocus: true), so closing
+        // the popover restores D-Pad focus deterministically to the trigger.
+        final FocusNode? currentFocus = FocusManager.instance.primaryFocus;
+        if (currentFocus != null &&
+            currentFocus is! FocusScopeNode &&
+            currentFocus.context != null) {
+          _previousFocusNode = currentFocus;
+        }
         _overlayPortalController.show();
+        _schedulePopoverEntryFocus();
       }
     } else {
       if (_overlayPortalController.isShowing) {
         _overlayPortalController.hide();
+        _scheduleTriggerFocusRestoration();
       }
     }
     setState(() {});
+  }
+
+  /// Transfers focus into [_popoverFocusScopeNode] on the frame the
+  /// [OverlayPortal] mounts so D-Pad navigation and `BACK`/`Escape` handling
+  /// operate immediately inside the popover menu rather than remaining on the
+  /// underlying trigger button.
+  void _schedulePopoverEntryFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !_effectiveController.isOpen ||
+          _popoverFocusScopeNode.context == null) {
+        return;
+      }
+      for (final FocusNode descendant
+          in _popoverFocusScopeNode.traversalDescendants) {
+        if (descendant is! FocusScopeNode &&
+            descendant.canRequestFocus &&
+            !descendant.skipTraversal &&
+            descendant.parent != null &&
+            (descendant.context?.mounted ?? false)) {
+          descendant.requestFocus();
+          return;
+        }
+      }
+      _popoverFocusScopeNode.requestFocus();
+    });
+  }
+
+  /// Restores D-Pad focus to the captured trigger [FocusNode] after the
+  /// overlay unmounts, unless the selected action already navigated to another
+  /// route/dialog or explicitly moved focus to another interactive widget.
+  void _scheduleTriggerFocusRestoration() {
+    final FocusNode? capturedNode = _previousFocusNode;
+    _previousFocusNode = null;
+    if (capturedNode == null) {
+      return;
+    }
+    final ModalRoute<Object?>? triggerRoute = ModalRoute.of(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _effectiveController.isOpen) {
+        return;
+      }
+      if (triggerRoute != null && !triggerRoute.isCurrent) {
+        return;
+      }
+      final FocusNode? currentFocus = FocusManager.instance.primaryFocus;
+      final bool canSafelyRestore =
+          currentFocus == null ||
+          currentFocus is FocusScopeNode ||
+          identical(currentFocus, capturedNode);
+      if (canSafelyRestore &&
+          capturedNode.canRequestFocus &&
+          capturedNode.parent != null &&
+          (capturedNode.context?.mounted ?? false)) {
+        capturedNode.requestFocus();
+      }
+    });
+  }
+
+  Future<bool> _handleSystemBackButton() async {
+    if (!_effectiveController.isOpen) {
+      return false;
+    }
+    _closePopover();
+    return true;
   }
 
   void _computeAnchorGeometry() {
@@ -271,7 +353,10 @@ final class _GlassAnchoredPopoverTriggerWidgetState
 
   @override
   Widget build(BuildContext context) {
-    return OverlayPortal(
+    final bool hasRouterBackDispatcher =
+        Router.maybeOf(context)?.backButtonDispatcher != null;
+
+    final Widget portal = OverlayPortal(
       controller: _overlayPortalController,
       overlayChildBuilder: (BuildContext overlayContext) {
         final _PopoverAnchorGeometry geometry =
@@ -284,7 +369,7 @@ final class _GlassAnchoredPopoverTriggerWidgetState
               opensUpward: false,
             );
 
-        return Stack(
+        Widget overlayContent = Stack(
           children: <Widget>[
             Positioned.fill(
               child: GestureDetector(
@@ -308,11 +393,27 @@ final class _GlassAnchoredPopoverTriggerWidgetState
                 items: widget.items,
                 width: widget.popoverWidth,
                 maxHeight: geometry.maxHeight,
+                focusScopeNode: _popoverFocusScopeNode,
                 onDismissAfterSelect: _closePopover,
+                onDismissRequested: _closePopover,
               ),
             ),
           ],
         );
+
+        // WHY: OverlayPortal renders outside the Navigator route stack. When a
+        // Router BackButtonDispatcher is present (TV and Mobile shells), attach
+        // a LIFO BackButtonListener strictly while open so Android system BACK
+        // dismisses only the popover without leaking to underlying detail or
+        // shell PopScopes.
+        if (Router.maybeOf(overlayContext)?.backButtonDispatcher != null) {
+          overlayContent = BackButtonListener(
+            onBackButtonPressed: _handleSystemBackButton,
+            child: overlayContent,
+          );
+        }
+
+        return overlayContent;
       },
       child: KeyedSubtree(
         key: _triggerKey,
@@ -322,6 +423,21 @@ final class _GlassAnchoredPopoverTriggerWidgetState
           _effectiveController.isOpen,
         ),
       ),
+    );
+
+    if (hasRouterBackDispatcher) {
+      return portal;
+    }
+
+    // Fallback for standalone MaterialApp trees without a Router.
+    return PopScope(
+      canPop: !_effectiveController.isOpen,
+      onPopInvokedWithResult: (bool didPop, Object? popResult) {
+        if (!didPop && _effectiveController.isOpen) {
+          _closePopover();
+        }
+      },
+      child: portal,
     );
   }
 }

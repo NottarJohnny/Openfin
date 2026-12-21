@@ -46,6 +46,7 @@ final class GlassBrowseTopControlBarWidget<T> extends StatefulWidget {
     this.refreshButtonKey,
     this.searchToggleButtonKey,
     this.searchFieldKey,
+    this.isBackInterceptEnabled = true,
     super.key,
   });
 
@@ -124,6 +125,15 @@ final class GlassBrowseTopControlBarWidget<T> extends StatefulWidget {
   /// Optional widget key attached to the expandable [GlassSearchFieldWidget].
   final Key? searchFieldKey;
 
+  /// Whether pressing system `BACK` while the search bar is expanded should
+  /// intercept the pop to collapse and clear search.
+  ///
+  /// Set to `false` whenever an overlying pane on the same [ModalRoute] (such
+  /// as [AdaptiveExpandableDetailScaffold] with an active detail selection)
+  /// owns system `BACK`, ensuring a single `BACK` press closes only the detail
+  /// pane without simultaneously clearing the active search query.
+  final bool isBackInterceptEnabled;
+
   @override
   State<GlassBrowseTopControlBarWidget<T>> createState() =>
       _GlassBrowseTopControlBarWidgetState<T>();
@@ -197,14 +207,16 @@ final class _GlassBrowseTopControlBarWidgetState<T>
   @override
   Widget build(BuildContext context) {
     final bool isSearchVisible = _isSearchExpanded || widget.isSearchActive;
+    final bool shouldInterceptBack =
+        isSearchVisible && widget.isBackInterceptEnabled;
     final Duration expandDuration = context.isReducedMotionActive
         ? OpenfinMotion.instant
         : OpenfinMotion.standard;
 
     return PopScope(
-      canPop: !isSearchVisible,
+      canPop: !shouldInterceptBack,
       onPopInvokedWithResult: (bool didPop, Object? popResult) {
-        if (!didPop && isSearchVisible) {
+        if (!didPop && shouldInterceptBack) {
           _toggleSearch(restoreFocusToToggle: true);
         }
       },
