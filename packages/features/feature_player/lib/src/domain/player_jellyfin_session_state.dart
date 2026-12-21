@@ -13,6 +13,7 @@ final class PlayerJellyfinSessionState {
   const PlayerJellyfinSessionState({
     required this.isConfigured,
     this.serverUrl,
+    this.vpnUpstreamOrigin,
     this.userId,
     this.deviceId,
     this.accessToken,
@@ -25,8 +26,16 @@ final class PlayerJellyfinSessionState {
   /// Whether a valid Jellyfin server URL and session credentials are present.
   final bool isConfigured;
 
-  /// Canonical HTTPS Jellyfin server base URL.
+  /// Active wire Jellyfin server base URL (canonical `https://` in Web mode or
+  /// verified `http://127.0.0.1:<port>/t/<64-hex-token>/jellyfin[...]` in VPN
+  /// mode).
   final String? serverUrl;
+
+  /// Canonical upstream Jellyfin origin (`scheme://host[:port]`) dialed inside
+  /// `gVisor netstack` when `VPN (WireGuard)` mode is active, used to configure
+  /// the embedded LAN Cast relay (`ADR-0015`) without coupling `feature_player`
+  /// to `feature_settings`.
+  final String? vpnUpstreamOrigin;
 
   /// Authenticated Jellyfin user identifier.
   final String? userId;
@@ -57,20 +66,31 @@ final class PlayerJellyfinSessionState {
     return other is PlayerJellyfinSessionState &&
         other.isConfigured == isConfigured &&
         other.serverUrl == serverUrl &&
+        other.vpnUpstreamOrigin == vpnUpstreamOrigin &&
         other.userId == userId &&
         other.deviceId == deviceId &&
         other.accessToken == accessToken;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(isConfigured, serverUrl, userId, deviceId, accessToken);
+  int get hashCode => Object.hash(
+    isConfigured,
+    serverUrl,
+    vpnUpstreamOrigin,
+    userId,
+    deviceId,
+    accessToken,
+  );
 
   @override
   String toString() {
+    final String? redactedServerUrl = serverUrl == null
+        ? null
+        : OpenfinServerUrlValidator.redactCapabilityTokens(serverUrl!);
     return 'PlayerJellyfinSessionState('
         'isConfigured: $isConfigured, '
-        'serverUrl: $serverUrl, '
+        'serverUrl: $redactedServerUrl, '
+        'vpnUpstreamOrigin: $vpnUpstreamOrigin, '
         'userId: $userId, '
         'deviceId: $deviceId, '
         'accessToken: ${JellyfinSessionCredentials.redactedSecretPlaceholder}'

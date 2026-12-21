@@ -45,6 +45,19 @@ void main() {
           OpenfinErrorLocalizationKeys.secureStorageWriteFailed:
               (FeatureSettingsLocalizations l10n) =>
                   l10n.errorSecureStorageWriteFailed,
+          OpenfinErrorLocalizationKeys.playerCastVpnRelayNoLocalNetwork:
+              (FeatureSettingsLocalizations l10n) =>
+                  l10n.errorPlayerCastVpnRelayNoLocalNetwork,
+          OpenfinErrorLocalizationKeys.playerCastVpnRelayUnavailable:
+              (FeatureSettingsLocalizations l10n) =>
+                  l10n.errorPlayerCastVpnRelayUnavailable,
+          OpenfinErrorLocalizationKeys.playerCastVpnRelayStartFailed:
+              (FeatureSettingsLocalizations l10n) =>
+                  l10n.errorPlayerCastVpnRelayStartFailed,
+          OpenfinErrorLocalizationKeys
+                  .playerCastVpnRelayForegroundServiceFailed:
+              (FeatureSettingsLocalizations l10n) =>
+                  l10n.errorPlayerCastVpnRelayForegroundServiceFailed,
           OpenfinErrorLocalizationKeys.unexpected:
               (FeatureSettingsLocalizations l10n) => l10n.errorUnexpected,
         };

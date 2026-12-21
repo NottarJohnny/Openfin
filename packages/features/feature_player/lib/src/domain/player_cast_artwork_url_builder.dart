@@ -11,8 +11,10 @@ abstract final class PlayerCastArtworkUrlBuilder {
   /// Default JPEG quality passed to Jellyfin's image resizer.
   static const int defaultImageQuality = 88;
 
-  /// Builds an authenticated HTTPS Jellyfin image URL for [intent], or returns
-  /// `null` when [serverUrl] is not a valid HTTPS URL.
+  /// Builds an authenticated Jellyfin image URL for [intent] from either a
+  /// canonical Web `https://` URL or a verified WireGuard loopback capability
+  /// bridge URL (`http://127.0.0.1:<port>/t/<64-hex-token>/jellyfin[...]`),
+  /// returning `null` when [serverUrl] fails wire validation.
   ///
   /// Uses `Backdrop/0` for movies and `Primary` for TV series/episodes while
   /// strictly preserving reverse-proxy subpaths (for example
@@ -25,9 +27,8 @@ abstract final class PlayerCastArtworkUrlBuilder {
     if (serverUrl == null) {
       return null;
     }
-    final String? canonicalBase = OpenfinServerUrlValidator.tryNormalizeBaseUrl(
-      serverUrl,
-    );
+    final String? canonicalBase =
+        OpenfinServerUrlValidator.tryNormalizeWireBaseUrl(serverUrl);
     if (canonicalBase == null) {
       return null;
     }

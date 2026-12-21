@@ -1798,4 +1798,27 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   @override
   String get errorMissingVpnModeServerUrl =>
       'No VPN Mode Server URL is configured for this server. Edit Server URLs to add one.';
+
+  @override
+  String get flagPlayerFeatureCastVpnRelayTitle => 'Cast over WireGuard VPN';
+
+  @override
+  String get flagPlayerFeatureCastVpnRelayDescription =>
+      'Relay Jellyfin streams locally to Chromecast and AirPlay receivers while WireGuard VPN mode is active.';
+
+  @override
+  String get errorPlayerCastVpnRelayNoLocalNetwork =>
+      'Connect to the same Wi-Fi network as your Cast receiver to cast over WireGuard VPN.';
+
+  @override
+  String get errorPlayerCastVpnRelayUnavailable =>
+      'VPN Cast relay is not available in this native build.';
+
+  @override
+  String get errorPlayerCastVpnRelayStartFailed =>
+      'Couldn\'t start or maintain the local VPN Cast relay.';
+
+  @override
+  String get errorPlayerCastVpnRelayForegroundServiceFailed =>
+      'Couldn\'t start the Android background relay service for VPN casting.';
 }

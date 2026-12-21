@@ -48,5 +48,37 @@ void main() {
         expect(find.byType(BackdropFilter), findsNothing);
       },
     );
+
+    // Context: PlayerCastAmbientCanvasWidget renders with both a VPN relay badge and an iOS foreground info banner.
+    // Expected result: Renders both the GlassStatusBadgeWidget and GlassCompactNoticeStripWidget while keeping total BackdropFilter layers <= 1.
+    testWidgets('build_withVpnBadgeAndInfoBanner_rendersBothWithinBlurBudget', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapWithTheme(
+          const PlayerCastAmbientCanvasWidget(
+            castingStatusLabel: 'Casting to Living Room TV',
+            vpnRelayBadgeLabel: 'Relaying via VPN',
+            infoBannerMessage:
+                'Keep Openfin open in the foreground while casting over VPN.',
+          ),
+        ),
+      );
+
+      expect(find.text('Casting to Living Room TV'), findsOneWidget);
+      expect(find.text('Relaying via VPN'), findsOneWidget);
+      expect(
+        find.text(
+          'Keep Openfin open in the foreground while casting over VPN.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(GlassStatusBadgeWidget), findsOneWidget);
+      expect(find.byType(GlassCompactNoticeStripWidget), findsOneWidget);
+      final int blurLayerCount = tester
+          .widgetList<BackdropFilter>(find.byType(BackdropFilter))
+          .length;
+      expect(blurLayerCount, lessThanOrEqualTo(1));
+    });
   });
 }

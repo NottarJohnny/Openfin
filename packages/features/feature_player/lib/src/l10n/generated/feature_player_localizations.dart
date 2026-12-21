@@ -578,6 +578,18 @@ abstract class FeaturePlayerLocalizations {
   /// **'Casting to {deviceName}'**
   String playerCastAmbientStatus(String deviceName);
 
+  /// No description provided for @playerCastVpnRelayBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Relaying via VPN'**
+  String get playerCastVpnRelayBadge;
+
+  /// No description provided for @playerCastIosVpnForegroundBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep Openfin open in the foreground while casting over VPN so iOS doesn\'t pause the relay.'**
+  String get playerCastIosVpnForegroundBanner;
+
   /// No description provided for @playerNoticeCastConnectionFailed.
   ///
   /// In en, this message translates to:
@@ -611,7 +623,7 @@ abstract class FeaturePlayerLocalizations {
   /// No description provided for @playerNoticeCastUnavailableInVpnMode.
   ///
   /// In en, this message translates to:
-  /// **'Chromecast and AirPlay are unavailable while WireGuard VPN mode is active because LAN receivers cannot access private tunnel streams.'**
+  /// **'Casting over WireGuard VPN is disabled. Enable Cast over WireGuard VPN in Settings → Modules & Feature Flags to cast in VPN mode.'**
   String get playerNoticeCastUnavailableInVpnMode;
 
   /// No description provided for @playerNoticeCastDisconnectedForVpnMode.
@@ -619,6 +631,36 @@ abstract class FeaturePlayerLocalizations {
   /// In en, this message translates to:
   /// **'WireGuard VPN mode enabled. Disconnected Cast session and resumed playback locally.'**
   String get playerNoticeCastDisconnectedForVpnMode;
+
+  /// No description provided for @playerNoticeCastVpnRelayDisabledResumedLocally.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast over WireGuard VPN was disabled. Disconnected Cast session and resumed playback locally.'**
+  String get playerNoticeCastVpnRelayDisabledResumedLocally;
+
+  /// No description provided for @playerNoticeCastDisconnectedForTransportSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Network transport mode changed. Disconnected Cast session and resumed playback locally.'**
+  String get playerNoticeCastDisconnectedForTransportSwitch;
+
+  /// No description provided for @playerNoticeCastVpnRelayNoLocalNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the same Wi-Fi network as your TV or Chromecast to cast while WireGuard VPN is active.'**
+  String get playerNoticeCastVpnRelayNoLocalNetwork;
+
+  /// No description provided for @playerNoticeCastVpnRelayUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN Cast relay is unavailable in this build. Continuing playback locally.'**
+  String get playerNoticeCastVpnRelayUnavailable;
+
+  /// No description provided for @playerNoticeCastVpnRelayStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Local VPN Cast relay was interrupted or couldn\'t start. Resumed playback locally.'**
+  String get playerNoticeCastVpnRelayStartFailed;
 
   /// No description provided for @trailerPlayerBadgeLabel.
   ///

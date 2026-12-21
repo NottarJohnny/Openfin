@@ -17,10 +17,11 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
   MethodChannelPlayerCastService({
     MethodChannel? methodChannel,
     EventChannel? eventChannel,
+    bool Function(String candidateUrl)? isAuthorizedLanRelayUrl,
   }) : _methodChannel =
            methodChannel ?? const MethodChannel(castMethodChannelName),
-       _eventChannel =
-           eventChannel ?? const EventChannel(castEventChannelName) {
+       _eventChannel = eventChannel ?? const EventChannel(castEventChannelName),
+       _isAuthorizedLanRelayUrl = isAuthorizedLanRelayUrl {
     _sessionController = StreamController<CastSessionState>.broadcast(
       onListen: _ensureEventStreamAttached,
     );
@@ -38,6 +39,7 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
 
   final MethodChannel _methodChannel;
   final EventChannel _eventChannel;
+  final bool Function(String candidateUrl)? _isAuthorizedLanRelayUrl;
   late final StreamController<CastSessionState> _sessionController;
   late final StreamController<List<CastDeviceDescriptor>> _devicesController;
 
@@ -148,38 +150,51 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
 
   @override
   Future<ActionResult> loadMedia(LoadCastMediaRequest request) async {
-    // WHY: ADR-0005 mandates HTTPS-only transport across all media streams so
-    // cleartext `http://` URLs can never be dispatched to Cast receivers.
-    final Uri? parsedUri = Uri.tryParse(request.mediaUrl.trim());
-    if (parsedUri == null ||
-        parsedUri.scheme.toLowerCase() != 'https' ||
-        parsedUri.host.isEmpty) {
-      final bool isCleartext =
-          OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(
-            request.mediaUrl,
-          );
-      return ActionResult.failure(
-        actionType: request.actionType,
-        status: ResultStatus.validationError,
-        error: OpenfinError(
-          code: isCleartext
-              ? OpenfinErrorCodes.insecureHttpUrlRejected
-              : OpenfinErrorCodes.playerCastMediaLoadFailed,
-          localizationKey: isCleartext
-              ? OpenfinErrorLocalizationKeys.insecureHttpUrlRejected
-              : OpenfinErrorLocalizationKeys.playerCastMediaLoadFailed,
-          technicalMessage:
-              'Cast media URL must be a valid HTTPS URL (ADR-0005).',
-        ),
-      );
+    // WHY (ADR-0005 / ADR-0015): All Cast media, subtitle, and artwork URLs
+    // must use `https://` by default. Cleartext `http://` is permitted SOLELY
+    // when `_isAuthorizedLanRelayUrl` confirms the URL matches Openfin's own
+    // currently active, session-scoped RFC 1918 LAN Cast relay host, port, and
+    // 256-bit `/c/<64-hex-token>/` prefix (zero arbitrary LAN/public HTTP).
+    final ActionResult? mediaUrlRejection = _validateCastResourceUrl(
+      rawUrl: request.mediaUrl,
+      actionType: request.actionType,
+      resourceLabel: 'media',
+    );
+    if (mediaUrlRejection != null) {
+      return mediaUrlRejection;
     }
+
+    for (final CastSubtitleTrackDescriptor track in request.subtitleTracks) {
+      final ActionResult? subtitleRejection = _validateCastResourceUrl(
+        rawUrl: track.url,
+        actionType: request.actionType,
+        resourceLabel: 'subtitle',
+      );
+      if (subtitleRejection != null) {
+        return subtitleRejection;
+      }
+    }
+
+    final String? trimmedArtworkUrl = request.artworkUrl?.trim();
+    if (trimmedArtworkUrl != null && trimmedArtworkUrl.isNotEmpty) {
+      final ActionResult? artworkRejection = _validateCastResourceUrl(
+        rawUrl: trimmedArtworkUrl,
+        actionType: request.actionType,
+        resourceLabel: 'artwork',
+      );
+      if (artworkRejection != null) {
+        return artworkRejection;
+      }
+    }
+
+    final Uri parsedUri = Uri.parse(request.mediaUrl.trim());
 
     final List<Map<String, Object?>> serializedTracks = <Map<String, Object?>>[
       for (final CastSubtitleTrackDescriptor track in request.subtitleTracks)
         <String, Object?>{
           'trackId': track.trackId,
           'streamIndex': track.streamIndex,
-          'url': track.url,
+          'url': track.url.trim(),
           'title': track.title,
           'languageCode': track.languageCode,
           'mimeType': track.mimeType,
@@ -194,12 +209,51 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
         'contentType': request.contentType,
         'title': request.title,
         'subtitle': request.subtitle,
-        'artworkUrl': request.artworkUrl,
+        'artworkUrl': trimmedArtworkUrl != null && trimmedArtworkUrl.isNotEmpty
+            ? trimmedArtworkUrl
+            : null,
         'startPositionMs': request.startPosition.inMilliseconds,
         'autoPlay': request.autoPlay,
         'subtitleTracks': serializedTracks,
         'activeSubtitleTrackId': request.activeSubtitleTrackId,
       },
+    );
+  }
+
+  ActionResult? _validateCastResourceUrl({
+    required String rawUrl,
+    required ResultActionType actionType,
+    required String resourceLabel,
+  }) {
+    final String trimmed = rawUrl.trim();
+    final Uri? parsedUri = Uri.tryParse(trimmed);
+    if (parsedUri != null &&
+        parsedUri.scheme.toLowerCase() == 'https' &&
+        parsedUri.host.isNotEmpty) {
+      return null;
+    }
+    if (parsedUri != null &&
+        parsedUri.scheme.toLowerCase() == 'http' &&
+        (_isAuthorizedLanRelayUrl?.call(trimmed) ?? false)) {
+      return null;
+    }
+
+    final bool isCleartext =
+        OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(trimmed);
+    return ActionResult.failure(
+      actionType: actionType,
+      status: ResultStatus.validationError,
+      error: OpenfinError(
+        code: isCleartext
+            ? OpenfinErrorCodes.insecureHttpUrlRejected
+            : OpenfinErrorCodes.playerCastMediaLoadFailed,
+        localizationKey: isCleartext
+            ? OpenfinErrorLocalizationKeys.insecureHttpUrlRejected
+            : OpenfinErrorLocalizationKeys.playerCastMediaLoadFailed,
+        technicalMessage:
+            'Cast $resourceLabel URL must use HTTPS or an authorized active '
+            'Openfin VPN LAN Cast relay session (ADR-0005 / ADR-0015).',
+      ),
     );
   }
 
@@ -366,6 +420,11 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
         ? CastProtocolType.airPlay
         : CastProtocolType.googleCast;
     final Object? rawModel = rawEntry['modelName'];
+    final Object? rawIpAddress = rawEntry['ipAddress'];
+    final String? normalizedIpAddress =
+        rawIpAddress is String && rawIpAddress.trim().isNotEmpty
+        ? IpCidrValidator.tryNormalizeIpAddress(rawIpAddress.trim())
+        : null;
     return CastDeviceDescriptor(
       id: rawId.trim(),
       name: rawName.trim(),
@@ -373,6 +432,7 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
       modelName: rawModel is String && rawModel.trim().isNotEmpty
           ? rawModel.trim()
           : null,
+      ipAddress: normalizedIpAddress,
     );
   }
 
@@ -432,6 +492,8 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
       activeAudioTrackId: activeAudioTrackId,
       activeSubtitleTrackId: activeSubtitleTrackId,
       error: error,
+      wasDisconnectedFromNotification:
+          rawEvent['wasDisconnectedFromNotification'] == true,
     );
   }
 
@@ -467,7 +529,9 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
         error: OpenfinError(
           code: OpenfinErrorCodes.playerCastSessionLost,
           localizationKey: OpenfinErrorLocalizationKeys.playerCastSessionLost,
-          technicalMessage: 'Cast command $methodName failed: $caughtError',
+          technicalMessage: OpenfinServerUrlValidator.redactCapabilityTokens(
+            'Cast command $methodName failed: $caughtError',
+          ),
           cause: caughtError,
           stackTrace: stackTrace,
         ),
@@ -493,12 +557,14 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
     Object? cause,
     StackTrace? stackTrace,
   }) {
+    final String redactedMessage =
+        OpenfinServerUrlValidator.redactCapabilityTokens(technicalMessage);
     return switch (code) {
       'PERMISSION_DENIED' => OpenfinError(
         code: OpenfinErrorCodes.playerCastPermissionDenied,
         localizationKey:
             OpenfinErrorLocalizationKeys.playerCastPermissionDenied,
-        technicalMessage: technicalMessage,
+        technicalMessage: redactedMessage,
         cause: cause,
         stackTrace: stackTrace,
       ),
@@ -506,28 +572,28 @@ final class MethodChannelPlayerCastService implements PlayerCastService {
         code: OpenfinErrorCodes.playerCastDeviceUnreachable,
         localizationKey:
             OpenfinErrorLocalizationKeys.playerCastDeviceUnreachable,
-        technicalMessage: technicalMessage,
+        technicalMessage: redactedMessage,
         cause: cause,
         stackTrace: stackTrace,
       ),
       'MEDIA_LOAD_FAILED' => OpenfinError(
         code: OpenfinErrorCodes.playerCastMediaLoadFailed,
         localizationKey: OpenfinErrorLocalizationKeys.playerCastMediaLoadFailed,
-        technicalMessage: technicalMessage,
+        technicalMessage: redactedMessage,
         cause: cause,
         stackTrace: stackTrace,
       ),
       'SESSION_LOST' => OpenfinError(
         code: OpenfinErrorCodes.playerCastSessionLost,
         localizationKey: OpenfinErrorLocalizationKeys.playerCastSessionLost,
-        technicalMessage: technicalMessage,
+        technicalMessage: redactedMessage,
         cause: cause,
         stackTrace: stackTrace,
       ),
       _ => OpenfinError(
         code: OpenfinErrorCodes.playerCastUnsupported,
         localizationKey: OpenfinErrorLocalizationKeys.playerCastUnsupported,
-        technicalMessage: technicalMessage,
+        technicalMessage: redactedMessage,
         cause: cause,
         stackTrace: stackTrace,
       ),

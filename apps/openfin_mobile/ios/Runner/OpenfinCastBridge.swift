@@ -406,6 +406,18 @@ final class OpenfinCastBridge: NSObject, FlutterStreamHandler {
       emitAirPlaySessionState()
       return
     }
+    #if canImport(GoogleCast)
+    if let session = GCKCastContext.sharedInstance().sessionManager.currentCastSession {
+      emitSessionState(
+        connectionState: "connected",
+        playbackStatus: "idle",
+        connectedDevice: buildGoogleCastDevicePayload(session.device),
+        volume: Double(session.currentDeviceVolume),
+        isMuted: session.currentDeviceMuted
+      )
+      return
+    }
+    #endif
     emitSessionState(connectionState: "disconnected", playbackStatus: "idle")
   }
 
@@ -415,12 +427,7 @@ final class OpenfinCastBridge: NSObject, FlutterStreamHandler {
     let discovery = GCKCastContext.sharedInstance().discoveryManager
     for index in 0..<discovery.deviceCount {
       let device = discovery.device(at: index)
-      devices.append([
-        "id": device.deviceID,
-        "name": device.friendlyName ?? "Chromecast",
-        "protocol": "googleCast",
-        "modelName": device.modelName ?? "",
-      ])
+      devices.append(buildGoogleCastDevicePayload(device))
     }
     #endif
     DispatchQueue.main.async { [weak self] in
@@ -430,6 +437,22 @@ final class OpenfinCastBridge: NSObject, FlutterStreamHandler {
       ])
     }
   }
+
+  #if canImport(GoogleCast)
+  private func buildGoogleCastDevicePayload(_ device: GCKDevice) -> [String: Any] {
+    var payload: [String: Any] = [
+      "id": device.deviceID,
+      "name": device.friendlyName ?? "Chromecast",
+      "protocol": "googleCast",
+      "modelName": device.modelName ?? "",
+    ]
+    if device.networkAddress.addressType == .IPv4,
+       !device.networkAddress.ipAddress.isEmpty {
+      payload["ipAddress"] = device.networkAddress.ipAddress
+    }
+    return payload
+  }
+  #endif
 
   private func emitSessionState(
     connectionState: String,

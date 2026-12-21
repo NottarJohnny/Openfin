@@ -178,7 +178,7 @@ final class WireguardTunnelTelemetry {
   String toString() {
     final String redactedBridgeUrl = loopbackBridgeBaseUrl == null
         ? 'null'
-        : OpenfinServerUrlValidator.redactLoopbackBridgeToken(
+        : OpenfinServerUrlValidator.redactCapabilityTokens(
             loopbackBridgeBaseUrl!,
           );
     return 'WireguardTunnelTelemetry('

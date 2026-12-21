@@ -46,8 +46,10 @@ final class PlayerSessionViewState {
     this.upNextCountdownSeconds = 10,
     this.isUpNextCancelled = false,
     this.isCastFeatureEnabled = true,
+    this.isCastVpnRelayEnabled = true,
     this.isCastSupported = false,
     this.isVpnTransportActive = false,
+    this.isVpnCastRelayActive = false,
     this.castSessionState = CastSessionState.disconnected,
     Iterable<CastDeviceDescriptor> discoveredCastDevices =
         const <CastDeviceDescriptor>[],
@@ -175,13 +177,18 @@ final class PlayerSessionViewState {
   /// Effective runtime state of `player.feature.cast`.
   final bool isCastFeatureEnabled;
 
+  /// Effective runtime state of `player.feature.cast_vpn_relay`.
+  final bool isCastVpnRelayEnabled;
+
   /// Whether the host platform supports Chromecast or AirPlay casting.
   final bool isCastSupported;
 
-  /// Whether Openfin's active transport mode is `VPN (WireGuard)`, disabling
-  /// LAN Chromecast/AirPlay handoff while showing a localized HUD notice when
-  /// tapped.
+  /// Whether Openfin's active transport mode is `VPN (WireGuard)`.
   final bool isVpnTransportActive;
+
+  /// Whether an embedded session-scoped LAN Cast relay is currently active for
+  /// a WireGuard VPN Cast session.
+  final bool isVpnCastRelayActive;
 
   /// Latest remote Cast session snapshot from `PlayerCastService`.
   final CastSessionState castSessionState;
@@ -328,8 +335,10 @@ final class PlayerSessionViewState {
     int? upNextCountdownSeconds,
     bool? isUpNextCancelled,
     bool? isCastFeatureEnabled,
+    bool? isCastVpnRelayEnabled,
     bool? isCastSupported,
     bool? isVpnTransportActive,
+    bool? isVpnCastRelayActive,
     CastSessionState? castSessionState,
     Iterable<CastDeviceDescriptor>? discoveredCastDevices,
     bool? isCastPickerOpen,
@@ -400,8 +409,11 @@ final class PlayerSessionViewState {
           upNextCountdownSeconds ?? this.upNextCountdownSeconds,
       isUpNextCancelled: isUpNextCancelled ?? this.isUpNextCancelled,
       isCastFeatureEnabled: isCastFeatureEnabled ?? this.isCastFeatureEnabled,
+      isCastVpnRelayEnabled:
+          isCastVpnRelayEnabled ?? this.isCastVpnRelayEnabled,
       isCastSupported: isCastSupported ?? this.isCastSupported,
       isVpnTransportActive: isVpnTransportActive ?? this.isVpnTransportActive,
+      isVpnCastRelayActive: isVpnCastRelayActive ?? this.isVpnCastRelayActive,
       castSessionState: castSessionState ?? this.castSessionState,
       discoveredCastDevices:
           discoveredCastDevices ?? this.discoveredCastDevices,

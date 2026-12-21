@@ -37,12 +37,32 @@ enum PlayerTransientNoticeKind {
   /// cleanly and playback resumed locally.
   castDisabledResumedLocally,
 
-  /// User tapped Cast while `VPN (WireGuard)` mode is active; explains why LAN
-  /// Chromecast / AirPlay receivers cannot reach device-local private WireGuard
-  /// streams.
+  /// User tapped Cast while `VPN (WireGuard)` mode is active and
+  /// `player.feature.cast_vpn_relay` is disabled.
   castUnavailableInVpnMode,
 
   /// User switched transport `Web → VPN` while an active Cast session was
-  /// running; Cast disconnected cleanly and playback resumed locally.
+  /// running (legacy alias preserved for compatibility).
   castDisconnectedForVpnMode,
+
+  /// `player.feature.cast_vpn_relay` was disabled live while casting over VPN;
+  /// Cast disconnected cleanly, LAN relay stopped, and playback resumed locally.
+  castVpnRelayDisabledResumedLocally,
+
+  /// User switched network transport (`VPN ↔ Web`) while an active Cast session
+  /// was running; Cast disconnected cleanly, relay stopped, and playback
+  /// resumed locally.
+  castDisconnectedForTransportSwitch,
+
+  /// No private RFC 1918 Wi-Fi/LAN IPv4 address was available on the device
+  /// (for example cellular-only connection); local playback continues.
+  castVpnRelayNoLocalNetwork,
+
+  /// Embedded LAN Cast relay is unavailable in the current native build;
+  /// local playback continues.
+  castVpnRelayUnavailable,
+
+  /// Embedded LAN Cast relay failed to start or was interrupted mid-cast;
+  /// playback resumed locally.
+  castVpnRelayStartFailed,
 }

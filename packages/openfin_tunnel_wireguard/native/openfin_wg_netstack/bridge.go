@@ -25,12 +25,14 @@ const (
 	maxProxyRequestBodyBytes     = 16 * 1024 * 1024
 	maxBufferedHlsPlaylistBytes  = 8 * 1024 * 1024
 	streamCopyBufferSizeBytes    = 128 * 1024
-	bridgeErrorHeaderName        = "X-Openfin-Bridge-Error"
-	redactedCapabilityPathMarker = "/t/<redacted>/"
+	bridgeErrorHeaderName          = "X-Openfin-Bridge-Error"
+	redactedCapabilityPathMarker   = "/t/<redacted>/"
+	redactedCastRelayPathTemplate  = "/c/<redacted-cast-token>$1"
 )
 
 var (
 	capabilityTokenPathPattern = regexp.MustCompile(`/t/[0-9a-fA-F]{64}/`)
+	castRelayTokenPathPattern  = regexp.MustCompile(`/c/[0-9a-fA-F]{64}(/|$|\?|#)`)
 
 	allowedBridgeSlots = map[string]struct{}{
 		"jellyfin": {},
@@ -518,7 +520,8 @@ func classifyBridgeError(err error) string {
 }
 
 func redactCapabilityTokens(input string) string {
-	return capabilityTokenPathPattern.ReplaceAllString(input, redactedCapabilityPathMarker)
+	redacted := capabilityTokenPathPattern.ReplaceAllString(input, redactedCapabilityPathMarker)
+	return castRelayTokenPathPattern.ReplaceAllString(redacted, redactedCastRelayPathTemplate)
 }
 
 func writeSimpleStatus(w http.ResponseWriter, statusCode int, bridgeErrorCode string) {

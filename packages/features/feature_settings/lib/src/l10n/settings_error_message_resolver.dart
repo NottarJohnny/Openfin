@@ -137,6 +137,14 @@ abstract final class SettingsErrorMessageResolver {
         localizations.errorMissingWebModeServerUrl,
       OpenfinErrorLocalizationKeys.missingVpnModeServerUrl =>
         localizations.errorMissingVpnModeServerUrl,
+      OpenfinErrorLocalizationKeys.playerCastVpnRelayNoLocalNetwork =>
+        localizations.errorPlayerCastVpnRelayNoLocalNetwork,
+      OpenfinErrorLocalizationKeys.playerCastVpnRelayUnavailable =>
+        localizations.errorPlayerCastVpnRelayUnavailable,
+      OpenfinErrorLocalizationKeys.playerCastVpnRelayStartFailed =>
+        localizations.errorPlayerCastVpnRelayStartFailed,
+      OpenfinErrorLocalizationKeys.playerCastVpnRelayForegroundServiceFailed =>
+        localizations.errorPlayerCastVpnRelayForegroundServiceFailed,
       _ => localizations.errorUnexpected,
     };
   }

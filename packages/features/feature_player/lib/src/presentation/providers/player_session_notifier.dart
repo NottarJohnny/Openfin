@@ -17,6 +17,8 @@ import '../../domain/player_session_error_kind.dart';
 import '../../domain/player_session_switch_snapshot.dart';
 import '../../domain/player_track_continuity_resolver.dart';
 import '../../domain/player_transient_notice_kind.dart';
+import '../../domain/player_vpn_cast_relay_notice_mapper.dart';
+import '../../domain/player_vpn_cast_relay_url_rewriter.dart';
 import '../../l10n/player_time_formatter.dart';
 import '../state/player_session_view_state.dart';
 import 'jellyfin_playback_service_provider.dart';
@@ -26,6 +28,8 @@ import 'player_engine_factory_provider.dart';
 import 'player_feature_flags_provider.dart';
 import 'player_jellyfin_session_provider.dart';
 import 'player_subtitle_preferences_provider.dart';
+import 'vpn_cast_foreground_keeper_service_provider.dart';
+import 'vpn_cast_relay_service_provider.dart';
 
 /// Auto-disposed family provider managing one active fullscreen playback
 /// session keyed by its launch [MediaPlaybackIntent].
@@ -115,6 +119,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   late final OpenfinPlayerEngine _engine;
   late final PlayerDeviceControlService _deviceControls;
   late final PlayerCastService _castService;
+  late final VpnCastRelayService _vpnCastRelayService;
+  late final VpnCastForegroundKeeperService _vpnCastForegroundKeeperService;
   late final JellyfinPlaybackService _playbackService;
   PlayerJellyfinSessionState _cachedSession = const PlayerJellyfinSessionState(
     isConfigured: false,
@@ -124,6 +130,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   StreamSubscription<bool>? _pipSubscription;
   StreamSubscription<CastSessionState>? _castSessionSubscription;
   StreamSubscription<List<CastDeviceDescriptor>>? _castDevicesSubscription;
+  StreamSubscription<VpnCastRelaySession?>? _vpnCastRelaySubscription;
+  StreamSubscription<void>? _foregroundDisconnectSubscription;
 
   Timer? _hudAutoHideTimer;
   Timer? _progressSyncTimer;
@@ -153,6 +161,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   bool _isTransitioningEpisode = false;
   bool _isEnteringPip = false;
   bool _isIntentionalCastDisconnect = false;
+  bool _isIntentionalRelayStop = false;
+  bool _hasActiveForegroundKeeper = false;
+  bool _isAppBackgrounded = false;
   bool _isCastHandoffInProgress = false;
   bool _hasActiveCastDiscovery = false;
   Duration? _pendingCastHandoffPosition;
@@ -193,6 +204,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     _engine = ref.read(playerEngineFactoryProvider).createEngine();
     _deviceControls = ref.read(playerDeviceControlServiceProvider);
     _castService = ref.read(playerCastServiceProvider);
+    _vpnCastRelayService = ref.read(vpnCastRelayServiceProvider);
+    _vpnCastForegroundKeeperService = ref.read(
+      vpnCastForegroundKeeperServiceProvider,
+    );
     _playbackService = ref.read(jellyfinPlaybackServiceProvider);
     _cachedSession = ref.read(playerJellyfinSessionProvider);
     final PlayerFeatureFlagsState initialFlags = ref.read(
@@ -203,7 +218,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       activeIntent: initialIntent,
       isAwaitingFirstFrame: !initialCastState.isConnected,
       isCastFeatureEnabled: initialFlags.isCastEnabled,
+      isCastVpnRelayEnabled: initialFlags.isCastVpnRelayEnabled,
       isVpnTransportActive: initialFlags.isVpnTransportActive,
+      isVpnCastRelayActive: _vpnCastRelayService.currentSession != null,
       castSessionState: initialCastState,
       discoveredCastDevices: _castService.currentDiscoveredDevices,
     );
@@ -217,6 +234,9 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     );
     _castDevicesSubscription = _castService.discoveredDevicesStream.listen(
       _handleDiscoveredCastDevices,
+    );
+    _vpnCastRelaySubscription = _vpnCastRelayService.sessionStream.listen(
+      _handleVpnCastRelaySessionChanged,
     );
     ref.listen<PlayerFeatureFlagsState>(
       playerFeatureFlagsProvider,
@@ -1036,12 +1056,14 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     if (lifecycle == AppLifecycleState.resumed) {
+      _isAppBackgrounded = false;
       _backgroundPauseGraceTimer?.cancel();
       _isEnteringPip = false;
       return;
     }
     if (lifecycle == AppLifecycleState.paused ||
         lifecycle == AppLifecycleState.hidden) {
+      _isAppBackgrounded = true;
       // WHY: While casting to Chromecast or AirPlay, backgrounding the mobile
       // app must keep remote playback alive and suppress local auto-PiP.
       if (state.isCasting) {
@@ -1102,6 +1124,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       _isIntentionalCastDisconnect = true;
       await _castService.disconnect(const DisconnectCastSessionRequest());
     }
+    await _stopVpnRelayAndForegroundKeeper(reason: 'player_session_closed');
     await _engine.stop(const PlayerPlaybackCommandRequest());
     await _setWakelock(false);
     await _configureAutoPip(false);
@@ -1221,9 +1244,21 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
 
     if (infoResult.isFailure || infoResult.data?.primarySource == null) {
+      if (infoResult.status == ResultStatus.unauthorized &&
+          (state.isCasting || state.isCastConnecting)) {
+        await _stopVpnRelayAndForegroundKeeper(reason: 'session_expired');
+        _isIntentionalCastDisconnect = true;
+        await _castService.disconnect(const DisconnectCastSessionRequest());
+        if (_isDisposed) {
+          return;
+        }
+      }
       state = state.copyWith(
         isInitializing: false,
         isAwaitingFirstFrame: false,
+        castSessionState: infoResult.status == ResultStatus.unauthorized
+            ? CastSessionState.disconnected
+            : state.castSessionState,
         errorKind: _classifyErrorKind(infoResult.status),
         errorTechnicalMessage: infoResult.error?.technicalMessage,
       );
@@ -1352,6 +1387,18 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
 
     if (openResult.isFailure) {
       if (state.isCasting) {
+        if (PlayerVpnCastRelayNoticeMapper.isVpnCastRelayErrorCode(
+          openResult.error?.code,
+        )) {
+          await _recoverFailedCastLoadToLocal(
+            resumePosition: startPosition,
+            autoPlay: true,
+            noticeKind: PlayerVpnCastRelayNoticeMapper.mapError(
+              openResult.error,
+            ),
+          );
+          return;
+        }
         state = state.copyWith(
           isInitializing: false,
           isAwaitingFirstFrame: false,
@@ -1674,8 +1721,17 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
           OpenfinErrorCodes.jellyfinInsufficientPermissions;
       if (!isForbidden && infoResult.status == ResultStatus.unauthorized) {
         _pendingSwitchRollbackSnapshot = null;
+        if (state.isCasting || state.isCastConnecting) {
+          await _stopVpnRelayAndForegroundKeeper(reason: 'session_expired');
+          _isIntentionalCastDisconnect = true;
+          await _castService.disconnect(const DisconnectCastSessionRequest());
+          if (_isDisposed) {
+            return;
+          }
+        }
         state = state.copyWith(
           isSwitchingStream: false,
+          castSessionState: CastSessionState.disconnected,
           errorKind: PlayerSessionErrorKind.sessionExpired,
           errorTechnicalMessage: infoResult.error?.technicalMessage,
         );
@@ -2684,6 +2740,26 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     unawaited(_pipSubscription?.cancel());
     unawaited(_castSessionSubscription?.cancel());
     unawaited(_castDevicesSubscription?.cancel());
+    unawaited(_vpnCastRelaySubscription?.cancel());
+    unawaited(_foregroundDisconnectSubscription?.cancel());
+    _foregroundDisconnectSubscription = null;
+    if (_latestState.isVpnCastRelayActive ||
+        _vpnCastRelayService.currentSession != null) {
+      _isIntentionalRelayStop = true;
+      unawaited(
+        _vpnCastRelayService.stopRelay(
+          const StopVpnCastRelayRequest(reason: 'player_disposed'),
+        ),
+      );
+    }
+    if (_hasActiveForegroundKeeper) {
+      _hasActiveForegroundKeeper = false;
+      unawaited(
+        _vpnCastForegroundKeeperService.stopForegroundRelay(
+          const StopVpnCastForegroundRequest(reason: 'player_disposed'),
+        ),
+      );
+    }
     // WHY: Only invoke native Cast `stopDiscovery` when discovery was actually
     // started so closing a local playback session never wakes up the lazy Cast
     // platform channel unnecessarily.
@@ -2914,17 +2990,28 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         !state.isCastButtonVisible) {
       return;
     }
-    // WHY (ADR-0013): In VPN (WireGuard) mode, video streams transit an
-    // ephemeral device-local `127.0.0.1` loopback capability bridge into
-    // `gVisor netstack` over WireGuard. LAN Chromecast and AirPlay receivers
-    // cannot reach device-local `127.0.0.1` or private tunnel URLs, so tapping
-    // Cast explains why external casting is unavailable without starting LAN
-    // discovery or transmitting loopback/private URLs.
     if (state.isVpnTransportActive) {
-      state = state.copyWith(isHudVisible: true, clearActivePopover: true);
-      _resetHudAutoHideTimer();
-      _showTransientNotice(PlayerTransientNoticeKind.castUnavailableInVpnMode);
-      return;
+      // WHY: When `player.feature.cast_vpn_relay` is disabled in VPN mode,
+      // never open local discovery or transmit `127.0.0.1`/private URLs.
+      if (!state.isCastVpnRelayEnabled) {
+        state = state.copyWith(isHudVisible: true, clearActivePopover: true);
+        _resetHudAutoHideTimer();
+        _showTransientNotice(
+          PlayerTransientNoticeKind.castUnavailableInVpnMode,
+        );
+        return;
+      }
+      final ObjectResult<bool> relaySupportResult = await _vpnCastRelayService
+          .isRelaySupported(const CheckVpnCastRelaySupportRequest());
+      if (_isDisposed) {
+        return;
+      }
+      if (!(relaySupportResult.data ?? false)) {
+        state = state.copyWith(isHudVisible: true, clearActivePopover: true);
+        _resetHudAutoHideTimer();
+        _showTransientNotice(PlayerTransientNoticeKind.castVpnRelayUnavailable);
+        return;
+      }
     }
     _hudAutoHideTimer?.cancel();
     _hasActiveCastDiscovery = true;
@@ -2975,7 +3062,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   Future<void> rescanCastDevices() async {
     if (_isDisposed ||
         !state.isCastButtonVisible ||
-        state.isVpnTransportActive) {
+        (state.isVpnTransportActive && !state.isCastVpnRelayEnabled)) {
       return;
     }
     _hasActiveCastDiscovery = true;
@@ -3012,8 +3099,21 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     if (state.isVpnTransportActive) {
-      _showTransientNotice(PlayerTransientNoticeKind.castUnavailableInVpnMode);
-      return;
+      if (!state.isCastVpnRelayEnabled) {
+        _showTransientNotice(
+          PlayerTransientNoticeKind.castUnavailableInVpnMode,
+        );
+        return;
+      }
+      final ObjectResult<bool> relaySupportResult = await _vpnCastRelayService
+          .isRelaySupported(const CheckVpnCastRelaySupportRequest());
+      if (_isDisposed) {
+        return;
+      }
+      if (!(relaySupportResult.data ?? false)) {
+        _showTransientNotice(PlayerTransientNoticeKind.castVpnRelayUnavailable);
+        return;
+      }
     }
     _pendingCastHandoffPosition = _resolveEffectivePosition(state);
     _pendingCastHandoffAutoPlay = state.effectiveIsPlaying;
@@ -3030,9 +3130,23 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       return;
     }
     if (state.isVpnTransportActive) {
-      await closeCastPicker();
-      _showTransientNotice(PlayerTransientNoticeKind.castUnavailableInVpnMode);
-      return;
+      if (!state.isCastVpnRelayEnabled) {
+        await closeCastPicker();
+        _showTransientNotice(
+          PlayerTransientNoticeKind.castUnavailableInVpnMode,
+        );
+        return;
+      }
+      final ObjectResult<bool> relaySupportResult = await _vpnCastRelayService
+          .isRelaySupported(const CheckVpnCastRelaySupportRequest());
+      if (_isDisposed) {
+        return;
+      }
+      if (!(relaySupportResult.data ?? false)) {
+        await closeCastPicker();
+        _showTransientNotice(PlayerTransientNoticeKind.castVpnRelayUnavailable);
+        return;
+      }
     }
     _pendingCastHandoffPosition = _resolveEffectivePosition(state);
     _pendingCastHandoffAutoPlay = state.effectiveIsPlaying;
@@ -3073,6 +3187,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   Future<void> disconnectCastSession({
     bool isFeatureDisabled = false,
     PlayerTransientNoticeKind? overrideNoticeKind,
+    bool? overrideAutoPlay,
   }) async {
     if (_isDisposed) {
       return;
@@ -3082,6 +3197,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     _isIntentionalCastDisconnect = true;
     _hasActiveCastDiscovery = false;
     state = state.copyWith(isCastPickerOpen: false, isCastScanning: false);
+    await _stopVpnRelayAndForegroundKeeper(reason: 'cast_disconnected');
     await _castService.stopDiscovery(const StopCastDiscoveryRequest());
     await _castService.disconnect(const DisconnectCastSessionRequest());
     if (_isDisposed) {
@@ -3089,7 +3205,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
     await _handoffCastToLocal(
       resumePosition: remotePosition,
-      autoPlay: wasPlaying,
+      autoPlay: overrideAutoPlay ?? wasPlaying,
       noticeKind:
           overrideNoticeKind ??
           (isFeatureDisabled
@@ -3150,7 +3266,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       );
       await _castService.stopDiscovery(const StopCastDiscoveryRequest());
 
-      final PlayerJellyfinSessionState session = _cachedSession;
+      final PlayerJellyfinSessionState session = ref.read(
+        playerJellyfinSessionProvider,
+      );
+      _cachedSession = session;
       if (!session.hasCompleteCredentials) {
         return;
       }
@@ -3186,9 +3305,30 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       }
 
       if (infoResult.isFailure || infoResult.data?.primarySource == null) {
+        final bool isForbidden =
+            infoResult.error?.code ==
+            OpenfinErrorCodes.jellyfinInsufficientPermissions;
+        if (!isForbidden && infoResult.status == ResultStatus.unauthorized) {
+          await _stopVpnRelayAndForegroundKeeper(reason: 'session_expired');
+          _isIntentionalCastDisconnect = true;
+          await _castService.disconnect(const DisconnectCastSessionRequest());
+          if (_isDisposed) {
+            return;
+          }
+          state = state.copyWith(
+            isAwaitingVideoLoad: false,
+            castSessionState: CastSessionState.disconnected,
+            errorKind: PlayerSessionErrorKind.sessionExpired,
+            errorTechnicalMessage: infoResult.error?.technicalMessage,
+          );
+          return;
+        }
         await _recoverFailedCastLoadToLocal(
           resumePosition: targetPosition,
           autoPlay: autoPlay,
+          noticeKind: isForbidden
+              ? PlayerTransientNoticeKind.transcodingNotPermittedRolledBack
+              : PlayerTransientNoticeKind.castMediaLoadFailed,
         );
         return;
       }
@@ -3212,9 +3352,16 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       }
 
       if (loadResult.isFailure) {
+        final PlayerTransientNoticeKind failureNotice =
+            PlayerVpnCastRelayNoticeMapper.isVpnCastRelayErrorCode(
+              loadResult.error?.code,
+            )
+            ? PlayerVpnCastRelayNoticeMapper.mapError(loadResult.error)
+            : PlayerTransientNoticeKind.castMediaLoadFailed;
         await _recoverFailedCastLoadToLocal(
           resumePosition: targetPosition,
           autoPlay: autoPlay,
+          noticeKind: failureNotice,
         );
         return;
       }
@@ -3238,7 +3385,10 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
   Future<void> _recoverFailedCastLoadToLocal({
     required Duration resumePosition,
     required bool autoPlay,
+    PlayerTransientNoticeKind noticeKind =
+        PlayerTransientNoticeKind.castMediaLoadFailed,
   }) async {
+    await _stopVpnRelayAndForegroundKeeper(reason: 'cast_load_failed');
     _isIntentionalCastDisconnect = true;
     await _castService.disconnect(const DisconnectCastSessionRequest());
     if (_isDisposed) {
@@ -3247,7 +3397,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     await _handoffCastToLocal(
       resumePosition: resumePosition,
       autoPlay: autoPlay,
-      noticeKind: PlayerTransientNoticeKind.castMediaLoadFailed,
+      noticeKind: noticeKind,
     );
   }
 
@@ -3346,23 +3496,267 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       intent: intent,
       accessToken: _cachedSession.accessToken,
     );
-    final LoadCastMediaRequest loadRequest = PlayerCastLoadRequestBuilder.build(
-      intent: intent,
-      source: source,
-      startPosition: startPosition,
-      autoPlay: autoPlay,
-      artworkUrl: artworkUrl,
-      activeSubtitleStreamIndex: activeSubtitleStreamIndex,
-    );
+    final LoadCastMediaRequest rawLoadRequest =
+        PlayerCastLoadRequestBuilder.build(
+          intent: intent,
+          source: source,
+          startPosition: startPosition,
+          autoPlay: autoPlay,
+          artworkUrl: artworkUrl,
+          activeSubtitleStreamIndex: activeSubtitleStreamIndex,
+        );
+
+    LoadCastMediaRequest effectiveLoadRequest = rawLoadRequest;
+
+    if (state.isVpnTransportActive) {
+      // WHY (ADR-0015): In WireGuard VPN mode, Jellyfin stream/subtitle/artwork
+      // URLs point to device-local `127.0.0.1:<port>/t/<token>/jellyfin/...`
+      // which external Chromecast/AirPlay receivers cannot reach. We extract
+      // strictly the active item's paths, start (or atomically swap) the
+      // embedded Go LAN Cast relay, start Android's foreground keep-alive, and
+      // rewrite load URLs onto `http://<lan-ip>:<port>/c/<64-hex>/...`.
+      final VpnCastRelayAllowlist allowlist =
+          PlayerVpnCastRelayUrlRewriter.extractAllowlist(rawLoadRequest);
+      if (allowlist.isEmpty) {
+        return const ActionResult.failure(
+          actionType: ResultActionType.command,
+          error: OpenfinError(
+            code: OpenfinErrorCodes.playerCastVpnRelayStartFailed,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.playerCastVpnRelayStartFailed,
+            technicalMessage:
+                'Failed to extract active-media allowlist from VPN loopback '
+                'Cast URLs.',
+          ),
+        );
+      }
+
+      VpnCastRelaySession? activeRelaySession =
+          _vpnCastRelayService.currentSession;
+      bool startedRelayForThisLoad = false;
+
+      if (activeRelaySession != null) {
+        // Atomic mid-cast allowlist swap (episode change, quality/version
+        // switch, or transcoded audio/subtitle renegotiation) immediately
+        // revoking access to the previous media item's paths.
+        final ObjectResult<VpnCastRelaySession> swapResult =
+            await _vpnCastRelayService.updateAllowlist(
+              UpdateVpnCastRelayAllowlistRequest(allowlist: allowlist),
+            );
+        if (_isDisposed) {
+          return const ActionResult.success(
+            actionType: ResultActionType.command,
+          );
+        }
+        if (swapResult.isFailure || swapResult.data == null) {
+          return ActionResult.failure(
+            actionType: ResultActionType.command,
+            status: swapResult.status,
+            error:
+                swapResult.error ??
+                const OpenfinError(
+                  code: OpenfinErrorCodes.playerCastVpnRelayStartFailed,
+                  localizationKey: OpenfinErrorLocalizationKeys
+                      .playerCastVpnRelayStartFailed,
+                  technicalMessage:
+                      'Failed to atomically swap VPN LAN Cast relay allowlist.',
+                ),
+          );
+        }
+        activeRelaySession = swapResult.data!;
+      } else {
+        final String? upstreamOrigin = _cachedSession.vpnUpstreamOrigin?.trim();
+        if (upstreamOrigin == null || upstreamOrigin.isEmpty) {
+          return const ActionResult.failure(
+            actionType: ResultActionType.command,
+            error: OpenfinError(
+              code: OpenfinErrorCodes.playerCastVpnRelayStartFailed,
+              localizationKey:
+                  OpenfinErrorLocalizationKeys.playerCastVpnRelayStartFailed,
+              technicalMessage:
+                  'Cannot start VPN LAN Cast relay without canonical Jellyfin '
+                  'vpnUpstreamOrigin.',
+            ),
+          );
+        }
+
+        final CastDeviceDescriptor? connectedDevice =
+            state.castSessionState.connectedDevice ??
+            _castService.currentSessionState.connectedDevice;
+        final ObjectResult<VpnCastRelaySession> startResult =
+            await _vpnCastRelayService.startRelay(
+              StartVpnCastRelayRequest(
+                upstreamOrigin: upstreamOrigin,
+                allowlist: allowlist,
+                pinnedReceiverIpv4: connectedDevice?.ipAddress,
+              ),
+            );
+        if (_isDisposed) {
+          await _stopVpnRelayAndForegroundKeeper(reason: 'disposed_on_start');
+          return const ActionResult.success(
+            actionType: ResultActionType.command,
+          );
+        }
+        if (startResult.isFailure || startResult.data == null) {
+          return ActionResult.failure(
+            actionType: ResultActionType.command,
+            status: startResult.status,
+            error:
+                startResult.error ??
+                const OpenfinError(
+                  code: OpenfinErrorCodes.playerCastVpnRelayStartFailed,
+                  localizationKey: OpenfinErrorLocalizationKeys
+                      .playerCastVpnRelayStartFailed,
+                  technicalMessage: 'Failed to start VPN LAN Cast relay.',
+                ),
+          );
+        }
+        activeRelaySession = startResult.data!;
+        startedRelayForThisLoad = true;
+        state = state.copyWith(isVpnCastRelayActive: true);
+
+        final ActionResult foregroundResult =
+            await _vpnCastForegroundKeeperService.startForegroundRelay(
+              StartVpnCastForegroundRequest(
+                deviceName: connectedDevice?.name ?? '',
+                mediaTitle: rawLoadRequest.title,
+              ),
+            );
+        if (_isDisposed) {
+          await _stopVpnRelayAndForegroundKeeper(
+            reason: 'disposed_on_foreground_start',
+          );
+          return const ActionResult.success(
+            actionType: ResultActionType.command,
+          );
+        }
+        if (foregroundResult.isFailure) {
+          await _stopVpnRelayAndForegroundKeeper(
+            reason: 'foreground_service_start_failed',
+          );
+          return foregroundResult;
+        }
+        _hasActiveForegroundKeeper = true;
+
+        // WHY (ADR-0014): Attach the notification disconnect listener lazily
+        // strictly while VPN Cast relaying is active so idle sessions maintain
+        // zero EventChannel subscriptions.
+        _foregroundDisconnectSubscription ??= _vpnCastForegroundKeeperService
+            .notificationDisconnectRequests
+            .listen((_) {
+              unawaited(_handleNotificationDisconnectRequested());
+            });
+      }
+
+      final LoadCastMediaRequest? rewrittenRequest =
+          PlayerVpnCastRelayUrlRewriter.rewriteLoadRequest(
+            request: rawLoadRequest,
+            relayBaseUrl: activeRelaySession.relayBaseUrl,
+          );
+      if (rewrittenRequest == null) {
+        if (startedRelayForThisLoad) {
+          await _stopVpnRelayAndForegroundKeeper(reason: 'url_rewrite_failed');
+        }
+        return const ActionResult.failure(
+          actionType: ResultActionType.command,
+          error: OpenfinError(
+            code: OpenfinErrorCodes.playerCastVpnRelayStartFailed,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.playerCastVpnRelayStartFailed,
+            technicalMessage:
+                'Failed to rewrite loopback Cast URLs onto active LAN relay.',
+          ),
+        );
+      }
+      effectiveLoadRequest = rewrittenRequest;
+    }
+
     _castSubtitleTrackIdsByStreamIndex
       ..clear()
       ..addEntries(
-        loadRequest.subtitleTracks.map(
+        effectiveLoadRequest.subtitleTracks.map(
           (CastSubtitleTrackDescriptor track) =>
               MapEntry<int, int>(track.streamIndex, track.trackId),
         ),
       );
-    return _castService.loadMedia(loadRequest);
+    return _castService.loadMedia(effectiveLoadRequest);
+  }
+
+  Future<void> _stopVpnRelayAndForegroundKeeper({String? reason}) async {
+    final StreamSubscription<void>? disconnectSub =
+        _foregroundDisconnectSubscription;
+    _foregroundDisconnectSubscription = null;
+    if (disconnectSub != null) {
+      await disconnectSub.cancel();
+    }
+
+    final bool shouldStopRelay =
+        _vpnCastRelayService.currentSession != null ||
+        (_isDisposed
+            ? _latestState.isVpnCastRelayActive
+            : state.isVpnCastRelayActive);
+
+    if (shouldStopRelay) {
+      _isIntentionalRelayStop = true;
+      if (!_isDisposed && state.isVpnCastRelayActive) {
+        state = state.copyWith(isVpnCastRelayActive: false);
+      }
+      await _vpnCastRelayService.stopRelay(
+        StopVpnCastRelayRequest(reason: reason),
+      );
+    }
+
+    // WHY: Always stop the Android Foreground Service and release WifiLock /
+    // partial WakeLock whenever `_hasActiveForegroundKeeper` is `true`, even if
+    // the underlying Go relay already tore itself down (e.g. tunnel or Wi-Fi
+    // drop) before `disconnectCastSession` ran.
+    if (_hasActiveForegroundKeeper) {
+      _hasActiveForegroundKeeper = false;
+      await _vpnCastForegroundKeeperService.stopForegroundRelay(
+        StopVpnCastForegroundRequest(reason: reason),
+      );
+    }
+  }
+
+  Future<void> _handleNotificationDisconnectRequested() async {
+    if (_isDisposed) {
+      return;
+    }
+    // WHY: When the user taps **Disconnect** on the Android persistent
+    // notification while Openfin is backgrounded or screen-locked, local
+    // playback must restore at `T_remote` in a **paused** state (`autoPlay:
+    // false`) so audio never blasts unexpectedly from the phone speaker.
+    final bool shouldAutoPlay = !_isAppBackgrounded && state.effectiveIsPlaying;
+    await disconnectCastSession(overrideAutoPlay: shouldAutoPlay);
+  }
+
+  void _handleVpnCastRelaySessionChanged(VpnCastRelaySession? session) {
+    if (_isDisposed) {
+      return;
+    }
+    if (session != null) {
+      _isIntentionalRelayStop = false;
+      if (!state.isVpnCastRelayActive) {
+        state = state.copyWith(isVpnCastRelayActive: true);
+      }
+      return;
+    }
+
+    if (state.isVpnCastRelayActive) {
+      state = state.copyWith(isVpnCastRelayActive: false);
+    }
+    if (_isIntentionalRelayStop || _isIntentionalCastDisconnect) {
+      _isIntentionalRelayStop = false;
+      return;
+    }
+    if (state.isCasting || state.isCastConnecting) {
+      unawaited(
+        disconnectCastSession(
+          overrideNoticeKind: PlayerTransientNoticeKind.castVpnRelayStartFailed,
+          overrideAutoPlay: !_isAppBackgrounded && state.effectiveIsPlaying,
+        ),
+      );
+    }
   }
 
   void _handleCastSessionState(CastSessionState nextCastState) {
@@ -3424,7 +3818,7 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
 
     if (!wasConnected && isNowConnected && !_isCastHandoffInProgress) {
-      if (state.isVpnTransportActive) {
+      if (state.isVpnTransportActive && !state.isCastVpnRelayEnabled) {
         _isIntentionalCastDisconnect = true;
         unawaited(
           _castService.disconnect(const DisconnectCastSessionRequest()),
@@ -3439,7 +3833,8 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
       // transitions to connected so external AirPlay connections initiated from
       // iOS Control Center (where `_pendingCastHandoffPosition == null`)
       // preserve the local engine's exact playback position instead of reading
-      // `nextCastState.position` (`Duration.zero`).
+      // `nextCastState.position` (`Duration.zero`), and seamlessly start the
+      // LAN Cast relay when in VPN mode with `player.feature.cast_vpn_relay`.
       final Duration handoffPosition =
           _pendingCastHandoffPosition ?? previousPosition;
       final bool handoffAutoPlay = _pendingCastHandoffAutoPlay;
@@ -3457,15 +3852,21 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     }
 
     if (wasConnected && !isNowConnected) {
+      unawaited(_stopVpnRelayAndForegroundKeeper(reason: 'cast_session_ended'));
       if (!_isIntentionalCastDisconnect) {
         final Duration lastRemotePosition = previousCastState.position;
         final bool wasPlaying = previousCastState.isPlaying;
+        // WHY: Never auto-resume audible local playback when Openfin is
+        // backgrounded or screen-locked, regardless of whether the disconnect
+        // came from the Android notification or an unexpected receiver drop.
+        final bool shouldAutoPlay = !_isAppBackgrounded && wasPlaying;
         unawaited(
           _handoffCastToLocal(
             resumePosition: lastRemotePosition,
-            autoPlay: wasPlaying,
-            noticeKind:
-                PlayerTransientNoticeKind.castDisconnectedResumedLocally,
+            autoPlay: shouldAutoPlay,
+            noticeKind: nextCastState.wasDisconnectedFromNotification
+                ? null
+                : PlayerTransientNoticeKind.castDisconnectedResumedLocally,
           ),
         );
       } else {
@@ -3516,30 +3917,44 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
     final bool castFlagChanged =
         previous?.isCastEnabled != next.isCastEnabled ||
         state.isCastFeatureEnabled != next.isCastEnabled;
+    final bool castVpnRelayFlagChanged =
+        previous?.isCastVpnRelayEnabled != next.isCastVpnRelayEnabled ||
+        state.isCastVpnRelayEnabled != next.isCastVpnRelayEnabled;
     final bool vpnTransportChanged =
         previous?.isVpnTransportActive != next.isVpnTransportActive ||
         state.isVpnTransportActive != next.isVpnTransportActive;
-    if (!castFlagChanged && !vpnTransportChanged) {
+    if (!castFlagChanged && !castVpnRelayFlagChanged && !vpnTransportChanged) {
       return;
     }
+
+    final bool didSwitchTransportDirection =
+        previous != null &&
+        previous.isVpnTransportActive != next.isVpnTransportActive;
 
     _cachedSession = ref.read(playerJellyfinSessionProvider);
     state = state.copyWith(
       isCastFeatureEnabled: next.isCastEnabled,
+      isCastVpnRelayEnabled: next.isCastVpnRelayEnabled,
       isVpnTransportActive: next.isVpnTransportActive,
     );
 
-    if (next.isVpnTransportActive && (previous?.isVpnTransportActive != true)) {
+    // WHY: Bidirectional transport switches (`VPN -> Web` or `Web -> VPN`)
+    // invalidate either the active LAN relay tunnel path or direct HTTPS
+    // routing. Disconnect Cast cleanly, tear down any active LAN relay &
+    // Android Foreground Service/locks, and resume local playback at `T_remote`.
+    if (didSwitchTransportDirection) {
       if (state.isCasting || state.isCastConnecting) {
         unawaited(
           disconnectCastSession(
             overrideNoticeKind:
-                PlayerTransientNoticeKind.castDisconnectedForVpnMode,
+                PlayerTransientNoticeKind.castDisconnectedForTransportSwitch,
           ),
         );
         return;
       }
-      if (state.isCastPickerOpen || state.isCastScanning) {
+      if (next.isVpnTransportActive &&
+          !next.isCastVpnRelayEnabled &&
+          (state.isCastPickerOpen || state.isCastScanning)) {
         unawaited(closeCastPicker());
         _showTransientNotice(
           PlayerTransientNoticeKind.castUnavailableInVpnMode,
@@ -3553,6 +3968,23 @@ final class PlayerSessionNotifier extends Notifier<PlayerSessionViewState> {
         unawaited(disconnectCastSession(isFeatureDisabled: true));
       } else if (state.isCastPickerOpen || state.isCastScanning) {
         unawaited(closeCastPicker());
+      }
+      return;
+    }
+
+    if (next.isVpnTransportActive && !next.isCastVpnRelayEnabled) {
+      if (state.isCasting || state.isCastConnecting) {
+        unawaited(
+          disconnectCastSession(
+            overrideNoticeKind:
+                PlayerTransientNoticeKind.castVpnRelayDisabledResumedLocally,
+          ),
+        );
+      } else if (state.isCastPickerOpen || state.isCastScanning) {
+        unawaited(closeCastPicker());
+        _showTransientNotice(
+          PlayerTransientNoticeKind.castUnavailableInVpnMode,
+        );
       }
     }
   }

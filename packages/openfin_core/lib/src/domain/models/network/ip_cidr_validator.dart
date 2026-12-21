@@ -218,6 +218,43 @@ abstract final class IpCidrValidator {
     return false;
   }
 
+  /// Returns `true` when [addressBytes] is a 4-byte IPv4 address belonging
+  /// strictly to RFC 1918 private LAN ranges (`10.0.0.0/8`, `172.16.0.0/12`,
+  /// `192.168.0.0/16`).
+  ///
+  /// Explicitly rejects loopback (`127/8`), link-local (`169.254/16`), CGNAT
+  /// (`100.64/10`), public IPv4 addresses, and IPv6 addresses so LAN Cast relay
+  /// binding and receiver source verification stay strictly confined to private
+  /// RFC 1918 LANs.
+  static bool isRfc1918Ipv4Bytes(List<int> addressBytes) {
+    if (addressBytes.length != 4) {
+      return false;
+    }
+    final int firstOctet = addressBytes[0];
+    final int secondOctet = addressBytes[1];
+    if (firstOctet == 10) {
+      return true;
+    }
+    if (firstOctet == 172 && secondOctet >= 16 && secondOctet <= 31) {
+      return true;
+    }
+    if (firstOctet == 192 && secondOctet == 168) {
+      return true;
+    }
+    return false;
+  }
+
+  /// Returns `true` when [rawAddress] parses as a canonical IPv4 literal inside
+  /// RFC 1918 private LAN ranges (`10.0.0.0/8`, `172.16.0.0/12`,
+  /// `192.168.0.0/16`).
+  static bool isRfc1918Ipv4Address(String rawAddress) {
+    final List<int>? parsedBytes = tryParseIpAddressBytes(rawAddress);
+    if (parsedBytes == null) {
+      return false;
+    }
+    return isRfc1918Ipv4Bytes(parsedBytes);
+  }
+
   /// Returns `true` when [addressBytes] falls inside RFC 1918 private IPv4
   /// (`10/8`, `172.16/12`, `192.168/16`), CGNAT/VPN IPv4 (`100.64/10`), or IPv6
   /// Unique Local Addresses (`fc00::/7`).

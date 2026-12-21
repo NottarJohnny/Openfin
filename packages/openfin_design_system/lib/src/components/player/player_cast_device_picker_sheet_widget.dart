@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../tokens/glass_button_variant.dart';
+import '../../tokens/glass_status_tone.dart';
 import '../../tokens/glass_surface_level.dart';
 import '../../tokens/openfin_spacing.dart';
 import '../controls/glass_action_button_widget.dart';
+import '../feedback/glass_compact_notice_strip_widget.dart';
+import '../feedback/glass_status_badge_widget.dart';
 import '../surfaces/glass_surface_widget.dart';
 import 'player_cast_connected_controls_widget.dart';
 import 'player_cast_device_item_data.dart';
@@ -43,6 +46,8 @@ final class PlayerCastDevicePickerSheetWidget extends StatelessWidget {
     this.showAirPlayAction = false,
     this.airPlayButtonLabel,
     this.onOpenAirPlayPicker,
+    this.vpnRelayBadgeLabel,
+    this.infoBannerMessage,
     super.key,
   });
 
@@ -128,6 +133,15 @@ final class PlayerCastDevicePickerSheetWidget extends StatelessWidget {
   /// Optional callback invoked when the user taps the iOS AirPlay button.
   final VoidCallback? onOpenAirPlayPicker;
 
+  /// Optional localized badge label indicating WireGuard VPN LAN relay mode
+  /// (for example `"Relaying via VPN"`). Rendered with zero added blur.
+  final String? vpnRelayBadgeLabel;
+
+  /// Optional localized non-blocking informational banner shown inside the
+  /// sheet (for example iOS foreground-stay guidance during VPN casting).
+  /// Rendered with zero added blur.
+  final String? infoBannerMessage;
+
   /// Callback invoked when the user dismisses the modal sheet.
   final VoidCallback onClose;
 
@@ -181,6 +195,16 @@ final class PlayerCastDevicePickerSheetWidget extends StatelessWidget {
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
+                                  if (vpnRelayBadgeLabel != null) ...<Widget>[
+                                    const SizedBox(
+                                      height: OpenfinSpacing.extraSmall,
+                                    ),
+                                    GlassStatusBadgeWidget(
+                                      label: vpnRelayBadgeLabel!,
+                                      tone: GlassStatusTone.info,
+                                      icon: Icons.vpn_lock_rounded,
+                                    ),
+                                  ],
                                   if (isScanning) ...<Widget>[
                                     const SizedBox(
                                       height: OpenfinSpacing.extraSmall,
@@ -219,6 +243,12 @@ final class PlayerCastDevicePickerSheetWidget extends StatelessWidget {
                             ),
                           ],
                         ),
+                        if (infoBannerMessage != null) ...<Widget>[
+                          const SizedBox(height: OpenfinSpacing.small),
+                          GlassCompactNoticeStripWidget(
+                            message: infoBannerMessage!,
+                          ),
+                        ],
                         if (connectedDeviceName != null) ...<Widget>[
                           const SizedBox(height: OpenfinSpacing.medium),
                           PlayerCastConnectedControlsWidget(

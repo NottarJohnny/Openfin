@@ -745,6 +745,30 @@ abstract class OpenfinMobileLocalizations {
   /// In en, this message translates to:
   /// **'No VPN Mode Server URL is configured for this server. Edit Server URLs to add one.'**
   String get errorMissingVpnModeServerUrl;
+
+  /// Localized error when no RFC 1918 LAN IPv4 address is available to bind the VPN Cast relay.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the same Wi-Fi network as your Cast receiver to cast over WireGuard VPN.'**
+  String get errorPlayerCastVpnRelayNoLocalNetwork;
+
+  /// Localized error when native openfin_wg_netstack lacks LAN Cast relay symbols.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN Cast relay is not available in this native build.'**
+  String get errorPlayerCastVpnRelayUnavailable;
+
+  /// Localized error when starting or maintaining the embedded LAN Cast relay fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start or maintain the local VPN Cast relay.'**
+  String get errorPlayerCastVpnRelayStartFailed;
+
+  /// Localized error when promoting the Android Foreground Service for VPN Cast relay fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start the Android background relay service for VPN casting.'**
+  String get errorPlayerCastVpnRelayForegroundServiceFailed;
 }
 
 class _OpenfinMobileLocalizationsDelegate

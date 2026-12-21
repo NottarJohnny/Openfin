@@ -11,6 +11,7 @@ final class CastDeviceDescriptor {
     required this.name,
     required this.protocol,
     this.modelName,
+    this.ipAddress,
   });
 
   /// Stable platform-specific route or receiver identifier.
@@ -25,6 +26,13 @@ final class CastDeviceDescriptor {
   /// Optional manufacturer/hardware model label (for example `"Chromecast"`).
   final String? modelName;
 
+  /// Optional canonical LAN IPv4 address exposed by the native Cast SDK
+  /// (for example `"192.168.1.88"` on Chromecast) used for Hybrid Receiver IPv4
+  /// Pinning when relaying over WireGuard VPN (`ADR-0015`).
+  ///
+  /// Null when unavailable (for example on Apple AirPlay routes).
+  final String? ipAddress;
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) {
@@ -34,11 +42,12 @@ final class CastDeviceDescriptor {
         other.id == id &&
         other.name == name &&
         other.protocol == protocol &&
-        other.modelName == modelName;
+        other.modelName == modelName &&
+        other.ipAddress == ipAddress;
   }
 
   @override
-  int get hashCode => Object.hash(id, name, protocol, modelName);
+  int get hashCode => Object.hash(id, name, protocol, modelName, ipAddress);
 
   @override
   String toString() {
@@ -46,7 +55,8 @@ final class CastDeviceDescriptor {
         'id: $id, '
         'name: $name, '
         'protocol: $protocol, '
-        'modelName: $modelName'
+        'modelName: $modelName, '
+        'ipAddress: $ipAddress'
         ')';
   }
 }

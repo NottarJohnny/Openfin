@@ -11,6 +11,8 @@ import '../../support/fake_openfin_player_engine.dart';
 import '../../support/fake_openfin_player_engine_factory.dart';
 import '../../support/fake_player_cast_service.dart';
 import '../../support/fake_player_device_control_service.dart';
+import '../../support/fake_vpn_cast_foreground_keeper_service.dart';
+import '../../support/fake_vpn_cast_relay_service.dart';
 
 void main() {
   group('PlayerPageTest', () {
@@ -627,5 +629,351 @@ void main() {
         expect(playerPageBuildCount, baselineBuildCount);
       },
     );
+
+    // Context: PlayerPage runs on iOS in WireGuard VPN mode with cast_vpn_relay enabled; the user opens the Cast picker and then casts to a receiver.
+    // Expected result: Both the Cast picker and ambient casting canvas display the "Relaying via VPN" badge and the non-blocking iOS foreground guidance banner.
+    testWidgets('build_iosVpnCastMode_showsVpnBadgeAndIosForegroundBanner', (
+      WidgetTester tester,
+    ) async {
+      const String bridgeToken =
+          'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789';
+      const PlayerJellyfinSessionState vpnSession = PlayerJellyfinSessionState(
+        isConfigured: true,
+        serverUrl: 'http://127.0.0.1:50000/t/$bridgeToken/jellyfin',
+        vpnUpstreamOrigin: 'http://10.8.0.10:8096',
+        userId: 'user-1',
+        deviceId: 'device-1',
+        accessToken: 'token-123',
+      );
+      const CastDeviceDescriptor livingRoomTv = CastDeviceDescriptor(
+        id: 'chromecast-1',
+        name: 'Living Room TV',
+        protocol: CastProtocolType.googleCast,
+        ipAddress: '192.168.1.88',
+      );
+
+      final FakeOpenfinPlayerEngine engine = FakeOpenfinPlayerEngine();
+      final FakeJellyfinPlaybackService
+      playbackService = FakeJellyfinPlaybackService(
+        playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async {
+          return ObjectResult<JellyfinPlaybackInfo>.success(
+            actionType: request.actionType,
+            data: JellyfinPlaybackInfo(
+              playSessionId: 'ps-vpn',
+              sources: <JellyfinPlaybackSource>[
+                JellyfinPlaybackSource(
+                  mediaSourceId: 'src-vpn',
+                  name: 'VPN Source',
+                  resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+                  resolvedStreamUrl:
+                      '${request.serverUrl}/Videos/${request.itemId}/stream.mp4?static=true',
+                ),
+              ],
+            ),
+          );
+        },
+      );
+      final FakePlayerDeviceControlService deviceControls =
+          FakePlayerDeviceControlService();
+      final FakePlayerCastService castService = FakePlayerCastService(
+        initialDevices: const <CastDeviceDescriptor>[livingRoomTv],
+      );
+      final FakeVpnCastRelayService relayService = FakeVpnCastRelayService();
+      final FakeVpnCastForegroundKeeperService foregroundKeeper =
+          FakeVpnCastForegroundKeeperService();
+      addTearDown(() async {
+        await deviceControls.dispose();
+        await castService.dispose();
+        await relayService.dispose();
+        await foregroundKeeper.dispose();
+      });
+
+      final ThemeData iosDarkTheme = OpenfinThemeBuilder.buildThemeData(
+        configuration: const OpenfinThemeConfiguration(),
+        brightness: Brightness.dark,
+      ).copyWith(platform: TargetPlatform.iOS);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            playerEngineFactoryProvider.overrideWithValue(
+              FakeOpenfinPlayerEngineFactory(engine),
+            ),
+            jellyfinPlaybackServiceProvider.overrideWithValue(playbackService),
+            playerDeviceControlServiceProvider.overrideWithValue(
+              deviceControls,
+            ),
+            playerCastServiceProvider.overrideWithValue(castService),
+            vpnCastRelayServiceProvider.overrideWithValue(relayService),
+            vpnCastForegroundKeeperServiceProvider.overrideWithValue(
+              foregroundKeeper,
+            ),
+            playerJellyfinSessionProvider.overrideWithValue(vpnSession),
+            playerFeatureFlagsProvider.overrideWithValue(
+              const PlayerFeatureFlagsState(isVpnTransportActive: true),
+            ),
+            playerVideoSurfaceBuilderProvider.overrideWithValue(
+              (_, _, _, _) => const ColoredBox(color: Colors.black),
+            ),
+          ],
+          child: MaterialApp(
+            theme: iosDarkTheme,
+            locale: const Locale('en'),
+            localizationsDelegates:
+                FeaturePlayerLocalizations.localizationsDelegates,
+            supportedLocales: FeaturePlayerLocalizations.supportedLocales,
+            home: SizedBox(
+              width: 840,
+              height: 390,
+              child: PlayerPage(
+                intent: defaultIntent,
+                onClose: () {},
+                manageSystemOrientation: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final ProviderContainer container = ProviderScope.containerOf(
+        tester.element(find.byType(PlayerPage)),
+      );
+      final PlayerSessionNotifier notifier = container.read(
+        playerSessionProvider(defaultIntent).notifier,
+      );
+
+      // Verify Cast picker shows VPN badge + iOS foreground guidance banner.
+      await notifier.openCastPicker();
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(PlayerCastDevicePickerSheetWidget), findsOneWidget);
+      expect(find.text('Relaying via VPN'), findsOneWidget);
+      expect(
+        find.text(
+          "Keep Openfin open in the foreground while casting over VPN so iOS doesn't pause the relay.",
+        ),
+        findsOneWidget,
+      );
+
+      // Connect Cast receiver and verify ambient canvas also shows both.
+      await notifier.connectCastDevice(livingRoomTv.id);
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(PlayerCastAmbientCanvasWidget), findsOneWidget);
+      expect(find.text('Relaying via VPN'), findsOneWidget);
+      expect(
+        find.text(
+          "Keep Openfin open in the foreground while casting over VPN so iOS doesn't pause the relay.",
+        ),
+        findsOneWidget,
+      );
+    });
+
+    // Context: PlayerPage casts on Android in VPN mode, and on iOS in Web mode.
+    // Expected result: Android VPN shows the VPN badge but hides the iOS foreground banner; iOS Web hides both the VPN badge and the iOS foreground banner.
+    testWidgets('build_androidOrWebCastMode_hidesIosForegroundBanner', (
+      WidgetTester tester,
+    ) async {
+      const String bridgeToken =
+          'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789';
+      const PlayerJellyfinSessionState vpnSession = PlayerJellyfinSessionState(
+        isConfigured: true,
+        serverUrl: 'http://127.0.0.1:50000/t/$bridgeToken/jellyfin',
+        vpnUpstreamOrigin: 'http://10.8.0.10:8096',
+        userId: 'user-1',
+        deviceId: 'device-1',
+        accessToken: 'token-123',
+      );
+      const CastDeviceDescriptor livingRoomTv = CastDeviceDescriptor(
+        id: 'chromecast-1',
+        name: 'Living Room TV',
+        protocol: CastProtocolType.googleCast,
+        ipAddress: '192.168.1.88',
+      );
+
+      // Case 1: Android in VPN mode -> VPN badge visible, iOS banner hidden.
+      final FakeOpenfinPlayerEngine androidEngine = FakeOpenfinPlayerEngine();
+      final FakeJellyfinPlaybackService
+      androidPlayback = FakeJellyfinPlaybackService(
+        playbackInfoHandler: (GetJellyfinPlaybackInfoRequest request) async {
+          return ObjectResult<JellyfinPlaybackInfo>.success(
+            actionType: request.actionType,
+            data: JellyfinPlaybackInfo(
+              playSessionId: 'ps-android',
+              sources: <JellyfinPlaybackSource>[
+                JellyfinPlaybackSource(
+                  mediaSourceId: 'src-android',
+                  name: 'VPN Source',
+                  resolvedPlayMethod: JellyfinPlaybackMethod.directPlay,
+                  resolvedStreamUrl:
+                      '${request.serverUrl}/Videos/${request.itemId}/stream.mp4?static=true',
+                ),
+              ],
+            ),
+          );
+        },
+      );
+      final FakePlayerDeviceControlService androidControls =
+          FakePlayerDeviceControlService();
+      final FakePlayerCastService androidCast = FakePlayerCastService(
+        initialDevices: const <CastDeviceDescriptor>[livingRoomTv],
+      );
+      final FakeVpnCastRelayService androidRelay = FakeVpnCastRelayService();
+      final FakeVpnCastForegroundKeeperService androidKeeper =
+          FakeVpnCastForegroundKeeperService();
+      addTearDown(() async {
+        await androidControls.dispose();
+        await androidCast.dispose();
+        await androidRelay.dispose();
+        await androidKeeper.dispose();
+      });
+
+      final ThemeData androidDarkTheme = OpenfinThemeBuilder.buildThemeData(
+        configuration: const OpenfinThemeConfiguration(),
+        brightness: Brightness.dark,
+      ).copyWith(platform: TargetPlatform.android);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey<String>('android-vpn-scope'),
+          overrides: [
+            playerEngineFactoryProvider.overrideWithValue(
+              FakeOpenfinPlayerEngineFactory(androidEngine),
+            ),
+            jellyfinPlaybackServiceProvider.overrideWithValue(androidPlayback),
+            playerDeviceControlServiceProvider.overrideWithValue(
+              androidControls,
+            ),
+            playerCastServiceProvider.overrideWithValue(androidCast),
+            vpnCastRelayServiceProvider.overrideWithValue(androidRelay),
+            vpnCastForegroundKeeperServiceProvider.overrideWithValue(
+              androidKeeper,
+            ),
+            playerJellyfinSessionProvider.overrideWithValue(vpnSession),
+            playerFeatureFlagsProvider.overrideWithValue(
+              const PlayerFeatureFlagsState(isVpnTransportActive: true),
+            ),
+            playerVideoSurfaceBuilderProvider.overrideWithValue(
+              (_, _, _, _) => const ColoredBox(color: Colors.black),
+            ),
+          ],
+          child: MaterialApp(
+            theme: androidDarkTheme,
+            locale: const Locale('en'),
+            localizationsDelegates:
+                FeaturePlayerLocalizations.localizationsDelegates,
+            supportedLocales: FeaturePlayerLocalizations.supportedLocales,
+            home: SizedBox(
+              width: 840,
+              height: 390,
+              child: PlayerPage(
+                intent: defaultIntent,
+                onClose: () {},
+                manageSystemOrientation: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final ProviderContainer androidContainer = ProviderScope.containerOf(
+        tester.element(find.byType(PlayerPage)),
+      );
+      await androidContainer
+          .read(playerSessionProvider(defaultIntent).notifier)
+          .connectCastDevice(livingRoomTv.id);
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Relaying via VPN'), findsOneWidget);
+      expect(
+        find.text(
+          "Keep Openfin open in the foreground while casting over VPN so iOS doesn't pause the relay.",
+        ),
+        findsNothing,
+      );
+
+      // Case 2: iOS in Web mode -> both VPN badge and iOS VPN banner hidden.
+      final FakeOpenfinPlayerEngine webEngine = FakeOpenfinPlayerEngine();
+      final FakeJellyfinPlaybackService webPlayback =
+          FakeJellyfinPlaybackService();
+      final FakePlayerDeviceControlService webControls =
+          FakePlayerDeviceControlService();
+      final FakePlayerCastService webCast = FakePlayerCastService(
+        initialDevices: const <CastDeviceDescriptor>[livingRoomTv],
+      );
+      addTearDown(() async {
+        await webControls.dispose();
+        await webCast.dispose();
+      });
+
+      final ThemeData iosDarkTheme = OpenfinThemeBuilder.buildThemeData(
+        configuration: const OpenfinThemeConfiguration(),
+        brightness: Brightness.dark,
+      ).copyWith(platform: TargetPlatform.iOS);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey<String>('ios-web-scope'),
+          overrides: [
+            playerEngineFactoryProvider.overrideWithValue(
+              FakeOpenfinPlayerEngineFactory(webEngine),
+            ),
+            jellyfinPlaybackServiceProvider.overrideWithValue(webPlayback),
+            playerDeviceControlServiceProvider.overrideWithValue(webControls),
+            playerCastServiceProvider.overrideWithValue(webCast),
+            playerJellyfinSessionProvider.overrideWithValue(validSession),
+            playerFeatureFlagsProvider.overrideWithValue(
+              const PlayerFeatureFlagsState(),
+            ),
+            playerVideoSurfaceBuilderProvider.overrideWithValue(
+              (_, _, _, _) => const ColoredBox(color: Colors.black),
+            ),
+          ],
+          child: MaterialApp(
+            theme: iosDarkTheme,
+            locale: const Locale('en'),
+            localizationsDelegates:
+                FeaturePlayerLocalizations.localizationsDelegates,
+            supportedLocales: FeaturePlayerLocalizations.supportedLocales,
+            home: SizedBox(
+              width: 840,
+              height: 390,
+              child: PlayerPage(
+                intent: defaultIntent,
+                onClose: () {},
+                manageSystemOrientation: false,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      final ProviderContainer webContainer = ProviderScope.containerOf(
+        tester.element(find.byType(PlayerPage)),
+      );
+      await webContainer
+          .read(playerSessionProvider(defaultIntent).notifier)
+          .connectCastDevice(livingRoomTv.id);
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(PlayerCastAmbientCanvasWidget), findsOneWidget);
+      expect(find.text('Relaying via VPN'), findsNothing);
+      expect(
+        find.text(
+          "Keep Openfin open in the foreground while casting over VPN so iOS doesn't pause the relay.",
+        ),
+        findsNothing,
+      );
+    });
   });
 }

@@ -116,5 +116,57 @@ void main() {
         }
       },
     );
+
+    // Context: Private RFC 1918 IPv4 addresses across 10.0.0.0/8, 172.16.0.0/12, and 192.168.0.0/16 boundaries.
+    // Expected result: isRfc1918Ipv4Address returns true for every valid RFC 1918 IPv4 literal.
+    test('isRfc1918Ipv4Address_rfc1918Ranges_returnsTrue', () {
+      const List<String> rfc1918Addresses = <String>[
+        '10.0.0.1',
+        '10.255.255.254',
+        '172.16.0.1',
+        '172.24.10.5',
+        '172.31.255.254',
+        '192.168.0.1',
+        '192.168.1.42',
+        '192.168.255.254',
+      ];
+
+      for (final String address in rfc1918Addresses) {
+        expect(
+          IpCidrValidator.isRfc1918Ipv4Address(address),
+          isTrue,
+          reason: address,
+        );
+      }
+    });
+
+    // Context: Public IPv4s, loopback, wildcard 0.0.0.0, link-local, CGNAT, out-of-range 172.x, IPv6 literals, and hostnames.
+    // Expected result: isRfc1918Ipv4Address returns false for every non-RFC 1918 input.
+    test('isRfc1918Ipv4Address_publicLoopbackCgnatIpv6_returnsFalse', () {
+      const List<String> nonRfc1918Addresses = <String>[
+        '',
+        '0.0.0.0',
+        '127.0.0.1',
+        '169.254.1.10',
+        '100.64.0.1',
+        '100.127.255.254',
+        '172.15.255.254',
+        '172.32.0.1',
+        '8.8.8.8',
+        '203.0.113.10',
+        '::1',
+        'fd00::1',
+        '[fd42::1]',
+        'jellyfin.lan',
+      ];
+
+      for (final String address in nonRfc1918Addresses) {
+        expect(
+          IpCidrValidator.isRfc1918Ipv4Address(address),
+          isFalse,
+          reason: address,
+        );
+      }
+    });
   });
 }

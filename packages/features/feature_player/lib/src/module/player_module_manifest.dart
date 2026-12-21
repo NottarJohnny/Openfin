@@ -7,10 +7,11 @@ import 'package:openfin_core/openfin_core.dart';
 /// - Top-level fullscreen route `/player` (no Floating Glass Dock destination)
 ///   gated by `capability.player.enabled` and requiring
 ///   [IntegrationType.jellyfin].
-/// - Three dependent permanent capability flags:
+/// - Four dependent permanent capability flags:
 ///   - `player.feature.skip_segments`
 ///   - `player.feature.autoplay_next_episode`
 ///   - `player.feature.cast`
+///   - `player.feature.cast_vpn_relay`
 abstract final class PlayerModuleManifest {
   /// Semantic version of the Video Player module.
   static const String moduleVersion = '0.1.0';
@@ -63,6 +64,18 @@ abstract final class PlayerModuleManifest {
           descriptionKey: 'flagPlayerFeatureCastDescription',
           dependsOnFlags: const <String>[
             FeatureFlagIds.capabilityPlayerEnabled,
+          ],
+        ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.playerFeatureCastVpnRelay,
+          scope: FeatureFlagScope.capability,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagPlayerFeatureCastVpnRelayTitle',
+          descriptionKey: 'flagPlayerFeatureCastVpnRelayDescription',
+          dependsOnFlags: const <String>[
+            FeatureFlagIds.playerFeatureCast,
+            FeatureFlagIds.capabilityVpnWireguardEnabled,
           ],
         ),
       ],

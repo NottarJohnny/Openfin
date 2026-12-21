@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vpn_cast_notification_channel_name">Relais Cast VPN</string>
+    <string name="vpn_cast_notification_channel_description">Maintient le relais Chromecast local actif tant que le VPN WireGuard est connecté.</string>
+    <string name="vpn_cast_notification_title">Diffusion via VPN</string>
+    <string name="vpn_cast_notification_body">Relais vers %1$s</string>
+    <string name="vpn_cast_notification_action_disconnect">Déconnecter</string>
+</resources>

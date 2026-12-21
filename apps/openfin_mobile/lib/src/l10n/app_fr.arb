@@ -107,5 +107,9 @@
   "errorWireguardQrScannerUnavailable": "Le scan QR par caméra n'est pas disponible sur cet appareil. Importez ou collez une configuration .conf.",
   "errorDisallowedVpnServerUrl": "Saisissez une URL VPN valide (HTTPS, ou HTTP privé RFC1918, CGNAT, IPv6 ULA, AllowedIPs ou DNS du tunnel). Le HTTP public en clair est bloqué.",
   "errorMissingWebModeServerUrl": "Aucune URL HTTPS de mode Web n'est configurée pour ce serveur. Modifiez les URL du serveur ou passez en mode VPN.",
-  "errorMissingVpnModeServerUrl": "Aucune URL de mode VPN n'est configurée pour ce serveur. Modifiez les URL du serveur pour en ajouter une."
+  "errorMissingVpnModeServerUrl": "Aucune URL de mode VPN n'est configurée pour ce serveur. Modifiez les URL du serveur pour en ajouter une.",
+  "errorPlayerCastVpnRelayNoLocalNetwork": "Connectez-vous au même réseau Wi-Fi que votre récepteur Cast pour diffuser via le VPN WireGuard.",
+  "errorPlayerCastVpnRelayUnavailable": "Le relais Cast VPN n'est pas disponible dans cette version native.",
+  "errorPlayerCastVpnRelayStartFailed": "Impossible de démarrer ou de maintenir le relais Cast VPN local.",
+  "errorPlayerCastVpnRelayForegroundServiceFailed": "Impossible de démarrer le service d'arrière-plan Android pour la diffusion via VPN."
 }

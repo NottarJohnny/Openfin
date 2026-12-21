@@ -8,6 +8,7 @@ import 'package:ffi/ffi.dart';
 import 'package:meta/meta.dart';
 import 'package:openfin_core/openfin_core.dart';
 
+import '../../domain/wireguard_cast_relay_start_snapshot.dart';
 import '../../domain/wireguard_engine_stats_snapshot.dart';
 import '../../domain/wireguard_http_proxy_request.dart';
 import '../../domain/wireguard_http_proxy_response.dart';
@@ -56,6 +57,13 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
       FfiWireguardLibraryCache.tryGetBindings(
         overrideLibraryPath: _overrideLibraryPath,
       )?.supportsNativeLoopbackBridge ??
+      false;
+
+  @override
+  bool get supportsLanCastRelay =>
+      FfiWireguardLibraryCache.tryGetBindings(
+        overrideLibraryPath: _overrideLibraryPath,
+      )?.supportsLanCastRelay ??
       false;
 
   @override
@@ -318,6 +326,133 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
     }
   }
 
+  @override
+  Future<ObjectResult<WireguardCastRelayStartSnapshot>> startCastRelay({
+    required String bindIpv4,
+    required String upstreamOrigin,
+    required VpnCastRelayAllowlist allowlist,
+    String? pinnedReceiverIpv4,
+  }) async {
+    final FfiWireguardNativeBindings? bindings =
+        FfiWireguardLibraryCache.tryGetBindings(
+          overrideLibraryPath: _overrideLibraryPath,
+        );
+    if (bindings == null || !bindings.supportsLanCastRelay) {
+      return ObjectResult<WireguardCastRelayStartSnapshot>.failure(
+        actionType: ResultActionType.command,
+        error: _unavailableCastRelayError(),
+      );
+    }
+
+    final Map<String, Object> configPayload = <String, Object>{
+      'bindIpv4': bindIpv4,
+      'upstreamOrigin': upstreamOrigin,
+      'exactPaths': allowlist.exactPaths,
+      'hlsDirectoryPrefixes': allowlist.hlsDirectoryPrefixes,
+      if (pinnedReceiverIpv4 != null && pinnedReceiverIpv4.trim().isNotEmpty)
+        'pinnedReceiverIpv4': pinnedReceiverIpv4.trim(),
+    };
+
+    try {
+      final String rawJson = await _controlIsolate.startCastRelay(
+        configJson: jsonEncode(configPayload),
+      );
+      return _decodeCastRelayStartResponse(rawJson);
+    } on Object catch (caughtError, stackTrace) {
+      return ObjectResult<WireguardCastRelayStartSnapshot>.failure(
+        actionType: ResultActionType.command,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.playerCastVpnRelayStartFailed,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.playerCastVpnRelayStartFailed,
+          technicalMessage:
+              'FFI userspace WireGuard engine threw while starting LAN Cast '
+              'relay.',
+          cause: caughtError.runtimeType,
+          stackTrace: stackTrace,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<ActionResult> updateCastRelayAllowlist({
+    required VpnCastRelayAllowlist allowlist,
+  }) async {
+    final FfiWireguardNativeBindings? bindings =
+        FfiWireguardLibraryCache.tryGetBindings(
+          overrideLibraryPath: _overrideLibraryPath,
+        );
+    if (bindings == null || !bindings.supportsLanCastRelay) {
+      return ActionResult.failure(
+        actionType: ResultActionType.update,
+        error: _unavailableCastRelayError(),
+      );
+    }
+
+    final Map<String, Object> allowlistPayload = <String, Object>{
+      'exactPaths': allowlist.exactPaths,
+      'hlsDirectoryPrefixes': allowlist.hlsDirectoryPrefixes,
+    };
+
+    try {
+      final String rawJson = await _controlIsolate.updateCastRelayAllowlist(
+        allowlistJson: jsonEncode(allowlistPayload),
+      );
+      return _decodeActionResponse(
+        rawJson,
+        actionType: ResultActionType.update,
+      );
+    } on Object catch (caughtError, stackTrace) {
+      return ActionResult.failure(
+        actionType: ResultActionType.update,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.playerCastVpnRelayStartFailed,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.playerCastVpnRelayStartFailed,
+          technicalMessage:
+              'FFI userspace WireGuard engine threw while updating LAN Cast '
+              'relay allowlist.',
+          cause: caughtError.runtimeType,
+          stackTrace: stackTrace,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<ActionResult> stopCastRelay() async {
+    final FfiWireguardNativeBindings? bindings =
+        FfiWireguardLibraryCache.tryGetBindings(
+          overrideLibraryPath: _overrideLibraryPath,
+        );
+    if (bindings == null || !bindings.supportsLanCastRelay) {
+      return const ActionResult.success(actionType: ResultActionType.command);
+    }
+
+    try {
+      final String rawJson = await _controlIsolate.stopCastRelay();
+      return _decodeActionResponse(
+        rawJson,
+        actionType: ResultActionType.command,
+      );
+    } on Object catch (caughtError, stackTrace) {
+      return ActionResult.failure(
+        actionType: ResultActionType.command,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.playerCastVpnRelayStartFailed,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.playerCastVpnRelayStartFailed,
+          technicalMessage:
+              'FFI userspace WireGuard engine threw while stopping LAN Cast '
+              'relay.',
+          cause: caughtError.runtimeType,
+          stackTrace: stackTrace,
+        ),
+      );
+    }
+  }
+
   static String _encodeOriginsJson(
     Map<VpnOriginSlot, String> allowedOriginsBySlot,
   ) {
@@ -356,15 +491,89 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
     final String errorCode =
         (decoded['errorCode'] as String?) ??
         OpenfinErrorCodes.wireguardTunnelConnectionFailed;
-    final String message =
-        (decoded['message'] as String?) ??
-        'Userspace WireGuard native engine reported an error.';
+    final String message = OpenfinServerUrlValidator.redactCapabilityTokens(
+      (decoded['message'] as String?) ??
+          'Userspace WireGuard native engine reported an error.',
+    );
     return ActionResult.failure(
       actionType: actionType,
       error: OpenfinError(
         code: errorCode,
         localizationKey: _localizationKeyForErrorCode(errorCode),
         technicalMessage: message,
+      ),
+    );
+  }
+
+  static ObjectResult<WireguardCastRelayStartSnapshot>
+  _decodeCastRelayStartResponse(String rawJson) {
+    if (rawJson.isEmpty) {
+      return ObjectResult<WireguardCastRelayStartSnapshot>.failure(
+        actionType: ResultActionType.command,
+        error: _unavailableCastRelayError(),
+      );
+    }
+
+    final Object? decoded = jsonDecode(rawJson);
+    if (decoded is! Map<Object?, Object?>) {
+      return const ObjectResult<WireguardCastRelayStartSnapshot>.failure(
+        actionType: ResultActionType.command,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.playerCastVpnRelayStartFailed,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.playerCastVpnRelayStartFailed,
+          technicalMessage:
+              'Malformed LAN Cast relay JSON payload from openfin_wg_netstack.',
+        ),
+      );
+    }
+
+    if (decoded['ok'] != true) {
+      final String errorCode =
+          (decoded['errorCode'] as String?) ??
+          OpenfinErrorCodes.playerCastVpnRelayStartFailed;
+      final String message = OpenfinServerUrlValidator.redactCapabilityTokens(
+        (decoded['message'] as String?) ??
+            'Native LAN Cast relay reported an error while starting.',
+      );
+      return ObjectResult<WireguardCastRelayStartSnapshot>.failure(
+        actionType: ResultActionType.command,
+        error: OpenfinError(
+          code: errorCode,
+          localizationKey: _localizationKeyForErrorCode(errorCode),
+          technicalMessage: message,
+        ),
+      );
+    }
+
+    final String? relayBaseUrl = (decoded['relayBaseUrl'] as String?)?.trim();
+    final String? bindIpv4 = (decoded['bindIpv4'] as String?)?.trim();
+    final int? port = (decoded['port'] as num?)?.toInt();
+    if (relayBaseUrl == null ||
+        relayBaseUrl.isEmpty ||
+        bindIpv4 == null ||
+        bindIpv4.isEmpty ||
+        port == null ||
+        port < 1 ||
+        port > 65535) {
+      return const ObjectResult<WireguardCastRelayStartSnapshot>.failure(
+        actionType: ResultActionType.command,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.playerCastVpnRelayStartFailed,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.playerCastVpnRelayStartFailed,
+          technicalMessage:
+              'Native LAN Cast relay returned incomplete startup metadata.',
+        ),
+      );
+    }
+
+    return ObjectResult<WireguardCastRelayStartSnapshot>.success(
+      actionType: ResultActionType.command,
+      data: WireguardCastRelayStartSnapshot(
+        relayBaseUrl: relayBaseUrl,
+        bindIpv4: bindIpv4,
+        port: port,
       ),
     );
   }
@@ -692,6 +901,17 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
     );
   }
 
+  static OpenfinError _unavailableCastRelayError() {
+    return const OpenfinError(
+      code: OpenfinErrorCodes.playerCastVpnRelayUnavailable,
+      localizationKey:
+          OpenfinErrorLocalizationKeys.playerCastVpnRelayUnavailable,
+      technicalMessage:
+          'Loaded openfin_wg_netstack shared library does not export embedded '
+          'LAN Cast relay symbols.',
+    );
+  }
+
   static String _localizationKeyForErrorCode(String code) {
     return switch (code) {
       OpenfinErrorCodes.wireguardHandshakeTimeout =>
@@ -708,6 +928,14 @@ final class FfiWireguardNativeEngine implements WireguardNativeEngine {
         OpenfinErrorLocalizationKeys.wireguardInvalidDnsAddress,
       OpenfinErrorCodes.wireguardInvalidConfigFormat =>
         OpenfinErrorLocalizationKeys.wireguardInvalidConfigFormat,
+      OpenfinErrorCodes.playerCastVpnRelayNoLocalNetwork =>
+        OpenfinErrorLocalizationKeys.playerCastVpnRelayNoLocalNetwork,
+      OpenfinErrorCodes.playerCastVpnRelayUnavailable =>
+        OpenfinErrorLocalizationKeys.playerCastVpnRelayUnavailable,
+      OpenfinErrorCodes.playerCastVpnRelayStartFailed =>
+        OpenfinErrorLocalizationKeys.playerCastVpnRelayStartFailed,
+      OpenfinErrorCodes.playerCastVpnRelayForegroundServiceFailed =>
+        OpenfinErrorLocalizationKeys.playerCastVpnRelayForegroundServiceFailed,
       _ => OpenfinErrorLocalizationKeys.wireguardTunnelConnectionFailed,
     };
   }

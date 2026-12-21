@@ -23,6 +23,8 @@ void main() {
       bool isScanning = false,
       double volume = 0.7,
       String? connectedDeviceName,
+      String? vpnRelayBadgeLabel,
+      String? infoBannerMessage,
       ValueChanged<String>? onSelectDevice,
       VoidCallback? onRescan,
       ValueChanged<double>? onVolumeChanged,
@@ -44,6 +46,8 @@ void main() {
         isScanning: isScanning,
         volume: volume,
         connectedDeviceName: connectedDeviceName,
+        vpnRelayBadgeLabel: vpnRelayBadgeLabel,
+        infoBannerMessage: infoBannerMessage,
         onSelectDevice: onSelectDevice ?? (_) {},
         onRescan: onRescan ?? () {},
         onVolumeChanged: onVolumeChanged ?? (_) {},
@@ -173,6 +177,43 @@ void main() {
         ),
       );
 
+      final int blurLayerCount = tester
+          .widgetList<BackdropFilter>(find.byType(BackdropFilter))
+          .length;
+      expect(blurLayerCount, lessThanOrEqualTo(1));
+    });
+
+    // Context: Device picker sheet renders in VPN mode with both vpnRelayBadgeLabel and infoBannerMessage populated.
+    // Expected result: Renders the VPN status badge and compact notice strip while keeping total BackdropFilter layers <= 1.
+    testWidgets('build_withVpnBadgeAndInfoBanner_rendersBothWithinBlurBudget', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        wrapWithTheme(
+          buildSheet(
+            vpnRelayBadgeLabel: 'Relaying via VPN',
+            infoBannerMessage:
+                'Keep Openfin open in the foreground while casting over VPN.',
+            devices: const <PlayerCastDeviceItemData>[
+              PlayerCastDeviceItemData(
+                id: 'cast-1',
+                name: 'Living Room TV',
+                protocol: PlayerCastDeviceProtocol.googleCast,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      expect(find.text('Relaying via VPN'), findsOneWidget);
+      expect(
+        find.text(
+          'Keep Openfin open in the foreground while casting over VPN.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(GlassStatusBadgeWidget), findsOneWidget);
+      expect(find.byType(GlassCompactNoticeStripWidget), findsOneWidget);
       final int blurLayerCount = tester
           .widgetList<BackdropFilter>(find.byType(BackdropFilter))
           .length;

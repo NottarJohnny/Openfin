@@ -10,9 +10,11 @@ final class FakeWireguardNativeEngine implements WireguardNativeEngine {
   FakeWireguardNativeEngine({
     this.isNativeLibraryAvailable = true,
     this.supportsNativeLoopbackBridge = false,
+    this.supportsLanCastRelay = true,
     ObjectResult<WireguardEngineStatsSnapshot>? startResult,
     ObjectResult<WireguardEngineStatsSnapshot>? statsResult,
     ObjectResult<WireguardEngineStatsSnapshot>? networkChangedResult,
+    ObjectResult<WireguardCastRelayStartSnapshot>? startCastRelayResult,
     this.startTunnelCallback,
     this.httpRequestCallback,
   }) : startTunnelResult =
@@ -44,6 +46,18 @@ final class FakeWireguardNativeEngine implements WireguardNativeEngine {
                rxBytes: 16384,
                txBytes: 8192,
              ),
+           ),
+       startCastRelayResult =
+           startCastRelayResult ??
+           const ObjectResult<WireguardCastRelayStartSnapshot>.success(
+             actionType: ResultActionType.command,
+             data: WireguardCastRelayStartSnapshot(
+               relayBaseUrl:
+                   'http://192.168.1.42:54321/c/'
+                   '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
+               bindIpv4: '192.168.1.42',
+               port: 54321,
+             ),
            );
 
   @override
@@ -51,6 +65,9 @@ final class FakeWireguardNativeEngine implements WireguardNativeEngine {
 
   @override
   bool supportsNativeLoopbackBridge;
+
+  @override
+  bool supportsLanCastRelay;
 
   /// Result returned when [startTunnel] is invoked (unless
   /// [startTunnelCallback] is supplied).
@@ -69,6 +86,19 @@ final class FakeWireguardNativeEngine implements WireguardNativeEngine {
 
   /// Result returned when [stopTunnel] is invoked.
   ActionResult stopTunnelResult = const ActionResult.success(
+    actionType: ResultActionType.command,
+  );
+
+  /// Result returned when [startCastRelay] is invoked.
+  ObjectResult<WireguardCastRelayStartSnapshot> startCastRelayResult;
+
+  /// Result returned when [updateCastRelayAllowlist] is invoked.
+  ActionResult updateCastRelayAllowlistResult = const ActionResult.success(
+    actionType: ResultActionType.update,
+  );
+
+  /// Result returned when [stopCastRelay] is invoked.
+  ActionResult stopCastRelayResult = const ActionResult.success(
     actionType: ResultActionType.command,
   );
 
@@ -97,6 +127,25 @@ final class FakeWireguardNativeEngine implements WireguardNativeEngine {
 
   /// Number of times [notifyNetworkChanged] has been called.
   int notifyNetworkChangedCallCount = 0;
+
+  /// Number of times [startCastRelay] has been called.
+  int startCastRelayCallCount = 0;
+
+  /// Number of times [updateCastRelayAllowlist] has been called.
+  int updateCastRelayAllowlistCallCount = 0;
+
+  /// Number of times [stopCastRelay] has been called.
+  int stopCastRelayCallCount = 0;
+
+  /// Latest bind IPv4 passed to [startCastRelay].
+  String? lastCastRelayBindIpv4;
+
+  /// Latest pinned receiver IPv4 passed to [startCastRelay].
+  String? lastCastRelayPinnedReceiverIpv4;
+
+  /// Latest active-media allowlist passed to [startCastRelay] or
+  /// [updateCastRelayAllowlist].
+  VpnCastRelayAllowlist? lastCastRelayAllowlist;
 
   /// Latest UAPI text payload passed to [startTunnel].
   String? lastUapiConfiguration;
@@ -190,5 +239,34 @@ final class FakeWireguardNativeEngine implements WireguardNativeEngine {
         bodyStream: Stream<List<int>>.value(const <int>[123, 125]),
       ),
     );
+  }
+
+  @override
+  Future<ObjectResult<WireguardCastRelayStartSnapshot>> startCastRelay({
+    required String bindIpv4,
+    required String upstreamOrigin,
+    required VpnCastRelayAllowlist allowlist,
+    String? pinnedReceiverIpv4,
+  }) async {
+    startCastRelayCallCount++;
+    lastCastRelayBindIpv4 = bindIpv4;
+    lastCastRelayPinnedReceiverIpv4 = pinnedReceiverIpv4;
+    lastCastRelayAllowlist = allowlist;
+    return startCastRelayResult;
+  }
+
+  @override
+  Future<ActionResult> updateCastRelayAllowlist({
+    required VpnCastRelayAllowlist allowlist,
+  }) async {
+    updateCastRelayAllowlistCallCount++;
+    lastCastRelayAllowlist = allowlist;
+    return updateCastRelayAllowlistResult;
+  }
+
+  @override
+  Future<ActionResult> stopCastRelay() async {
+    stopCastRelayCallCount++;
+    return stopCastRelayResult;
   }
 }

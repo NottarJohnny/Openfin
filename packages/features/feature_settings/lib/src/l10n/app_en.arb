@@ -2127,5 +2127,29 @@
   "errorMissingVpnModeServerUrl": "No VPN Mode Server URL is configured for this server. Edit Server URLs to add one.",
   "@errorMissingVpnModeServerUrl": {
     "description": "Localized error when VPN mode is active without a VPN server URL."
+  },
+  "flagPlayerFeatureCastVpnRelayTitle": "Cast over WireGuard VPN",
+  "@flagPlayerFeatureCastVpnRelayTitle": {
+    "description": "Display title for the player.feature.cast_vpn_relay capability feature flag."
+  },
+  "flagPlayerFeatureCastVpnRelayDescription": "Relay Jellyfin streams locally to Chromecast and AirPlay receivers while WireGuard VPN mode is active.",
+  "@flagPlayerFeatureCastVpnRelayDescription": {
+    "description": "Description for the player.feature.cast_vpn_relay capability feature flag."
+  },
+  "errorPlayerCastVpnRelayNoLocalNetwork": "Connect to the same Wi-Fi network as your Cast receiver to cast over WireGuard VPN.",
+  "@errorPlayerCastVpnRelayNoLocalNetwork": {
+    "description": "Localized error when no RFC 1918 LAN IPv4 address is available to bind the VPN Cast relay."
+  },
+  "errorPlayerCastVpnRelayUnavailable": "VPN Cast relay is not available in this native build.",
+  "@errorPlayerCastVpnRelayUnavailable": {
+    "description": "Localized error when native openfin_wg_netstack lacks LAN Cast relay symbols."
+  },
+  "errorPlayerCastVpnRelayStartFailed": "Couldn't start or maintain the local VPN Cast relay.",
+  "@errorPlayerCastVpnRelayStartFailed": {
+    "description": "Localized error when starting or maintaining the embedded LAN Cast relay fails."
+  },
+  "errorPlayerCastVpnRelayForegroundServiceFailed": "Couldn't start the Android background relay service for VPN casting.",
+  "@errorPlayerCastVpnRelayForegroundServiceFailed": {
+    "description": "Localized error when promoting the Android Foreground Service for VPN Cast relay fails."
   }
 }
