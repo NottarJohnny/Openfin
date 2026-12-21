@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../components/surfaces/glass_surface_widget.dart';
@@ -251,6 +252,8 @@ final class _AdaptiveExpandableDetailScaffoldState
                                     child: FocusScope(
                                       node: _masterFocusScopeNode,
                                       canRequestFocus: !hasDetail,
+                                      descendantsAreFocusable: !hasDetail,
+                                      descendantsAreTraversable: !hasDetail,
                                       child: GlassSurfaceWidget(
                                         enableBlur: !hasDetail,
                                         borderRadius: OpenfinRadius.pane,
@@ -270,6 +273,20 @@ final class _AdaptiveExpandableDetailScaffoldState
                                           ),
                                           node: _detailFocusScopeNode,
                                           autofocus: true,
+                                          onKeyEvent:
+                                              (FocusNode node, KeyEvent event) {
+                                                if (event is KeyDownEvent &&
+                                                    (event.logicalKey ==
+                                                            LogicalKeyboardKey
+                                                                .goBack ||
+                                                        event.logicalKey ==
+                                                            LogicalKeyboardKey
+                                                                .escape)) {
+                                                  widget.onCloseDetail();
+                                                  return KeyEventResult.handled;
+                                                }
+                                                return KeyEventResult.ignored;
+                                              },
                                           child: GlassSurfaceWidget(
                                             key: const ValueKey<String>(
                                               'expandable_fullscreen_detail_pane',

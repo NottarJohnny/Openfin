@@ -143,6 +143,25 @@ final class _GlassNavigationRailWidgetState
         _hasRailFocus = hasFocus;
       });
     }
+    // WHY: When the hosting TV shell transfers focus into the rail scope for
+    // the first time (for example on BACK or LEFT edge escape from content),
+    // FocusScopeNode.requestFocus() lands on the scope itself with no focused
+    // child. Immediately forwarding focus to the active destination guarantees
+    // an unmistakable primary focus ring and immediate D-Pad Up/Down/Select
+    // responsiveness on the first press.
+    if (hasFocus &&
+        widget.destinations.isNotEmpty &&
+        _effectiveFocusScopeNode.focusedChild == null) {
+      final int safeSelectedIndex = widget.selectedIndex.clamp(
+        0,
+        widget.destinations.length - 1,
+      );
+      final FocusNode? activeItemNode =
+          _itemFocusNodesById[widget.destinations[safeSelectedIndex].id];
+      if (activeItemNode != null && activeItemNode.canRequestFocus) {
+        activeItemNode.requestFocus();
+      }
+    }
     widget.onRailFocusChanged?.call(hasFocus);
   }
 

@@ -136,13 +136,28 @@ final class _OpenfinTvModularShellPageState
     return KeyEventResult.handled;
   }
 
-  /// Bridges hardware/test `LogicalKeyboardKey.goBack` into the standard
-  /// [Navigator.maybePop] chain so inner `PopScope` layers (dialogs, expanded
-  /// search, fullscreen detail) always unwind strictly before the shell.
+  /// Bridges hardware/emulator `LogicalKeyboardKey.goBack` and Bluetooth
+  /// keyboard `LogicalKeyboardKey.escape` into the active `Router`'s
+  /// [BackButtonDispatcher] chain (falling back to `routerDelegate.popRoute()`
+  /// or [Navigator.maybePop]) so nested `ShellRoute` `PopScope` layers
+  /// (expanded search, fullscreen media detail) always unwind strictly before
+  /// the outer TV shell.
   KeyEventResult _handleGlobalBackKeyEvent(FocusNode node, KeyEvent event) {
     if (event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.goBack) {
-      unawaited(Navigator.maybePop(context));
+        (event.logicalKey == LogicalKeyboardKey.goBack ||
+            event.logicalKey == LogicalKeyboardKey.escape)) {
+      final Router<Object?>? router = Router.maybeOf(context);
+      final BackButtonDispatcher? backButtonDispatcher =
+          router?.backButtonDispatcher;
+      if (backButtonDispatcher != null) {
+        unawaited(
+          backButtonDispatcher.invokeCallback(Future<bool>.value(false)),
+        );
+      } else if (router != null) {
+        unawaited(router.routerDelegate.popRoute());
+      } else {
+        unawaited(Navigator.maybePop(context));
+      }
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
