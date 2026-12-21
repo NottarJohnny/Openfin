@@ -1,0 +1,137 @@
+{
+  "@@locale": "en",
+  "appTitle": "Openfin",
+  "@appTitle": {
+    "description": "Application display title shown in the Android TV launcher and app switcher."
+  },
+  "navigationRailSemanticsLabel": "Primary navigation rail",
+  "@navigationRailSemanticsLabel": {
+    "description": "Screen-reader landmark label for the 10-foot Left Glass Navigation Rail."
+  },
+  "dockDestinationCatalogue": "Catalogue",
+  "@dockDestinationCatalogue": {
+    "description": "Navigation Rail label for the Catalogue module."
+  },
+  "dockDestinationLibrary": "Library",
+  "@dockDestinationLibrary": {
+    "description": "Navigation Rail label for the unified Jellyfin Library module."
+  },
+  "dockDestinationSettings": "Settings",
+  "@dockDestinationSettings": {
+    "description": "Navigation Rail label for the Settings module."
+  },
+  "modulePlayerName": "Video Player",
+  "@modulePlayerName": {
+    "description": "Localized display name for the fullscreen Video Player module."
+  },
+  "dockDestinationSemantics": "{label} destination",
+  "@dockDestinationSemantics": {
+    "description": "Accessibility label for a Navigation Rail destination.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "exitAppDialogTitle": "Exit Openfin?",
+  "@exitAppDialogTitle": {
+    "description": "Heading of the TV exit confirmation dialog shown when pressing BACK from the Navigation Rail."
+  },
+  "exitAppDialogMessage": "Are you sure you want to close Openfin and return to the TV home screen?",
+  "@exitAppDialogMessage": {
+    "description": "Body message inside the TV exit confirmation dialog."
+  },
+  "exitAppDialogCancelAction": "Cancel",
+  "@exitAppDialogCancelAction": {
+    "description": "Cancel button label (focused by default) in the TV exit confirmation dialog."
+  },
+  "exitAppDialogConfirmAction": "Exit",
+  "@exitAppDialogConfirmAction": {
+    "description": "Confirm button label closing the TV application."
+  },
+  "moduleErrorFallbackTitle": "Module unavailable",
+  "@moduleErrorFallbackTitle": {
+    "description": "Fallback heading shown when ModuleErrorBoundaryWidget catches a Level-1 module crash."
+  },
+  "moduleErrorFallbackMessage": "This module encountered an unexpected error and was safely isolated from the rest of Openfin.",
+  "@moduleErrorFallbackMessage": {
+    "description": "Fallback explanation shown when ModuleErrorBoundaryWidget catches a Level-1 module crash."
+  },
+  "moduleErrorRetryButton": "Retry",
+  "@moduleErrorRetryButton": {
+    "description": "Retry CTA button label inside ModuleErrorBoundaryWidget."
+  },
+  "errorBannerTitle": "Unable to complete action",
+  "@errorBannerTitle": {
+    "description": "Heading displayed on the non-blocking Glass error banner."
+  },
+  "errorBannerDismissButton": "Dismiss",
+  "@errorBannerDismissButton": {
+    "description": "Action label dismissing a non-blocking Glass banner."
+  },
+  "errorInvalidLocaleCode": "The requested language tag is invalid.",
+  "errorEmptyThemePreferencesUpdate": "No appearance changes were provided.",
+  "errorInvalidAccentColor": "Selected accent color is invalid. Previous appearance was preserved.",
+  "errorCoreModuleCannotBeDisabled": "Settings is a core module and cannot be disabled.",
+  "errorFeatureFlagNotFound": "The requested feature flag could not be found.",
+  "errorFeatureFlagUnsupportedOnPlatform": "This feature flag is not available on this platform.",
+  "errorPreferencesStorageCorrupted": "Some saved local preferences were corrupted and have been restored to safe defaults.",
+  "errorPreferencesStorageWriteFailed": "Unable to save your preference locally. Your previous setting remains active.",
+  "errorInvalidServerUrl": "Enter a valid HTTPS server URL (https://...). Unencrypted HTTP connections are not permitted.",
+  "errorInvalidServerCredentials": "Server credentials are incomplete. Check the required account and token fields.",
+  "errorSecureCredentialsCorrupted": "Saved server session credentials were corrupted. Please sign in again.",
+  "errorSecureStorageReadFailed": "Unable to read encrypted credentials from the system keyring. Unlock your device storage and try again.",
+  "errorSecureStorageWriteFailed": "Unable to save encrypted credentials to the system keyring. No secrets were written to local storage.",
+  "errorInsecureHttpUrlRejected": "Unencrypted http:// URLs are blocked for security. Use https:// (or omit the scheme to connect over HTTPS).",
+  "errorSeerrServerNotInitialized": "This Seerr server has not completed its initial setup yet. Finish server setup on your host first.",
+  "errorSeerrLocalLoginDisabled": "Local account sign-in is disabled on this Seerr server. Switch to Jellyfin Account sign-in.",
+  "errorSeerrJellyfinLoginUnavailable": "Jellyfin account sign-in is not configured on this Seerr server. Try Local Account sign-in instead.",
+  "errorSeerrInvalidCredentials": "Invalid username, email, or password. Check your credentials and try again.",
+  "errorSeerrMissingSessionCookie": "Seerr accepted sign-in but did not return a session cookie. Check your reverse proxy cookie headers.",
+  "errorSeerrSessionExpired": "Your Seerr session has expired. Sign in again to restore access.",
+  "errorSeerrInsufficientPermissions": "Your Seerr account does not have permission for this action.",
+  "errorSeerrServerUnreachable": "Unable to reach the Seerr server. Check your network connection and server address.",
+  "errorSeerrServerTimeout": "The Seerr server took too long to respond. Try again in a moment.",
+  "errorSeerrTlsCertificateError": "Secure TLS connection failed. Verify your Seerr server has a valid trusted HTTPS certificate.",
+  "errorSeerrUnexpectedResponse": "The Seerr server returned an unexpected response. Verify the server URL and version.",
+  "errorSeerrConnectorNotConfigured": "Seerr connector is not initialized in this app build.",
+  "errorJellyfinServerNotInitialized": "This Jellyfin server has not completed its initial setup wizard yet. Finish server setup on your host first.",
+  "errorJellyfinInvalidCredentials": "Invalid username or password. Check your Jellyfin credentials and try again.",
+  "errorJellyfinMissingAccessToken": "Jellyfin accepted sign-in but did not return an access token. Check your server and reverse proxy configuration.",
+  "errorJellyfinSessionExpired": "Your Jellyfin session has expired. Sign in again to restore access.",
+  "errorJellyfinInsufficientPermissions": "Your Jellyfin account is disabled or does not have permission for this action.",
+  "errorJellyfinServerUnreachable": "Unable to reach the Jellyfin server. Check your network connection and server address.",
+  "errorJellyfinServerTimeout": "The Jellyfin server took too long to respond. Try again in a moment.",
+  "errorJellyfinTlsCertificateError": "Secure TLS connection failed. Verify your Jellyfin server has a valid trusted HTTPS certificate.",
+  "errorJellyfinUnexpectedResponse": "The Jellyfin server returned an unexpected response. Verify the server URL and version.",
+  "errorJellyfinConnectorNotConfigured": "Jellyfin connector is not initialized in this app build.",
+  "errorInvalidComponentSlotId": "The selected UI component slot identifier is invalid.",
+  "errorInvalidComponentVariantId": "The selected UI component variant identifier is invalid.",
+  "errorInvalidNetworkTransportMode": "The selected network transport mode is invalid.",
+  "errorWireguardInvalidConfigFormat": "Invalid WireGuard configuration. Ensure both [Interface] and [Peer] sections are present.",
+  "errorWireguardInvalidPrivateKey": "Client PrivateKey must be a valid 44-character base64 Curve25519 key.",
+  "errorWireguardInvalidPublicKey": "Server PublicKey must be a valid 44-character base64 Curve25519 key.",
+  "errorWireguardDuplicateClientAndPeerKey": "Server PublicKey cannot match your client key. Verify your [Interface] and [Peer] keys.",
+  "errorWireguardInvalidPresharedKey": "PresharedKey must be a valid 44-character base64 key when provided.",
+  "errorWireguardInvalidAddressCidr": "Enter at least one valid IPv4 or IPv6 CIDR tunnel address (e.g., 10.8.0.2/32).",
+  "errorWireguardInvalidDnsAddress": "Tunnel DNS servers must be valid IPv4 or IPv6 address literals (e.g., 10.8.0.1).",
+  "errorWireguardInvalidMtu": "MTU must be an integer between 1280 and 1500 bytes.",
+  "errorWireguardInvalidEndpoint": "Peer Endpoint must be a valid host:port or [ipv6]:port with port 1–65535.",
+  "errorWireguardInvalidAllowedIps": "AllowedIPs requires at least one valid IPv4 or IPv6 CIDR block (e.g., 10.8.0.0/24).",
+  "errorWireguardInvalidKeepalive": "PersistentKeepalive must be between 0 and 65535 seconds.",
+  "errorWireguardProfileNotConfigured": "No WireGuard profile is configured yet. Set up a tunnel in Network & VPN first.",
+  "errorWireguardNotConnected": "WireGuard tunnel is not connected. Connect the tunnel or switch to Web mode.",
+  "errorWireguardHandshakeTimeout": "WireGuard peer did not complete a cryptographic handshake in time. Verify your endpoint, keys, and UDP reachability.",
+  "errorWireguardNativeEngineUnavailable": "The native WireGuard userspace engine is not bundled for this platform build. All VPN traffic remains blocked.",
+  "errorWireguardTunnelConnectionFailed": "Unable to establish or proxy through the WireGuard tunnel. All server traffic remains safely blocked.",
+  "errorWireguardTunnelDnsResolutionFailed": "Could not resolve the server hostname inside the WireGuard tunnel. Configure [Interface] DNS or use the server's private IP.",
+  "errorWireguardUnsupportedOnWeb": "Embedded userspace WireGuard tunneling is unavailable in web browsers.",
+  "errorWireguardImportCancelled": "WireGuard configuration import was cancelled.",
+  "errorWireguardImportFailed": "Could not read the selected WireGuard configuration. Paste a valid UTF-8 .conf configuration or enter settings manually.",
+  "errorWireguardCameraPermissionDenied": "Camera access is unavailable on this TV device. Paste a .conf configuration or enter settings manually.",
+  "errorWireguardQrScannerUnavailable": "Camera QR scanning is unavailable on this TV device. Paste a .conf configuration or enter settings manually.",
+  "errorDisallowedVpnServerUrl": "Enter a valid VPN Server URL (HTTPS, or private HTTP within RFC1918, CGNAT, IPv6 ULA, AllowedIPs, or tunnel DNS). Public cleartext HTTP is blocked.",
+  "errorMissingWebModeServerUrl": "No Web Mode HTTPS URL is configured for this server. Edit Server URLs or switch to VPN mode.",
+  "errorMissingVpnModeServerUrl": "No VPN Mode Server URL is configured for this server. Edit Server URLs to add one.",
+  "errorUnexpected": "An unexpected error occurred. Safe defaults remain active."
+}

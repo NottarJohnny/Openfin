@@ -17,6 +17,7 @@ workspace:
   - packages/features/feature_player
   - packages/features/feature_settings
   - apps/openfin_mobile
+  - apps/openfin_tv
 
 dev_dependencies:
   lints: ^6.0.0
