@@ -62,6 +62,8 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagCapabilityDetailTrailersTitle,
       'flagDetailBackgroundTrailerAutoplayTitle' =>
         localizations.flagDetailBackgroundTrailerAutoplayTitle,
+      'flagCapabilityDetailCreditsTitle' =>
+        localizations.flagCapabilityDetailCreditsTitle,
       'flagCapabilityVpnWireguardTitle' =>
         localizations.flagCapabilityVpnWireguardTitle,
       'flagSectionSettingsNetworkTransportTitle' =>
@@ -130,6 +132,8 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagCapabilityDetailTrailersDescription,
       'flagDetailBackgroundTrailerAutoplayDescription' =>
         localizations.flagDetailBackgroundTrailerAutoplayDescription,
+      'flagCapabilityDetailCreditsDescription' =>
+        localizations.flagCapabilityDetailCreditsDescription,
       'flagCapabilityVpnWireguardDescription' =>
         localizations.flagCapabilityVpnWireguardDescription,
       'flagSectionSettingsNetworkTransportDescription' =>

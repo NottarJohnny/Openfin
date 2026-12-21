@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../detail/media_credits.dart';
 import '../trailer/media_trailer_source.dart';
 import 'jellyfin_external_ids.dart';
 import 'jellyfin_media_source_option.dart';
@@ -40,6 +41,7 @@ final class JellyfinMediaDetail {
     this.runtimeTicks = 0,
     this.localTrailerCount = 0,
     Iterable<MediaTrailerSource> remoteTrailers = const <MediaTrailerSource>[],
+    this.credits = MediaCredits.empty,
   }) : genres = List<String>.unmodifiable(genres),
        mediaSources = List<JellyfinMediaSourceOption>.unmodifiable(
          mediaSources,
@@ -133,6 +135,10 @@ final class JellyfinMediaDetail {
   /// (`RemoteTrailers`).
   final List<MediaTrailerSource> remoteTrailers;
 
+  /// Extended Metadata & Credits (directors/creators, writers, studios, and
+  /// actor cast) extracted from Jellyfin `People` and `Studios`.
+  final MediaCredits credits;
+
   /// Returns `true` when this movie is partially watched and has a meaningful
   /// resume position.
   bool get hasResumeProgress =>
@@ -197,6 +203,7 @@ final class JellyfinMediaDetail {
       runtimeTicks: runtimeTicks,
       localTrailerCount: localTrailerCount,
       remoteTrailers: remoteTrailers,
+      credits: credits,
     );
   }
 
@@ -232,7 +239,8 @@ final class JellyfinMediaDetail {
         other.playbackPositionTicks == playbackPositionTicks &&
         other.runtimeTicks == runtimeTicks &&
         other.localTrailerCount == localTrailerCount &&
-        _areTrailerListsEqual(other.remoteTrailers, remoteTrailers);
+        _areTrailerListsEqual(other.remoteTrailers, remoteTrailers) &&
+        other.credits == credits;
   }
 
   @override
@@ -264,6 +272,7 @@ final class JellyfinMediaDetail {
     runtimeTicks,
     localTrailerCount,
     Object.hashAll(remoteTrailers),
+    credits,
   ]);
 
   @override

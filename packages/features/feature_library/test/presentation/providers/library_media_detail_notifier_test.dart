@@ -446,6 +446,7 @@ void main() {
             isPlayerEnabled: true,
             isDetailTrailersEnabled: false,
             isBackgroundTrailerAutoplayEnabled: false,
+            isDetailCreditsEnabled: true,
           )),
         ],
       );

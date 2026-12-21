@@ -205,5 +205,51 @@ void main() {
         expect(frDesc, isNot(enDesc));
       },
     );
+
+    // Context: Resolving localized title and description for capability.detail.credits in English and French.
+    // Expected result: Returns distinct, non-empty EN and FR localized copy without falling back to raw flag IDs or keys.
+    test(
+      'resolveTitleAndDescription_capabilityDetailCredits_returnsEnAndFrCopy',
+      () {
+        final FeatureFlagDefinition creditsDefinition = FeatureFlagDefinition(
+          id: FeatureFlagIds.capabilityDetailCredits,
+          titleKey: 'flagCapabilityDetailCreditsTitle',
+          descriptionKey: 'flagCapabilityDetailCreditsDescription',
+          scope: FeatureFlagScope.capability,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+        );
+
+        final FeatureSettingsLocalizations enL10n =
+            FeatureSettingsLocalizationsEn();
+        final FeatureSettingsLocalizations frL10n =
+            FeatureSettingsLocalizationsFr();
+
+        final String enTitle = FeatureFlagLabelResolver.resolveTitle(
+          localizations: enL10n,
+          definition: creditsDefinition,
+        );
+        final String enDesc = FeatureFlagLabelResolver.resolveDescription(
+          localizations: enL10n,
+          definition: creditsDefinition,
+        );
+        final String frTitle = FeatureFlagLabelResolver.resolveTitle(
+          localizations: frL10n,
+          definition: creditsDefinition,
+        );
+        final String frDesc = FeatureFlagLabelResolver.resolveDescription(
+          localizations: frL10n,
+          definition: creditsDefinition,
+        );
+
+        expect(enTitle, 'Media Detail Credits & Cast');
+        expect(enDesc.trim(), isNotEmpty);
+        expect(enDesc, isNot(creditsDefinition.descriptionKey));
+        expect(frTitle, 'Crédits et distribution (détails média)');
+        expect(frDesc.trim(), isNotEmpty);
+        expect(frDesc, isNot(creditsDefinition.descriptionKey));
+        expect(frDesc, isNot(enDesc));
+      },
+    );
   });
 }

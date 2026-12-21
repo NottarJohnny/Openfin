@@ -19,6 +19,14 @@ abstract final class JellyfinImageUrlBuilder {
   /// Default maximum episode still pixel width (`640px`) for `16:9` cards.
   static const int defaultEpisodeStillMaxWidth = 640;
 
+  /// Default maximum person portrait pixel width (`300px`) for `2:3` cast
+  /// cards.
+  static const int defaultPersonPortraitMaxWidth = 300;
+
+  /// Default JPEG/WebP compression quality (`85`) requested for person
+  /// portraits.
+  static const int defaultPersonPortraitQuality = 85;
+
   /// Builds an optimized HTTPS primary poster URL for [itemId] when
   /// [primaryImageTag] is present and non-empty.
   ///
@@ -93,5 +101,40 @@ abstract final class JellyfinImageUrlBuilder {
           },
         )
         .toString();
+  }
+
+  /// Builds a reverse-proxy-safe optimized HTTPS person portrait URL for
+  /// [personId] when both [personId] and [primaryImageTag] are non-empty.
+  ///
+  /// Returns `null` whenever either [personId] or [primaryImageTag] is missing
+  /// or blank so cast cards render their glass initials/silhouette placeholder
+  /// without issuing guaranteed-404 requests.
+  static String? buildPersonPortraitUrl({
+    required String canonicalServerUrl,
+    required String? personId,
+    required String? primaryImageTag,
+    int maxWidth = defaultPersonPortraitMaxWidth,
+    int quality = defaultPersonPortraitQuality,
+  }) {
+    final String? trimmedPersonId = personId?.trim();
+    final String? trimmedTag = primaryImageTag?.trim();
+    // WHY: Jellyfin serves person headshots from `Items/{personId}/Images/Primary`
+    // and responds with HTTP 404 when either `Id` or `PrimaryImageTag` is
+    // absent. Delegating to `buildPrimaryPosterUrl` preserves reverse-proxy
+    // subpaths via trailing-slash `Uri.resolve`.
+    if (trimmedPersonId == null ||
+        trimmedPersonId.isEmpty ||
+        trimmedTag == null ||
+        trimmedTag.isEmpty) {
+      return null;
+    }
+
+    return buildPrimaryPosterUrl(
+      canonicalServerUrl: canonicalServerUrl,
+      itemId: trimmedPersonId,
+      primaryImageTag: trimmedTag,
+      maxWidth: maxWidth,
+      quality: quality,
+    );
   }
 }

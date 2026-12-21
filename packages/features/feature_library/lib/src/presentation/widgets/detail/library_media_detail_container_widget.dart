@@ -123,6 +123,7 @@ final class _LibraryMediaDetailContainerWidgetState
       bool isPlayerEnabled,
       bool isDetailTrailersEnabled,
       bool isBackgroundTrailerAutoplayEnabled,
+      bool isDetailCreditsEnabled,
     })
     libraryFlags = ref.watch(libraryFeatureFlagsProvider);
     final bool isPlayerEnabled = libraryFlags.isPlayerEnabled;
@@ -246,6 +247,7 @@ final class _LibraryMediaDetailContainerWidgetState
                         mediaSourceId: mediaSourceId,
                       ),
                   isPlayerEnabled: isPlayerEnabled,
+                  isCreditsEnabled: libraryFlags.isDetailCreditsEnabled,
                   onWatchTrailer: onWatchTrailer,
                   ambientTrailerHeader: ambientHeaderData,
                   feedbackBannerWidget: feedbackBannerWidget,

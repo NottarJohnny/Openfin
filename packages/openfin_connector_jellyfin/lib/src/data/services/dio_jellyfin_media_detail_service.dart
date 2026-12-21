@@ -47,7 +47,7 @@ final class DioJellyfinMediaDetailService
 
   static const String _detailFields =
       'Overview,Genres,ProviderIds,Taglines,MediaSources,MediaStreams,'
-      'OfficialRating,ChildCount,DateCreated,RemoteTrailers';
+      'OfficialRating,ChildCount,DateCreated,RemoteTrailers,People,Studios';
 
   final JellyfinHttpClientConfig _clientConfig;
   final JellyfinDioClientFactory _clientFactory;

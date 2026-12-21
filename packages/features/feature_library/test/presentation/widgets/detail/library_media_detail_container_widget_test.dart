@@ -6,6 +6,7 @@ import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../../support/stub_jellyfin_media_detail_service.dart';
+import '../../../support/test_library_detail_flags_notifier.dart';
 import '../../../support/test_media_detail_preferences_notifier.dart';
 
 void main() {
@@ -34,10 +35,35 @@ void main() {
           MediaDetailDisplayPreferences
         >(TestMediaDetailPreferencesNotifier.new);
 
+    final NotifierProvider<
+      TestLibraryDetailFlagsNotifier,
+      ({
+        bool isModuleEnabled,
+        bool isFiltersEnabled,
+        bool isPlayerEnabled,
+        bool isDetailTrailersEnabled,
+        bool isBackgroundTrailerAutoplayEnabled,
+        bool isDetailCreditsEnabled,
+      })
+    >
+    testDetailFlagsProvider =
+        NotifierProvider<
+          TestLibraryDetailFlagsNotifier,
+          ({
+            bool isModuleEnabled,
+            bool isFiltersEnabled,
+            bool isPlayerEnabled,
+            bool isDetailTrailersEnabled,
+            bool isBackgroundTrailerAutoplayEnabled,
+            bool isDetailCreditsEnabled,
+          })
+        >(TestLibraryDetailFlagsNotifier.new);
+
     Widget buildHarness({
       required StubJellyfinMediaDetailService detailService,
       LibraryDetailTarget target = movieTarget,
       bool isPlayerEnabled = true,
+      bool useReactiveFlags = false,
       Locale locale = const Locale('en'),
       ValueChanged<MediaPlaybackIntent>? playbackCallback,
     }) {
@@ -45,13 +71,19 @@ void main() {
         overrides: [
           jellyfinMediaDetailServiceProvider.overrideWithValue(detailService),
           libraryJellyfinSessionProvider.overrideWithValue(configuredSession),
-          libraryFeatureFlagsProvider.overrideWithValue((
-            isModuleEnabled: true,
-            isFiltersEnabled: true,
-            isPlayerEnabled: isPlayerEnabled,
-            isDetailTrailersEnabled: true,
-            isBackgroundTrailerAutoplayEnabled: true,
-          )),
+          if (useReactiveFlags)
+            libraryFeatureFlagsProvider.overrideWith(
+              (Ref ref) => ref.watch(testDetailFlagsProvider),
+            )
+          else
+            libraryFeatureFlagsProvider.overrideWithValue((
+              isModuleEnabled: true,
+              isFiltersEnabled: true,
+              isPlayerEnabled: isPlayerEnabled,
+              isDetailTrailersEnabled: true,
+              isBackgroundTrailerAutoplayEnabled: true,
+              isDetailCreditsEnabled: true,
+            )),
           libraryMediaDetailPreferencesProvider.overrideWith(
             (Ref ref) => ref.watch(testPreferencesProvider),
           ),
@@ -443,6 +475,166 @@ void main() {
 
         expect(find.text('Marquer comme vu'), findsOneWidget);
         expect(find.text('Recommencer depuis le début'), findsNothing);
+      },
+    );
+
+    // Context: Jellyfin movie detail contains populated MediaCredits while capability.detail.credits is ON, then toggled OFF -> ON live.
+    // Expected result: Hides the entire credits section immediately with zero network refetch when toggled OFF and restores it live when toggled back ON.
+    testWidgets(
+      'build_hotToggleCapabilityDetailCreditsOff_hidesCreditsSectionLive',
+      (WidgetTester tester) async {
+        int fetchCount = 0;
+        final StubJellyfinMediaDetailService detailService =
+            StubJellyfinMediaDetailService(
+              onGetMediaDetail: (GetJellyfinMediaDetailRequest request) async {
+                fetchCount += 1;
+                return ObjectResult<JellyfinMediaDetail>.success(
+                  actionType: request.actionType,
+                  data: JellyfinMediaDetail(
+                    id: 'movie-1',
+                    title: 'Dune: Part Two',
+                    isSeries: false,
+                    overview: 'Paul Atreides unites with Chani and the Fremen.',
+                    releaseYear: 2024,
+                    runtimeMinutes: 166,
+                    credits: MediaCredits(
+                      primaryCrewNames: const <String>['Denis Villeneuve'],
+                      writers: const <String>['Jon Spaihts'],
+                      studios: const <String>['Legendary Pictures'],
+                      cast: const <MediaCastMember>[
+                        MediaCastMember(
+                          id: 'act-1',
+                          name: 'Timothée Chalamet',
+                          role: 'Paul Atreides',
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+
+        await tester.pumpWidget(
+          buildHarness(detailService: detailService, useReactiveFlags: true),
+        );
+        await tester.pumpAndSettle();
+
+        expect(fetchCount, 1);
+        expect(find.byType(MediaDetailCreditsSectionWidget), findsOneWidget);
+        expect(find.text('Timothée Chalamet'), findsOneWidget);
+        expect(find.text('Paul Atreides'), findsOneWidget);
+
+        final ProviderContainer container = ProviderScope.containerOf(
+          tester.element(find.byType(LibraryMediaDetailContainerWidget)),
+        );
+        container
+            .read(testDetailFlagsProvider.notifier)
+            .setDetailCreditsEnabled(false);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MediaDetailCreditsSectionWidget), findsNothing);
+        expect(find.text('Timothée Chalamet'), findsNothing);
+        expect(fetchCount, 1);
+
+        container
+            .read(testDetailFlagsProvider.notifier)
+            .setDetailCreditsEnabled(true);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MediaDetailCreditsSectionWidget), findsOneWidget);
+        expect(find.text('Timothée Chalamet'), findsOneWidget);
+        expect(fetchCount, 1);
+      },
+    );
+
+    // Context: Jellyfin movie detail has crew, studios, and cast while user toggles showCreditsCast, showCreditsCrew, and showCreditsStudios live.
+    // Expected result: Updates only the toggled credits subsections reactively without refetching detail data and collapses the section when all three are OFF.
+    testWidgets(
+      'build_toggleCreditsDisplayPreferences_updatesRenderedSubsectionsLive',
+      (WidgetTester tester) async {
+        final StubJellyfinMediaDetailService detailService =
+            StubJellyfinMediaDetailService(
+              onGetMediaDetail: (GetJellyfinMediaDetailRequest request) async {
+                return ObjectResult<JellyfinMediaDetail>.success(
+                  actionType: request.actionType,
+                  data: JellyfinMediaDetail(
+                    id: 'movie-1',
+                    title: 'Dune: Part Two',
+                    isSeries: false,
+                    overview: 'Paul Atreides unites with Chani and the Fremen.',
+                    releaseYear: 2024,
+                    runtimeMinutes: 166,
+                    credits: MediaCredits(
+                      primaryCrewNames: const <String>['Denis Villeneuve'],
+                      writers: const <String>['Jon Spaihts'],
+                      studios: const <String>['Legendary Pictures'],
+                      cast: const <MediaCastMember>[
+                        MediaCastMember(
+                          id: 'act-1',
+                          name: 'Timothée Chalamet',
+                          role: 'Paul Atreides',
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+
+        await tester.pumpWidget(buildHarness(detailService: detailService));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MediaDetailKeyCreditsBlockWidget), findsOneWidget);
+        expect(find.byType(MediaDetailCastRailWidget), findsOneWidget);
+        expect(find.byType(MediaDetailCreditRowWidget), findsNWidgets(3));
+
+        final ProviderContainer container = ProviderScope.containerOf(
+          tester.element(find.byType(LibraryMediaDetailContainerWidget)),
+        );
+
+        // Turn Cast rail OFF -> Key Credits stay visible.
+        container
+            .read(testPreferencesProvider.notifier)
+            .setPreferences(
+              const MediaDetailDisplayPreferences(showCreditsCast: false),
+            );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MediaDetailKeyCreditsBlockWidget), findsOneWidget);
+        expect(find.byType(MediaDetailCastRailWidget), findsNothing);
+        expect(find.byType(MediaDetailCreditRowWidget), findsNWidgets(3));
+
+        // Turn Crew OFF -> only Studio row remains visible.
+        container
+            .read(testPreferencesProvider.notifier)
+            .setPreferences(
+              const MediaDetailDisplayPreferences(
+                showCreditsCrew: false,
+                showCreditsCast: false,
+              ),
+            );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MediaDetailKeyCreditsBlockWidget), findsOneWidget);
+        expect(find.byType(MediaDetailCreditRowWidget), findsOneWidget);
+        expect(
+          find.bySemanticsLabel('Studio: Legendary Pictures'),
+          findsOneWidget,
+        );
+
+        // Turn all 3 OFF -> entire section collapses cleanly.
+        container
+            .read(testPreferencesProvider.notifier)
+            .setPreferences(
+              const MediaDetailDisplayPreferences(
+                showCreditsCrew: false,
+                showCreditsStudios: false,
+                showCreditsCast: false,
+              ),
+            );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MediaDetailCreditsSectionWidget), findsNothing);
       },
     );
   });

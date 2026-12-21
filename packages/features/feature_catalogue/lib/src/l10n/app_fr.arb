@@ -184,5 +184,13 @@
   "catalogueVpnDisconnectedMessage": "Votre tunnel WireGuard est déconnecté. Connectez le tunnel dans Réseau & VPN ou passez en mode Web pour parcourir le catalogue.",
   "catalogueMissingModeUrlTitle": "URL du serveur requise pour le mode actif",
   "catalogueMissingModeUrlMessage": "Aucune URL Seerr n'est configurée pour le mode de transport actuel. Modifiez les URL du serveur dans Paramètres → Intégrations.",
-  "catalogueOpenNetworkVpnAction": "Ouvrir Réseau & VPN"
+  "catalogueOpenNetworkVpnAction": "Ouvrir Réseau & VPN",
+  "catalogueDetailCreditsDirectorLabel": "{count, plural, =1{Réalisateur} other{Réalisateurs}}",
+  "catalogueDetailCreditsCreatorLabel": "{count, plural, =1{Créateur} other{Créateurs}}",
+  "catalogueDetailCreditsWriterLabel": "{count, plural, =1{Scénariste} other{Scénaristes}}",
+  "catalogueDetailCreditsStudioLabel": "{count, plural, =1{Studio} other{Studios}}",
+  "catalogueDetailCreditsNetworkLabel": "{count, plural, =1{Chaîne} other{Chaînes}}",
+  "catalogueDetailCreditsOverflowMore": "+{count} autres",
+  "catalogueDetailCreditsCastTitle": "Distribution",
+  "catalogueDetailCreditsCastRoleSemantics": "{actor} dans le rôle de {role}"
 }

@@ -9,6 +9,8 @@ import 'media_detail_action_bar_widget.dart';
 import 'media_detail_ambient_header_data.dart';
 import 'media_detail_ambient_header_widget.dart';
 import 'media_detail_contract.dart';
+import 'media_detail_credits_section_data.dart';
+import 'media_detail_credits_section_widget.dart';
 import 'media_detail_episode_card_widget.dart';
 import 'media_detail_episodes_section_data.dart';
 import 'media_detail_episodes_skeleton_list_widget.dart';
@@ -87,6 +89,8 @@ final class _StandardPosterMediaDetailWidgetState
         contract.resumeProgressFraction != null &&
         contract.resumeProgressFraction! > 0.0 &&
         contract.resumeProgressFraction! < 1.0;
+    final MediaDetailCreditsSectionData? creditsSection =
+        contract.creditsSection;
     final MediaDetailEpisodesSectionData? episodesSection =
         contract.episodesSection;
     final bool showAmbientHeader =
@@ -190,6 +194,11 @@ final class _StandardPosterMediaDetailWidgetState
                 leadingIcon: Icons.subtitles_outlined,
                 semanticsLabel: contract.subtitleLanguagesSemanticsLabel,
               ),
+            ],
+            if (creditsSection != null &&
+                creditsSection.hasAnyContent) ...<Widget>[
+              const SizedBox(height: OpenfinSpacing.large),
+              MediaDetailCreditsSectionWidget(section: creditsSection),
             ],
             if (episodesSection != null) ...<Widget>[
               const SizedBox(height: OpenfinSpacing.extraLarge),

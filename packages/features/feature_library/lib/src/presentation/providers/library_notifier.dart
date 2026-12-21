@@ -70,6 +70,7 @@ final class LibraryNotifier extends Notifier<LibraryViewState> {
             bool isPlayerEnabled,
             bool isDetailTrailersEnabled,
             bool isBackgroundTrailerAutoplayEnabled,
+            bool isDetailCreditsEnabled,
           })
           flagsState,
         ) => (

@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 
+import '../detail/media_credits.dart';
 import '../trailer/media_trailer_source.dart';
 import 'seerr_media_availability_status.dart';
 import 'seerr_media_request_summary.dart';
@@ -37,6 +38,7 @@ final class SeerrMediaDetail {
         const <SeerrMediaRequestSummary>[],
     Iterable<SeerrSeasonSummary> seasons = const <SeerrSeasonSummary>[],
     Iterable<MediaTrailerSource> trailers = const <MediaTrailerSource>[],
+    this.credits = MediaCredits.empty,
   }) : genres = List<String>.unmodifiable(genres),
        spokenLanguages = List<String>.unmodifiable(spokenLanguages),
        requests = List<SeerrMediaRequestSummary>.unmodifiable(requests),
@@ -122,6 +124,10 @@ final class SeerrMediaDetail {
   /// extracted from Seerr `relatedVideos`.
   final List<MediaTrailerSource> trailers;
 
+  /// Extended Metadata & Credits (directors/creators, writers,
+  /// studios/networks, and ordered cast) extracted from Seerr detail payloads.
+  final MediaCredits credits;
+
   /// Returns `true` when this detail record represents a TV series.
   bool get isSeries => mediaType == SeerrMediaType.tv;
 
@@ -164,7 +170,8 @@ final class SeerrMediaDetail {
         other.isOnUserWatchlist == isOnUserWatchlist &&
         _areListsEqual<SeerrMediaRequestSummary>(other.requests, requests) &&
         _areListsEqual<SeerrSeasonSummary>(other.seasons, seasons) &&
-        _areListsEqual<MediaTrailerSource>(other.trailers, trailers);
+        _areListsEqual<MediaTrailerSource>(other.trailers, trailers) &&
+        other.credits == credits;
   }
 
   @override
@@ -193,6 +200,7 @@ final class SeerrMediaDetail {
     Object.hashAll(requests),
     Object.hashAll(seasons),
     Object.hashAll(trailers),
+    credits,
   ]);
 
   @override

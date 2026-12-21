@@ -22,6 +22,7 @@ final class CatalogueFeatureFlagsState {
     this.isJellyfinCrossLinkEnabled = true,
     this.isDetailTrailersEnabled = true,
     this.isBackgroundTrailerAutoplayEnabled = true,
+    this.isDetailCreditsEnabled = true,
   });
 
   /// Default snapshot with all Catalogue flags enabled.
@@ -66,6 +67,9 @@ final class CatalogueFeatureFlagsState {
 
   /// Effective state of `detail.feature.background_trailer_autoplay`.
   final bool isBackgroundTrailerAutoplayEnabled;
+
+  /// Effective state of `capability.detail.credits`.
+  final bool isDetailCreditsEnabled;
 
   /// Returns whether [railId] is currently enabled (requiring both
   /// [isModuleEnabled] and the rail's own section flag).
@@ -115,7 +119,8 @@ final class CatalogueFeatureFlagsState {
         other.isJellyfinCrossLinkEnabled == isJellyfinCrossLinkEnabled &&
         other.isDetailTrailersEnabled == isDetailTrailersEnabled &&
         other.isBackgroundTrailerAutoplayEnabled ==
-            isBackgroundTrailerAutoplayEnabled;
+            isBackgroundTrailerAutoplayEnabled &&
+        other.isDetailCreditsEnabled == isDetailCreditsEnabled;
   }
 
   @override
@@ -133,5 +138,6 @@ final class CatalogueFeatureFlagsState {
     isJellyfinCrossLinkEnabled,
     isDetailTrailersEnabled,
     isBackgroundTrailerAutoplayEnabled,
+    isDetailCreditsEnabled,
   );
 }

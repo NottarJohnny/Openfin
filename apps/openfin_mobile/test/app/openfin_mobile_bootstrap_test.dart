@@ -587,6 +587,70 @@ void main() {
         expect(castEventListenCount, 0);
       },
     );
+
+    // Context: App cold-starts via OpenfinMobileBootstrap and capability.detail.credits is toggled OFF -> ON live.
+    // Expected result: Both libraryFeatureFlagsProvider.isDetailCreditsEnabled and catalogueFeatureFlagsProvider.isDetailCreditsEnabled default to true and reactively mirror the live flag toggle.
+    testWidgets(
+      'bootstrap_capabilityDetailCreditsFlag_bridgesReactivelyToLibraryAndCatalogue',
+      (WidgetTester tester) async {
+        useViewport(tester, compactViewport);
+        final InMemoryKeyValueStore localStore = InMemoryKeyValueStore();
+
+        await mountFrameOne(
+          tester,
+          localStore: localStore,
+          secureStore: InMemorySecureKeyValueStore(),
+        );
+
+        final ProviderContainer container = readContainer(tester);
+        expect(
+          container.read(libraryFeatureFlagsProvider).isDetailCreditsEnabled,
+          isTrue,
+        );
+        expect(
+          container.read(catalogueFeatureFlagsProvider).isDetailCreditsEnabled,
+          isTrue,
+        );
+
+        await tester.runAsync(() async {
+          await container
+              .read(featureFlagsProvider.notifier)
+              .setFlag(
+                flagId: FeatureFlagIds.capabilityDetailCredits,
+                isEnabled: false,
+              );
+        });
+        await tester.pump();
+
+        expect(
+          container.read(libraryFeatureFlagsProvider).isDetailCreditsEnabled,
+          isFalse,
+        );
+        expect(
+          container.read(catalogueFeatureFlagsProvider).isDetailCreditsEnabled,
+          isFalse,
+        );
+
+        await tester.runAsync(() async {
+          await container
+              .read(featureFlagsProvider.notifier)
+              .setFlag(
+                flagId: FeatureFlagIds.capabilityDetailCredits,
+                isEnabled: true,
+              );
+        });
+        await tester.pump();
+
+        expect(
+          container.read(libraryFeatureFlagsProvider).isDetailCreditsEnabled,
+          isTrue,
+        );
+        expect(
+          container.read(catalogueFeatureFlagsProvider).isDetailCreditsEnabled,
+          isTrue,
+        );
+      },
+    );
   });
 }
 

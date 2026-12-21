@@ -6,6 +6,7 @@ import '../../../domain/catalogue_default_season_resolver.dart';
 import '../../../l10n/generated/feature_catalogue_localizations.dart';
 import '../../providers/catalogue_media_detail_view_state.dart';
 import '../../providers/catalogue_seerr_session_state.dart';
+import 'catalogue_media_credits_contract_mapper.dart';
 
 /// Pure presentation mapper translating [CatalogueMediaDetailViewState], live
 /// [MediaDetailDisplayPreferences], [CatalogueSeerrSessionState], and
@@ -26,6 +27,7 @@ abstract final class CatalogueMediaDetailContractMapper {
     required ValueChanged<int> onSelectSeason,
     required VoidCallback onRetryEpisodes,
     VoidCallback? onToggleWatchlist,
+    bool isCreditsEnabled = true,
     VoidCallback? onWatchTrailer,
     MediaDetailAmbientHeaderData? ambientTrailerHeader,
     ValueChanged<JellyfinCrossLinkMatch>? onOpenOnJellyfin,
@@ -83,6 +85,14 @@ abstract final class CatalogueMediaDetailContractMapper {
           onToggleWatchlist: onToggleWatchlist,
         );
 
+    final MediaDetailCreditsSectionData? creditsSection =
+        CatalogueMediaCreditsContractMapper.mapToSectionData(
+          credits: detail.credits,
+          preferences: preferences,
+          isCreditsCapabilityEnabled: isCreditsEnabled,
+          localizations: localizations,
+        );
+
     final MediaDetailEpisodesSectionData? episodesSection = detail.isSeries
         ? _buildEpisodesSection(
             state: state,
@@ -126,6 +136,7 @@ abstract final class CatalogueMediaDetailContractMapper {
       trailingSlotActionWidgets: trailingSlotActionWidgets,
       ambientTrailerHeader: ambientTrailerHeader,
       feedbackBannerWidget: feedbackBannerWidget,
+      creditsSection: creditsSection,
       episodesSection: episodesSection,
     );
   }

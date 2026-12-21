@@ -219,6 +219,7 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
             bool isPlayerEnabled,
             bool isDetailTrailersEnabled,
             bool isBackgroundTrailerAutoplayEnabled,
+            bool isDetailCreditsEnabled,
           })
           flagsState,
         ) => (
@@ -239,6 +240,7 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
             bool isPlayerEnabled,
             bool isDetailTrailersEnabled,
             bool isBackgroundTrailerAutoplayEnabled,
+            bool isDetailCreditsEnabled,
           })
           flagsState,
         ) => flagsState.isFiltersEnabled,

@@ -345,5 +345,156 @@ void main() {
         expect(visibilityEvents, contains(false));
       },
     );
+
+    // Context: A TV series MediaDetailContract includes genre/technical pills, a populated creditsSection, and an episodesSection.
+    // Expected result: StandardPosterMediaDetailWidget renders MediaDetailCreditsSectionWidget strictly after the pills and strictly before the Seasons/Episodes section.
+    testWidgets(
+      'build_seriesWithCredits_placesCreditsAfterPillsAndBeforeEpisodesSection',
+      (WidgetTester tester) async {
+        final MediaDetailContract contract = MediaDetailContract(
+          title: 'Severance',
+          overview: 'Employees undergo a surgical memory-splitting procedure.',
+          seeMoreLabel: 'See more',
+          seeLessLabel: 'See less',
+          genrePills: const <MediaDetailPillData>[
+            MediaDetailPillData(label: 'Sci-Fi'),
+          ],
+          creditsSection: MediaDetailCreditsSectionData(
+            creditRows: const <MediaDetailCreditRowData>[
+              MediaDetailCreditRowData(label: 'Creator', value: 'Dan Erickson'),
+              MediaDetailCreditRowData(label: 'Network', value: 'Apple TV+'),
+            ],
+            castSectionTitle: 'Cast',
+            castMembers: const <MediaDetailCastMemberData>[
+              MediaDetailCastMemberData(
+                memberKey: 'cast_adam',
+                name: 'Adam Scott',
+                role: 'Mark Scout',
+                semanticsLabel: 'Adam Scott as Mark Scout',
+              ),
+            ],
+          ),
+          episodesSection: MediaDetailEpisodesSectionData(
+            seasons: <MediaDetailSeasonData>[
+              MediaDetailSeasonData(
+                seasonNumber: 1,
+                label: 'Season 1',
+                isSelected: true,
+                onSelected: () {},
+              ),
+            ],
+            episodes: const <MediaDetailEpisodeData>[
+              MediaDetailEpisodeData(
+                episodeKey: 's1e1',
+                episodeNumberLabel: 'E01',
+                title: 'Good News About Hell',
+                overview: 'Mark is promoted.',
+                seeMoreLabel: 'See more',
+                seeLessLabel: 'See less',
+              ),
+            ],
+            emptySeasonsMessage: 'No seasons',
+            emptyEpisodesMessage: 'No episodes',
+          ),
+        );
+
+        await tester.pumpWidget(
+          buildTestApp(
+            surfaceSize: const Size(520, 1400),
+            child: StandardPosterMediaDetailWidget(contract: contract),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final Finder pillsFinder = find.byType(
+          MediaDetailMetadataPillsRowWidget,
+        );
+        final Finder creditsFinder = find.byType(
+          MediaDetailCreditsSectionWidget,
+        );
+        final Finder seasonsFinder = find.byType(
+          MediaDetailSeasonPillRailWidget,
+        );
+
+        expect(pillsFinder, findsOneWidget);
+        expect(creditsFinder, findsOneWidget);
+        expect(seasonsFinder, findsOneWidget);
+        expect(find.byType(BackdropFilter), findsNothing);
+
+        final double pillsBottom = tester.getBottomLeft(pillsFinder).dy;
+        final double creditsTop = tester.getTopLeft(creditsFinder).dy;
+        final double creditsBottom = tester.getBottomLeft(creditsFinder).dy;
+        final double seasonsTop = tester.getTopLeft(seasonsFinder).dy;
+
+        expect(creditsTop, greaterThanOrEqualTo(pillsBottom));
+        expect(seasonsTop, greaterThanOrEqualTo(creditsBottom));
+      },
+    );
+
+    // Context: MediaDetailContract provides null creditsSection or an empty MediaDetailCreditsSectionData.
+    // Expected result: StandardPosterMediaDetailWidget omits MediaDetailCreditsSectionWidget completely with identical vertical spacing between pills and seasons.
+    testWidgets('build_nullOrEmptyCredits_rendersNoCreditsWidgetOrExtraGap', (
+      WidgetTester tester,
+    ) async {
+      MediaDetailContract buildContract(
+        MediaDetailCreditsSectionData? creditsSection,
+      ) {
+        return MediaDetailContract(
+          title: 'Severance',
+          overview: 'Employees undergo a procedure.',
+          seeMoreLabel: 'See more',
+          seeLessLabel: 'See less',
+          genrePills: const <MediaDetailPillData>[
+            MediaDetailPillData(label: 'Drama'),
+          ],
+          creditsSection: creditsSection,
+          episodesSection: MediaDetailEpisodesSectionData(
+            seasons: <MediaDetailSeasonData>[
+              MediaDetailSeasonData(
+                seasonNumber: 1,
+                label: 'Season 1',
+                isSelected: true,
+                onSelected: () {},
+              ),
+            ],
+            episodes: const <MediaDetailEpisodeData>[],
+            emptySeasonsMessage: 'No seasons',
+            emptyEpisodesMessage: 'No episodes',
+          ),
+        );
+      }
+
+      await tester.pumpWidget(
+        buildTestApp(
+          child: StandardPosterMediaDetailWidget(contract: buildContract(null)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MediaDetailCreditsSectionWidget), findsNothing);
+      final double nullGap =
+          tester.getTopLeft(find.byType(MediaDetailSeasonPillRailWidget)).dy -
+          tester
+              .getBottomLeft(find.byType(MediaDetailMetadataPillsRowWidget))
+              .dy;
+
+      await tester.pumpWidget(
+        buildTestApp(
+          child: StandardPosterMediaDetailWidget(
+            contract: buildContract(MediaDetailCreditsSectionData()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MediaDetailCreditsSectionWidget), findsNothing);
+      final double emptyGap =
+          tester.getTopLeft(find.byType(MediaDetailSeasonPillRailWidget)).dy -
+          tester
+              .getBottomLeft(find.byType(MediaDetailMetadataPillsRowWidget))
+              .dy;
+
+      expect(emptyGap, equals(nullGap));
+    });
   });
 }

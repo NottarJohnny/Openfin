@@ -23,7 +23,8 @@ abstract final class OpenfinStorageKeys {
   static const String componentVariants = 'openfin.component_variants.v1';
 
   /// JSON-encoded visibility preferences for the 10 Media Detail metadata pill
-  /// families.
+  /// families and 3 Extended Metadata & Credits sections (`showCreditsCrew`,
+  /// `showCreditsStudios`, `showCreditsCast`).
   static const String mediaDetailPreferences =
       'openfin.media_detail_preferences.v1';
 

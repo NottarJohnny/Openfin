@@ -1,13 +1,14 @@
 import 'package:meta/meta.dart';
 
 /// Immutable user display preferences governing the visibility of the 10
-/// metadata pill families rendered inside Openfin's unified Media Detail view.
+/// metadata pill families and 3 Extended Metadata & Credits sections rendered
+/// inside Openfin's unified Media Detail view.
 ///
-/// All 10 toggles default to `true` so new installations display the complete
-/// metadata suite out of the box. Audio languages ([showAudioLanguages]) and
-/// subtitle languages ([showSubtitleLanguages]) are deliberately modeled as
-/// strictly independent booleans so users can hide one without affecting the
-/// other.
+/// All 13 toggles default to `true` so new installations display the complete
+/// metadata and credits suite out of the box. Audio languages
+/// ([showAudioLanguages]) and subtitle languages ([showSubtitleLanguages]) are
+/// deliberately modeled as strictly independent booleans so users can hide one
+/// without affecting the other.
 @immutable
 final class MediaDetailDisplayPreferences {
   /// Creates an immutable [MediaDetailDisplayPreferences].
@@ -22,9 +23,13 @@ final class MediaDetailDisplayPreferences {
     this.showAudioQuality = true,
     this.showAudioLanguages = true,
     this.showSubtitleLanguages = true,
+    this.showCreditsCrew = true,
+    this.showCreditsStudios = true,
+    this.showCreditsCast = true,
   });
 
-  /// Canonical default preferences with all 10 pill families enabled.
+  /// Canonical default preferences with all 13 pill and credits toggles
+  /// enabled.
   static const MediaDetailDisplayPreferences defaults =
       MediaDetailDisplayPreferences();
 
@@ -63,6 +68,15 @@ final class MediaDetailDisplayPreferences {
   /// language code), kept strictly separate from [showAudioLanguages].
   final bool showSubtitleLanguages;
 
+  /// Whether to show Directors / Creators and Writers rows inside Key Credits.
+  final bool showCreditsCrew;
+
+  /// Whether to show Studios / Networks rows inside Key Credits.
+  final bool showCreditsStudios;
+
+  /// Whether to show the horizontal Cast rail below Key Credits.
+  final bool showCreditsCast;
+
   /// Returns a copy of these preferences with the specified toggles updated.
   MediaDetailDisplayPreferences copyWith({
     bool? showReleaseYear,
@@ -75,6 +89,9 @@ final class MediaDetailDisplayPreferences {
     bool? showAudioQuality,
     bool? showAudioLanguages,
     bool? showSubtitleLanguages,
+    bool? showCreditsCrew,
+    bool? showCreditsStudios,
+    bool? showCreditsCast,
   }) {
     return MediaDetailDisplayPreferences(
       showReleaseYear: showReleaseYear ?? this.showReleaseYear,
@@ -88,6 +105,9 @@ final class MediaDetailDisplayPreferences {
       showAudioLanguages: showAudioLanguages ?? this.showAudioLanguages,
       showSubtitleLanguages:
           showSubtitleLanguages ?? this.showSubtitleLanguages,
+      showCreditsCrew: showCreditsCrew ?? this.showCreditsCrew,
+      showCreditsStudios: showCreditsStudios ?? this.showCreditsStudios,
+      showCreditsCast: showCreditsCast ?? this.showCreditsCast,
     );
   }
 
@@ -106,7 +126,10 @@ final class MediaDetailDisplayPreferences {
         other.showVideoQuality == showVideoQuality &&
         other.showAudioQuality == showAudioQuality &&
         other.showAudioLanguages == showAudioLanguages &&
-        other.showSubtitleLanguages == showSubtitleLanguages;
+        other.showSubtitleLanguages == showSubtitleLanguages &&
+        other.showCreditsCrew == showCreditsCrew &&
+        other.showCreditsStudios == showCreditsStudios &&
+        other.showCreditsCast == showCreditsCast;
   }
 
   @override
@@ -121,6 +144,9 @@ final class MediaDetailDisplayPreferences {
     showAudioQuality,
     showAudioLanguages,
     showSubtitleLanguages,
+    showCreditsCrew,
+    showCreditsStudios,
+    showCreditsCast,
   );
 
   @override
@@ -135,7 +161,10 @@ final class MediaDetailDisplayPreferences {
         'showVideoQuality: $showVideoQuality, '
         'showAudioQuality: $showAudioQuality, '
         'showAudioLanguages: $showAudioLanguages, '
-        'showSubtitleLanguages: $showSubtitleLanguages'
+        'showSubtitleLanguages: $showSubtitleLanguages, '
+        'showCreditsCrew: $showCreditsCrew, '
+        'showCreditsStudios: $showCreditsStudios, '
+        'showCreditsCast: $showCreditsCast'
         ')';
   }
 }

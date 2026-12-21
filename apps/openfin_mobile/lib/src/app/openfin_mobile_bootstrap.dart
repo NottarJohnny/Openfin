@@ -442,6 +442,9 @@ abstract final class OpenfinMobileBootstrap {
                     (effectiveFlags[FeatureFlagIds
                             .detailFeatureBackgroundTrailerAutoplay] ??
                         true),
+                isDetailCreditsEnabled:
+                    effectiveFlags[FeatureFlagIds.capabilityDetailCredits] ??
+                    true,
               );
             }),
           );
@@ -1116,6 +1119,9 @@ abstract final class OpenfinMobileBootstrap {
                     (effectiveFlags[FeatureFlagIds
                             .detailFeatureBackgroundTrailerAutoplay] ??
                         true),
+                isDetailCreditsEnabled:
+                    effectiveFlags[FeatureFlagIds.capabilityDetailCredits] ??
+                    true,
               );
             }),
           );

@@ -12,6 +12,9 @@ abstract final class SeerrCatalogueItemMapper {
   /// Base TMDB HTTPS URL for `w780` 16:9 backdrop artwork.
   static const String tmdbBackdropBaseUrl = 'https://image.tmdb.org/t/p/w780';
 
+  /// Base TMDB HTTPS URL for `w185` 2:3 cast portrait artwork.
+  static const String tmdbProfileBaseUrl = 'https://image.tmdb.org/t/p/w185';
+
   /// Seerr `mediaInfo.status` integer code for pending approval.
   static const int _seerrStatusPending = 2;
 

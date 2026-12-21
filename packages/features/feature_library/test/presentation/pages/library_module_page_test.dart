@@ -59,6 +59,7 @@ void main() {
               isPlayerEnabled: true,
               isDetailTrailersEnabled: true,
               isBackgroundTrailerAutoplayEnabled: true,
+              isDetailCreditsEnabled: true,
             );
           }),
           if (injectedDetailSlotEntries != null)
