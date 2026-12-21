@@ -186,6 +186,23 @@ void main() {
       final FocusNode? initialFocus = FocusManager.instance.primaryFocus;
       expect(initialFocus, isNotNull);
       expect(initialFocus, isNot(isA<FocusScopeNode>()));
+
+      // Content pane must match the Left Glass Navigation Rail's exact vertical
+      // height and top/bottom alignment on TV.
+      final Rect railRect = tester.getRect(
+        find.byKey(const ValueKey<String>('glass_navigation_rail_container')),
+      );
+      final Rect contentPaneRect = tester.getRect(
+        find
+            .descendant(
+              of: find.byType(GlassSinglePaneScaffold),
+              matching: find.byType(GlassSurfaceWidget),
+            )
+            .first,
+      );
+      expect(contentPaneRect.top, railRect.top);
+      expect(contentPaneRect.bottom, railRect.bottom);
+      expect(contentPaneRect.height, railRect.height);
     });
 
     // Context: User starts focused in page content on TV and presses D-Pad BACK twice, then cancels the Exit dialog via SELECT.
@@ -554,9 +571,24 @@ void main() {
         expect(railFocus, isNotNull);
         expect(railFocus, isNot(isA<FocusScopeNode>()));
 
-        // 3. Move DOWN to Library and press SELECT -> navigates and focuses interactive leaf in Library.
+        // 3. Move DOWN to Library -> switches immediately to /library while staying focused in the expanded rail.
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         await tester.pumpAndSettle();
+
+        expect(readCurrentRoutePath(tester), OpenfinRoutePaths.library);
+        expect(find.byType(LibraryModulePage), findsOneWidget);
+        expect(
+          tester
+              .getSize(
+                find.byKey(
+                  const ValueKey<String>('glass_navigation_rail_container'),
+                ),
+              )
+              .width,
+          OpenfinSpacing.tvNavigationRailExpandedWidth,
+        );
+
+        // Press SELECT -> collapses rail and focuses interactive leaf inside Library content.
         await tester.sendKeyEvent(LogicalKeyboardKey.select);
         await tester.pumpAndSettle();
 

@@ -24,8 +24,12 @@ import 'glass_navigation_rail_item_widget.dart';
 ///   [OpenfinSpacing.tvNavigationRailExpandedWidth] (`228dp` icons + labels)
 ///   whenever focus enters the rail.
 /// - When [isCollapsible] is `false`, stays persistently expanded at `228dp`.
-/// - Activating a destination (`SELECT`/`ENTER`) or pressing D-Pad `RIGHT`
-///   selects that destination and invokes [onExitRailToContent] to transfer
+/// - When [selectOnFocus] is `true` (default), moving D-Pad/keyboard focus
+///   onto another destination immediately invokes [onDestinationSelected] so
+///   the active page switches live without requiring `SELECT`/`ENTER`, while
+///   keeping focus inside the rail for continued vertical browsing.
+/// - Pressing `SELECT`/`ENTER` or D-Pad `RIGHT` (or clicking a destination)
+///   confirms the destination and invokes [onExitRailToContent] to transfer
 ///   focus cleanly into the active page's content pane.
 final class GlassNavigationRailWidget extends StatefulWidget {
   /// Creates a [GlassNavigationRailWidget].
@@ -34,6 +38,7 @@ final class GlassNavigationRailWidget extends StatefulWidget {
     required this.selectedIndex,
     required this.onDestinationSelected,
     this.isCollapsible = true,
+    this.selectOnFocus = true,
     this.railFocusScopeNode,
     this.onExitRailToContent,
     this.onRailFocusChanged,
@@ -48,13 +53,19 @@ final class GlassNavigationRailWidget extends StatefulWidget {
   /// Zero-based index of the currently active destination.
   final int selectedIndex;
 
-  /// Callback invoked when the user activates a destination via `SELECT`,
-  /// `RIGHT`, or pointer click.
+  /// Callback invoked when a destination becomes active (via focus movement
+  /// when [selectOnFocus] is `true`, or via `SELECT`, `RIGHT`, or pointer tap).
   final ValueChanged<int> onDestinationSelected;
 
   /// When `true` (default), collapses to compact icons while unfocused and
   /// expands smoothly on focus. When `false`, stays persistently expanded.
   final bool isCollapsible;
+
+  /// When `true` (default), moving D-Pad or keyboard focus onto a destination
+  /// item switches the active page immediately without requiring `SELECT` or
+  /// `ENTER`, keeping focus inside the rail until the user presses `RIGHT` or
+  /// `SELECT`/`ENTER`.
+  final bool selectOnFocus;
 
   /// Optional external [FocusScopeNode] owned by the hosting TV shell to
   /// transfer focus into the rail (on `BACK` or `LEFT` edge escape) and query
@@ -85,6 +96,7 @@ final class _GlassNavigationRailWidgetState
   FocusScopeNode? _ownedFocusScopeNode;
   final Map<String, FocusNode> _itemFocusNodesById = <String, FocusNode>{};
   bool _hasRailFocus = false;
+  bool _needsSyncFocusToSelectedOnEntry = false;
 
   FocusScopeNode get _effectiveFocusScopeNode =>
       widget.railFocusScopeNode ??
@@ -102,6 +114,15 @@ final class _GlassNavigationRailWidgetState
   void didUpdateWidget(covariant GlassNavigationRailWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     _syncItemFocusNodes();
+    // WHY: When the active route changes programmatically while the rail is
+    // unfocused (for example clicking "Open Integrations" in Catalogue to jump
+    // to Settings), the rail's FocusScope still remembers the previously
+    // focused item. Flagging a sync ensures re-entering the rail lands on the
+    // currently active destination instead of firing selectOnFocus on the stale
+    // item and bouncing the user back to the old route.
+    if (widget.selectedIndex != oldWidget.selectedIndex && !_hasRailFocus) {
+      _needsSyncFocusToSelectedOnEntry = true;
+    }
   }
 
   @override
@@ -144,14 +165,16 @@ final class _GlassNavigationRailWidgetState
       });
     }
     // WHY: When the hosting TV shell transfers focus into the rail scope for
-    // the first time (for example on BACK or LEFT edge escape from content),
-    // FocusScopeNode.requestFocus() lands on the scope itself with no focused
-    // child. Immediately forwarding focus to the active destination guarantees
-    // an unmistakable primary focus ring and immediate D-Pad Up/Down/Select
-    // responsiveness on the first press.
+    // the first time (or after a programmatic route change while unfocused),
+    // FocusScopeNode.requestFocus() either lands on the bare scope with no
+    // focused child or restores a stale destination. Forwarding focus to the
+    // active destination guarantees an unmistakable primary focus ring and
+    // prevents selectOnFocus from bouncing back to a stale route.
     if (hasFocus &&
         widget.destinations.isNotEmpty &&
-        _effectiveFocusScopeNode.focusedChild == null) {
+        (_effectiveFocusScopeNode.focusedChild == null ||
+            _needsSyncFocusToSelectedOnEntry)) {
+      _needsSyncFocusToSelectedOnEntry = false;
       final int safeSelectedIndex = widget.selectedIndex.clamp(
         0,
         widget.destinations.length - 1,
@@ -165,8 +188,39 @@ final class _GlassNavigationRailWidgetState
     widget.onRailFocusChanged?.call(hasFocus);
   }
 
+  void _handleItemFocusChange(int destinationIndex, bool isFocused) {
+    if (!isFocused ||
+        !widget.selectOnFocus ||
+        _needsSyncFocusToSelectedOnEntry ||
+        widget.destinations.isEmpty) {
+      return;
+    }
+    final FocusNode? itemNode =
+        _itemFocusNodesById[widget.destinations[destinationIndex].id];
+    // Guard against stale child focus notifications that were already
+    // superseded by _handleRailFocusChange syncing to the active destination.
+    if (itemNode == null || !itemNode.hasPrimaryFocus) {
+      return;
+    }
+    final int safeSelectedIndex = widget.selectedIndex.clamp(
+      0,
+      widget.destinations.length - 1,
+    );
+    if (destinationIndex != safeSelectedIndex) {
+      widget.onDestinationSelected(destinationIndex);
+    }
+  }
+
   void _activateAndMoveToContent(int destinationIndex) {
-    widget.onDestinationSelected(destinationIndex);
+    if (widget.destinations.isNotEmpty) {
+      final int safeSelectedIndex = widget.selectedIndex.clamp(
+        0,
+        widget.destinations.length - 1,
+      );
+      if (!widget.selectOnFocus || destinationIndex != safeSelectedIndex) {
+        widget.onDestinationSelected(destinationIndex);
+      }
+    }
     widget.onExitRailToContent?.call();
   }
 
@@ -248,6 +302,11 @@ final class _GlassNavigationRailWidgetState
                                     _activateAndMoveToContent(destinationIndex),
                                 onMoveRight: () =>
                                     _activateAndMoveToContent(destinationIndex),
+                                onFocusChange: (bool isFocused) =>
+                                    _handleItemFocusChange(
+                                      destinationIndex,
+                                      isFocused,
+                                    ),
                               ),
                             ),
                           ],

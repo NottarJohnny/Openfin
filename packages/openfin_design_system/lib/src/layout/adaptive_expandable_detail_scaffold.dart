@@ -268,6 +268,19 @@ final class _AdaptiveExpandableDetailScaffoldState
           final double paneGutter = isExpanded
               ? OpenfinSpacing.large
               : OpenfinSpacing.medium;
+          // WHY: On TV form factor, the hosting TV shell already owns overscan
+          // margins and outer shell padding so the content pane matches the
+          // Left Glass Navigation Rail's exact vertical height.
+          final EdgeInsets outerPadding = context.isTvFormFactor
+              ? EdgeInsets.zero
+              : EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  isSplitLayout
+                      ? OpenfinSpacing.small
+                      : OpenfinSpacing.extraSmall,
+                  horizontalPadding,
+                  isSplitLayout ? OpenfinSpacing.medium : OpenfinSpacing.small,
+                );
 
           return SafeArea(
             bottom: false,
@@ -280,16 +293,7 @@ final class _AdaptiveExpandableDetailScaffoldState
                       maxWidth: OpenfinSpacing.expandedMaxContentWidth,
                     ),
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        horizontalPadding,
-                        isSplitLayout
-                            ? OpenfinSpacing.small
-                            : OpenfinSpacing.extraSmall,
-                        horizontalPadding,
-                        isSplitLayout
-                            ? OpenfinSpacing.medium
-                            : OpenfinSpacing.small,
-                      ),
+                      padding: outerPadding,
                       child: isFullscreenMode
                           ? Stack(
                               fit: StackFit.expand,

@@ -226,9 +226,9 @@ void main() {
     );
 
     // Context: User navigates GlassNavigationRailWidget with real D-Pad keys (ArrowDown, Select, ArrowRight).
-    // Expected result: Select and ArrowRight activate the focused destination and invoke onExitRailToContent to transfer focus to page content.
+    // Expected result: Moving focus with ArrowDown switches the active destination immediately without pressing Select while keeping focus in the rail; Select and ArrowRight then move focus to page content.
     testWidgets(
-      'onKeyEvent_dpadSelectAndRight_activatesDestinationAndMovesFocusToContent',
+      'onKeyEvent_dpadFocusSelectAndRight_switchesOnFocusAndMovesFocusToContent',
       (WidgetTester tester) async {
         tester.view.physicalSize = const Size(960, 540);
         tester.view.devicePixelRatio = 1.0;
@@ -240,49 +240,67 @@ void main() {
         addTearDown(contentFocusNode.dispose);
 
         final List<int> selectedIndices = <int>[];
+        int activeIndex = 0;
         int exitToContentCalls = 0;
+        late StateSetter updateState;
 
         await tester.pumpWidget(
           OpenfinLayoutScope(
             formFactor: OpenfinFormFactor.tv,
             child: MaterialApp(
               theme: buildDarkTheme(),
-              home: Scaffold(
-                body: Row(
-                  children: <Widget>[
-                    GlassNavigationRailWidget(
-                      destinations: buildDestinations(),
-                      selectedIndex: 0,
-                      railFocusScopeNode: railFocusScope,
-                      onDestinationSelected: selectedIndices.add,
-                      onExitRailToContent: () {
-                        exitToContentCalls += 1;
-                        contentFocusNode.requestFocus();
-                      },
-                    ),
-                    Expanded(
-                      child: Center(
-                        child: GlassActionButtonWidget(
-                          label: 'Page Action',
-                          focusNode: contentFocusNode,
-                          onPressed: () {},
+              home: StatefulBuilder(
+                builder: (BuildContext context, StateSetter setState) {
+                  updateState = setState;
+                  return Scaffold(
+                    body: Row(
+                      children: <Widget>[
+                        GlassNavigationRailWidget(
+                          destinations: buildDestinations(),
+                          selectedIndex: activeIndex,
+                          railFocusScopeNode: railFocusScope,
+                          onDestinationSelected: (int nextIndex) {
+                            selectedIndices.add(nextIndex);
+                            setState(() {
+                              activeIndex = nextIndex;
+                            });
+                          },
+                          onExitRailToContent: () {
+                            exitToContentCalls += 1;
+                            contentFocusNode.requestFocus();
+                          },
                         ),
-                      ),
+                        Expanded(
+                          child: Center(
+                            child: GlassActionButtonWidget(
+                              label: 'Page Action',
+                              focusNode: contentFocusNode,
+                              onPressed: () {},
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
           ),
         );
         await tester.pumpAndSettle();
 
-        // Focus first rail item (`Catalogue`), move DOWN to `Library`, press SELECT.
+        // Focus first rail item (`Catalogue`), move DOWN to `Library` -> selects immediately while staying in rail.
         railFocusScope.requestFocus();
         await tester.pumpAndSettle();
 
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
         await tester.pumpAndSettle();
+
+        expect(selectedIndices, <int>[1]);
+        expect(exitToContentCalls, 0);
+        expect(railFocusScope.hasFocus, isTrue);
+
+        // Press SELECT -> exits rail to page content without re-emitting selection.
         await tester.sendKeyEvent(LogicalKeyboardKey.select);
         await tester.pumpAndSettle();
 
@@ -290,16 +308,23 @@ void main() {
         expect(exitToContentCalls, 1);
         expect(contentFocusNode.hasFocus, isTrue);
 
-        // Return focus to rail (restores `Library`), move DOWN to `Settings`, press RIGHT.
+        // Programmatically change activeIndex to `Settings` (2) while rail is unfocused.
+        updateState(() {
+          activeIndex = 2;
+        });
+        await tester.pumpAndSettle();
+
+        // Re-enter rail -> syncs focus to `Settings` without bouncing back to `Library`.
         railFocusScope.requestFocus();
         await tester.pumpAndSettle();
 
-        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-        await tester.pumpAndSettle();
+        expect(activeIndex, 2);
+        expect(selectedIndices, <int>[1]);
+
+        // Press RIGHT -> moves focus to page content.
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
         await tester.pumpAndSettle();
 
-        expect(selectedIndices, <int>[1, 2]);
         expect(exitToContentCalls, 2);
         expect(contentFocusNode.hasFocus, isTrue);
       },

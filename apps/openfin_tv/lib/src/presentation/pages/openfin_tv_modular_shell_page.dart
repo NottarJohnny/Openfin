@@ -75,6 +75,7 @@ final class _OpenfinTvModularShellPageState
   late final FocusScopeNode _contentFocusScopeNode;
   bool _isExitDialogOpen = false;
   bool _isLeafFocusRecoveryScheduled = false;
+  String? _pendingRailFocusRoutePath;
 
   @override
   void initState() {
@@ -99,9 +100,24 @@ final class _OpenfinTvModularShellPageState
     // WHY: When the active route changes (for example via live module flag
     // redirect or Rail activation), ensure the newly mounted destination lands
     // focus on an interactive descendant instead of a bare FocusScopeNode.
-    if (oldWidget.currentLocation != widget.currentLocation &&
-        !_railFocusScopeNode.hasFocus) {
-      _scheduleEnsureContentLeafFocus();
+    if (oldWidget.currentLocation != widget.currentLocation) {
+      if (_pendingRailFocusRoutePath != null) {
+        // WHY: `_contentFocusScopeNode` temporarily blocks focus stealing while
+        // `GoRouter`'s inner `ShellRoute` Navigator mounts the new `ModalRoute`
+        // (whose `_ModalScopeState` runs `FocusScope(autofocus: true)`). Once
+        // that commit frame settles, re-enable content focusability while
+        // keeping primary focus smoothly inside `_railFocusScopeNode`.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_pendingRailFocusRoutePath == null || !mounted) {
+            return;
+          }
+          setState(() {
+            _pendingRailFocusRoutePath = null;
+          });
+        });
+      } else if (!_railFocusScopeNode.hasFocus) {
+        _scheduleEnsureContentLeafFocus();
+      }
     }
   }
 
@@ -121,6 +137,13 @@ final class _OpenfinTvModularShellPageState
   }
 
   void _focusPageContent() {
+    if (_pendingRailFocusRoutePath != null && mounted) {
+      setState(() {
+        _pendingRailFocusRoutePath = null;
+      });
+    } else {
+      _pendingRailFocusRoutePath = null;
+    }
     if (!mounted) {
       return;
     }
@@ -137,7 +160,10 @@ final class _OpenfinTvModularShellPageState
   /// focus onto a bare [FocusScopeNode], focus recovers onto the first live
   /// interactive descendant inside [_contentFocusScopeNode].
   void _handleGlobalFocusChanged() {
-    if (!mounted || _railFocusScopeNode.hasFocus || _isExitDialogOpen) {
+    if (!mounted ||
+        _railFocusScopeNode.hasFocus ||
+        _pendingRailFocusRoutePath != null ||
+        _isExitDialogOpen) {
       return;
     }
     final FocusNode? currentFocus = FocusManager.instance.primaryFocus;
@@ -148,7 +174,7 @@ final class _OpenfinTvModularShellPageState
   }
 
   void _scheduleEnsureContentLeafFocus() {
-    if (_isLeafFocusRecoveryScheduled) {
+    if (_isLeafFocusRecoveryScheduled || _pendingRailFocusRoutePath != null) {
       return;
     }
     _isLeafFocusRecoveryScheduled = true;
@@ -156,6 +182,7 @@ final class _OpenfinTvModularShellPageState
       _isLeafFocusRecoveryScheduled = false;
       if (!mounted ||
           _railFocusScopeNode.hasFocus ||
+          _pendingRailFocusRoutePath != null ||
           _isExitDialogOpen ||
           _contentFocusScopeNode.context == null) {
         return;
@@ -437,6 +464,10 @@ final class _OpenfinTvModularShellPageState
                             }
                             final OpenfinModuleDescriptor targetModule =
                                 activeModules[tappedIndex];
+                            final bool shouldKeepFocusInRail =
+                                _railFocusScopeNode.hasFocus &&
+                                targetModule.routePath !=
+                                    widget.currentLocation;
                             if (tappedIndex != selectedIndex) {
                               ref
                                   .read(
@@ -444,16 +475,25 @@ final class _OpenfinTvModularShellPageState
                                   )
                                   .notifyFocusLost();
                             }
+                            if (shouldKeepFocusInRail) {
+                              setState(() {
+                                _pendingRailFocusRoutePath =
+                                    targetModule.routePath;
+                              });
+                            }
                             context.go(targetModule.routePath);
                           },
                           onExitRailToContent: _focusPageContent,
                         ),
                       ),
-                      const SizedBox(width: OpenfinSpacing.small),
+                      const SizedBox(width: OpenfinSpacing.medium),
                       Expanded(
                         child: FocusScope(
                           node: _contentFocusScopeNode,
                           autofocus: true,
+                          canRequestFocus: _pendingRailFocusRoutePath == null,
+                          descendantsAreFocusable:
+                              _pendingRailFocusRoutePath == null,
                           onKeyEvent: _handleContentKeyEvent,
                           child: Stack(
                             fit: StackFit.expand,
