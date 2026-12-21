@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import 'seerr_cast_member_dto.dart';
+import 'seerr_crew_member_dto.dart';
 import 'seerr_media_request_dto.dart';
 import 'seerr_related_video_dto.dart';
 import 'seerr_season_summary_dto.dart';
@@ -36,12 +38,22 @@ final class SeerrMediaDetailDto {
     List<SeerrMediaRequestDto> requests = const <SeerrMediaRequestDto>[],
     List<SeerrSeasonSummaryDto> seasons = const <SeerrSeasonSummaryDto>[],
     List<SeerrRelatedVideoDto> relatedVideos = const <SeerrRelatedVideoDto>[],
+    List<String> createdBy = const <String>[],
+    List<String> networks = const <String>[],
+    List<String> productionCompanies = const <String>[],
+    List<SeerrCrewMemberDto> crew = const <SeerrCrewMemberDto>[],
+    List<SeerrCastMemberDto> cast = const <SeerrCastMemberDto>[],
   }) : episodeRunTime = List<int>.unmodifiable(episodeRunTime),
        genres = List<String>.unmodifiable(genres),
        spokenLanguages = List<String>.unmodifiable(spokenLanguages),
        requests = List<SeerrMediaRequestDto>.unmodifiable(requests),
        seasons = List<SeerrSeasonSummaryDto>.unmodifiable(seasons),
-       relatedVideos = List<SeerrRelatedVideoDto>.unmodifiable(relatedVideos);
+       relatedVideos = List<SeerrRelatedVideoDto>.unmodifiable(relatedVideos),
+       createdBy = List<String>.unmodifiable(createdBy),
+       networks = List<String>.unmodifiable(networks),
+       productionCompanies = List<String>.unmodifiable(productionCompanies),
+       crew = List<SeerrCrewMemberDto>.unmodifiable(crew),
+       cast = List<SeerrCastMemberDto>.unmodifiable(cast);
 
   /// Parses a Seerr movie or TV detail JSON object, throwing a
   /// [FormatException] when malformed or missing a numeric `id`.
@@ -72,6 +84,8 @@ final class SeerrMediaDetailDto {
       rawSeasons: rawJson['seasons'],
       seasonStatuses: mediaInfo.seasonStatuses,
     );
+    final ({List<SeerrCrewMemberDto> crew, List<SeerrCastMemberDto> cast})
+    parsedCredits = _extractCredits(rawJson['credits']);
 
     return SeerrMediaDetailDto(
       id: rawId.toInt(),
@@ -100,6 +114,13 @@ final class SeerrMediaDetailDto {
       requests: mediaInfo.requests,
       seasons: parsedSeasons,
       relatedVideos: _extractRelatedVideos(rawJson['relatedVideos']),
+      createdBy: _extractNamedObjectList(rawJson['createdBy']),
+      networks: _extractNamedObjectList(rawJson['networks']),
+      productionCompanies: _extractNamedObjectList(
+        rawJson['productionCompanies'],
+      ),
+      crew: parsedCredits.crew,
+      cast: parsedCredits.cast,
     );
   }
 
@@ -182,6 +203,22 @@ final class SeerrMediaDetailDto {
 
   /// Unmodifiable list of raw `relatedVideos[]` entries returned by Seerr.
   final List<SeerrRelatedVideoDto> relatedVideos;
+
+  /// Unmodifiable list of TV series creator names (`createdBy[].name`).
+  final List<String> createdBy;
+
+  /// Unmodifiable list of TV broadcast network names (`networks[].name`).
+  final List<String> networks;
+
+  /// Unmodifiable list of production company names
+  /// (`productionCompanies[].name`).
+  final List<String> productionCompanies;
+
+  /// Unmodifiable list of crew entries (`credits.crew[]`).
+  final List<SeerrCrewMemberDto> crew;
+
+  /// Unmodifiable list of cast entries (`credits.cast[]`).
+  final List<SeerrCastMemberDto> cast;
 
   static String? _extractImdbId(Map<Object?, Object?> rawJson) {
     final Object? rawExternalIds = rawJson['externalIds'];
@@ -370,11 +407,15 @@ final class SeerrMediaDetailDto {
   }
 
   static List<String> _extractGenreNames(Object? rawGenres) {
-    if (rawGenres is! List<Object?>) {
+    return _extractNamedObjectList(rawGenres);
+  }
+
+  static List<String> _extractNamedObjectList(Object? rawObjects) {
+    if (rawObjects is! List<Object?>) {
       return const <String>[];
     }
     final List<String> names = <String>[];
-    for (final Object? entry in rawGenres) {
+    for (final Object? entry in rawObjects) {
       if (entry is Map<Object?, Object?>) {
         final String? name = _readOptionalString(entry['name']);
         if (name != null) {
@@ -383,6 +424,44 @@ final class SeerrMediaDetailDto {
       }
     }
     return names;
+  }
+
+  static ({List<SeerrCrewMemberDto> crew, List<SeerrCastMemberDto> cast})
+  _extractCredits(Object? rawCredits) {
+    if (rawCredits is! Map<Object?, Object?>) {
+      return (
+        crew: const <SeerrCrewMemberDto>[],
+        cast: const <SeerrCastMemberDto>[],
+      );
+    }
+
+    final List<SeerrCrewMemberDto> parsedCrew = <SeerrCrewMemberDto>[];
+    final Object? rawCrew = rawCredits['crew'];
+    if (rawCrew is List<Object?>) {
+      for (final Object? entry in rawCrew) {
+        final SeerrCrewMemberDto? crewMember = SeerrCrewMemberDto.tryFromJson(
+          entry,
+        );
+        if (crewMember != null) {
+          parsedCrew.add(crewMember);
+        }
+      }
+    }
+
+    final List<SeerrCastMemberDto> parsedCast = <SeerrCastMemberDto>[];
+    final Object? rawCast = rawCredits['cast'];
+    if (rawCast is List<Object?>) {
+      for (final Object? entry in rawCast) {
+        final SeerrCastMemberDto? castMember = SeerrCastMemberDto.tryFromJson(
+          entry,
+        );
+        if (castMember != null) {
+          parsedCast.add(castMember);
+        }
+      }
+    }
+
+    return (crew: parsedCrew, cast: parsedCast);
   }
 
   static List<String> _extractSpokenLanguages(Object? rawSpokenLanguages) {

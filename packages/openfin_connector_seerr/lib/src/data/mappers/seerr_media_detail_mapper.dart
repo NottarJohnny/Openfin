@@ -6,6 +6,7 @@ import '../dtos/seerr_media_detail_dto.dart';
 import '../dtos/seerr_media_request_dto.dart';
 import '../dtos/seerr_season_summary_dto.dart';
 import 'seerr_catalogue_item_mapper.dart';
+import 'seerr_media_credits_mapper.dart';
 import 'seerr_related_video_mapper.dart';
 
 /// Maps raw [SeerrMediaDetailDto] and [SeerrMediaRequestDto] payloads into
@@ -102,6 +103,15 @@ abstract final class SeerrMediaDetailMapper {
       requests: requests,
       seasons: seasons,
       trailers: SeerrRelatedVideoMapper.toDomainList(dto.relatedVideos),
+      credits: SeerrMediaCreditsMapper.toDomain(
+        isSeries: isSeries,
+        createdBy: dto.createdBy,
+        networks: dto.networks,
+        productionCompanies: dto.productionCompanies,
+        crew: dto.crew,
+        cast: dto.cast,
+        canonicalServerUrl: canonicalServerUrl,
+      ),
     );
   }
 
