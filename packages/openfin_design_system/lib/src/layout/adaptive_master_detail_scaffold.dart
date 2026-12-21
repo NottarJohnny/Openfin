@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../components/focus/glass_focus_frame_widget.dart';
 import '../components/surfaces/glass_surface_widget.dart';
 import '../theme/openfin_theme_context_extension.dart';
 import '../tokens/glass_surface_level.dart';
@@ -181,42 +182,47 @@ final class AdaptiveMasterDetailScaffold extends StatelessWidget {
             label: compactBackTooltip,
             child: Tooltip(
               message: compactBackTooltip,
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: OpenfinRadius.pill,
-                  onTap: onCompactDetailClosed,
-                  child: GlassSurfaceWidget(
-                    level: GlassSurfaceLevel.subtle,
-                    enableBlur: false,
+              child: GlassFocusFrameWidget(
+                borderRadius: OpenfinRadius.pill,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
                     borderRadius: OpenfinRadius.pill,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: OpenfinSpacing.small,
-                      vertical: OpenfinSpacing.extraSmall,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minWidth: OpenfinSpacing.minimumTouchTarget,
-                        minHeight:
-                            OpenfinSpacing.minimumTouchTarget -
-                            OpenfinSpacing.medium,
+                    onTap: onCompactDetailClosed,
+                    child: GlassSurfaceWidget(
+                      level: GlassSurfaceLevel.subtle,
+                      enableBlur: false,
+                      borderRadius: OpenfinRadius.pill,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: OpenfinSpacing.small,
+                        vertical: OpenfinSpacing.extraSmall,
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Icon(
-                            Icons.arrow_back_rounded,
-                            size: OpenfinSpacing.standardIconSize,
-                            color: colorScheme.onSurface,
-                          ),
-                          const SizedBox(width: OpenfinSpacing.extraExtraSmall),
-                          Text(
-                            compactBackLabel,
-                            style: textTheme.labelLarge?.copyWith(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: OpenfinSpacing.minimumTouchTarget,
+                          minHeight:
+                              OpenfinSpacing.minimumTouchTarget -
+                              OpenfinSpacing.medium,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              Icons.arrow_back_rounded,
+                              size: OpenfinSpacing.standardIconSize,
                               color: colorScheme.onSurface,
                             ),
-                          ),
-                        ],
+                            const SizedBox(
+                              width: OpenfinSpacing.extraExtraSmall,
+                            ),
+                            Text(
+                              compactBackLabel,
+                              style: textTheme.labelLarge?.copyWith(
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -275,17 +281,21 @@ final class AdaptiveMasterDetailScaffold extends StatelessWidget {
               children: <Widget>[
                 Expanded(
                   flex: OpenfinSpacing.masterPaneFlex,
-                  child: GlassSurfaceWidget(
-                    borderRadius: OpenfinRadius.pane,
-                    child: master,
+                  child: FocusTraversalGroup(
+                    child: GlassSurfaceWidget(
+                      borderRadius: OpenfinRadius.pane,
+                      child: master,
+                    ),
                   ),
                 ),
                 SizedBox(width: paneGutter),
                 Expanded(
                   flex: OpenfinSpacing.detailPaneFlex,
-                  child: GlassSurfaceWidget(
-                    borderRadius: OpenfinRadius.pane,
-                    child: activeDetailPaneChild,
+                  child: FocusTraversalGroup(
+                    child: GlassSurfaceWidget(
+                      borderRadius: OpenfinRadius.pane,
+                      child: activeDetailPaneChild,
+                    ),
                   ),
                 ),
               ],

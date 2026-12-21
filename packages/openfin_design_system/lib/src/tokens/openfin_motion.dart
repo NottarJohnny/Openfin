@@ -13,9 +13,17 @@ abstract final class OpenfinMotion {
   /// and opacity shifts.
   static const Duration fast = Duration(milliseconds: 140);
 
+  /// Crisp focus ring and scale lift duration (`160ms`) for D-Pad and keyboard
+  /// focus transitions.
+  static const Duration focusTransition = Duration(milliseconds: 160);
+
   /// Standard UI transition duration (`220ms`) for segmented pills and card
   /// selection highlights.
   static const Duration standard = Duration(milliseconds: 220);
+
+  /// Smooth expand/collapse duration (`240ms`) for the 10-foot Left Glass
+  /// Navigation Rail and TV overscan safe-area toggles.
+  static const Duration navigationRailTransition = Duration(milliseconds: 240);
 
   /// Smooth expansion/collapse duration (`260ms`) for the Floating Glass Dock
   /// active tab label and pill indicator.

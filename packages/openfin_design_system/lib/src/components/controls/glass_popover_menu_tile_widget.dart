@@ -4,6 +4,7 @@ import '../../theme/openfin_glass_theme_extension.dart';
 import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../focus/glass_focus_frame_widget.dart';
 import 'glass_popover_menu_item_data.dart';
 
 /// Reusable interactive row rendered inside `GlassPopoverMenuSurfaceWidget`
@@ -17,6 +18,7 @@ final class GlassPopoverMenuTileWidget extends StatelessWidget {
   const GlassPopoverMenuTileWidget({
     required this.item,
     this.onDismissAfterSelect,
+    this.autofocus = false,
     super.key,
   });
 
@@ -44,6 +46,9 @@ final class GlassPopoverMenuTileWidget extends StatelessWidget {
   /// Optional callback invoked immediately before [item.onSelected] to dismiss
   /// the hosting popover overlay.
   final VoidCallback? onDismissAfterSelect;
+
+  /// Requests focus automatically when the popover opens when `true`.
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -94,103 +99,107 @@ final class GlassPopoverMenuTileWidget extends StatelessWidget {
           enabled: isInteractive,
           selected: item.isSelected,
           label: item.label,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              key: ValueKey<String>('glass_popover_item_${item.id}'),
-              onTap: isInteractive
-                  ? () {
-                      onDismissAfterSelect?.call();
-                      item.onSelected?.call();
-                    }
-                  : null,
-              borderRadius: OpenfinRadius.small,
-              child: Container(
-                constraints: const BoxConstraints(minHeight: _rowMinHeight),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: OpenfinSpacing.small,
-                  vertical: OpenfinSpacing.extraSmall,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: OpenfinRadius.small,
-                  color: item.isSelected
-                      ? colorScheme.primary.withValues(
-                          alpha: _selectedFillAlpha,
+          child: GlassFocusFrameWidget(
+            borderRadius: OpenfinRadius.small,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: ValueKey<String>('glass_popover_item_${item.id}'),
+                autofocus: autofocus,
+                onTap: isInteractive
+                    ? () {
+                        onDismissAfterSelect?.call();
+                        item.onSelected?.call();
+                      }
+                    : null,
+                borderRadius: OpenfinRadius.small,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: _rowMinHeight),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: OpenfinSpacing.small,
+                    vertical: OpenfinSpacing.extraSmall,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: OpenfinRadius.small,
+                    color: item.isSelected
+                        ? colorScheme.primary.withValues(
+                            alpha: _selectedFillAlpha,
+                          )
+                        : Colors.transparent,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      if (item.isLoading)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            right: OpenfinSpacing.extraSmall,
+                          ),
+                          child: SizedBox(
+                            width: _menuIconSize,
+                            height: _menuIconSize,
+                            child: CircularProgressIndicator(
+                              strokeWidth: _loadingStrokeWidth,
+                              color: colorScheme.primary,
+                            ),
+                          ),
                         )
-                      : Colors.transparent,
-                ),
-                child: Row(
-                  children: <Widget>[
-                    if (item.isLoading)
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          right: OpenfinSpacing.extraSmall,
+                      else if (item.icon != null)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            right: OpenfinSpacing.extraSmall,
+                          ),
+                          child: Icon(
+                            item.icon,
+                            size: _menuIconSize,
+                            color: foregroundColor,
+                          ),
                         ),
-                        child: SizedBox(
-                          width: _menuIconSize,
-                          height: _menuIconSize,
-                          child: CircularProgressIndicator(
-                            strokeWidth: _loadingStrokeWidth,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              item.label,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: foregroundColor,
+                                fontWeight: item.isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                            if (subtitle != null && subtitle.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(
+                                  top: _subtitleTopGap,
+                                ),
+                                child: Text(
+                                  subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (item.isSelected)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            left: OpenfinSpacing.extraSmall,
+                          ),
+                          child: Icon(
+                            Icons.check_rounded,
+                            size: _menuIconSize,
                             color: colorScheme.primary,
                           ),
                         ),
-                      )
-                    else if (item.icon != null)
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          right: OpenfinSpacing.extraSmall,
-                        ),
-                        child: Icon(
-                          item.icon,
-                          size: _menuIconSize,
-                          color: foregroundColor,
-                        ),
-                      ),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text(
-                            item.label,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: foregroundColor,
-                              fontWeight: item.isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                            ),
-                          ),
-                          if (subtitle != null && subtitle.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                top: _subtitleTopGap,
-                              ),
-                              child: Text(
-                                subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.labelSmall?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    if (item.isSelected)
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          left: OpenfinSpacing.extraSmall,
-                        ),
-                        child: Icon(
-                          Icons.check_rounded,
-                          size: _menuIconSize,
-                          color: colorScheme.primary,
-                        ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

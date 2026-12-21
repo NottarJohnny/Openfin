@@ -59,62 +59,76 @@ final class GlassPopoverMenuSurfaceWidget extends StatelessWidget {
     final String? trimmedTitle = title?.trim();
     final bool hasHeader = trimmedTitle != null && trimmedTitle.isNotEmpty;
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        minWidth: width,
-        maxWidth: width,
-        maxHeight: maxHeight,
-      ),
-      child: GlassSurfaceWidget(
-        level: GlassSurfaceLevel.elevated,
-        padding: const EdgeInsets.all(OpenfinSpacing.extraSmall),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (hasHeader) ...<Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  OpenfinSpacing.small,
-                  OpenfinSpacing.extraExtraSmall,
-                  OpenfinSpacing.small,
-                  OpenfinSpacing.extraSmall,
-                ),
-                child: Text(
-                  trimmedTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.titleSmall?.copyWith(
-                    color: colorScheme.onSurface,
-                    fontWeight: FontWeight.w700,
+    return FocusScope(
+      autofocus: true,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: width,
+          maxWidth: width,
+          maxHeight: maxHeight,
+        ),
+        child: GlassSurfaceWidget(
+          level: GlassSurfaceLevel.elevated,
+          padding: const EdgeInsets.all(OpenfinSpacing.extraSmall),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (hasHeader) ...<Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    OpenfinSpacing.small,
+                    OpenfinSpacing.extraExtraSmall,
+                    OpenfinSpacing.small,
+                    OpenfinSpacing.extraSmall,
+                  ),
+                  child: Text(
+                    trimmedTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(
+                      color: colorScheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
+                Divider(
+                  height: 1.0,
+                  thickness: OpenfinSpacing.glassBorderWidth,
+                  color: colorScheme.outlineVariant,
+                ),
+                const SizedBox(height: OpenfinSpacing.extraExtraSmall),
+              ],
+              Flexible(
+                child: SingleChildScrollView(
+                  child:
+                      customBody ??
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          for (
+                            int itemIndex = 0;
+                            itemIndex < items.length;
+                            itemIndex++
+                          )
+                            GlassPopoverMenuTileWidget(
+                              item: items[itemIndex],
+                              autofocus:
+                                  items[itemIndex].isSelected ||
+                                  (itemIndex == 0 &&
+                                      !items.any(
+                                        (GlassPopoverMenuItemData entry) =>
+                                            entry.isSelected,
+                                      )),
+                              onDismissAfterSelect: onDismissAfterSelect,
+                            ),
+                        ],
+                      ),
+                ),
               ),
-              Divider(
-                height: 1.0,
-                thickness: OpenfinSpacing.glassBorderWidth,
-                color: colorScheme.outlineVariant,
-              ),
-              const SizedBox(height: OpenfinSpacing.extraExtraSmall),
             ],
-            Flexible(
-              child: SingleChildScrollView(
-                child:
-                    customBody ??
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        for (final GlassPopoverMenuItemData item in items)
-                          GlassPopoverMenuTileWidget(
-                            item: item,
-                            onDismissAfterSelect: onDismissAfterSelect,
-                          ),
-                      ],
-                    ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

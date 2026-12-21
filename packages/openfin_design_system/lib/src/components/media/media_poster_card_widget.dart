@@ -4,6 +4,7 @@ import '../../tokens/glass_surface_level.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
 import '../feedback/glass_status_badge_widget.dart';
+import '../focus/glass_focus_frame_widget.dart';
 import '../surfaces/glass_surface_widget.dart';
 import 'media_artwork_surface_widget.dart';
 import 'media_carousel_item_data.dart';
@@ -47,82 +48,85 @@ final class MediaPosterCardWidget extends StatelessWidget {
       label: item.effectiveSemanticLabel,
       child: SizedBox(
         width: width,
-        child: GlassSurfaceWidget(
-          level: GlassSurfaceLevel.subtle,
-          enableBlur: false,
-          borderRadius: OpenfinRadius.medium,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              key: ValueKey<String>('media_poster_card_${item.id}'),
-              borderRadius: OpenfinRadius.medium,
-              onTap: onPressed,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  AspectRatio(
-                    aspectRatio: posterAspectRatio,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: <Widget>[
-                        MediaArtworkSurfaceWidget(
-                          imageUrl: item.imageUrl,
-                          fallbackAccentColor: item.fallbackAccentColor,
-                          fallbackIcon: item.fallbackIcon,
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(OpenfinRadius.mediumValue),
+        child: GlassFocusFrameWidget(
+          enableScale: true,
+          child: GlassSurfaceWidget(
+            level: GlassSurfaceLevel.subtle,
+            enableBlur: false,
+            borderRadius: OpenfinRadius.medium,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: ValueKey<String>('media_poster_card_${item.id}'),
+                borderRadius: OpenfinRadius.medium,
+                onTap: onPressed,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    AspectRatio(
+                      aspectRatio: posterAspectRatio,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: <Widget>[
+                          MediaArtworkSurfaceWidget(
+                            imageUrl: item.imageUrl,
+                            fallbackAccentColor: item.fallbackAccentColor,
+                            fallbackIcon: item.fallbackIcon,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(OpenfinRadius.mediumValue),
+                            ),
                           ),
-                        ),
-                        if (item.badgeLabel != null &&
-                            item.badgeLabel!.trim().isNotEmpty)
-                          Positioned(
-                            top: OpenfinSpacing.extraSmall,
-                            right: OpenfinSpacing.extraSmall,
-                            left: OpenfinSpacing.extraSmall,
-                            child: Align(
-                              alignment: Alignment.topRight,
-                              child: GlassStatusBadgeWidget(
-                                label: item.badgeLabel!,
-                                tone: item.badgeTone,
+                          if (item.badgeLabel != null &&
+                              item.badgeLabel!.trim().isNotEmpty)
+                            Positioned(
+                              top: OpenfinSpacing.extraSmall,
+                              right: OpenfinSpacing.extraSmall,
+                              left: OpenfinSpacing.extraSmall,
+                              child: Align(
+                                alignment: Alignment.topRight,
+                                child: GlassStatusBadgeWidget(
+                                  label: item.badgeLabel!,
+                                  tone: item.badgeTone,
+                                ),
                               ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(OpenfinSpacing.small),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text(
-                          item.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.titleSmall?.copyWith(
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                        if (item.subtitle != null &&
-                            item.subtitle!.trim().isNotEmpty) ...<Widget>[
-                          const SizedBox(
-                            height: OpenfinSpacing.extraExtraSmall,
-                          ),
+                    Padding(
+                      padding: const EdgeInsets.all(OpenfinSpacing.small),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
                           Text(
-                            item.subtitle!,
+                            item.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
+                            style: textTheme.titleSmall?.copyWith(
+                              color: colorScheme.onSurface,
                             ),
                           ),
+                          if (item.subtitle != null &&
+                              item.subtitle!.trim().isNotEmpty) ...<Widget>[
+                            const SizedBox(
+                              height: OpenfinSpacing.extraExtraSmall,
+                            ),
+                            Text(
+                              item.subtitle!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

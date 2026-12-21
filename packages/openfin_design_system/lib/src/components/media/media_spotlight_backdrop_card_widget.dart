@@ -8,6 +8,7 @@ import '../../tokens/openfin_motion.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
 import '../feedback/glass_status_badge_widget.dart';
+import '../focus/glass_focus_frame_widget.dart';
 import '../surfaces/glass_readability_scrim_widget.dart';
 import '../surfaces/glass_surface_widget.dart';
 import 'media_artwork_surface_widget.dart';
@@ -32,6 +33,7 @@ final class MediaSpotlightBackdropCardWidget extends StatelessWidget {
     required this.item,
     required this.isFocused,
     this.onPressed,
+    this.onFocusChange,
     super.key,
   });
 
@@ -54,6 +56,10 @@ final class MediaSpotlightBackdropCardWidget extends StatelessWidget {
 
   /// Optional callback invoked when the user taps this spotlight card.
   final VoidCallback? onPressed;
+
+  /// Optional callback notified when this spotlight card gains or loses D-Pad
+  /// or keyboard focus.
+  final ValueChanged<bool>? onFocusChange;
 
   @override
   Widget build(BuildContext context) {
@@ -81,74 +87,78 @@ final class MediaSpotlightBackdropCardWidget extends StatelessWidget {
         button: onPressed != null,
         selected: isFocused,
         label: item.effectiveSemanticLabel,
-        child: GlassSurfaceWidget(
-          level: GlassSurfaceLevel.subtle,
-          enableBlur: false,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              key: ValueKey<String>('media_spotlight_card_${item.id}'),
-              borderRadius: OpenfinRadius.large,
-              onTap: onPressed,
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  MediaArtworkSurfaceWidget(
-                    imageUrl: item.effectiveBackdropImageUrl,
-                    fallbackAccentColor: item.fallbackAccentColor,
-                    fallbackIcon: item.fallbackIcon,
-                    borderRadius: OpenfinRadius.large,
-                  ),
-                  GlassReadabilityScrimWidget(
-                    borderRadius: OpenfinRadius.large,
-                    padding: const EdgeInsets.all(OpenfinSpacing.small),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: <Widget>[
-                        if (item.badgeLabel != null &&
-                            item.badgeLabel!.trim().isNotEmpty)
-                          Align(
-                            alignment: Alignment.topRight,
-                            child: GlassStatusBadgeWidget(
-                              label: item.badgeLabel!,
-                              tone: item.badgeTone,
-                            ),
-                          )
-                        else
-                          const SizedBox.shrink(),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.titleMedium?.copyWith(
-                                color: scrimForegroundColor,
+        child: GlassFocusFrameWidget(
+          borderRadius: OpenfinRadius.large,
+          onFocusChange: onFocusChange,
+          child: GlassSurfaceWidget(
+            level: GlassSurfaceLevel.subtle,
+            enableBlur: false,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: ValueKey<String>('media_spotlight_card_${item.id}'),
+                borderRadius: OpenfinRadius.large,
+                onTap: onPressed,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    MediaArtworkSurfaceWidget(
+                      imageUrl: item.effectiveBackdropImageUrl,
+                      fallbackAccentColor: item.fallbackAccentColor,
+                      fallbackIcon: item.fallbackIcon,
+                      borderRadius: OpenfinRadius.large,
+                    ),
+                    GlassReadabilityScrimWidget(
+                      borderRadius: OpenfinRadius.large,
+                      padding: const EdgeInsets.all(OpenfinSpacing.small),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          if (item.badgeLabel != null &&
+                              item.badgeLabel!.trim().isNotEmpty)
+                            Align(
+                              alignment: Alignment.topRight,
+                              child: GlassStatusBadgeWidget(
+                                label: item.badgeLabel!,
+                                tone: item.badgeTone,
                               ),
-                            ),
-                            if (item.subtitle != null &&
-                                item.subtitle!.trim().isNotEmpty) ...<Widget>[
-                              const SizedBox(
-                                height: OpenfinSpacing.extraExtraSmall,
-                              ),
+                            )
+                          else
+                            const SizedBox.shrink(),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
                               Text(
-                                item.subtitle!,
+                                item.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: scrimSecondaryForegroundColor,
+                                style: textTheme.titleMedium?.copyWith(
+                                  color: scrimForegroundColor,
                                 ),
                               ),
+                              if (item.subtitle != null &&
+                                  item.subtitle!.trim().isNotEmpty) ...<Widget>[
+                                const SizedBox(
+                                  height: OpenfinSpacing.extraExtraSmall,
+                                ),
+                                Text(
+                                  item.subtitle!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: scrimSecondaryForegroundColor,
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

@@ -6,6 +6,7 @@ import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/glass_button_variant.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../focus/glass_focus_frame_widget.dart';
 
 /// Accessible (`>= 48dp` minimum height) Glass action button supporting
 /// [GlassButtonVariant.primary], [GlassButtonVariant.secondary], and
@@ -20,6 +21,8 @@ final class GlassActionButtonWidget extends StatelessWidget {
     this.icon,
     this.isExpanded = false,
     this.semanticsLabel,
+    this.focusNode,
+    this.autofocus = false,
     super.key,
   });
 
@@ -43,6 +46,12 @@ final class GlassActionButtonWidget extends StatelessWidget {
 
   /// Optional explicit screen-reader label; defaults to [label].
   final String? semanticsLabel;
+
+  /// Optional focus node allowing callers to focus this button programmatically.
+  final FocusNode? focusNode;
+
+  /// Requests focus automatically on mount when `true`.
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -107,19 +116,24 @@ final class GlassActionButtonWidget extends StatelessWidget {
       label: semanticsLabel ?? label,
       child: Opacity(
         opacity: onPressed != null ? 1.0 : _disabledOpacity,
-        child: Material(
-          color: backgroundColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: OpenfinRadius.pill,
-            side: borderColor != null
-                ? BorderSide(color: borderColor)
-                : BorderSide.none,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: OpenfinRadius.pill,
-            child: buttonInterior,
+        child: GlassFocusFrameWidget(
+          borderRadius: OpenfinRadius.pill,
+          child: Material(
+            color: backgroundColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: OpenfinRadius.pill,
+              side: borderColor != null
+                  ? BorderSide(color: borderColor)
+                  : BorderSide.none,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              focusNode: focusNode,
+              autofocus: autofocus,
+              onTap: onPressed,
+              borderRadius: OpenfinRadius.pill,
+              child: buttonInterior,
+            ),
           ),
         ),
       ),

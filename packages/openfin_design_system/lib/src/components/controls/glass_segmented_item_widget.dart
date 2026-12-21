@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../focus/glass_focus_frame_widget.dart';
 import 'glass_segmented_option.dart';
 
 /// Individual interactive segment rendered inside
@@ -129,46 +130,58 @@ final class GlassSegmentedItemWidget<T> extends StatelessWidget {
           : const SizedBox.shrink(),
     );
 
-    final Widget interactiveSurface = Material(
-      key: option.itemKey,
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: itemBorderRadius,
-        onTap: () => onSelected(option.value),
-        child: AnimatedContainer(
-          duration: transitionDuration,
-          curve: transitionCurve,
-          constraints: BoxConstraints(
-            minWidth: isIconOnlyCapable ? OpenfinSpacing.minimumTouchTarget : 0,
-            minHeight: OpenfinSpacing.minimumTouchTarget,
-          ),
-          padding: itemPadding,
-          decoration: BoxDecoration(
-            color: isSelected ? colorScheme.primary : Colors.transparent,
-            borderRadius: itemBorderRadius,
-          ),
-          child: Row(
-            mainAxisSize: expandItems ? MainAxisSize.max : MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              if (isIconOnlyCapable) ...<Widget>[
-                Icon(effectiveIcon, size: iconSize, color: itemForegroundColor),
-                if (expandItems)
-                  Flexible(child: animatedActiveLabel)
-                else
-                  animatedActiveLabel,
-              ] else ...<Widget>[
-                if (effectiveIcon != null) ...<Widget>[
+    final Widget interactiveSurface = GlassFocusFrameWidget(
+      borderRadius: itemBorderRadius,
+      child: Material(
+        key: option.itemKey,
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: itemBorderRadius,
+          onTap: () => onSelected(option.value),
+          child: AnimatedContainer(
+            duration: transitionDuration,
+            curve: transitionCurve,
+            constraints: BoxConstraints(
+              minWidth: isIconOnlyCapable
+                  ? OpenfinSpacing.minimumTouchTarget
+                  : 0,
+              minHeight: OpenfinSpacing.minimumTouchTarget,
+            ),
+            padding: itemPadding,
+            decoration: BoxDecoration(
+              color: isSelected ? colorScheme.primary : Colors.transparent,
+              borderRadius: itemBorderRadius,
+            ),
+            child: Row(
+              mainAxisSize: expandItems ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                if (isIconOnlyCapable) ...<Widget>[
                   Icon(
                     effectiveIcon,
                     size: iconSize,
                     color: itemForegroundColor,
                   ),
-                  const SizedBox(width: OpenfinSpacing.extraExtraSmall),
+                  if (expandItems)
+                    Flexible(child: animatedActiveLabel)
+                  else
+                    animatedActiveLabel,
+                ] else ...<Widget>[
+                  if (effectiveIcon != null) ...<Widget>[
+                    Icon(
+                      effectiveIcon,
+                      size: iconSize,
+                      color: itemForegroundColor,
+                    ),
+                    const SizedBox(width: OpenfinSpacing.extraExtraSmall),
+                  ],
+                  if (expandItems)
+                    Flexible(child: labelWidget)
+                  else
+                    labelWidget,
                 ],
-                if (expandItems) Flexible(child: labelWidget) else labelWidget,
               ],
-            ],
+            ),
           ),
         ),
       ),

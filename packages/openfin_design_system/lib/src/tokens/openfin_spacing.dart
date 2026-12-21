@@ -79,4 +79,24 @@ abstract final class OpenfinSpacing {
 
   /// Compact icon size for chips, status badges, and inline metadata (`16dp`).
   static const double compactIconSize = 16.0;
+
+  /// Horizontal 5% TV overscan safe-area inset (`48dp` on canonical `960×540dp`
+  /// 10-foot displays).
+  static const double tvOverscanHorizontal = 48.0;
+
+  /// Vertical 5% TV overscan safe-area inset (`27dp` on canonical `960×540dp`
+  /// 10-foot displays).
+  static const double tvOverscanVertical = 27.0;
+
+  /// Compact icon-only width (`76dp`) of the collapsed Left Glass Navigation
+  /// Rail while browsing content on TV.
+  static const double tvNavigationRailCollapsedWidth = 76.0;
+
+  /// Expanded width (`228dp`) of the Left Glass Navigation Rail displaying
+  /// icons and localized destination labels on TV.
+  static const double tvNavigationRailExpandedWidth = 228.0;
+
+  /// Crisp luminous focus ring stroke width (`2.5dp`) highlighting D-Pad and
+  /// keyboard focus across all interactive Glass controls.
+  static const double focusRingWidth = 2.5;
 }
