@@ -184,11 +184,27 @@ final class _GlassAnchoredPopoverTriggerWidgetState
   /// [OverlayPortal] mounts so D-Pad navigation and `BACK`/`Escape` handling
   /// operate immediately inside the popover menu rather than remaining on the
   /// underlying trigger button.
+  ///
+  /// Preserves any live `autofocus: true` descendant already registered in
+  /// [_popoverFocusScopeNode] (such as a currently selected track option)
+  /// before falling back to the first live focusable item.
   void _schedulePopoverEntryFocus() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted ||
           !_effectiveController.isOpen ||
           _popoverFocusScopeNode.context == null) {
+        return;
+      }
+      FocusNode? preferredLeaf = _popoverFocusScopeNode.focusedChild;
+      while (preferredLeaf is FocusScopeNode) {
+        preferredLeaf = preferredLeaf.focusedChild;
+      }
+      if (preferredLeaf != null &&
+          preferredLeaf.canRequestFocus &&
+          !preferredLeaf.skipTraversal &&
+          preferredLeaf.parent != null &&
+          (preferredLeaf.context?.mounted ?? false)) {
+        preferredLeaf.requestFocus();
         return;
       }
       for (final FocusNode descendant

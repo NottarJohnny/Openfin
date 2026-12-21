@@ -3,38 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
-final class _TestRouterDelegate extends RouterDelegate<Object>
-    with ChangeNotifier, PopNavigatorRouterDelegateMixin<Object> {
-  _TestRouterDelegate({required this.pageBuilder});
-
-  final WidgetBuilder pageBuilder;
-
-  @override
-  final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
-
-  @override
-  Widget build(BuildContext context) {
-    return Navigator(
-      key: navigatorKey,
-      pages: <Page<Object?>>[
-        MaterialPage<void>(child: Builder(builder: pageBuilder)),
-      ],
-      onDidRemovePage: (Page<Object?> page) {},
-    );
-  }
-
-  @override
-  Future<void> setNewRoutePath(Object configuration) async {}
-}
-
-final class _TestRouteInformationParser extends RouteInformationParser<Object> {
-  @override
-  Future<Object> parseRouteInformation(
-    RouteInformation routeInformation,
-  ) async {
-    return const Object();
-  }
-}
+import '../../support/noop_test_route_information_parser.dart';
+import '../../support/single_page_test_router_delegate.dart';
 
 void main() {
   group('GlassAnchoredPopoverTriggerWidgetTest', () {
@@ -270,60 +240,61 @@ void main() {
             RootBackButtonDispatcher();
         int underlyingPopScopeBackCalls = 0;
 
-        final _TestRouterDelegate routerDelegate = _TestRouterDelegate(
-          pageBuilder: (BuildContext pageContext) {
-            return PopScope(
-              canPop: false,
-              onPopInvokedWithResult: (bool didPop, Object? result) {
-                if (!didPop) {
-                  underlyingPopScopeBackCalls += 1;
-                }
-              },
-              child: Scaffold(
-                body: GlassDockInsetScope(
-                  bottomInset: 0.0,
-                  child: Align(
-                    alignment: Alignment.topRight,
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: GlassAnchoredPopoverTriggerWidget(
-                        items: <GlassPopoverMenuItemData>[
-                          GlassPopoverMenuItemData(
-                            id: 'audio_track',
-                            label: 'English 5.1',
-                            onSelected: () {},
+        final SinglePageTestRouterDelegate routerDelegate =
+            SinglePageTestRouterDelegate(
+              pageBuilder: (BuildContext pageContext) {
+                return PopScope(
+                  canPop: false,
+                  onPopInvokedWithResult: (bool didPop, Object? result) {
+                    if (!didPop) {
+                      underlyingPopScopeBackCalls += 1;
+                    }
+                  },
+                  child: Scaffold(
+                    body: GlassDockInsetScope(
+                      bottomInset: 0.0,
+                      child: Align(
+                        alignment: Alignment.topRight,
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: GlassAnchoredPopoverTriggerWidget(
+                            items: <GlassPopoverMenuItemData>[
+                              GlassPopoverMenuItemData(
+                                id: 'audio_track',
+                                label: 'English 5.1',
+                                onSelected: () {},
+                              ),
+                              GlassPopoverMenuItemData(
+                                id: 'subtitle_track',
+                                label: 'French',
+                                onSelected: () {},
+                              ),
+                            ],
+                            triggerBuilder:
+                                (
+                                  BuildContext context,
+                                  VoidCallback togglePopover,
+                                  bool isOpen,
+                                ) {
+                                  return GlassIconActionButtonWidget(
+                                    key: const ValueKey<String>(
+                                      'router_popover_trigger',
+                                    ),
+                                    focusNode: triggerFocusNode,
+                                    icon: Icons.more_vert_rounded,
+                                    tooltip: 'More options',
+                                    isActive: isOpen,
+                                    onPressed: togglePopover,
+                                  );
+                                },
                           ),
-                          GlassPopoverMenuItemData(
-                            id: 'subtitle_track',
-                            label: 'French',
-                            onSelected: () {},
-                          ),
-                        ],
-                        triggerBuilder:
-                            (
-                              BuildContext context,
-                              VoidCallback togglePopover,
-                              bool isOpen,
-                            ) {
-                              return GlassIconActionButtonWidget(
-                                key: const ValueKey<String>(
-                                  'router_popover_trigger',
-                                ),
-                                focusNode: triggerFocusNode,
-                                icon: Icons.more_vert_rounded,
-                                tooltip: 'More options',
-                                isActive: isOpen,
-                                onPressed: togglePopover,
-                              );
-                            },
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
+                );
+              },
             );
-          },
-        );
         addTearDown(triggerFocusNode.dispose);
         addTearDown(routerDelegate.dispose);
 
@@ -336,7 +307,7 @@ void main() {
                 brightness: Brightness.dark,
               ),
               routerDelegate: routerDelegate,
-              routeInformationParser: _TestRouteInformationParser(),
+              routeInformationParser: const NoopTestRouteInformationParser(),
               backButtonDispatcher: backButtonDispatcher,
             ),
           ),
