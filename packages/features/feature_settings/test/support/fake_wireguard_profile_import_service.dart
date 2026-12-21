@@ -6,13 +6,30 @@ final class FakeWireguardProfileImportService
     implements WireguardProfileImportService {
   /// Creates a [FakeWireguardProfileImportService].
   FakeWireguardProfileImportService({
+    this.canPickConfigurationFile = true,
     this.canScanQrCode = false,
+    Set<WireguardImportMethod>? supportedImportMethods,
     this.nextPickedFileResult,
     this.nextScannedQrResult,
-  });
+  }) : _supportedImportMethods = supportedImportMethods;
+
+  @override
+  bool canPickConfigurationFile;
 
   @override
   bool canScanQrCode;
+
+  final Set<WireguardImportMethod>? _supportedImportMethods;
+
+  @override
+  Set<WireguardImportMethod> get supportedImportMethods =>
+      _supportedImportMethods ??
+      <WireguardImportMethod>{
+        if (canPickConfigurationFile) WireguardImportMethod.configFile,
+        WireguardImportMethod.pasteConfig,
+        WireguardImportMethod.qrCode,
+        WireguardImportMethod.manualEntry,
+      };
 
   /// Optional result returned by [pickConfigurationFile].
   ObjectResult<ImportedWireguardConfigPayload>? nextPickedFileResult;

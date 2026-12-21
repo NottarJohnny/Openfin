@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/openfin_motion.dart';
 import '../../tokens/openfin_spacing.dart';
+import 'glass_icon_action_button_widget.dart';
 import 'glass_icon_badge_button_widget.dart';
 import 'glass_search_field_widget.dart';
 import 'glass_segmented_control_widget.dart';
@@ -38,8 +39,14 @@ final class GlassBrowseTopControlBarWidget<T> extends StatefulWidget {
     this.filterDisabledTooltip,
     this.onOpenFilters,
     this.filterButtonKey,
+    this.isRefreshVisible = false,
+    this.isRefreshing = false,
+    this.refreshTooltip,
+    this.onRefresh,
+    this.refreshButtonKey,
     this.searchToggleButtonKey,
     this.searchFieldKey,
+    this.isBackInterceptEnabled = true,
     super.key,
   });
 
@@ -94,11 +101,38 @@ final class GlassBrowseTopControlBarWidget<T> extends StatefulWidget {
   /// Optional widget key attached to the circular Filter button.
   final Key? filterButtonKey;
 
+  /// Whether a D-Pad-accessible circular Refresh button is rendered in the
+  /// top control bar (typically shown on TV form factors where pull-to-refresh
+  /// touch gestures do not exist).
+  final bool isRefreshVisible;
+
+  /// Displays a compact loading spinner inside the Refresh button and disables
+  /// duplicate activations while `true`.
+  final bool isRefreshing;
+
+  /// Localized tooltip and accessibility label for the Refresh button.
+  final String? refreshTooltip;
+
+  /// Callback invoked when the user activates the Refresh button.
+  final VoidCallback? onRefresh;
+
+  /// Optional widget key attached to the circular Refresh button.
+  final Key? refreshButtonKey;
+
   /// Optional widget key attached to the circular Search toggle button.
   final Key? searchToggleButtonKey;
 
   /// Optional widget key attached to the expandable [GlassSearchFieldWidget].
   final Key? searchFieldKey;
+
+  /// Whether pressing system `BACK` while the search bar is expanded should
+  /// intercept the pop to collapse and clear search.
+  ///
+  /// Set to `false` whenever an overlying pane on the same [ModalRoute] (such
+  /// as [AdaptiveExpandableDetailScaffold] with an active detail selection)
+  /// owns system `BACK`, ensuring a single `BACK` press closes only the detail
+  /// pane without simultaneously clearing the active search query.
+  final bool isBackInterceptEnabled;
 
   @override
   State<GlassBrowseTopControlBarWidget<T>> createState() =>
@@ -109,12 +143,14 @@ final class _GlassBrowseTopControlBarWidgetState<T>
     extends State<GlassBrowseTopControlBarWidget<T>> {
   late bool _isSearchExpanded;
   late final FocusNode _searchFocusNode;
+  late final FocusNode _searchToggleFocusNode;
 
   @override
   void initState() {
     super.initState();
     _isSearchExpanded = widget.isSearchActive;
-    _searchFocusNode = FocusNode();
+    _searchFocusNode = FocusNode(debugLabel: 'browse_bar_search_field');
+    _searchToggleFocusNode = FocusNode(debugLabel: 'browse_bar_search_toggle');
   }
 
   @override
@@ -131,10 +167,11 @@ final class _GlassBrowseTopControlBarWidgetState<T>
   @override
   void dispose() {
     _searchFocusNode.dispose();
+    _searchToggleFocusNode.dispose();
     super.dispose();
   }
 
-  void _toggleSearch() {
+  void _toggleSearch({bool restoreFocusToToggle = false}) {
     final bool isCurrentlyOpen = _isSearchExpanded || widget.isSearchActive;
     if (isCurrentlyOpen) {
       _searchFocusNode.unfocus();
@@ -147,6 +184,13 @@ final class _GlassBrowseTopControlBarWidgetState<T>
       setState(() {
         _isSearchExpanded = false;
       });
+      if (restoreFocusToToggle) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _searchToggleFocusNode.canRequestFocus) {
+            _searchToggleFocusNode.requestFocus();
+          }
+        });
+      }
       return;
     }
 
@@ -163,88 +207,113 @@ final class _GlassBrowseTopControlBarWidgetState<T>
   @override
   Widget build(BuildContext context) {
     final bool isSearchVisible = _isSearchExpanded || widget.isSearchActive;
+    final bool shouldInterceptBack =
+        isSearchVisible && widget.isBackInterceptEnabled;
     final Duration expandDuration = context.isReducedMotionActive
         ? OpenfinMotion.instant
         : OpenfinMotion.standard;
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        OpenfinSpacing.medium,
-        OpenfinSpacing.medium,
-        OpenfinSpacing.medium,
-        OpenfinSpacing.small,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
+    return PopScope(
+      canPop: !shouldInterceptBack,
+      onPopInvokedWithResult: (bool didPop, Object? popResult) {
+        if (!didPop && shouldInterceptBack) {
+          _toggleSearch(restoreFocusToToggle: true);
+        }
+      },
+      child: FocusTraversalGroup(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            OpenfinSpacing.medium,
+            OpenfinSpacing.medium,
+            OpenfinSpacing.medium,
+            OpenfinSpacing.small,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: GlassSegmentedControlWidget<T>(
-                    selectedValue: widget.selectedTab,
-                    onValueChanged: widget.onTabSelected,
-                    isPill: true,
-                    expandItems: false,
-                    showLabelOnlyWhenSelected: true,
-                    options: widget.tabOptions,
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: GlassSegmentedControlWidget<T>(
+                        selectedValue: widget.selectedTab,
+                        onValueChanged: widget.onTabSelected,
+                        isPill: true,
+                        expandItems: false,
+                        showLabelOnlyWhenSelected: true,
+                        options: widget.tabOptions,
+                      ),
+                    ),
                   ),
-                ),
+                  if (widget.isRefreshVisible) ...<Widget>[
+                    const SizedBox(width: OpenfinSpacing.extraSmall),
+                    GlassIconActionButtonWidget(
+                      key: widget.refreshButtonKey,
+                      icon: Icons.refresh_rounded,
+                      tooltip: widget.refreshTooltip ?? '',
+                      isLoading: widget.isRefreshing,
+                      onPressed: widget.isRefreshing ? null : widget.onRefresh,
+                    ),
+                  ],
+                  if (widget.isFiltersVisible) ...<Widget>[
+                    const SizedBox(width: OpenfinSpacing.extraSmall),
+                    GlassIconBadgeButtonWidget(
+                      key: widget.filterButtonKey,
+                      icon: Icons.tune_rounded,
+                      tooltip: widget.filterTooltip ?? '',
+                      disabledTooltip: widget.filterDisabledTooltip,
+                      badgeCount: widget.isFiltersEnabled
+                          ? widget.activeFilterCount
+                          : 0,
+                      enabled: widget.isFiltersEnabled,
+                      isCircular: true,
+                      onPressed: widget.isFiltersEnabled
+                          ? widget.onOpenFilters
+                          : null,
+                    ),
+                  ],
+                  const SizedBox(width: OpenfinSpacing.extraSmall),
+                  GlassIconBadgeButtonWidget(
+                    key: widget.searchToggleButtonKey,
+                    focusNode: _searchToggleFocusNode,
+                    icon: isSearchVisible
+                        ? Icons.close_rounded
+                        : Icons.search_rounded,
+                    tooltip: isSearchVisible
+                        ? widget.searchClearTooltip
+                        : widget.searchHintText,
+                    isCircular: true,
+                    isActive: isSearchVisible,
+                    onPressed: _toggleSearch,
+                  ),
+                ],
               ),
-              if (widget.isFiltersVisible) ...<Widget>[
-                const SizedBox(width: OpenfinSpacing.extraSmall),
-                GlassIconBadgeButtonWidget(
-                  key: widget.filterButtonKey,
-                  icon: Icons.tune_rounded,
-                  tooltip: widget.filterTooltip ?? '',
-                  disabledTooltip: widget.filterDisabledTooltip,
-                  badgeCount: widget.isFiltersEnabled
-                      ? widget.activeFilterCount
-                      : 0,
-                  enabled: widget.isFiltersEnabled,
-                  isCircular: true,
-                  onPressed: widget.isFiltersEnabled
-                      ? widget.onOpenFilters
-                      : null,
-                ),
-              ],
-              const SizedBox(width: OpenfinSpacing.extraSmall),
-              GlassIconBadgeButtonWidget(
-                key: widget.searchToggleButtonKey,
-                icon: isSearchVisible
-                    ? Icons.close_rounded
-                    : Icons.search_rounded,
-                tooltip: isSearchVisible
-                    ? widget.searchClearTooltip
-                    : widget.searchHintText,
-                isCircular: true,
-                isActive: isSearchVisible,
-                onPressed: _toggleSearch,
+              AnimatedSize(
+                duration: expandDuration,
+                curve: OpenfinMotion.standardCurve,
+                alignment: Alignment.topCenter,
+                child: isSearchVisible
+                    ? Padding(
+                        padding: const EdgeInsets.only(
+                          top: OpenfinSpacing.small,
+                        ),
+                        child: GlassSearchFieldWidget(
+                          key: widget.searchFieldKey,
+                          controller: widget.searchController,
+                          focusNode: _searchFocusNode,
+                          hintText: widget.searchHintText,
+                          clearTooltip: widget.searchClearTooltip,
+                          onChanged: widget.onSearchChanged,
+                          onClear: widget.onSearchClear,
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
             ],
           ),
-          AnimatedSize(
-            duration: expandDuration,
-            curve: OpenfinMotion.standardCurve,
-            alignment: Alignment.topCenter,
-            child: isSearchVisible
-                ? Padding(
-                    padding: const EdgeInsets.only(top: OpenfinSpacing.small),
-                    child: GlassSearchFieldWidget(
-                      key: widget.searchFieldKey,
-                      controller: widget.searchController,
-                      focusNode: _searchFocusNode,
-                      hintText: widget.searchHintText,
-                      clearTooltip: widget.searchClearTooltip,
-                      onChanged: widget.onSearchChanged,
-                      onClear: widget.onSearchClear,
-                    ),
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ],
+        ),
       ),
     );
   }

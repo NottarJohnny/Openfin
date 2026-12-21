@@ -8,6 +8,7 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 import '../../../l10n/generated/feature_settings_localizations.dart';
 import '../../../module/settings_module_manifest.dart';
 import '../../providers/feature_flags/feature_flags_notifier.dart';
+import '../../providers/feature_flags/openfin_app_platform_provider.dart';
 import '../../providers/feature_flags/settings_slot_entries_provider.dart';
 import '../../providers/preferences/theme_preferences_notifier.dart';
 import '../../state/feature_flags_view_state.dart';
@@ -35,6 +36,9 @@ final class SettingsAppearanceAccessibilityTabWidget extends ConsumerWidget {
     );
     final FeatureFlagsViewState featureFlagsState = ref.watch(
       featureFlagsProvider,
+    );
+    final OpenfinAppPlatform activePlatform = ref.watch(
+      openfinAppPlatformProvider,
     );
     final List<GlassSlotEntry> externalSlotEntries = ref.watch(
       settingsSlotEntriesProvider(UiSlotIds.settingsAppearance),
@@ -87,6 +91,30 @@ final class SettingsAppearanceAccessibilityTabWidget extends ConsumerWidget {
             title: localizations.osHighContrastBannerTitle,
             message: localizations.osHighContrastBannerMessage,
             icon: Icons.accessibility_new_rounded,
+          ),
+        ],
+        if (activePlatform == OpenfinAppPlatform.tv) ...<Widget>[
+          const SizedBox(height: OpenfinSpacing.extraLarge),
+          GlassSectionHeaderWidget(title: localizations.tvOverscanSectionTitle),
+          const SizedBox(height: OpenfinSpacing.small),
+          GlassSwitchTileWidget(
+            key: const ValueKey<String>('tv_overscan_safe_area_switch_tile'),
+            icon: Icons.tv_rounded,
+            title: localizations.tvOverscanSwitchTitle,
+            subtitle: localizations.tvOverscanSwitchSubtitle,
+            value: featureFlagsState.isEffectiveEnabled(
+              FeatureFlagIds.tvFeatureOverscanSafeArea,
+            ),
+            onChanged: (bool isEnabled) {
+              unawaited(
+                ref
+                    .read(featureFlagsProvider.notifier)
+                    .setFlag(
+                      flagId: FeatureFlagIds.tvFeatureOverscanSafeArea,
+                      isEnabled: isEnabled,
+                    ),
+              );
+            },
           ),
         ],
         if (slotEntries.isNotEmpty) ...<Widget>[

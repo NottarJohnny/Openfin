@@ -7,6 +7,7 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../../../l10n/generated/feature_settings_localizations.dart';
 import '../../../../l10n/settings_error_message_resolver.dart';
+import '../../../providers/feature_flags/openfin_app_platform_provider.dart';
 import '../../../providers/integrations/network_transport_notifier.dart';
 import '../../../providers/integrations/wireguard_profile_import_service_provider.dart';
 import '../../../state/network_transport_view_state.dart';
@@ -108,6 +109,9 @@ final class _NetworkTransportIntegrationSectionWidgetState
     );
     final WireguardProfileImportService importService = ref.watch(
       wireguardProfileImportServiceProvider,
+    );
+    final OpenfinAppPlatform activePlatform = ref.watch(
+      openfinAppPlatformProvider,
     );
     final WireguardStatusBadgeDescriptor badgeDescriptor =
         WireguardStatusBadgeResolver.resolveFromFields(
@@ -307,7 +311,9 @@ final class _NetworkTransportIntegrationSectionWidgetState
             )
           else
             WireguardSetupMethodsGridWidget(
+              supportedImportMethods: importService.supportedImportMethods,
               canScanQrCode: importService.canScanQrCode,
+              isTvPlatform: activePlatform == OpenfinAppPlatform.tv,
               isActionInFlight: transportState.isActionInFlight,
               onImportFilePressed: () =>
                   unawaited(transportNotifier.importFromConfigFile()),

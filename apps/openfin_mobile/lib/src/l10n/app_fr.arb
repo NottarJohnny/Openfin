@@ -42,6 +42,7 @@
   "errorInvalidAccentColor": "La couleur d'accent sélectionnée est invalide. L'apparence précédente a été conservée.",
   "errorCoreModuleCannotBeDisabled": "Paramètres est un module noyau et ne peut pas être désactivé.",
   "errorFeatureFlagNotFound": "Le drapeau de fonctionnalité demandé est introuvable.",
+  "errorFeatureFlagUnsupportedOnPlatform": "Ce drapeau de fonctionnalité n'est pas disponible sur cette plateforme.",
   "errorPreferencesStorageCorrupted": "Certaines préférences locales enregistrées étaient corrompues et ont été restaurées par défaut.",
   "errorPreferencesStorageWriteFailed": "Impossible d'enregistrer votre préférence localement. Le réglage précédent reste actif.",
   "errorInvalidServerUrl": "Saisissez une URL de serveur HTTPS valide (https://...). Les connexions HTTP non chiffrées ne sont pas autorisées.",

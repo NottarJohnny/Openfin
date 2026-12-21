@@ -30,14 +30,27 @@ final class FeatureFlagsViewState {
   /// Whether a feature flag mutation is currently in progress.
   final bool isUpdating;
 
+  /// Unmodifiable list of feature flags supported on the active host
+  /// [OpenfinAppPlatform] and therefore visible in Settings UI.
+  List<FeatureFlagState> get visibleFlags =>
+      List<FeatureFlagState>.unmodifiable(
+        flags.where(
+          (FeatureFlagState flagState) => flagState.isSupportedOnActivePlatform,
+        ),
+      );
+
   /// Returns `true` when [flagId] is effectively enabled at runtime.
   bool isEffectiveEnabled(String flagId) {
     return effectiveFlagsMap[flagId] ?? false;
   }
 
-  /// Returns `true` when all flags match their `defaultEnabled` value.
+  /// Returns `true` when all flags supported on the active platform match their
+  /// `defaultEnabled` value.
+  ///
+  /// Out-of-platform flags are intentionally excluded so forced-false
+  /// unsupported flags never make "Reset to Defaults" appear dirty.
   bool get areAllDefaults {
-    for (final FeatureFlagState flagState in flags) {
+    for (final FeatureFlagState flagState in visibleFlags) {
       if (!flagState.definition.isCoreRequired &&
           flagState.storedEnabled != flagState.definition.defaultEnabled) {
         return false;

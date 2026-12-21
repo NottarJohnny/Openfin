@@ -7,6 +7,7 @@ import '../../tokens/glass_status_tone.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
 import '../controls/glass_action_button_widget.dart';
+import '../focus/glass_focus_frame_widget.dart';
 import 'media_detail_action_data.dart';
 import 'media_detail_season_data.dart';
 
@@ -79,85 +80,88 @@ final class MediaDetailSeasonPillRailWidget extends StatelessWidget {
                   button: true,
                   selected: seasons[seasonIndex].isSelected,
                   label: seasons[seasonIndex].label,
-                  child: Material(
-                    color: seasons[seasonIndex].isSelected
-                        ? colorScheme.primary
-                        : unselectedFillColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: OpenfinRadius.pill,
-                      side: BorderSide(
-                        color: seasons[seasonIndex].isSelected
-                            ? colorScheme.primary
-                            : unselectedBorderColor,
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: seasons[seasonIndex].onSelected,
-                      borderRadius: OpenfinRadius.pill,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minHeight: _seasonPillMinHeight,
+                  child: GlassFocusFrameWidget(
+                    borderRadius: OpenfinRadius.pill,
+                    child: Material(
+                      color: seasons[seasonIndex].isSelected
+                          ? colorScheme.primary
+                          : unselectedFillColor,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: OpenfinRadius.pill,
+                        side: BorderSide(
+                          color: seasons[seasonIndex].isSelected
+                              ? colorScheme.primary
+                              : unselectedBorderColor,
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: OpenfinSpacing.medium,
-                            vertical: OpenfinSpacing.extraSmall,
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: seasons[seasonIndex].onSelected,
+                        borderRadius: OpenfinRadius.pill,
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: _seasonPillMinHeight,
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              if (seasons[seasonIndex].availabilityDotTone !=
-                                  null) ...<Widget>[
-                                DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: OpenfinSpacing.medium,
+                              vertical: OpenfinSpacing.extraSmall,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                if (seasons[seasonIndex].availabilityDotTone !=
+                                    null) ...<Widget>[
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: seasons[seasonIndex].isSelected
+                                          ? selectedForegroundColor
+                                          : glassTheme.resolveStatusColor(
+                                              tone: seasons[seasonIndex]
+                                                  .availabilityDotTone!,
+                                              colorScheme: colorScheme,
+                                            ),
+                                    ),
+                                    child: const SizedBox(
+                                      width: _availabilityDotSize,
+                                      height: _availabilityDotSize,
+                                    ),
+                                  ),
+                                  const SizedBox(
+                                    width: OpenfinSpacing.extraSmall,
+                                  ),
+                                ],
+                                Text(
+                                  seasons[seasonIndex].label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.labelLarge?.copyWith(
+                                    color: seasons[seasonIndex].isSelected
+                                        ? selectedForegroundColor
+                                        : colorScheme.onSurface,
+                                    fontWeight: seasons[seasonIndex].isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                                if (seasons[seasonIndex].isWatched) ...<Widget>[
+                                  const SizedBox(
+                                    width: OpenfinSpacing.extraExtraSmall,
+                                  ),
+                                  Icon(
+                                    Icons.check_circle_rounded,
+                                    size: OpenfinSpacing.compactIconSize,
                                     color: seasons[seasonIndex].isSelected
                                         ? selectedForegroundColor
                                         : glassTheme.resolveStatusColor(
-                                            tone: seasons[seasonIndex]
-                                                .availabilityDotTone!,
+                                            tone: GlassStatusTone.positive,
                                             colorScheme: colorScheme,
                                           ),
                                   ),
-                                  child: const SizedBox(
-                                    width: _availabilityDotSize,
-                                    height: _availabilityDotSize,
-                                  ),
-                                ),
-                                const SizedBox(
-                                  width: OpenfinSpacing.extraSmall,
-                                ),
+                                ],
                               ],
-                              Text(
-                                seasons[seasonIndex].label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.labelLarge?.copyWith(
-                                  color: seasons[seasonIndex].isSelected
-                                      ? selectedForegroundColor
-                                      : colorScheme.onSurface,
-                                  fontWeight: seasons[seasonIndex].isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                ),
-                              ),
-                              if (seasons[seasonIndex].isWatched) ...<Widget>[
-                                const SizedBox(
-                                  width: OpenfinSpacing.extraExtraSmall,
-                                ),
-                                Icon(
-                                  Icons.check_circle_rounded,
-                                  size: OpenfinSpacing.compactIconSize,
-                                  color: seasons[seasonIndex].isSelected
-                                      ? selectedForegroundColor
-                                      : glassTheme.resolveStatusColor(
-                                          tone: GlassStatusTone.positive,
-                                          colorScheme: colorScheme,
-                                        ),
-                                ),
-                              ],
-                            ],
+                            ),
                           ),
                         ),
                       ),

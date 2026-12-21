@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../tokens/glass_surface_level.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../focus/glass_focus_frame_widget.dart';
 import '../surfaces/glass_surface_widget.dart';
 
 /// Accessible (`>= 48dp` touch area), zero-blur Glass preference row pairing a
@@ -43,60 +44,67 @@ final class GlassSwitchTileWidget extends StatelessWidget {
       toggled: value,
       enabled: onChanged != null,
       label: title,
-      child: GlassSurfaceWidget(
-        level: GlassSurfaceLevel.subtle,
-        enableBlur: false,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: OpenfinRadius.large,
-            onTap: onChanged != null ? () => onChanged!(!value) : null,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: OpenfinSpacing.minimumTouchTarget,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: OpenfinSpacing.medium,
-                  vertical: OpenfinSpacing.small,
+      child: GlassFocusFrameWidget(
+        borderRadius: OpenfinRadius.large,
+        child: GlassSurfaceWidget(
+          level: GlassSurfaceLevel.subtle,
+          enableBlur: false,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: OpenfinRadius.large,
+              onTap: onChanged != null ? () => onChanged!(!value) : null,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: OpenfinSpacing.minimumTouchTarget,
                 ),
-                child: Row(
-                  children: <Widget>[
-                    if (icon != null) ...<Widget>[
-                      Icon(
-                        icon,
-                        size: OpenfinSpacing.standardIconSize,
-                        color: colorScheme.primary,
-                      ),
-                      const SizedBox(width: OpenfinSpacing.small),
-                    ],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            title,
-                            style: textTheme.titleMedium?.copyWith(
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
-                          if (subtitle != null) ...<Widget>[
-                            const SizedBox(
-                              height: OpenfinSpacing.extraExtraSmall,
-                            ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: OpenfinSpacing.medium,
+                    vertical: OpenfinSpacing.small,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      if (icon != null) ...<Widget>[
+                        Icon(
+                          icon,
+                          size: OpenfinSpacing.standardIconSize,
+                          color: colorScheme.primary,
+                        ),
+                        const SizedBox(width: OpenfinSpacing.small),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
                             Text(
-                              subtitle!,
-                              style: textTheme.bodyMedium?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
+                              title,
+                              style: textTheme.titleMedium?.copyWith(
+                                color: colorScheme.onSurface,
                               ),
                             ),
+                            if (subtitle != null) ...<Widget>[
+                              const SizedBox(
+                                height: OpenfinSpacing.extraExtraSmall,
+                              ),
+                              Text(
+                                subtitle!,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: OpenfinSpacing.small),
-                    Switch(value: value, onChanged: onChanged),
-                  ],
+                      const SizedBox(width: OpenfinSpacing.small),
+                      // Exclude the inner Switch from D-Pad focus traversal so
+                      // the entire tile behaves as a clean single-stop toggle.
+                      ExcludeFocus(
+                        child: Switch(value: value, onChanged: onChanged),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

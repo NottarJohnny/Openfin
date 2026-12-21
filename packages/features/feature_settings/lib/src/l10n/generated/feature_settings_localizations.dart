@@ -3307,6 +3307,60 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'Show the horizontal cast rail with actor portraits and character roles.'**
   String get mediaDetailCreditsCastSubtitle;
+
+  /// Display title for the tv.feature.overscan_safe_area feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'TV Overscan Safe Area'**
+  String get flagTvOverscanSafeAreaTitle;
+
+  /// Description for the tv.feature.overscan_safe_area feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds a 5% safe margin (48dp × 27dp) around the TV interface to prevent edge clipping on television displays.'**
+  String get flagTvOverscanSafeAreaDescription;
+
+  /// Display title for the tv.feature.collapsible_navigation_rail feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapsible TV Navigation Rail'**
+  String get flagTvCollapsibleNavigationRailTitle;
+
+  /// Description for the tv.feature.collapsible_navigation_rail feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically collapses the left navigation rail to compact icons while browsing content and expands it with labels when focused.'**
+  String get flagTvCollapsibleNavigationRailDescription;
+
+  /// Section title above the TV Overscan Safe Area toggle in Settings → Appearance → Accessibility.
+  ///
+  /// In en, this message translates to:
+  /// **'TV Display Safe Area'**
+  String get tvOverscanSectionTitle;
+
+  /// Switch title toggling the 5% TV overscan safe margin.
+  ///
+  /// In en, this message translates to:
+  /// **'TV Overscan Safe Area'**
+  String get tvOverscanSwitchTitle;
+
+  /// Switch subtitle explaining TV overscan margin and zero-overscan displays.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a 5% margin (48dp × 27dp) around the screen. Turn off for zero-overscan TVs and emulators.'**
+  String get tvOverscanSwitchSubtitle;
+
+  /// Subtitle shown in WireGuard setup on TV when only Paste and Manual Entry methods are available.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a WireGuard .conf configuration or enter your tunnel settings manually.'**
+  String get wireguardSetupSubtitleManualOnly;
+
+  /// Localized error shown when attempting to toggle a feature flag outside its supported platform.
+  ///
+  /// In en, this message translates to:
+  /// **'This feature flag is not available on this platform.'**
+  String get errorFeatureFlagUnsupportedOnPlatform;
 }
 
 class _FeatureSettingsLocalizationsDelegate

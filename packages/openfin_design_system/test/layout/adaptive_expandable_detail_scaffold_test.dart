@@ -486,5 +486,277 @@ void main() {
         expect(find.byType(BackdropFilter), findsOneWidget);
       },
     );
+
+    // Context: Canonical 960x540 TV viewport uses AdaptiveDetailPresentationMode.fullscreen with a selected detail widget.
+    // Expected result: Renders fullscreen detail pane instead of a 38/62 split or compact popup, keeps Master Offstage with blur disabled, and maintains <= 1 BackdropFilter inside the scaffold.
+    testWidgets(
+      'build_fullscreenModeOn960x540_rendersFullscreenDetailInsteadOfSplit',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(960, 540);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          OpenfinLayoutScope(
+            formFactor: OpenfinFormFactor.tv,
+            defaultMediaDetailMode: AdaptiveDetailPresentationMode.fullscreen,
+            child: MaterialApp(
+              theme: buildDarkTheme(),
+              home: Scaffold(
+                body: AdaptiveExpandableDetailScaffold(
+                  detailPresentationMode:
+                      AdaptiveDetailPresentationMode.fullscreen,
+                  master: const Center(
+                    key: ValueKey<String>('tv_master_grid'),
+                    child: Text('TV Master Grid'),
+                  ),
+                  detail: const Center(
+                    key: ValueKey<String>('tv_fullscreen_detail_body'),
+                    child: Text('TV Fullscreen Detail'),
+                  ),
+                  detailTitle: 'Interstellar',
+                  closeDetailTooltip: 'Close details',
+                  onCloseDetail: () {},
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(
+            const ValueKey<String>('expandable_fullscreen_detail_pane'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('expandable_split_detail_pane')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('expandable_compact_detail_popup')),
+          findsNothing,
+        );
+        expect(find.text('TV Fullscreen Detail'), findsOneWidget);
+
+        final Offstage masterOffstage = tester.widget<Offstage>(
+          find
+              .ancestor(
+                of: find.byKey(
+                  const ValueKey<String>('tv_master_grid'),
+                  skipOffstage: false,
+                ),
+                matching: find.byType(Offstage),
+              )
+              .first,
+        );
+        expect(masterOffstage.offstage, isTrue);
+
+        // Only the fullscreen detail surface paints a BackdropFilter (Master blur is off).
+        expect(find.byType(BackdropFilter), findsOneWidget);
+      },
+    );
+
+    // Context: User focuses a specific card in Master, opens fullscreen detail on TV, and closes detail.
+    // Expected result: Opening detail transfers focus into fullscreen detail; closing detail deterministically restores focus back to the exact originating master FocusNode.
+    testWidgets('closeDetail_fullscreenMode_restoresFocusToOriginatingControl', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(960, 540);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final FocusNode cardOneNode = FocusNode(debugLabel: 'card_1');
+      final FocusNode cardTwoNode = FocusNode(debugLabel: 'card_2');
+      final FocusNode detailActionNode = FocusNode(debugLabel: 'detail_action');
+      addTearDown(cardOneNode.dispose);
+      addTearDown(cardTwoNode.dispose);
+      addTearDown(detailActionNode.dispose);
+
+      bool isDetailOpen = false;
+
+      await tester.pumpWidget(
+        OpenfinLayoutScope(
+          formFactor: OpenfinFormFactor.tv,
+          defaultMediaDetailMode: AdaptiveDetailPresentationMode.fullscreen,
+          child: MaterialApp(
+            theme: buildDarkTheme(),
+            home: StatefulBuilder(
+              builder: (BuildContext context, StateSetter setState) {
+                return Scaffold(
+                  body: AdaptiveExpandableDetailScaffold(
+                    detailPresentationMode:
+                        AdaptiveDetailPresentationMode.fullscreen,
+                    master: Row(
+                      children: <Widget>[
+                        GlassActionButtonWidget(
+                          label: 'Card 1',
+                          focusNode: cardOneNode,
+                          onPressed: () {},
+                        ),
+                        const SizedBox(width: OpenfinSpacing.small),
+                        GlassActionButtonWidget(
+                          label: 'Card 2',
+                          focusNode: cardTwoNode,
+                          onPressed: () {
+                            setState(() {
+                              isDetailOpen = true;
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                    detail: isDetailOpen
+                        ? Center(
+                            child: GlassActionButtonWidget(
+                              label: 'Play Movie',
+                              focusNode: detailActionNode,
+                              autofocus: true,
+                              onPressed: () {},
+                            ),
+                          )
+                        : null,
+                    detailTitle: 'Card 2 Details',
+                    closeDetailTooltip: 'Close details',
+                    onCloseDetail: () {
+                      setState(() {
+                        isDetailOpen = false;
+                      });
+                    },
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Focus Card 2 and open fullscreen detail.
+      cardTwoNode.requestFocus();
+      await tester.pumpAndSettle();
+      expect(cardTwoNode.hasFocus, isTrue);
+
+      await tester.tap(find.text('Card 2'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('expandable_fullscreen_detail_pane')),
+        findsOneWidget,
+      );
+      expect(cardTwoNode.hasFocus, isFalse);
+
+      // Close detail via Close button -> focus restores deterministically to Card 2.
+      await tester.tap(find.byTooltip('Close details'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('expandable_fullscreen_detail_pane')),
+        findsNothing,
+      );
+      expect(cardTwoNode.hasFocus, isTrue);
+    });
+
+    // Context: Fullscreen detail opens without any autofocus: true descendant, and when closing detail the originating master card has been replaced so fallback focus must land inside Master.
+    // Expected result: Opening fullscreen detail focuses an interactive descendant (not a bare FocusScopeNode); closing detail after originating node disposal also focuses an interactive descendant inside Master rather than a bare FocusScopeNode.
+    testWidgets(
+      'openAndCloseFullscreenDetail_withoutAutofocus_focusesInteractiveDescendants',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(960, 540);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        bool isDetailOpen = false;
+        bool removeOriginalCard = false;
+        final FocusNode transientCardNode = FocusNode(
+          debugLabel: 'transient_card',
+        );
+        final FocusNode survivingCardNode = FocusNode(
+          debugLabel: 'surviving_card',
+        );
+        addTearDown(transientCardNode.dispose);
+        addTearDown(survivingCardNode.dispose);
+
+        await tester.pumpWidget(
+          OpenfinLayoutScope(
+            formFactor: OpenfinFormFactor.tv,
+            defaultMediaDetailMode: AdaptiveDetailPresentationMode.fullscreen,
+            child: MaterialApp(
+              theme: buildDarkTheme(),
+              home: StatefulBuilder(
+                builder: (BuildContext context, StateSetter setState) {
+                  return Scaffold(
+                    body: AdaptiveExpandableDetailScaffold(
+                      detailPresentationMode:
+                          AdaptiveDetailPresentationMode.fullscreen,
+                      master: Row(
+                        children: <Widget>[
+                          if (!removeOriginalCard)
+                            GlassActionButtonWidget(
+                              key: const ValueKey<String>('transient_card_btn'),
+                              label: 'Transient Card',
+                              focusNode: transientCardNode,
+                              onPressed: () {
+                                setState(() {
+                                  isDetailOpen = true;
+                                  removeOriginalCard = true;
+                                });
+                              },
+                            ),
+                          GlassActionButtonWidget(
+                            key: const ValueKey<String>('surviving_card_btn'),
+                            label: 'Surviving Card',
+                            focusNode: survivingCardNode,
+                            onPressed: () {},
+                          ),
+                        ],
+                      ),
+                      detail: isDetailOpen
+                          ? Center(
+                              child: GlassActionButtonWidget(
+                                label: 'Watch Now',
+                                onPressed: () {},
+                              ),
+                            )
+                          : null,
+                      detailTitle: 'Interstellar',
+                      closeDetailTooltip: 'Close details',
+                      onCloseDetail: () {
+                        setState(() {
+                          isDetailOpen = false;
+                        });
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        transientCardNode.requestFocus();
+        await tester.pumpAndSettle();
+        expect(transientCardNode.hasFocus, isTrue);
+
+        // Open fullscreen detail (which has NO autofocus: true children).
+        await tester.tap(find.text('Transient Card'));
+        await tester.pumpAndSettle();
+
+        final FocusNode? detailFocus = FocusManager.instance.primaryFocus;
+        expect(detailFocus, isNotNull);
+        expect(detailFocus, isNot(isA<FocusScopeNode>()));
+
+        // Close detail when the originating card is gone -> fallback focuses Surviving Card, not bare scope.
+        await tester.tap(find.byTooltip('Close details'));
+        await tester.pumpAndSettle();
+
+        final FocusNode? restoredFocus = FocusManager.instance.primaryFocus;
+        expect(restoredFocus, isNotNull);
+        expect(restoredFocus, isNot(isA<FocusScopeNode>()));
+        expect(survivingCardNode.hasFocus, isTrue);
+      },
+    );
   });
 }

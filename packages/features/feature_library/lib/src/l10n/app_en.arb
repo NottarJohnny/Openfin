@@ -68,6 +68,7 @@
   "libraryReauthenticateAction": "Go to Settings",
   "libraryRetryAction": "Retry",
   "libraryRefreshAction": "Refresh",
+  "libraryRefreshTooltip": "Refresh library",
   "libraryNoMovieLibrariesTitle": "No movie libraries found",
   "libraryNoMovieLibrariesMessage": "No Jellyfin movie libraries are available for your account.",
   "libraryNoSeriesLibrariesTitle": "No series libraries found",

@@ -384,5 +384,245 @@ void main() {
         expect(relayRestored.isLockedByParentDependency, isFalse);
       },
     );
+
+    // Context: Service runs with activePlatform set to OpenfinAppPlatform.tv and definitions include mobileOnly Cast flags alongside tvOnly flags.
+    // Expected result: Mobile-only Cast flags resolve storedEnabled=false, effectiveEnabled=false, isSupportedOnActivePlatform=false, canToggle=false while tvOnly flags stay supported and enabled.
+    test(
+      'getFeatureFlags_tvPlatform_forcesMobileOnlyFlagsDisabledAndUnsupported',
+      () async {
+        final List<FeatureFlagDefinition> platformDefinitions =
+            <FeatureFlagDefinition>[
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.capabilityPlayerEnabled,
+                scope: FeatureFlagScope.capability,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: true,
+                titleKey: 'player',
+                descriptionKey: 'playerDesc',
+              ),
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.playerFeatureCast,
+                scope: FeatureFlagScope.capability,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: true,
+                titleKey: 'cast',
+                descriptionKey: 'castDesc',
+                dependsOnFlags: const <String>[
+                  FeatureFlagIds.capabilityPlayerEnabled,
+                ],
+                supportedPlatforms: OpenfinAppPlatform.mobileOnly,
+              ),
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.tvFeatureOverscanSafeArea,
+                scope: FeatureFlagScope.capability,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: true,
+                titleKey: 'tvOverscan',
+                descriptionKey: 'tvOverscanDesc',
+                supportedPlatforms: OpenfinAppPlatform.tvOnly,
+              ),
+            ];
+
+        final PersistentFeatureFlagService service =
+            PersistentFeatureFlagService(
+              definitions: platformDefinitions,
+              keyValueStore: InMemoryKeyValueStore(),
+              activePlatform: OpenfinAppPlatform.tv,
+            );
+
+        final CollectionResult<FeatureFlagState> result = await service
+            .getFeatureFlags(const GetFeatureFlagsRequest());
+
+        expect(result.isSuccess, isTrue);
+        final FeatureFlagState castState = findFlag(
+          result,
+          FeatureFlagIds.playerFeatureCast,
+        );
+        expect(castState.isSupportedOnActivePlatform, isFalse);
+        expect(castState.storedEnabled, isFalse);
+        expect(castState.effectiveEnabled, isFalse);
+        expect(castState.canToggle, isFalse);
+
+        final FeatureFlagState overscanState = findFlag(
+          result,
+          FeatureFlagIds.tvFeatureOverscanSafeArea,
+        );
+        expect(overscanState.isSupportedOnActivePlatform, isTrue);
+        expect(overscanState.storedEnabled, isTrue);
+        expect(overscanState.effectiveEnabled, isTrue);
+        expect(overscanState.canToggle, isTrue);
+      },
+    );
+
+    // Context: Service runs with activePlatform set to OpenfinAppPlatform.mobile and definitions include tvOnly flags alongside mobileOnly Cast flags.
+    // Expected result: TV-only flags resolve storedEnabled=false, effectiveEnabled=false, isSupportedOnActivePlatform=false, canToggle=false while mobileOnly flags remain enabled.
+    test(
+      'getFeatureFlags_mobilePlatform_forcesTvOnlyFlagsDisabledAndUnsupported',
+      () async {
+        final List<FeatureFlagDefinition> platformDefinitions =
+            <FeatureFlagDefinition>[
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.playerFeatureCast,
+                scope: FeatureFlagScope.capability,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: true,
+                titleKey: 'cast',
+                descriptionKey: 'castDesc',
+                supportedPlatforms: OpenfinAppPlatform.mobileOnly,
+              ),
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.tvFeatureOverscanSafeArea,
+                scope: FeatureFlagScope.capability,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: true,
+                titleKey: 'tvOverscan',
+                descriptionKey: 'tvOverscanDesc',
+                supportedPlatforms: OpenfinAppPlatform.tvOnly,
+              ),
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.tvFeatureCollapsibleNavigationRail,
+                scope: FeatureFlagScope.capability,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: true,
+                titleKey: 'tvRail',
+                descriptionKey: 'tvRailDesc',
+                supportedPlatforms: OpenfinAppPlatform.tvOnly,
+              ),
+            ];
+
+        // Default activePlatform is OpenfinAppPlatform.mobile.
+        final PersistentFeatureFlagService service =
+            PersistentFeatureFlagService(
+              definitions: platformDefinitions,
+              keyValueStore: InMemoryKeyValueStore(),
+            );
+
+        final CollectionResult<FeatureFlagState> result = await service
+            .getFeatureFlags(const GetFeatureFlagsRequest());
+
+        expect(result.isSuccess, isTrue);
+        final FeatureFlagState overscanState = findFlag(
+          result,
+          FeatureFlagIds.tvFeatureOverscanSafeArea,
+        );
+        expect(overscanState.isSupportedOnActivePlatform, isFalse);
+        expect(overscanState.storedEnabled, isFalse);
+        expect(overscanState.effectiveEnabled, isFalse);
+        expect(overscanState.canToggle, isFalse);
+
+        final FeatureFlagState railState = findFlag(
+          result,
+          FeatureFlagIds.tvFeatureCollapsibleNavigationRail,
+        );
+        expect(railState.isSupportedOnActivePlatform, isFalse);
+        expect(railState.effectiveEnabled, isFalse);
+
+        final FeatureFlagState castState = findFlag(
+          result,
+          FeatureFlagIds.playerFeatureCast,
+        );
+        expect(castState.isSupportedOnActivePlatform, isTrue);
+        expect(castState.effectiveEnabled, isTrue);
+        expect(castState.canToggle, isTrue);
+      },
+    );
+
+    // Context: LocalKeyValueStore contains a stale persisted override enabling a mobileOnly flag while running on OpenfinAppPlatform.tv.
+    // Expected result: getFeatureFlags returns clean ResultStatus.success with no storage corruption error and forces the out-of-platform flag disabled.
+    test(
+      'getFeatureFlags_staleOutOfPlatformOverrideInStorage_ignoresWithoutCorruptionError',
+      () async {
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore(
+          initialEntries: const <String, String>{
+            OpenfinStorageKeys.featureFlags:
+                '{"${FeatureFlagIds.playerFeatureCast}": true}',
+          },
+        );
+        final PersistentFeatureFlagService service =
+            PersistentFeatureFlagService(
+              definitions: <FeatureFlagDefinition>[
+                FeatureFlagDefinition(
+                  id: FeatureFlagIds.playerFeatureCast,
+                  scope: FeatureFlagScope.capability,
+                  lifecycle: FeatureFlagLifecycle.permanent,
+                  defaultEnabled: true,
+                  titleKey: 'cast',
+                  descriptionKey: 'castDesc',
+                  supportedPlatforms: OpenfinAppPlatform.mobileOnly,
+                ),
+                FeatureFlagDefinition(
+                  id: FeatureFlagIds.tvFeatureOverscanSafeArea,
+                  scope: FeatureFlagScope.capability,
+                  lifecycle: FeatureFlagLifecycle.permanent,
+                  defaultEnabled: true,
+                  titleKey: 'tvOverscan',
+                  descriptionKey: 'tvOverscanDesc',
+                  supportedPlatforms: OpenfinAppPlatform.tvOnly,
+                ),
+              ],
+              keyValueStore: store,
+              activePlatform: OpenfinAppPlatform.tv,
+            );
+
+        final CollectionResult<FeatureFlagState> result = await service
+            .getFeatureFlags(const GetFeatureFlagsRequest());
+
+        expect(result.isSuccess, isTrue);
+        expect(result.status, ResultStatus.success);
+        expect(result.error, isNull);
+        final FeatureFlagState castState = findFlag(
+          result,
+          FeatureFlagIds.playerFeatureCast,
+        );
+        expect(castState.isSupportedOnActivePlatform, isFalse);
+        expect(castState.storedEnabled, isFalse);
+        expect(castState.effectiveEnabled, isFalse);
+      },
+    );
+
+    // Context: Caller attempts to mutate a mobileOnly flag while activePlatform is OpenfinAppPlatform.tv.
+    // Expected result: setFeatureFlag returns ResultStatus.validationError with featureFlagUnsupportedOnPlatform and does not modify LocalKeyValueStore.
+    test(
+      'setFeatureFlag_unsupportedOnActivePlatform_returnsValidationErrorWithoutMutatingStorage',
+      () async {
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore();
+        final PersistentFeatureFlagService service =
+            PersistentFeatureFlagService(
+              definitions: <FeatureFlagDefinition>[
+                FeatureFlagDefinition(
+                  id: FeatureFlagIds.playerFeatureCast,
+                  scope: FeatureFlagScope.capability,
+                  lifecycle: FeatureFlagLifecycle.permanent,
+                  defaultEnabled: true,
+                  titleKey: 'cast',
+                  descriptionKey: 'castDesc',
+                  supportedPlatforms: OpenfinAppPlatform.mobileOnly,
+                ),
+              ],
+              keyValueStore: store,
+              activePlatform: OpenfinAppPlatform.tv,
+            );
+
+        final CollectionResult<FeatureFlagState> result = await service
+            .setFeatureFlag(
+              const SetFeatureFlagRequest(
+                flagId: FeatureFlagIds.playerFeatureCast,
+                isEnabled: true,
+              ),
+            );
+
+        expect(result.isFailure, isTrue);
+        expect(result.status, ResultStatus.validationError);
+        expect(
+          result.error?.code,
+          OpenfinErrorCodes.featureFlagUnsupportedOnPlatform,
+        );
+        expect(
+          result.error?.localizationKey,
+          OpenfinErrorLocalizationKeys.featureFlagUnsupportedOnPlatform,
+        );
+        expect(await store.readString(OpenfinStorageKeys.featureFlags), isNull);
+      },
+    );
   });
 }

@@ -64,6 +64,9 @@ final class GlassSearchFieldWidget extends StatelessWidget {
       isReducedTransparencyActive: isReducedTransparencyActive,
     );
 
+    final double effectiveFocusedBorderWidth = context.isTvFormFactor
+        ? OpenfinSpacing.focusRingWidth
+        : _focusedBorderWidth;
     final OutlineInputBorder defaultBorder = OutlineInputBorder(
       borderRadius: OpenfinRadius.pill,
       borderSide: BorderSide(color: borderColor),
@@ -72,7 +75,7 @@ final class GlassSearchFieldWidget extends StatelessWidget {
       borderRadius: OpenfinRadius.pill,
       borderSide: BorderSide(
         color: colorScheme.primary,
-        width: _focusedBorderWidth,
+        width: effectiveFocusedBorderWidth,
       ),
     );
 

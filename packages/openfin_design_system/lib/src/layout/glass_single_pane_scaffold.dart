@@ -121,6 +121,18 @@ final class GlassSinglePaneScaffold extends StatelessWidget {
               activeBreakpoint == OpenfinBreakpoint.expanded
               ? OpenfinSpacing.extraLarge
               : OpenfinSpacing.medium;
+          // WHY: On TV form factor, the hosting TV shell already applies
+          // overscan margins and outer shell padding around the Left Glass
+          // Navigation Rail + content row. Using EdgeInsets.zero aligns the
+          // content pane's top and bottom edges pixel-for-pixel with the rail.
+          final EdgeInsets outerPadding = context.isTvFormFactor
+              ? EdgeInsets.zero
+              : EdgeInsets.fromLTRB(
+                  outerHorizontalPadding,
+                  OpenfinSpacing.small,
+                  outerHorizontalPadding,
+                  OpenfinSpacing.medium,
+                );
 
           return SafeArea(
             bottom: false,
@@ -130,12 +142,7 @@ final class GlassSinglePaneScaffold extends StatelessWidget {
                   maxWidth: OpenfinSpacing.expandedMaxContentWidth,
                 ),
                 child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    outerHorizontalPadding,
-                    OpenfinSpacing.small,
-                    outerHorizontalPadding,
-                    OpenfinSpacing.medium,
-                  ),
+                  padding: outerPadding,
                   child: SizedBox.expand(child: glassPane),
                 ),
               ),
@@ -146,12 +153,14 @@ final class GlassSinglePaneScaffold extends StatelessWidget {
         return SafeArea(
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              OpenfinSpacing.small,
-              OpenfinSpacing.extraSmall,
-              OpenfinSpacing.small,
-              OpenfinSpacing.small,
-            ),
+            padding: context.isTvFormFactor
+                ? EdgeInsets.zero
+                : const EdgeInsets.fromLTRB(
+                    OpenfinSpacing.small,
+                    OpenfinSpacing.extraSmall,
+                    OpenfinSpacing.small,
+                    OpenfinSpacing.small,
+                  ),
             child: SizedBox.expand(child: glassPane),
           ),
         );

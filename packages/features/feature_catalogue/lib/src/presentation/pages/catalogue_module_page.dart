@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../domain/catalogue_feature_flags_state.dart';
+import '../../domain/catalogue_for_you_rail_id.dart';
 import '../../domain/catalogue_tab.dart';
 import '../../l10n/generated/feature_catalogue_localizations.dart';
 import '../providers/catalogue_feature_flags_provider.dart';
@@ -12,6 +15,7 @@ import '../providers/catalogue_notifier.dart';
 import '../providers/catalogue_seerr_session_provider.dart';
 import '../providers/catalogue_seerr_session_state.dart';
 import '../providers/catalogue_view_state.dart';
+import '../providers/for_you/catalogue_for_you_rail_notifier.dart';
 import '../widgets/controls/catalogue_top_control_bar_widget.dart';
 import '../widgets/detail/catalogue_detail_slot_container_widget.dart';
 import '../widgets/filters/catalogue_filter_dialog_widget.dart';
@@ -53,6 +57,7 @@ final class _CatalogueModulePageState
   late final ScrollController _gridScrollController;
   late final ScrollController _forYouScrollController;
   bool _isFilterDialogOpen = false;
+  bool _isRefreshing = false;
   Rect? _selectedDetailOriginRect;
 
   @override
@@ -126,6 +131,38 @@ final class _CatalogueModulePageState
       });
     }
     ref.read(catalogueProvider.notifier).selectTab(tab);
+  }
+
+  Future<void> _handleManualRefresh() async {
+    if (_isRefreshing) {
+      return;
+    }
+    setState(() {
+      _isRefreshing = true;
+    });
+    try {
+      final CatalogueViewState currentState = ref.read(catalogueProvider);
+      final bool isForYouActive =
+          currentState.activeTab == CatalogueTab.forYou &&
+          !currentState.isSearchActive;
+      if (isForYouActive) {
+        final List<CatalogueForYouRailId> enabledRails = ref
+            .read(catalogueFeatureFlagsProvider)
+            .enabledForYouRails;
+        await Future.wait<void>(<Future<void>>[
+          for (final CatalogueForYouRailId railId in enabledRails)
+            ref.read(catalogueForYouRailProvider(railId).notifier).refresh(),
+        ]);
+      } else {
+        await ref.read(catalogueProvider.notifier).refresh();
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRefreshing = false;
+        });
+      }
+    }
   }
 
   @override
@@ -278,13 +315,21 @@ final class _CatalogueModulePageState
       );
     }
 
+    final AdaptiveDetailPresentationMode detailPresentationMode =
+        context.isTvFormFactor
+        ? AdaptiveDetailPresentationMode.fullscreen
+        : (isForYouActive
+              ? AdaptiveDetailPresentationMode.popupAlways
+              : AdaptiveDetailPresentationMode.adaptive);
+
     return AdaptiveExpandableDetailScaffold(
       closeDetailLabel: l10n.catalogueDetailCloseLabel,
       closeDetailTooltip: l10n.catalogueDetailCloseTooltip,
-      detailPresentationMode: isForYouActive
-          ? AdaptiveDetailPresentationMode.popupAlways
-          : AdaptiveDetailPresentationMode.adaptive,
-      detailOriginGlobalRect: isForYouActive ? _selectedDetailOriginRect : null,
+      detailPresentationMode: detailPresentationMode,
+      detailOriginGlobalRect:
+          detailPresentationMode == AdaptiveDetailPresentationMode.popupAlways
+          ? _selectedDetailOriginRect
+          : null,
       onCloseDetail: _handleCloseDetail,
       detail: selectedItem != null
           ? CatalogueDetailSlotContainerWidget(
@@ -302,6 +347,9 @@ final class _CatalogueModulePageState
             isFiltersFeatureEnabled: flags.isFiltersEnabled,
             canUseDiscoveryFilters: viewState.canUseDiscoveryFilters,
             activeFilterCount: viewState.activeFilterCount,
+            isBackInterceptEnabled: selectedItem == null,
+            isRefreshing: _isRefreshing,
+            onRefresh: () => unawaited(_handleManualRefresh()),
             onTabSelected: _handleTabSelected,
             onSearchChanged: notifier.updateSearchQuery,
             onSearchClear: _handleClearSearch,

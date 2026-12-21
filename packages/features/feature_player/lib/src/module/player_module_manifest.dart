@@ -65,6 +65,7 @@ abstract final class PlayerModuleManifest {
           dependsOnFlags: const <String>[
             FeatureFlagIds.capabilityPlayerEnabled,
           ],
+          supportedPlatforms: OpenfinAppPlatform.mobileOnly,
         ),
         FeatureFlagDefinition(
           id: FeatureFlagIds.playerFeatureCastVpnRelay,
@@ -77,6 +78,7 @@ abstract final class PlayerModuleManifest {
             FeatureFlagIds.playerFeatureCast,
             FeatureFlagIds.capabilityVpnWireguardEnabled,
           ],
+          supportedPlatforms: OpenfinAppPlatform.mobileOnly,
         ),
       ],
     );

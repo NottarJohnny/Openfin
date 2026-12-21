@@ -34,6 +34,11 @@ abstract final class OpenfinErrorLocalizationKeys {
   /// Localization key for unknown or unregistered feature flag lookups.
   static const String featureFlagNotFound = 'errorFeatureFlagNotFound';
 
+  /// Localization key for attempts to mutate a feature flag outside its
+  /// declared [OpenfinAppPlatform] scope.
+  static const String featureFlagUnsupportedOnPlatform =
+      'errorFeatureFlagUnsupportedOnPlatform';
+
   /// Localization key for corrupted local preferences recovered with defaults.
   static const String preferencesStorageCorrupted =
       'errorPreferencesStorageCorrupted';

@@ -122,6 +122,7 @@
   "catalogueEmptyDiscoveryTitle": "Nothing to display yet",
   "catalogueEmptyDiscoveryMessage": "Seerr returned no items for this catalogue feed.",
   "catalogueRefreshAction": "Refresh",
+  "catalogueRefreshTooltip": "Refresh catalogue",
   "catalogueErrorOffline": "Could not reach your Seerr server. Check your network connection and server address.",
   "catalogueErrorTimeout": "Your Seerr server took too long to respond. Try again in a moment.",
   "catalogueErrorTls": "TLS certificate verification failed while connecting to Seerr.",

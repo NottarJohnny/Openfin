@@ -6,6 +6,7 @@ import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/glass_surface_level.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../focus/glass_focus_frame_widget.dart';
 import '../surfaces/glass_surface_widget.dart';
 
 /// Zero-blur `>= 48dp` Glass icon/label trigger button with an optional active
@@ -22,6 +23,8 @@ final class GlassIconBadgeButtonWidget extends StatelessWidget {
     this.enabled = true,
     this.isCircular = false,
     this.isActive = false,
+    this.focusNode,
+    this.autofocus = false,
     super.key,
   });
 
@@ -71,6 +74,12 @@ final class GlassIconBadgeButtonWidget extends StatelessWidget {
   /// Highlights the button as an active toggle (for example, when an inline
   /// search input is expanded).
   final bool isActive;
+
+  /// Optional focus node allowing callers to manage focus programmatically.
+  final FocusNode? focusNode;
+
+  /// Requests focus automatically on mount when `true`.
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -213,12 +222,19 @@ final class GlassIconBadgeButtonWidget extends StatelessWidget {
         message: effectiveTooltip,
         child: Opacity(
           opacity: isInteractive ? 1.0 : _disabledOpacity,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              borderRadius: OpenfinRadius.pill,
-              onTap: isInteractive ? onPressed : null,
-              child: buttonSurface,
+          child: GlassFocusFrameWidget(
+            shape: isCircular ? BoxShape.circle : BoxShape.rectangle,
+            borderRadius: OpenfinRadius.pill,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                focusNode: focusNode,
+                autofocus: autofocus,
+                borderRadius: OpenfinRadius.pill,
+                customBorder: isCircular ? const CircleBorder() : null,
+                onTap: isInteractive ? onPressed : null,
+                child: buttonSurface,
+              ),
             ),
           ),
         ),

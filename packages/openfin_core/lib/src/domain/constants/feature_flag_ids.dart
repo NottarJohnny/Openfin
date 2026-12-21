@@ -149,4 +149,15 @@ abstract final class FeatureFlagIds {
   /// (`dependsOnFlags: [moduleSettings, capabilityVpnWireguardEnabled]`).
   static const String sectionSettingsNetworkTransportEnabled =
       'section.settings.network_transport.enabled';
+
+  /// TV-only capability flag controlling the 5% (`48dp × 27dp`) overscan safe
+  /// area applied around the 10-foot TV shell (`apps/openfin_tv`).
+  static const String tvFeatureOverscanSafeArea =
+      'tv.feature.overscan_safe_area';
+
+  /// TV-only capability flag controlling whether the Left Glass Navigation Rail
+  /// automatically collapses to compact icons while browsing content and
+  /// expands with localized labels when focused (`apps/openfin_tv`).
+  static const String tvFeatureCollapsibleNavigationRail =
+      'tv.feature.collapsible_navigation_rail';
 }

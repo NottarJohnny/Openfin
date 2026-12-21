@@ -6,6 +6,7 @@ import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/openfin_motion.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../focus/glass_focus_frame_widget.dart';
 
 /// Zero-blur capsule-pill navigation item (`>= 48dp` height) for Master
 /// navigation lists such as Settings categories.
@@ -81,46 +82,49 @@ final class GlassNavigationPillTileWidget extends StatelessWidget {
       button: true,
       selected: isSelected,
       label: label,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: OpenfinRadius.pill,
-          onTap: onTap,
-          child: AnimatedContainer(
-            duration: transitionDuration,
-            curve: OpenfinMotion.standardCurve,
-            constraints: const BoxConstraints(
-              minHeight: OpenfinSpacing.minimumTouchTarget,
-            ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: OpenfinSpacing.medium,
-              vertical: OpenfinSpacing.small,
-            ),
-            decoration: BoxDecoration(
-              color: effectiveBackgroundColor,
-              borderRadius: OpenfinRadius.pill,
-              border: Border.all(color: effectiveBorderColor),
-            ),
-            child: Row(
-              children: <Widget>[
-                Icon(
-                  effectiveIcon,
-                  size: OpenfinSpacing.standardIconSize,
-                  color: effectiveForegroundColor,
-                ),
-                const SizedBox(width: OpenfinSpacing.small),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    softWrap: false,
-                    style: textTheme.labelLarge?.copyWith(
-                      color: effectiveForegroundColor,
+      child: GlassFocusFrameWidget(
+        borderRadius: OpenfinRadius.pill,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: OpenfinRadius.pill,
+            onTap: onTap,
+            child: AnimatedContainer(
+              duration: transitionDuration,
+              curve: OpenfinMotion.standardCurve,
+              constraints: const BoxConstraints(
+                minHeight: OpenfinSpacing.minimumTouchTarget,
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: OpenfinSpacing.medium,
+                vertical: OpenfinSpacing.small,
+              ),
+              decoration: BoxDecoration(
+                color: effectiveBackgroundColor,
+                borderRadius: OpenfinRadius.pill,
+                border: Border.all(color: effectiveBorderColor),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    effectiveIcon,
+                    size: OpenfinSpacing.standardIconSize,
+                    color: effectiveForegroundColor,
+                  ),
+                  const SizedBox(width: OpenfinSpacing.small),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: false,
+                      style: textTheme.labelLarge?.copyWith(
+                        color: effectiveForegroundColor,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
