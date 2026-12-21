@@ -273,5 +273,81 @@ void main() {
         expect(animatedSize.duration, OpenfinMotion.instant);
       }
     });
+
+    // Context: GlassBrowseTopControlBarWidget renders on TV with isRefreshVisible: true, refreshTooltip, and onRefresh callback.
+    // Expected result: Renders a D-Pad-focusable Refresh icon button that triggers onRefresh on activation and suppresses duplicate callbacks while isRefreshing is true.
+    testWidgets(
+      'build_refreshVisible_rendersFocusableRefreshButtonAndTriggersCallback',
+      (WidgetTester tester) async {
+        final TextEditingController controller = TextEditingController();
+        addTearDown(controller.dispose);
+        int refreshCount = 0;
+        bool isRefreshing = false;
+        late StateSetter updateState;
+
+        await tester.pumpWidget(
+          OpenfinLayoutScope(
+            formFactor: OpenfinFormFactor.tv,
+            child: MaterialApp(
+              theme: buildDarkTheme(),
+              home: StatefulBuilder(
+                builder: (BuildContext context, StateSetter setState) {
+                  updateState = setState;
+                  return Scaffold(
+                    body: GlassBrowseTopControlBarWidget<_BrowseTestTab>(
+                      selectedTab: _BrowseTestTab.movies,
+                      tabOptions: _buildBrowseTabOptions(),
+                      onTabSelected: (_BrowseTestTab _) {},
+                      searchController: controller,
+                      isSearchActive: false,
+                      searchHintText: 'Search catalogue',
+                      searchClearTooltip: 'Clear search',
+                      onSearchChanged: (String _) {},
+                      onSearchClear: () {},
+                      isRefreshVisible: true,
+                      isRefreshing: isRefreshing,
+                      refreshTooltip: 'Refresh catalogue',
+                      refreshButtonKey: const ValueKey<String>(
+                        'browse_refresh_button',
+                      ),
+                      onRefresh: () {
+                        refreshCount += 1;
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final Finder refreshButtonFinder = find.byKey(
+          const ValueKey<String>('browse_refresh_button'),
+        );
+        expect(refreshButtonFinder, findsOneWidget);
+        expect(find.byTooltip('Refresh catalogue'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: refreshButtonFinder,
+            matching: find.byType(GlassFocusFrameWidget),
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(refreshButtonFinder);
+        await tester.pump();
+        expect(refreshCount, 1);
+
+        // While refreshing is in flight, duplicate taps are ignored.
+        updateState(() {
+          isRefreshing = true;
+        });
+        await tester.pump();
+        await tester.tap(refreshButtonFinder);
+        await tester.pump();
+        expect(refreshCount, 1);
+      },
+    );
   });
 }
