@@ -657,5 +657,106 @@ void main() {
       );
       expect(cardTwoNode.hasFocus, isTrue);
     });
+
+    // Context: Fullscreen detail opens without any autofocus: true descendant, and when closing detail the originating master card has been replaced so fallback focus must land inside Master.
+    // Expected result: Opening fullscreen detail focuses an interactive descendant (not a bare FocusScopeNode); closing detail after originating node disposal also focuses an interactive descendant inside Master rather than a bare FocusScopeNode.
+    testWidgets(
+      'openAndCloseFullscreenDetail_withoutAutofocus_focusesInteractiveDescendants',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(960, 540);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        bool isDetailOpen = false;
+        bool removeOriginalCard = false;
+        final FocusNode transientCardNode = FocusNode(
+          debugLabel: 'transient_card',
+        );
+        final FocusNode survivingCardNode = FocusNode(
+          debugLabel: 'surviving_card',
+        );
+        addTearDown(transientCardNode.dispose);
+        addTearDown(survivingCardNode.dispose);
+
+        await tester.pumpWidget(
+          OpenfinLayoutScope(
+            formFactor: OpenfinFormFactor.tv,
+            defaultMediaDetailMode: AdaptiveDetailPresentationMode.fullscreen,
+            child: MaterialApp(
+              theme: buildDarkTheme(),
+              home: StatefulBuilder(
+                builder: (BuildContext context, StateSetter setState) {
+                  return Scaffold(
+                    body: AdaptiveExpandableDetailScaffold(
+                      detailPresentationMode:
+                          AdaptiveDetailPresentationMode.fullscreen,
+                      master: Row(
+                        children: <Widget>[
+                          if (!removeOriginalCard)
+                            GlassActionButtonWidget(
+                              key: const ValueKey<String>('transient_card_btn'),
+                              label: 'Transient Card',
+                              focusNode: transientCardNode,
+                              onPressed: () {
+                                setState(() {
+                                  isDetailOpen = true;
+                                  removeOriginalCard = true;
+                                });
+                              },
+                            ),
+                          GlassActionButtonWidget(
+                            key: const ValueKey<String>('surviving_card_btn'),
+                            label: 'Surviving Card',
+                            focusNode: survivingCardNode,
+                            onPressed: () {},
+                          ),
+                        ],
+                      ),
+                      detail: isDetailOpen
+                          ? Center(
+                              child: GlassActionButtonWidget(
+                                label: 'Watch Now',
+                                onPressed: () {},
+                              ),
+                            )
+                          : null,
+                      detailTitle: 'Interstellar',
+                      closeDetailTooltip: 'Close details',
+                      onCloseDetail: () {
+                        setState(() {
+                          isDetailOpen = false;
+                        });
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        transientCardNode.requestFocus();
+        await tester.pumpAndSettle();
+        expect(transientCardNode.hasFocus, isTrue);
+
+        // Open fullscreen detail (which has NO autofocus: true children).
+        await tester.tap(find.text('Transient Card'));
+        await tester.pumpAndSettle();
+
+        final FocusNode? detailFocus = FocusManager.instance.primaryFocus;
+        expect(detailFocus, isNotNull);
+        expect(detailFocus, isNot(isA<FocusScopeNode>()));
+
+        // Close detail when the originating card is gone -> fallback focuses Surviving Card, not bare scope.
+        await tester.tap(find.byTooltip('Close details'));
+        await tester.pumpAndSettle();
+
+        final FocusNode? restoredFocus = FocusManager.instance.primaryFocus;
+        expect(restoredFocus, isNotNull);
+        expect(restoredFocus, isNot(isA<FocusScopeNode>()));
+        expect(survivingCardNode.hasFocus, isTrue);
+      },
+    );
   });
 }

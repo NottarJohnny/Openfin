@@ -180,6 +180,12 @@ void main() {
       expect(railContext.openfinFormFactor, OpenfinFormFactor.tv);
       expect(railContext.isTvFormFactor, isTrue);
       expect(railContext.openfinDockBottomInset, 0.0);
+
+      // Cold start must land primary focus on a real interactive descendant
+      // (never a bare FocusScopeNode with zero visible focus ring).
+      final FocusNode? initialFocus = FocusManager.instance.primaryFocus;
+      expect(initialFocus, isNotNull);
+      expect(initialFocus, isNot(isA<FocusScopeNode>()));
     });
 
     // Context: User starts focused in page content on TV and presses D-Pad BACK twice, then cancels the Exit dialog via SELECT.
@@ -523,5 +529,66 @@ void main() {
       expect(find.text('Annuler'), findsOneWidget);
       expect(find.text('Quitter'), findsOneWidget);
     });
+
+    // Context: User cold-starts the TV shell, navigates to Library via the Left Navigation Rail, and opens a fullscreen Media Detail view.
+    // Expected result: Primary focus lands on a real interactive descendant (never a bare FocusScopeNode) on cold start, after activating a Rail destination, and upon opening fullscreen Media Detail.
+    testWidgets(
+      'focusTransitions_coldStartRailSwitchAndFullscreenDetail_alwaysFocusInteractiveLeaf',
+      (WidgetTester tester) async {
+        useTvViewport(tester);
+        final InMemorySecureKeyValueStore configuredSecureStore =
+            await buildConfiguredSecureStore();
+        await mountTvApp(tester, secureStore: configuredSecureStore);
+
+        final ProviderContainer container = readContainer(tester);
+
+        // 1. Cold start lands on an interactive leaf inside Catalogue content.
+        final FocusNode? coldStartFocus = FocusManager.instance.primaryFocus;
+        expect(coldStartFocus, isNotNull);
+        expect(coldStartFocus, isNot(isA<FocusScopeNode>()));
+
+        // 2. Press BACK to enter the Left Navigation Rail -> focuses active Rail item.
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        final FocusNode? railFocus = FocusManager.instance.primaryFocus;
+        expect(railFocus, isNotNull);
+        expect(railFocus, isNot(isA<FocusScopeNode>()));
+
+        // 3. Move DOWN to Library and press SELECT -> navigates and focuses interactive leaf in Library.
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pumpAndSettle();
+
+        expect(readCurrentRoutePath(tester), OpenfinRoutePaths.library);
+        expect(find.byType(LibraryModulePage), findsOneWidget);
+        final FocusNode? libraryContentFocus =
+            FocusManager.instance.primaryFocus;
+        expect(libraryContentFocus, isNotNull);
+        expect(libraryContentFocus, isNot(isA<FocusScopeNode>()));
+
+        // 4. Open fullscreen Media Detail in Library -> focuses interactive leaf inside Detail.
+        container
+            .read(libraryProvider.notifier)
+            .selectMovie(
+              JellyfinMovieItem(
+                id: 'jf-movie-focus',
+                title: 'Arrival',
+                releaseYear: 2016,
+              ),
+            );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(
+            const ValueKey<String>('expandable_fullscreen_detail_pane'),
+          ),
+          findsOneWidget,
+        );
+        final FocusNode? detailFocus = FocusManager.instance.primaryFocus;
+        expect(detailFocus, isNotNull);
+        expect(detailFocus, isNot(isA<FocusScopeNode>()));
+      },
+    );
   });
 }

@@ -1,6 +1,40 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
+
+final class _TestRouterDelegate extends RouterDelegate<Object>
+    with ChangeNotifier, PopNavigatorRouterDelegateMixin<Object> {
+  _TestRouterDelegate({required this.pageBuilder});
+
+  final WidgetBuilder pageBuilder;
+
+  @override
+  final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) {
+    return Navigator(
+      key: navigatorKey,
+      pages: <Page<Object?>>[
+        MaterialPage<void>(child: Builder(builder: pageBuilder)),
+      ],
+      onDidRemovePage: (Page<Object?> page) {},
+    );
+  }
+
+  @override
+  Future<void> setNewRoutePath(Object configuration) async {}
+}
+
+final class _TestRouteInformationParser extends RouteInformationParser<Object> {
+  @override
+  Future<Object> parseRouteInformation(
+    RouteInformation routeInformation,
+  ) async {
+    return const Object();
+  }
+}
 
 void main() {
   group('GlassAnchoredPopoverTriggerWidgetTest', () {
@@ -221,6 +255,148 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Mark as watched'), findsNothing);
+      },
+    );
+
+    // Context: Anchored popover is opened from a focused trigger button inside a Router + PopScope detail host, then dismissed via D-Pad goBack, Escape, and Android system BACK.
+    // Expected result: Each BACK press dismisses strictly the popover without leaking to the underlying PopScope, restores focus to the originating trigger FocusNode, and allows subsequent BACK presses after dismissal to reach the underlying PopScope.
+    testWidgets(
+      'dismissWithBackOrEscape_whileOpen_consumesBackAndRestoresTriggerFocus',
+      (WidgetTester tester) async {
+        final FocusNode triggerFocusNode = FocusNode(
+          debugLabel: 'popover_trigger_node',
+        );
+        final RootBackButtonDispatcher backButtonDispatcher =
+            RootBackButtonDispatcher();
+        int underlyingPopScopeBackCalls = 0;
+
+        final _TestRouterDelegate routerDelegate = _TestRouterDelegate(
+          pageBuilder: (BuildContext pageContext) {
+            return PopScope(
+              canPop: false,
+              onPopInvokedWithResult: (bool didPop, Object? result) {
+                if (!didPop) {
+                  underlyingPopScopeBackCalls += 1;
+                }
+              },
+              child: Scaffold(
+                body: GlassDockInsetScope(
+                  bottomInset: 0.0,
+                  child: Align(
+                    alignment: Alignment.topRight,
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: GlassAnchoredPopoverTriggerWidget(
+                        items: <GlassPopoverMenuItemData>[
+                          GlassPopoverMenuItemData(
+                            id: 'audio_track',
+                            label: 'English 5.1',
+                            onSelected: () {},
+                          ),
+                          GlassPopoverMenuItemData(
+                            id: 'subtitle_track',
+                            label: 'French',
+                            onSelected: () {},
+                          ),
+                        ],
+                        triggerBuilder:
+                            (
+                              BuildContext context,
+                              VoidCallback togglePopover,
+                              bool isOpen,
+                            ) {
+                              return GlassIconActionButtonWidget(
+                                key: const ValueKey<String>(
+                                  'router_popover_trigger',
+                                ),
+                                focusNode: triggerFocusNode,
+                                icon: Icons.more_vert_rounded,
+                                tooltip: 'More options',
+                                isActive: isOpen,
+                                onPressed: togglePopover,
+                              );
+                            },
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+        addTearDown(triggerFocusNode.dispose);
+        addTearDown(routerDelegate.dispose);
+
+        await tester.pumpWidget(
+          OpenfinLayoutScope(
+            formFactor: OpenfinFormFactor.tv,
+            child: MaterialApp.router(
+              theme: OpenfinThemeBuilder.buildThemeData(
+                configuration: const OpenfinThemeConfiguration(),
+                brightness: Brightness.dark,
+              ),
+              routerDelegate: routerDelegate,
+              routeInformationParser: _TestRouteInformationParser(),
+              backButtonDispatcher: backButtonDispatcher,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. Focus trigger, open via SELECT, dismiss via LogicalKeyboardKey.goBack.
+        triggerFocusNode.requestFocus();
+        await tester.pumpAndSettle();
+        expect(triggerFocusNode.hasFocus, isTrue);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pumpAndSettle();
+        expect(find.text('English 5.1'), findsOneWidget);
+        expect(triggerFocusNode.hasFocus, isFalse);
+
+        await tester.sendKeyDownEvent(
+          LogicalKeyboardKey.goBack,
+          physicalKey: PhysicalKeyboardKey.escape,
+          platform: 'web',
+        );
+        await tester.sendKeyUpEvent(
+          LogicalKeyboardKey.goBack,
+          physicalKey: PhysicalKeyboardKey.escape,
+          platform: 'web',
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('English 5.1'), findsNothing);
+        expect(underlyingPopScopeBackCalls, 0);
+        expect(triggerFocusNode.hasFocus, isTrue);
+
+        // 2. Re-open and dismiss via LogicalKeyboardKey.escape.
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pumpAndSettle();
+        expect(find.text('English 5.1'), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+
+        expect(find.text('English 5.1'), findsNothing);
+        expect(underlyingPopScopeBackCalls, 0);
+        expect(triggerFocusNode.hasFocus, isTrue);
+
+        // 3. Re-open and dismiss via Android system BACK (BackButtonDispatcher).
+        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        await tester.pumpAndSettle();
+        expect(find.text('English 5.1'), findsOneWidget);
+
+        await backButtonDispatcher.didPopRoute();
+        await tester.pumpAndSettle();
+
+        expect(find.text('English 5.1'), findsNothing);
+        expect(underlyingPopScopeBackCalls, 0);
+        expect(triggerFocusNode.hasFocus, isTrue);
+
+        // 4. With popover closed, system BACK reaches the underlying PopScope cleanly.
+        await backButtonDispatcher.didPopRoute();
+        await tester.pumpAndSettle();
+        expect(underlyingPopScopeBackCalls, 1);
       },
     );
   });

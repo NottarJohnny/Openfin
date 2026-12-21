@@ -349,5 +349,119 @@ void main() {
         expect(refreshCount, 1);
       },
     );
+
+    // Context: GlassBrowseTopControlBarWidget is hosted inside AdaptiveExpandableDetailScaffold with search active ('Dune'), fullscreen detail open, and isBackInterceptEnabled gated to `!isDetailOpen`.
+    // Expected result: First system BACK closes only the Media Detail pane while preserving the active search query; second system BACK collapses and clears search and restores focus to the search toggle.
+    testWidgets(
+      'systemBack_withSearchAndDetailOpen_closesOnlyDetailAndPreservesSearchQuery',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(960, 540);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final TextEditingController controller = TextEditingController(
+          text: 'Dune',
+        );
+        addTearDown(controller.dispose);
+        bool isDetailOpen = true;
+        bool isSearchActive = true;
+        int closeDetailCalls = 0;
+        int clearSearchCalls = 0;
+        late BuildContext scaffoldContext;
+
+        await tester.pumpWidget(
+          OpenfinLayoutScope(
+            formFactor: OpenfinFormFactor.tv,
+            defaultMediaDetailMode: AdaptiveDetailPresentationMode.fullscreen,
+            child: MaterialApp(
+              theme: buildDarkTheme(),
+              home: StatefulBuilder(
+                builder: (BuildContext context, StateSetter setState) {
+                  scaffoldContext = context;
+                  return Scaffold(
+                    body: AdaptiveExpandableDetailScaffold(
+                      detailPresentationMode:
+                          AdaptiveDetailPresentationMode.fullscreen,
+                      closeDetailTooltip: 'Close details',
+                      onCloseDetail: () {
+                        closeDetailCalls += 1;
+                        setState(() {
+                          isDetailOpen = false;
+                        });
+                      },
+                      detail: isDetailOpen
+                          ? const Center(child: Text('Dune Detail Body'))
+                          : null,
+                      master: Column(
+                        children: <Widget>[
+                          GlassBrowseTopControlBarWidget<_BrowseTestTab>(
+                            selectedTab: _BrowseTestTab.movies,
+                            tabOptions: _buildBrowseTabOptions(),
+                            onTabSelected: (_BrowseTestTab _) {},
+                            searchController: controller,
+                            isSearchActive: isSearchActive,
+                            isBackInterceptEnabled: !isDetailOpen,
+                            searchHintText: 'Search catalogue',
+                            searchClearTooltip: 'Clear search',
+                            onSearchChanged: (String value) {
+                              setState(() {
+                                isSearchActive = value.isNotEmpty;
+                              });
+                            },
+                            onSearchClear: () {
+                              clearSearchCalls += 1;
+                              setState(() {
+                                isSearchActive = false;
+                              });
+                            },
+                            searchToggleButtonKey: const ValueKey<String>(
+                              'browse_search_toggle',
+                            ),
+                            searchFieldKey: const ValueKey<String>(
+                              'browse_search_field',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Dune Detail Body'), findsOneWidget);
+
+        // First system BACK: dismisses ONLY Media Detail and preserves 'Dune'.
+        await Navigator.of(scaffoldContext).maybePop();
+        await tester.pumpAndSettle();
+
+        expect(closeDetailCalls, 1);
+        expect(isDetailOpen, isFalse);
+        expect(find.text('Dune Detail Body'), findsNothing);
+        expect(clearSearchCalls, 0);
+        expect(controller.text, 'Dune');
+        expect(
+          find.byKey(const ValueKey<String>('browse_search_field')),
+          findsOneWidget,
+        );
+
+        // Second system BACK: now search owns BACK -> clears and collapses search.
+        await Navigator.of(scaffoldContext).maybePop();
+        await tester.pumpAndSettle();
+
+        expect(clearSearchCalls, 1);
+        expect(controller.text, isEmpty);
+        expect(
+          find.byKey(const ValueKey<String>('browse_search_field')),
+          findsNothing,
+        );
+        final FocusNode? primaryFocus = FocusManager.instance.primaryFocus;
+        expect(primaryFocus, isNotNull);
+        expect(primaryFocus, isNot(isA<FocusScopeNode>()));
+      },
+    );
   });
 }
