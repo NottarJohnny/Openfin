@@ -138,20 +138,28 @@ final class _OpenfinTvModularShellPageState
 
   void _focusPageContent() {
     if (_pendingRailFocusRoutePath != null && mounted) {
+      // If a route-swap frame is still locking content focusability, unlock it
+      // via setState (which schedules a frame) and transfer focus immediately
+      // after that frame commits.
       setState(() {
         _pendingRailFocusRoutePath = null;
       });
-    } else {
-      _pendingRailFocusRoutePath = null;
-    }
-    if (!mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _contentFocusScopeNode.context != null) {
+          _focusScopeOrFirstDescendant(_contentFocusScopeNode);
+        }
+      });
       return;
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _contentFocusScopeNode.context != null) {
-        _focusScopeOrFirstDescendant(_contentFocusScopeNode);
-      }
-    });
+    _pendingRailFocusRoutePath = null;
+    if (!mounted || _contentFocusScopeNode.context == null) {
+      return;
+    }
+    // WHY: When exiting the rail via D-Pad `RIGHT` (no InkWell ripple / no
+    // setState), scheduling `addPostFrameCallback` without scheduling a frame
+    // leaves focus stranded in the rail. Focusing synchronously moves focus
+    // into page content immediately on the first `RIGHT` press.
+    _focusScopeOrFirstDescendant(_contentFocusScopeNode);
   }
 
   /// Observes [FocusManager] so that whenever an async state swap inside the

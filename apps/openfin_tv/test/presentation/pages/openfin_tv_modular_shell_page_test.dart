@@ -588,12 +588,22 @@ void main() {
           OpenfinSpacing.tvNavigationRailExpandedWidth,
         );
 
-        // Press SELECT -> collapses rail and focuses interactive leaf inside Library content.
-        await tester.sendKeyEvent(LogicalKeyboardKey.select);
+        // Press RIGHT -> collapses rail and focuses interactive leaf inside Library content without needing Enter.
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
         await tester.pumpAndSettle();
 
         expect(readCurrentRoutePath(tester), OpenfinRoutePaths.library);
         expect(find.byType(LibraryModulePage), findsOneWidget);
+        expect(
+          tester
+              .getSize(
+                find.byKey(
+                  const ValueKey<String>('glass_navigation_rail_container'),
+                ),
+              )
+              .width,
+          OpenfinSpacing.tvNavigationRailCollapsedWidth,
+        );
         final FocusNode? libraryContentFocus =
             FocusManager.instance.primaryFocus;
         expect(libraryContentFocus, isNotNull);
