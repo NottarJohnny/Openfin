@@ -600,5 +600,94 @@ void main() {
         expect(localTrailer.externalLaunchUrl, isNull);
       },
     );
+
+    // Context: Jellyfin returns People and Studios fields in a movie detail response under a /jellyfin subpath.
+    // Expected result: getMediaDetail requests People and Studios in Fields and hydrates JellyfinMediaDetail.credits with subpath-safe person portrait URLs.
+    test(
+      'getMediaDetail_requestsPeopleAndStudiosFields_andHydratesCredits',
+      () async {
+        RequestOptions? capturedOptions;
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((
+              RequestOptions options,
+              Map<String, Object?>? body,
+            ) async {
+              capturedOptions = options;
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: const <String, Object?>{
+                  'Id': 'movie-credits-1',
+                  'Name': 'Dune: Part Two',
+                  'Type': 'Movie',
+                  'Studios': <Object?>[
+                    <String, Object?>{'Name': 'Legendary Pictures'},
+                    <String, Object?>{'Name': 'Warner Bros.'},
+                  ],
+                  'People': <Object?>[
+                    <String, Object?>{
+                      'Id': 'dir-1',
+                      'Name': 'Denis Villeneuve',
+                      'Type': 'Director',
+                    },
+                    <String, Object?>{
+                      'Id': 'wri-1',
+                      'Name': 'Jon Spaihts',
+                      'Type': 'Writer',
+                    },
+                    <String, Object?>{
+                      'Id': 'act-1',
+                      'Name': 'Timothée Chalamet',
+                      'Role': 'Paul Atreides',
+                      'Type': 'Actor',
+                      'PrimaryImageTag': 'portrait-1',
+                    },
+                    <String, Object?>{
+                      'Id': 'act-2',
+                      'Name': 'Zendaya',
+                      'Role': 'Chani',
+                      'Type': 'Actor',
+                    },
+                  ],
+                },
+              );
+            });
+
+        final DioJellyfinMediaDetailService service =
+            DioJellyfinMediaDetailService(httpClientAdapter: adapter);
+
+        final ObjectResult<JellyfinMediaDetail> result = await service
+            .getMediaDetail(
+              const GetJellyfinMediaDetailRequest(
+                serverUrl: serverUrl,
+                userId: userId,
+                deviceId: deviceId,
+                accessToken: accessToken,
+                itemId: 'movie-credits-1',
+              ),
+            );
+
+        expect(result.isSuccess, isTrue);
+        final String requestedFields =
+            capturedOptions?.queryParameters['Fields']?.toString() ?? '';
+        expect(requestedFields, contains('People'));
+        expect(requestedFields, contains('Studios'));
+
+        final MediaCredits credits = result.data!.credits;
+        expect(credits.primaryCrewRole, MediaPrimaryCrewRole.director);
+        expect(credits.primaryCrewNames, <String>['Denis Villeneuve']);
+        expect(credits.writers, <String>['Jon Spaihts']);
+        expect(credits.studios, <String>['Legendary Pictures', 'Warner Bros.']);
+        expect(credits.cast, hasLength(2));
+        expect(credits.cast[0].name, 'Timothée Chalamet');
+        expect(credits.cast[0].role, 'Paul Atreides');
+        expect(
+          credits.cast[0].profileImageUrl,
+          'https://media.example.com/jellyfin/Items/act-1/Images/Primary'
+          '?maxWidth=300&quality=85&tag=portrait-1',
+        );
+        expect(credits.cast[1].name, 'Zendaya');
+        expect(credits.cast[1].profileImageUrl, isNull);
+      },
+    );
   });
 }

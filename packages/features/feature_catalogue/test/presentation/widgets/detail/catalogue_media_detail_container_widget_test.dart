@@ -462,5 +462,75 @@ void main() {
         expect(find.text('Watch Trailer'), findsNothing);
       },
     );
+
+    // Context: Seerr movie detail includes populated MediaCredits while capability.detail.credits is ON, then toggled OFF -> ON live.
+    // Expected result: Credits block and Cast rail render initially, disappear immediately with zero refetch when toggled OFF, and reappear when toggled back ON.
+    testWidgets(
+      'build_hotToggleCapabilityDetailCreditsOff_hidesCreditsSectionLive',
+      (WidgetTester tester) async {
+        int fetchCount = 0;
+        final StubSeerrMediaDetailService
+        detailService = StubSeerrMediaDetailService(
+          onGetMovieDetail: (GetSeerrMovieDetailRequest request) async {
+            fetchCount += 1;
+            return ObjectResult<SeerrMediaDetail>.success(
+              actionType: request.actionType,
+              data: SeerrMediaDetail(
+                tmdbId: 329865,
+                mediaType: SeerrMediaType.movie,
+                title: 'Arrival',
+                overview:
+                    'A linguist works to communicate with extraterrestrials.',
+                releaseYear: 2016,
+                runtimeMinutes: 116,
+                credits: MediaCredits(
+                  primaryCrewNames: const <String>['Denis Villeneuve'],
+                  writers: const <String>['Eric Heisserer'],
+                  studios: const <String>['21 Laps Entertainment'],
+                  cast: const <MediaCastMember>[
+                    MediaCastMember(
+                      id: '10',
+                      name: 'Amy Adams',
+                      role: 'Louise Banks',
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+
+        await tester.pumpWidget(buildHarness(detailService: detailService));
+        await tester.pumpAndSettle();
+
+        expect(fetchCount, 1);
+        expect(find.byType(MediaDetailCreditsSectionWidget), findsOneWidget);
+        expect(find.text('Amy Adams'), findsOneWidget);
+        expect(find.text('Louise Banks'), findsOneWidget);
+
+        final ProviderContainer container = ProviderScope.containerOf(
+          tester.element(find.byType(CatalogueMediaDetailContainerWidget)),
+        );
+        container
+            .read(testFlagsProvider.notifier)
+            .setFlags(
+              const CatalogueFeatureFlagsState(isDetailCreditsEnabled: false),
+            );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MediaDetailCreditsSectionWidget), findsNothing);
+        expect(find.text('Amy Adams'), findsNothing);
+        expect(fetchCount, 1);
+
+        container
+            .read(testFlagsProvider.notifier)
+            .setFlags(CatalogueFeatureFlagsState.allEnabled);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MediaDetailCreditsSectionWidget), findsOneWidget);
+        expect(find.text('Amy Adams'), findsOneWidget);
+        expect(fetchCount, 1);
+      },
+    );
   });
 }

@@ -77,5 +77,75 @@ void main() {
         );
       },
     );
+
+    // Context: Seerr TV detail JSON includes createdBy, networks, productionCompanies, and credits.{crew,cast}.
+    // Expected result: SeerrMediaDetailMapper attaches normalized MediaCredits with creators, writers, networks, and ordered cast portrait URLs.
+    test('toDomain_fullDetailPayload_attachesMappedCredits', () {
+      final SeerrMediaDetailDto dto = SeerrMediaDetailDto.fromJson(
+        <String, Object?>{
+          'id': 95396,
+          'name': 'Severance',
+          'firstAirDate': '2022-02-18',
+          'createdBy': <Object?>[
+            <String, Object?>{'id': 1, 'name': 'Dan Erickson'},
+          ],
+          'networks': <Object?>[
+            <String, Object?>{'id': 2552, 'name': 'Apple TV+'},
+          ],
+          'productionCompanies': <Object?>[
+            <String, Object?>{'id': 10, 'name': 'Red Hour Productions'},
+          ],
+          'credits': <String, Object?>{
+            'crew': <Object?>[
+              <String, Object?>{
+                'id': 50,
+                'name': 'Dan Erickson',
+                'job': 'Writer',
+              },
+              <String, Object?>{
+                'id': 51,
+                'name': 'Ben Stiller',
+                'job': 'Director',
+              },
+            ],
+            'cast': <Object?>[
+              <String, Object?>{
+                'id': 102,
+                'name': 'Britt Lower',
+                'character': 'Helly R.',
+                'profilePath': '/britt.jpg',
+                'order': 1,
+              },
+              <String, Object?>{
+                'id': 101,
+                'name': 'Adam Scott',
+                'character': 'Mark Scout',
+                'profilePath': '/adam.jpg',
+                'order': 0,
+              },
+            ],
+          },
+        },
+      );
+
+      final SeerrMediaDetail detail = SeerrMediaDetailMapper.toDomain(
+        dto: dto,
+        mediaType: SeerrMediaType.tv,
+      );
+
+      expect(detail.credits.primaryCrewRole, MediaPrimaryCrewRole.creator);
+      expect(detail.credits.primaryCrewNames, <String>['Dan Erickson']);
+      expect(detail.credits.writers, <String>['Dan Erickson']);
+      expect(detail.credits.studioRole, MediaStudioRole.network);
+      expect(detail.credits.studios, <String>['Apple TV+']);
+      expect(detail.credits.cast, hasLength(2));
+      expect(detail.credits.cast[0].name, 'Adam Scott');
+      expect(detail.credits.cast[0].role, 'Mark Scout');
+      expect(
+        detail.credits.cast[0].profileImageUrl,
+        'https://image.tmdb.org/t/p/w185/adam.jpg',
+      );
+      expect(detail.credits.cast[1].name, 'Britt Lower');
+    });
   });
 }

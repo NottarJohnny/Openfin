@@ -218,5 +218,155 @@ void main() {
         );
       },
     );
+
+    // Context: A legacy v1 JSON payload containing only the original 10 pill toggles is read from LocalKeyValueStore.
+    // Expected result: Backward-compatible hydration preserves the stored 10 pill toggles and defaults all 3 credits toggles to true with ResultStatus.success.
+    test(
+      'getMediaDetailPreferences_legacyTenKeyPayload_defaultsCreditsTogglesToTrue',
+      () async {
+        final PersistentMediaDetailPreferencesService
+        service = PersistentMediaDetailPreferencesService(
+          keyValueStore: InMemoryKeyValueStore(
+            initialEntries: const <String, String>{
+              OpenfinStorageKeys.mediaDetailPreferences:
+                  '{"showReleaseYear":true,"showRuntimeOrSeasons":false,'
+                  '"showRating":true,"showContentRating":true,'
+                  '"showStatus":true,"showGenres":false,'
+                  '"showVideoQuality":true,"showAudioQuality":true,'
+                  '"showAudioLanguages":false,"showSubtitleLanguages":true}',
+            },
+          ),
+        );
+
+        final ObjectResult<MediaDetailDisplayPreferences> result = await service
+            .getMediaDetailPreferences(
+              const GetMediaDetailPreferencesRequest(),
+            );
+
+        expect(result.isSuccess, isTrue);
+        expect(result.status, ResultStatus.success);
+        expect(result.data?.showRuntimeOrSeasons, isFalse);
+        expect(result.data?.showGenres, isFalse);
+        expect(result.data?.showAudioLanguages, isFalse);
+        expect(result.data?.showCreditsCrew, isTrue);
+        expect(result.data?.showCreditsStudios, isTrue);
+        expect(result.data?.showCreditsCast, isTrue);
+      },
+    );
+
+    // Context: Credits visibility toggles (showCreditsCrew, showCreditsStudios, showCreditsCast) are updated independently and re-read from a fresh service instance.
+    // Expected result: Each credits toggle persists independently across restarts without affecting the other credits or pill toggles.
+    test(
+      'updateMediaDetailPreferences_creditsToggles_persistsIndependently',
+      () async {
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore();
+        final PersistentMediaDetailPreferencesService service =
+            PersistentMediaDetailPreferencesService(keyValueStore: store);
+
+        final ObjectResult<MediaDetailDisplayPreferences> disableCrew =
+            await service.updateMediaDetailPreferences(
+              const UpdateMediaDetailPreferencesRequest(showCreditsCrew: false),
+            );
+
+        expect(disableCrew.isSuccess, isTrue);
+        expect(disableCrew.data?.showCreditsCrew, isFalse);
+        expect(disableCrew.data?.showCreditsStudios, isTrue);
+        expect(disableCrew.data?.showCreditsCast, isTrue);
+
+        final ObjectResult<MediaDetailDisplayPreferences> disableCast =
+            await service.updateMediaDetailPreferences(
+              const UpdateMediaDetailPreferencesRequest(showCreditsCast: false),
+            );
+
+        expect(disableCast.isSuccess, isTrue);
+        expect(disableCast.data?.showCreditsCrew, isFalse);
+        expect(disableCast.data?.showCreditsStudios, isTrue);
+        expect(disableCast.data?.showCreditsCast, isFalse);
+
+        final PersistentMediaDetailPreferencesService restartedService =
+            PersistentMediaDetailPreferencesService(keyValueStore: store);
+        final ObjectResult<MediaDetailDisplayPreferences> reloaded =
+            await restartedService.getMediaDetailPreferences(
+              const GetMediaDetailPreferencesRequest(),
+            );
+
+        expect(reloaded.isSuccess, isTrue);
+        expect(reloaded.data?.showCreditsCrew, isFalse);
+        expect(reloaded.data?.showCreditsStudios, isTrue);
+        expect(reloaded.data?.showCreditsCast, isFalse);
+        expect(reloaded.data?.showReleaseYear, isTrue);
+      },
+    );
+
+    // Context: All 3 credits toggles and several pill toggles are disabled before resetMediaDetailPreferences is called.
+    // Expected result: Restores all 13 toggles (10 pills + 3 credits) to true and persists defaults to storage.
+    test(
+      'resetMediaDetailPreferences_modifiedCreditsToggles_restoresAllThirteenDefaults',
+      () async {
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore();
+        final PersistentMediaDetailPreferencesService service =
+            PersistentMediaDetailPreferencesService(keyValueStore: store);
+
+        await service.updateMediaDetailPreferences(
+          const UpdateMediaDetailPreferencesRequest(
+            showGenres: false,
+            showCreditsCrew: false,
+            showCreditsStudios: false,
+            showCreditsCast: false,
+          ),
+        );
+
+        final ObjectResult<MediaDetailDisplayPreferences> resetResult =
+            await service.resetMediaDetailPreferences(
+              const ResetMediaDetailPreferencesRequest(),
+            );
+
+        expect(resetResult.isSuccess, isTrue);
+        expect(resetResult.data, MediaDetailDisplayPreferences.defaults);
+        expect(resetResult.data?.showCreditsCrew, isTrue);
+        expect(resetResult.data?.showCreditsStudios, isTrue);
+        expect(resetResult.data?.showCreditsCast, isTrue);
+
+        final PersistentMediaDetailPreferencesService restartedService =
+            PersistentMediaDetailPreferencesService(keyValueStore: store);
+        final ObjectResult<MediaDetailDisplayPreferences> reloaded =
+            await restartedService.getMediaDetailPreferences(
+              const GetMediaDetailPreferencesRequest(),
+            );
+
+        expect(reloaded.isSuccess, isTrue);
+        expect(reloaded.data, MediaDetailDisplayPreferences.defaults);
+      },
+    );
+
+    // Context: Persisted Media Detail preferences JSON contains a non-boolean value for showCreditsCast.
+    // Expected result: Recovers cleanly to MediaDetailDisplayPreferences.defaults with ResultStatus.partialSuccess and preferencesStorageCorrupted.
+    test(
+      'getMediaDetailPreferences_nonBooleanCreditsField_recoversToDefaultsWithPartialSuccess',
+      () async {
+        final PersistentMediaDetailPreferencesService service =
+            PersistentMediaDetailPreferencesService(
+              keyValueStore: InMemoryKeyValueStore(
+                initialEntries: const <String, String>{
+                  OpenfinStorageKeys.mediaDetailPreferences:
+                      '{"showCreditsCrew":true,"showCreditsCast":"invalid"}',
+                },
+              ),
+            );
+
+        final ObjectResult<MediaDetailDisplayPreferences> result = await service
+            .getMediaDetailPreferences(
+              const GetMediaDetailPreferencesRequest(),
+            );
+
+        expect(result.isSuccess, isTrue);
+        expect(result.status, ResultStatus.partialSuccess);
+        expect(result.data, MediaDetailDisplayPreferences.defaults);
+        expect(
+          result.error?.code,
+          OpenfinErrorCodes.preferencesStorageCorrupted,
+        );
+      },
+    );
   });
 }
