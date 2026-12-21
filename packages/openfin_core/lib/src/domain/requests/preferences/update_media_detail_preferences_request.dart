@@ -3,8 +3,8 @@ import 'package:meta/meta.dart';
 import '../../results/result_action_type.dart';
 import '../base/base_request.dart';
 
-/// Partial update request contract for toggling one or more of the 10 Media
-/// Detail metadata pill visibility preferences.
+/// Partial update request contract for toggling one or more of the 13 Media
+/// Detail metadata pill and Extended Metadata & Credits visibility preferences.
 ///
 /// At least one optional field must be non-null ([hasChanges] must be `true`);
 /// otherwise `MediaDetailPreferencesService` returns a
@@ -24,6 +24,9 @@ final class UpdateMediaDetailPreferencesRequest extends BaseRequest {
     this.showAudioQuality,
     this.showAudioLanguages,
     this.showSubtitleLanguages,
+    this.showCreditsCrew,
+    this.showCreditsStudios,
+    this.showCreditsCast,
     super.correlationId,
     super.serverId,
   }) : super(actionType: ResultActionType.update);
@@ -58,6 +61,15 @@ final class UpdateMediaDetailPreferencesRequest extends BaseRequest {
   /// Optional updated visibility for the subtitle language pills.
   final bool? showSubtitleLanguages;
 
+  /// Optional updated visibility for Directors / Creators & Writers rows.
+  final bool? showCreditsCrew;
+
+  /// Optional updated visibility for Studios & Networks rows.
+  final bool? showCreditsStudios;
+
+  /// Optional updated visibility for the horizontal Cast rail.
+  final bool? showCreditsCast;
+
   /// Returns `true` when at least one preference field is explicitly provided.
   bool get hasChanges =>
       showReleaseYear != null ||
@@ -69,7 +81,10 @@ final class UpdateMediaDetailPreferencesRequest extends BaseRequest {
       showVideoQuality != null ||
       showAudioQuality != null ||
       showAudioLanguages != null ||
-      showSubtitleLanguages != null;
+      showSubtitleLanguages != null ||
+      showCreditsCrew != null ||
+      showCreditsStudios != null ||
+      showCreditsCast != null;
 
   @override
   bool operator ==(Object other) {
@@ -87,6 +102,9 @@ final class UpdateMediaDetailPreferencesRequest extends BaseRequest {
         other.showAudioQuality == showAudioQuality &&
         other.showAudioLanguages == showAudioLanguages &&
         other.showSubtitleLanguages == showSubtitleLanguages &&
+        other.showCreditsCrew == showCreditsCrew &&
+        other.showCreditsStudios == showCreditsStudios &&
+        other.showCreditsCast == showCreditsCast &&
         other.correlationId == correlationId &&
         other.serverId == serverId;
   }
@@ -103,6 +121,9 @@ final class UpdateMediaDetailPreferencesRequest extends BaseRequest {
     showAudioQuality,
     showAudioLanguages,
     showSubtitleLanguages,
+    showCreditsCrew,
+    showCreditsStudios,
+    showCreditsCast,
     correlationId,
     serverId,
   );
@@ -119,7 +140,10 @@ final class UpdateMediaDetailPreferencesRequest extends BaseRequest {
         'showVideoQuality: $showVideoQuality, '
         'showAudioQuality: $showAudioQuality, '
         'showAudioLanguages: $showAudioLanguages, '
-        'showSubtitleLanguages: $showSubtitleLanguages'
+        'showSubtitleLanguages: $showSubtitleLanguages, '
+        'showCreditsCrew: $showCreditsCrew, '
+        'showCreditsStudios: $showCreditsStudios, '
+        'showCreditsCast: $showCreditsCast'
         ')';
   }
 }

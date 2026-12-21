@@ -17,8 +17,8 @@ import '../../../domain/services/storage/local_key_value_store.dart';
 /// Persistent pure-Dart implementation of [MediaDetailPreferencesService]
 /// backed by [LocalKeyValueStore].
 ///
-/// Serializes all 10 pill family visibility booleans into a compact JSON object
-/// under [storageKey] and gracefully recovers to
+/// Serializes all 13 metadata pill and credits visibility booleans into a
+/// compact JSON object under [storageKey] and gracefully recovers to
 /// [MediaDetailDisplayPreferences.defaults] if the stored payload is missing,
 /// unreadable, or schema-corrupted.
 final class PersistentMediaDetailPreferencesService
@@ -39,6 +39,9 @@ final class PersistentMediaDetailPreferencesService
   static const String _showAudioQualityField = 'showAudioQuality';
   static const String _showAudioLanguagesField = 'showAudioLanguages';
   static const String _showSubtitleLanguagesField = 'showSubtitleLanguages';
+  static const String _showCreditsCrewField = 'showCreditsCrew';
+  static const String _showCreditsStudiosField = 'showCreditsStudios';
+  static const String _showCreditsCastField = 'showCreditsCast';
 
   final LocalKeyValueStore _keyValueStore;
 
@@ -110,6 +113,9 @@ final class PersistentMediaDetailPreferencesService
           showAudioQuality: request.showAudioQuality,
           showAudioLanguages: request.showAudioLanguages,
           showSubtitleLanguages: request.showSubtitleLanguages,
+          showCreditsCrew: request.showCreditsCrew,
+          showCreditsStudios: request.showCreditsStudios,
+          showCreditsCast: request.showCreditsCast,
         );
 
     return _persistPreferences(
@@ -144,6 +150,9 @@ final class PersistentMediaDetailPreferencesService
       _showAudioQualityField: preferences.showAudioQuality,
       _showAudioLanguagesField: preferences.showAudioLanguages,
       _showSubtitleLanguagesField: preferences.showSubtitleLanguages,
+      _showCreditsCrewField: preferences.showCreditsCrew,
+      _showCreditsStudiosField: preferences.showCreditsStudios,
+      _showCreditsCastField: preferences.showCreditsCast,
     };
 
     try {
@@ -216,9 +225,11 @@ final class PersistentMediaDetailPreferencesService
         );
       }
 
-      // Every known toggle key is validated as a strict boolean if present;
-      // missing keys default to `true` for forward-compatible schema evolution,
-      // while non-boolean values indicate corruption and trigger recovery.
+      // WHY: Backward-compatible schema evolution for persisted v1 payloads
+      // that only contain the original 10 pill keys — absent credit keys
+      // (`showCreditsCrew`, `showCreditsStudios`, `showCreditsCast`) default
+      // cleanly to `true`, while any present key holding a non-boolean value
+      // signals payload corruption and triggers `partialSuccess` recovery.
       final bool? showReleaseYear = _parseOptionalBool(
         decodedJson,
         _showReleaseYearField,
@@ -259,6 +270,18 @@ final class PersistentMediaDetailPreferencesService
         decodedJson,
         _showSubtitleLanguagesField,
       );
+      final bool? showCreditsCrew = _parseOptionalBool(
+        decodedJson,
+        _showCreditsCrewField,
+      );
+      final bool? showCreditsStudios = _parseOptionalBool(
+        decodedJson,
+        _showCreditsStudiosField,
+      );
+      final bool? showCreditsCast = _parseOptionalBool(
+        decodedJson,
+        _showCreditsCastField,
+      );
 
       if (showReleaseYear == null ||
           showRuntimeOrSeasons == null ||
@@ -269,7 +292,10 @@ final class PersistentMediaDetailPreferencesService
           showVideoQuality == null ||
           showAudioQuality == null ||
           showAudioLanguages == null ||
-          showSubtitleLanguages == null) {
+          showSubtitleLanguages == null ||
+          showCreditsCrew == null ||
+          showCreditsStudios == null ||
+          showCreditsCast == null) {
         return _recoverCorruptedPreferences(
           'Persisted Media Detail preferences contained invalid non-boolean '
           'toggle values.',
@@ -288,6 +314,9 @@ final class PersistentMediaDetailPreferencesService
             showAudioQuality: showAudioQuality,
             showAudioLanguages: showAudioLanguages,
             showSubtitleLanguages: showSubtitleLanguages,
+            showCreditsCrew: showCreditsCrew,
+            showCreditsStudios: showCreditsStudios,
+            showCreditsCast: showCreditsCast,
           );
 
       _cachedPreferences = hydratedPreferences;

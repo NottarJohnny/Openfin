@@ -134,6 +134,11 @@ abstract final class FeatureFlagIds {
   static const String detailFeatureBackgroundTrailerAutoplay =
       'detail.feature.background_trailer_autoplay';
 
+  /// Capability flag controlling Extended Metadata & Credits (Key Credits
+  /// block and horizontal Cast rail) across both Library and Catalogue Media
+  /// Detail views.
+  static const String capabilityDetailCredits = 'capability.detail.credits';
+
   /// Capability flag controlling availability of the isolated userspace
   /// WireGuard VPN transport engine and selectable `Web` vs `VPN` routing.
   static const String capabilityVpnWireguardEnabled =
