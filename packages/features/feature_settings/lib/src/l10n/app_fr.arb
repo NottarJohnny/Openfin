@@ -534,5 +534,14 @@
   "mediaDetailCreditsStudiosTitle": "Studios et chaînes",
   "mediaDetailCreditsStudiosSubtitle": "Afficher les studios de production et les chaînes de télévision.",
   "mediaDetailCreditsCastTitle": "Distribution",
-  "mediaDetailCreditsCastSubtitle": "Afficher le rail horizontal de la distribution avec portraits et rôles."
+  "mediaDetailCreditsCastSubtitle": "Afficher le rail horizontal de la distribution avec portraits et rôles.",
+  "flagTvOverscanSafeAreaTitle": "Zone de sécurité TV (Overscan)",
+  "flagTvOverscanSafeAreaDescription": "Ajoute une marge de sécurité de 5 % (48dp × 27dp) autour de l'interface TV pour éviter le rognage sur les téléviseurs.",
+  "flagTvCollapsibleNavigationRailTitle": "Barre de navigation TV rétractable",
+  "flagTvCollapsibleNavigationRailDescription": "Réduit automatiquement la barre de navigation gauche en icônes compactes pendant la navigation et l'affiche avec ses libellés au focus.",
+  "tvOverscanSectionTitle": "Zone d'affichage TV",
+  "tvOverscanSwitchTitle": "Zone de sécurité TV (Overscan)",
+  "tvOverscanSwitchSubtitle": "Conserve une marge de 5 % (48dp × 27dp) autour de l'écran. Désactivez cette option pour les écrans et émulateurs sans overscan.",
+  "wireguardSetupSubtitleManualOnly": "Collez une configuration WireGuard .conf ou saisissez les paramètres du tunnel manuellement.",
+  "errorFeatureFlagUnsupportedOnPlatform": "Ce drapeau de fonctionnalité n'est pas disponible sur cette plateforme."
 }

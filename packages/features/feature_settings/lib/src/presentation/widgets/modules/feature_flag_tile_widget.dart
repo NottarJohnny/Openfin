@@ -49,85 +49,108 @@ final class FeatureFlagTileWidget extends StatelessWidget {
       toggled: flagState.effectiveEnabled,
       enabled: isInteractive,
       label: flagTitle,
-      child: GlassSurfaceWidget(
-        key: ValueKey<String>('feature_flag_tile_${definition.id}'),
-        level: GlassSurfaceLevel.subtle,
-        enableBlur: false,
-        padding: const EdgeInsets.all(OpenfinSpacing.medium),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Wrap(
-                        spacing: OpenfinSpacing.extraSmall,
-                        runSpacing: OpenfinSpacing.extraExtraSmall,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: <Widget>[
-                          Text(
-                            flagTitle,
-                            style: textTheme.titleMedium?.copyWith(
-                              color: colorScheme.onSurface,
-                            ),
+      child: GlassFocusFrameWidget(
+        borderRadius: OpenfinRadius.large,
+        child: GlassSurfaceWidget(
+          key: ValueKey<String>('feature_flag_tile_${definition.id}'),
+          level: GlassSurfaceLevel.subtle,
+          enableBlur: false,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: OpenfinRadius.large,
+              onTap: isInteractive
+                  ? () => onToggled(!flagState.effectiveEnabled)
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.all(OpenfinSpacing.medium),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Wrap(
+                                spacing: OpenfinSpacing.extraSmall,
+                                runSpacing: OpenfinSpacing.extraExtraSmall,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: <Widget>[
+                                  Text(
+                                    flagTitle,
+                                    style: textTheme.titleMedium?.copyWith(
+                                      color: colorScheme.onSurface,
+                                    ),
+                                  ),
+                                  if (definition.isCoreRequired)
+                                    GlassStatusBadgeWidget(
+                                      label: localizations.featureFlagBadgeCore,
+                                      tone: GlassStatusTone.primary,
+                                      icon: Icons.lock_outline_rounded,
+                                    )
+                                  else
+                                    GlassStatusBadgeWidget(
+                                      label: lifecycleBadgeLabel,
+                                      tone:
+                                          definition.lifecycle ==
+                                              FeatureFlagLifecycle.experimental
+                                          ? GlassStatusTone.warning
+                                          : GlassStatusTone.info,
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(
+                                height: OpenfinSpacing.extraExtraSmall,
+                              ),
+                              Text(
+                                flagDescription,
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ),
-                          if (definition.isCoreRequired)
-                            GlassStatusBadgeWidget(
-                              label: localizations.featureFlagBadgeCore,
-                              tone: GlassStatusTone.primary,
-                              icon: Icons.lock_outline_rounded,
-                            )
-                          else
-                            GlassStatusBadgeWidget(
-                              label: lifecycleBadgeLabel,
-                              tone:
-                                  definition.lifecycle ==
-                                      FeatureFlagLifecycle.experimental
-                                  ? GlassStatusTone.warning
-                                  : GlassStatusTone.info,
+                        ),
+                        const SizedBox(width: OpenfinSpacing.small),
+                        // Exclude Switch from D-Pad traversal so the tile
+                        // toggles cleanly on a single SELECT/ENTER stop.
+                        ExcludeFocus(
+                          child: Switch(
+                            key: ValueKey<String>(
+                              'feature_flag_switch_${definition.id}',
                             ),
-                        ],
-                      ),
-                      const SizedBox(height: OpenfinSpacing.extraExtraSmall),
+                            value: flagState.effectiveEnabled,
+                            onChanged: isInteractive ? onToggled : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (definition.isCoreRequired) ...<Widget>[
+                      const SizedBox(height: OpenfinSpacing.extraSmall),
                       Text(
-                        flagDescription,
-                        style: textTheme.bodyMedium?.copyWith(
+                        localizations.featureFlagCoreLockedHint,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.primary,
+                        ),
+                      ),
+                    ] else if (flagState
+                        .isLockedByParentDependency) ...<Widget>[
+                      const SizedBox(height: OpenfinSpacing.extraSmall),
+                      Text(
+                        localizations.featureFlagDependencyLockedHint,
+                        style: textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
-                  ),
+                  ],
                 ),
-                const SizedBox(width: OpenfinSpacing.small),
-                Switch(
-                  key: ValueKey<String>('feature_flag_switch_${definition.id}'),
-                  value: flagState.effectiveEnabled,
-                  onChanged: isInteractive ? onToggled : null,
-                ),
-              ],
+              ),
             ),
-            if (definition.isCoreRequired) ...<Widget>[
-              const SizedBox(height: OpenfinSpacing.extraSmall),
-              Text(
-                localizations.featureFlagCoreLockedHint,
-                style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.primary,
-                ),
-              ),
-            ] else if (flagState.isLockedByParentDependency) ...<Widget>[
-              const SizedBox(height: OpenfinSpacing.extraSmall),
-              Text(
-                localizations.featureFlagDependencyLockedHint,
-                style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

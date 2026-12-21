@@ -1860,4 +1860,37 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   @override
   String get mediaDetailCreditsCastSubtitle =>
       'Show the horizontal cast rail with actor portraits and character roles.';
+
+  @override
+  String get flagTvOverscanSafeAreaTitle => 'TV Overscan Safe Area';
+
+  @override
+  String get flagTvOverscanSafeAreaDescription =>
+      'Adds a 5% safe margin (48dp × 27dp) around the TV interface to prevent edge clipping on television displays.';
+
+  @override
+  String get flagTvCollapsibleNavigationRailTitle =>
+      'Collapsible TV Navigation Rail';
+
+  @override
+  String get flagTvCollapsibleNavigationRailDescription =>
+      'Automatically collapses the left navigation rail to compact icons while browsing content and expands it with labels when focused.';
+
+  @override
+  String get tvOverscanSectionTitle => 'TV Display Safe Area';
+
+  @override
+  String get tvOverscanSwitchTitle => 'TV Overscan Safe Area';
+
+  @override
+  String get tvOverscanSwitchSubtitle =>
+      'Keep a 5% margin (48dp × 27dp) around the screen. Turn off for zero-overscan TVs and emulators.';
+
+  @override
+  String get wireguardSetupSubtitleManualOnly =>
+      'Paste a WireGuard .conf configuration or enter your tunnel settings manually.';
+
+  @override
+  String get errorFeatureFlagUnsupportedOnPlatform =>
+      'This feature flag is not available on this platform.';
 }

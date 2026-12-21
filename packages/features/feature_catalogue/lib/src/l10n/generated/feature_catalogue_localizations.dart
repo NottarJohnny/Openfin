@@ -746,6 +746,12 @@ abstract class FeatureCatalogueLocalizations {
   /// **'Refresh'**
   String get catalogueRefreshAction;
 
+  /// No description provided for @catalogueRefreshTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh catalogue'**
+  String get catalogueRefreshTooltip;
+
   /// No description provided for @catalogueErrorOffline.
   ///
   /// In en, this message translates to:

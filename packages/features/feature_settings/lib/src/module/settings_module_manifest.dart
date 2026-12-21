@@ -181,6 +181,24 @@ abstract final class SettingsModuleManifest {
           titleKey: 'flagCapabilityDetailCreditsTitle',
           descriptionKey: 'flagCapabilityDetailCreditsDescription',
         ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.tvFeatureOverscanSafeArea,
+          scope: FeatureFlagScope.capability,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagTvOverscanSafeAreaTitle',
+          descriptionKey: 'flagTvOverscanSafeAreaDescription',
+          supportedPlatforms: OpenfinAppPlatform.tvOnly,
+        ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.tvFeatureCollapsibleNavigationRail,
+          scope: FeatureFlagScope.capability,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagTvCollapsibleNavigationRailTitle',
+          descriptionKey: 'flagTvCollapsibleNavigationRailDescription',
+          supportedPlatforms: OpenfinAppPlatform.tvOnly,
+        ),
       ],
       sections: <OpenfinSectionDescriptor>[
         OpenfinSectionDescriptor(

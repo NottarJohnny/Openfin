@@ -446,6 +446,12 @@ abstract class FeatureLibraryLocalizations {
   /// **'Refresh'**
   String get libraryRefreshAction;
 
+  /// No description provided for @libraryRefreshTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh library'**
+  String get libraryRefreshTooltip;
+
   /// No description provided for @libraryNoMovieLibrariesTitle.
   ///
   /// In en, this message translates to:

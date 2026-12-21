@@ -21,6 +21,8 @@ final class LibraryTopControlBarWidget extends StatelessWidget {
     required this.onSearchChanged,
     required this.onSearchClear,
     required this.onOpenFilters,
+    this.isRefreshing = false,
+    this.onRefresh,
     super.key,
   });
 
@@ -52,6 +54,12 @@ final class LibraryTopControlBarWidget extends StatelessWidget {
   /// Callback invoked when the user taps the Filter button.
   final VoidCallback onOpenFilters;
 
+  /// Displays a loading spinner inside the TV Refresh button while `true`.
+  final bool isRefreshing;
+
+  /// Optional callback invoked when the user triggers the D-Pad Refresh action.
+  final VoidCallback? onRefresh;
+
   @override
   Widget build(BuildContext context) {
     final FeatureLibraryLocalizations l10n = FeatureLibraryLocalizations.of(
@@ -72,6 +80,11 @@ final class LibraryTopControlBarWidget extends StatelessWidget {
       filterTooltip: l10n.libraryFilterButtonTooltip,
       onOpenFilters: onOpenFilters,
       filterButtonKey: const ValueKey<String>('library_filter_button'),
+      isRefreshVisible: context.isTvFormFactor && onRefresh != null,
+      isRefreshing: isRefreshing,
+      refreshTooltip: l10n.libraryRefreshTooltip,
+      onRefresh: onRefresh,
+      refreshButtonKey: const ValueKey<String>('library_refresh_button'),
       searchToggleButtonKey: const ValueKey<String>(
         'library_search_toggle_button',
       ),
