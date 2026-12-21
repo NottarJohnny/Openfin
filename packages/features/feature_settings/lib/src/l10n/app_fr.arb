@@ -321,7 +321,7 @@
   "componentsGeneralResetDialogMessage": "Cela rétablit la variante du Carrousel multimédia par défaut. Les pastilles Fiche média, le Thème, les Modules et les Intégrations restent intacts.",
   "componentsMediaDetailResetButton": "Réinitialiser la Fiche média",
   "componentsMediaDetailResetDialogTitle": "Réinitialiser la Fiche média ?",
-  "componentsMediaDetailResetDialogMessage": "Cela réactive les 10 pastilles de métadonnées et rétablit la variante de mise en page de la Fiche média par défaut. Les composants généraux, le Thème, les Modules et les Intégrations restent intacts.",
+  "componentsMediaDetailResetDialogMessage": "Cela réactive toutes les pastilles de métadonnées, les sections crédits et distribution, l'aperçu bande-annonce en arrière-plan, et rétablit la variante de mise en page de la Fiche média par défaut. Les composants généraux, le Thème, les Modules et les Intégrations restent intacts.",
   "componentsResetDialogConfirm": "Réinitialiser",
   "componentsResetDialogCancel": "Annuler",
   "flagCapabilityPlayerEnabledTitle": "Lecteur vidéo intégré",
@@ -523,5 +523,16 @@
   "errorPlayerCastVpnRelayNoLocalNetwork": "Connectez-vous au même réseau Wi-Fi que votre récepteur Cast pour diffuser via le VPN WireGuard.",
   "errorPlayerCastVpnRelayUnavailable": "Le relais Cast VPN n'est pas disponible dans cette version native.",
   "errorPlayerCastVpnRelayStartFailed": "Impossible de démarrer ou de maintenir le relais Cast VPN local.",
-  "errorPlayerCastVpnRelayForegroundServiceFailed": "Impossible de démarrer le service d'arrière-plan Android pour la diffusion via VPN."
+  "errorPlayerCastVpnRelayForegroundServiceFailed": "Impossible de démarrer le service d'arrière-plan Android pour la diffusion via VPN.",
+  "flagCapabilityDetailCreditsTitle": "Crédits et distribution (détails média)",
+  "flagCapabilityDetailCreditsDescription": "Affiche les réalisateurs, créateurs, scénaristes, studios ou chaînes ainsi que le rail horizontal de la distribution dans les vues de détail des films et séries.",
+  "mediaDetailCreditsSectionTitle": "Crédits et distribution",
+  "mediaDetailCreditsSectionSubtitle": "Choisissez les sections de crédits et de distribution affichées sous le synopsis dans les écrans de détail.",
+  "settingsMediaDetailCreditsCapabilityDisabledHint": "Activez Crédits et distribution (détails média) dans Modules et fonctionnalités pour personnaliser ces sections.",
+  "mediaDetailCreditsCrewTitle": "Réalisateurs, créateurs et scénaristes",
+  "mediaDetailCreditsCrewSubtitle": "Afficher les réalisateurs de films, créateurs de séries et scénaristes.",
+  "mediaDetailCreditsStudiosTitle": "Studios et chaînes",
+  "mediaDetailCreditsStudiosSubtitle": "Afficher les studios de production et les chaînes de télévision.",
+  "mediaDetailCreditsCastTitle": "Distribution",
+  "mediaDetailCreditsCastSubtitle": "Afficher le rail horizontal de la distribution avec portraits et rôles."
 }

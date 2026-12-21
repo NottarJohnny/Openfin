@@ -1322,7 +1322,7 @@
   "@componentsMediaDetailResetDialogTitle": {
     "description": "Confirmation dialog title before resetting Media Detail pills and variant."
   },
-  "componentsMediaDetailResetDialogMessage": "This turns all 10 Media Detail metadata pills back ON and resets the Media Detail layout variant to default. General components, Theme, Modules, and Integrations remain untouched.",
+  "componentsMediaDetailResetDialogMessage": "This turns all Media Detail metadata pills, credits & cast toggles, and ambient trailer autoplay back ON, and resets the Media Detail layout variant to default. General components, Theme, Modules, and Integrations remain untouched.",
   "@componentsMediaDetailResetDialogMessage": {
     "description": "Confirmation dialog message explaining the scope of resetting Media Detail settings."
   },
@@ -2151,5 +2151,49 @@
   "errorPlayerCastVpnRelayForegroundServiceFailed": "Couldn't start the Android background relay service for VPN casting.",
   "@errorPlayerCastVpnRelayForegroundServiceFailed": {
     "description": "Localized error when promoting the Android Foreground Service for VPN Cast relay fails."
+  },
+  "flagCapabilityDetailCreditsTitle": "Media Detail Credits & Cast",
+  "@flagCapabilityDetailCreditsTitle": {
+    "description": "Display title for the capability.detail.credits feature flag."
+  },
+  "flagCapabilityDetailCreditsDescription": "Displays directors, creators, writers, studios or networks, and the horizontal cast rail inside Movie and Series detail views.",
+  "@flagCapabilityDetailCreditsDescription": {
+    "description": "Description for the capability.detail.credits feature flag."
+  },
+  "mediaDetailCreditsSectionTitle": "Credits & Cast",
+  "@mediaDetailCreditsSectionTitle": {
+    "description": "Section header title above the 3 Media Detail credits visibility switches."
+  },
+  "mediaDetailCreditsSectionSubtitle": "Choose which credits and cast sections appear below the synopsis on Media Detail screens.",
+  "@mediaDetailCreditsSectionSubtitle": {
+    "description": "Section header subtitle explaining the 3 Media Detail credits visibility toggles."
+  },
+  "settingsMediaDetailCreditsCapabilityDisabledHint": "Enable Media Detail Credits & Cast in Modules & Feature Flags to customize these sections.",
+  "@settingsMediaDetailCreditsCapabilityDisabledHint": {
+    "description": "Hint banner shown when capability.detail.credits is turned off in Modules & Feature Flags."
+  },
+  "mediaDetailCreditsCrewTitle": "Directors, Creators & Writers",
+  "@mediaDetailCreditsCrewTitle": {
+    "description": "Switch title toggling Directors / Creators and Writers rows on Media Detail."
+  },
+  "mediaDetailCreditsCrewSubtitle": "Show movie directors, series creators, and writers.",
+  "@mediaDetailCreditsCrewSubtitle": {
+    "description": "Switch subtitle for the Directors, Creators & Writers toggle."
+  },
+  "mediaDetailCreditsStudiosTitle": "Studios & Networks",
+  "@mediaDetailCreditsStudiosTitle": {
+    "description": "Switch title toggling Studios & Networks rows on Media Detail."
+  },
+  "mediaDetailCreditsStudiosSubtitle": "Show production studios and television networks.",
+  "@mediaDetailCreditsStudiosSubtitle": {
+    "description": "Switch subtitle for the Studios & Networks toggle."
+  },
+  "mediaDetailCreditsCastTitle": "Cast",
+  "@mediaDetailCreditsCastTitle": {
+    "description": "Switch title toggling the horizontal Cast rail on Media Detail."
+  },
+  "mediaDetailCreditsCastSubtitle": "Show the horizontal cast rail with actor portraits and character roles.",
+  "@mediaDetailCreditsCastSubtitle": {
+    "description": "Switch subtitle for the Cast rail toggle."
   }
 }

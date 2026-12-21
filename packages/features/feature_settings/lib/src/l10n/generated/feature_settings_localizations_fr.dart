@@ -1117,7 +1117,7 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
 
   @override
   String get componentsMediaDetailResetDialogMessage =>
-      'Cela réactive les 10 pastilles de métadonnées et rétablit la variante de mise en page de la Fiche média par défaut. Les composants généraux, le Thème, les Modules et les Intégrations restent intacts.';
+      'Cela réactive toutes les pastilles de métadonnées, les sections crédits et distribution, l\'aperçu bande-annonce en arrière-plan, et rétablit la variante de mise en page de la Fiche média par défaut. Les composants généraux, le Thème, les Modules et les Intégrations restent intacts.';
 
   @override
   String get componentsResetDialogConfirm => 'Réinitialiser';
@@ -1838,4 +1838,45 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
   @override
   String get errorPlayerCastVpnRelayForegroundServiceFailed =>
       'Impossible de démarrer le service d\'arrière-plan Android pour la diffusion via VPN.';
+
+  @override
+  String get flagCapabilityDetailCreditsTitle =>
+      'Crédits et distribution (détails média)';
+
+  @override
+  String get flagCapabilityDetailCreditsDescription =>
+      'Affiche les réalisateurs, créateurs, scénaristes, studios ou chaînes ainsi que le rail horizontal de la distribution dans les vues de détail des films et séries.';
+
+  @override
+  String get mediaDetailCreditsSectionTitle => 'Crédits et distribution';
+
+  @override
+  String get mediaDetailCreditsSectionSubtitle =>
+      'Choisissez les sections de crédits et de distribution affichées sous le synopsis dans les écrans de détail.';
+
+  @override
+  String get settingsMediaDetailCreditsCapabilityDisabledHint =>
+      'Activez Crédits et distribution (détails média) dans Modules et fonctionnalités pour personnaliser ces sections.';
+
+  @override
+  String get mediaDetailCreditsCrewTitle =>
+      'Réalisateurs, créateurs et scénaristes';
+
+  @override
+  String get mediaDetailCreditsCrewSubtitle =>
+      'Afficher les réalisateurs de films, créateurs de séries et scénaristes.';
+
+  @override
+  String get mediaDetailCreditsStudiosTitle => 'Studios et chaînes';
+
+  @override
+  String get mediaDetailCreditsStudiosSubtitle =>
+      'Afficher les studios de production et les chaînes de télévision.';
+
+  @override
+  String get mediaDetailCreditsCastTitle => 'Distribution';
+
+  @override
+  String get mediaDetailCreditsCastSubtitle =>
+      'Afficher le rail horizontal de la distribution avec portraits et rôles.';
 }

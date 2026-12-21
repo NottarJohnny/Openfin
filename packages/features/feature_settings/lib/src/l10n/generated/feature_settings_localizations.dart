@@ -2027,7 +2027,7 @@ abstract class FeatureSettingsLocalizations {
   /// Confirmation dialog message explaining the scope of resetting Media Detail settings.
   ///
   /// In en, this message translates to:
-  /// **'This turns all 10 Media Detail metadata pills back ON and resets the Media Detail layout variant to default. General components, Theme, Modules, and Integrations remain untouched.'**
+  /// **'This turns all Media Detail metadata pills, credits & cast toggles, and ambient trailer autoplay back ON, and resets the Media Detail layout variant to default. General components, Theme, Modules, and Integrations remain untouched.'**
   String get componentsMediaDetailResetDialogMessage;
 
   /// Confirm button label inside UI Components reset confirmation dialogs.
@@ -3241,6 +3241,72 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t start the Android background relay service for VPN casting.'**
   String get errorPlayerCastVpnRelayForegroundServiceFailed;
+
+  /// Display title for the capability.detail.credits feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Media Detail Credits & Cast'**
+  String get flagCapabilityDetailCreditsTitle;
+
+  /// Description for the capability.detail.credits feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Displays directors, creators, writers, studios or networks, and the horizontal cast rail inside Movie and Series detail views.'**
+  String get flagCapabilityDetailCreditsDescription;
+
+  /// Section header title above the 3 Media Detail credits visibility switches.
+  ///
+  /// In en, this message translates to:
+  /// **'Credits & Cast'**
+  String get mediaDetailCreditsSectionTitle;
+
+  /// Section header subtitle explaining the 3 Media Detail credits visibility toggles.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose which credits and cast sections appear below the synopsis on Media Detail screens.'**
+  String get mediaDetailCreditsSectionSubtitle;
+
+  /// Hint banner shown when capability.detail.credits is turned off in Modules & Feature Flags.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Media Detail Credits & Cast in Modules & Feature Flags to customize these sections.'**
+  String get settingsMediaDetailCreditsCapabilityDisabledHint;
+
+  /// Switch title toggling Directors / Creators and Writers rows on Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Directors, Creators & Writers'**
+  String get mediaDetailCreditsCrewTitle;
+
+  /// Switch subtitle for the Directors, Creators & Writers toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show movie directors, series creators, and writers.'**
+  String get mediaDetailCreditsCrewSubtitle;
+
+  /// Switch title toggling Studios & Networks rows on Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Studios & Networks'**
+  String get mediaDetailCreditsStudiosTitle;
+
+  /// Switch subtitle for the Studios & Networks toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show production studios and television networks.'**
+  String get mediaDetailCreditsStudiosSubtitle;
+
+  /// Switch title toggling the horizontal Cast rail on Media Detail.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast'**
+  String get mediaDetailCreditsCastTitle;
+
+  /// Switch subtitle for the Cast rail toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the horizontal cast rail with actor portraits and character roles.'**
+  String get mediaDetailCreditsCastSubtitle;
 }
 
 class _FeatureSettingsLocalizationsDelegate

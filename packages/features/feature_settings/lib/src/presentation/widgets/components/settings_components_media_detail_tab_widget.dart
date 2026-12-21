@@ -17,6 +17,7 @@ import '../../state/component_variant_preferences_view_state.dart';
 import '../../state/feature_flags_view_state.dart';
 import '../../state/media_detail_preferences_view_state.dart';
 import 'component_slot_family_card_widget.dart';
+import 'media_detail_credits_toggle_list_widget.dart';
 import 'media_detail_pills_toggle_list_widget.dart';
 import 'media_detail_trailer_settings_section_widget.dart';
 
@@ -27,10 +28,13 @@ import 'media_detail_trailer_settings_section_widget.dart';
 ///   preferences and component variant persistence.
 /// - All 10 live metadata pill visibility switches
 ///   ([MediaDetailPillsToggleListWidget]).
+/// - All 3 live Extended Metadata & Credits visibility switches
+///   ([MediaDetailCreditsToggleListWidget]).
 /// - The `media.detail` component variant selector card (when registered).
-/// - A confirmation-gated Reset to Defaults button that resets **both** all 10
-///   Media Detail pills and the `media.detail` variant without touching other
-///   tabs or Settings categories.
+/// - A confirmation-gated Reset to Defaults button that resets all 13
+///   Media Detail pill and credits toggles, the ambient trailer autoplay flag,
+///   and the `media.detail` variant without touching other tabs or Settings
+///   categories.
 /// - Extensible `UiSlotIds.settingsComponentsMediaDetail` slot entries.
 final class SettingsComponentsMediaDetailTabWidget extends ConsumerWidget {
   /// Creates a [SettingsComponentsMediaDetailTabWidget].
@@ -56,9 +60,10 @@ final class SettingsComponentsMediaDetailTabWidget extends ConsumerWidget {
     if (!isConfirmed || !context.mounted) {
       return;
     }
-    // WHY: Resetting the Media Detail tab atomically restores all 10 metadata
-    // pill switches, the ambient trailer autoplay flag (back to default ON),
-    // and the media.detail component variant while leaving other tabs intact.
+    // WHY: Resetting the Media Detail tab atomically restores all 13 metadata
+    // pill and credits switches, the ambient trailer autoplay flag (back to
+    // default ON), and the media.detail component variant while leaving other
+    // tabs intact.
     await mediaDetailNotifier.resetToDefaults();
     if (shouldResetAutoplayFlag) {
       await flagsNotifier.setFlag(
@@ -174,6 +179,8 @@ final class SettingsComponentsMediaDetailTabWidget extends ConsumerWidget {
         const MediaDetailTrailerSettingsSectionWidget(),
         const SizedBox(height: OpenfinSpacing.extraLarge),
         const MediaDetailPillsToggleListWidget(),
+        const SizedBox(height: OpenfinSpacing.extraLarge),
+        const MediaDetailCreditsToggleListWidget(),
         if (mediaDetailSlot != null) ...<Widget>[
           const SizedBox(height: OpenfinSpacing.extraLarge),
           ComponentSlotFamilyCardWidget(

@@ -1109,7 +1109,7 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
 
   @override
   String get componentsMediaDetailResetDialogMessage =>
-      'This turns all 10 Media Detail metadata pills back ON and resets the Media Detail layout variant to default. General components, Theme, Modules, and Integrations remain untouched.';
+      'This turns all Media Detail metadata pills, credits & cast toggles, and ambient trailer autoplay back ON, and resets the Media Detail layout variant to default. General components, Theme, Modules, and Integrations remain untouched.';
 
   @override
   String get componentsResetDialogConfirm => 'Reset';
@@ -1821,4 +1821,43 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   @override
   String get errorPlayerCastVpnRelayForegroundServiceFailed =>
       'Couldn\'t start the Android background relay service for VPN casting.';
+
+  @override
+  String get flagCapabilityDetailCreditsTitle => 'Media Detail Credits & Cast';
+
+  @override
+  String get flagCapabilityDetailCreditsDescription =>
+      'Displays directors, creators, writers, studios or networks, and the horizontal cast rail inside Movie and Series detail views.';
+
+  @override
+  String get mediaDetailCreditsSectionTitle => 'Credits & Cast';
+
+  @override
+  String get mediaDetailCreditsSectionSubtitle =>
+      'Choose which credits and cast sections appear below the synopsis on Media Detail screens.';
+
+  @override
+  String get settingsMediaDetailCreditsCapabilityDisabledHint =>
+      'Enable Media Detail Credits & Cast in Modules & Feature Flags to customize these sections.';
+
+  @override
+  String get mediaDetailCreditsCrewTitle => 'Directors, Creators & Writers';
+
+  @override
+  String get mediaDetailCreditsCrewSubtitle =>
+      'Show movie directors, series creators, and writers.';
+
+  @override
+  String get mediaDetailCreditsStudiosTitle => 'Studios & Networks';
+
+  @override
+  String get mediaDetailCreditsStudiosSubtitle =>
+      'Show production studios and television networks.';
+
+  @override
+  String get mediaDetailCreditsCastTitle => 'Cast';
+
+  @override
+  String get mediaDetailCreditsCastSubtitle =>
+      'Show the horizontal cast rail with actor portraits and character roles.';
 }

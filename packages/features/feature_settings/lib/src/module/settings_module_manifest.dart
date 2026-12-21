@@ -173,6 +173,14 @@ abstract final class SettingsModuleManifest {
             FeatureFlagIds.capabilityDetailTrailers,
           ],
         ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.capabilityDetailCredits,
+          scope: FeatureFlagScope.capability,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagCapabilityDetailCreditsTitle',
+          descriptionKey: 'flagCapabilityDetailCreditsDescription',
+        ),
       ],
       sections: <OpenfinSectionDescriptor>[
         OpenfinSectionDescriptor(
