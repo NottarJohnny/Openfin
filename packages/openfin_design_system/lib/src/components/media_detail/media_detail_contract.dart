@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'media_detail_action_data.dart';
 import 'media_detail_ambient_header_data.dart';
+import 'media_detail_credits_section_data.dart';
 import 'media_detail_episodes_section_data.dart';
 import 'media_detail_language_pill_data.dart';
 import 'media_detail_pill_data.dart';
@@ -49,6 +50,7 @@ final class MediaDetailContract {
     Iterable<Widget> trailingSlotActionWidgets = const <Widget>[],
     this.ambientTrailerHeader,
     this.feedbackBannerWidget,
+    this.creditsSection,
     this.episodesSection,
   }) : primaryPills = List<MediaDetailPillData>.unmodifiable(primaryPills),
        genrePills = List<MediaDetailPillData>.unmodifiable(genrePills),
@@ -148,6 +150,11 @@ final class MediaDetailContract {
   /// Optional inline feedback notice banner (for example playback placeholder
   /// or mutation error notice).
   final Widget? feedbackBannerWidget;
+
+  /// Optional Extended Metadata & Credits section (Key Credits block and
+  /// horizontal Cast rail) rendered below Synopsis/Pills and strictly before
+  /// [episodesSection]; omitted with zero vertical gap when `null` or empty.
+  final MediaDetailCreditsSectionData? creditsSection;
 
   /// Optional Series section containing seasons and episodes; `null` for
   /// movies.
