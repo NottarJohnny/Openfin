@@ -943,6 +943,54 @@ abstract class FeatureLibraryLocalizations {
   /// In en, this message translates to:
   /// **'Open Network & VPN Settings'**
   String get libraryOpenNetworkVpnAction;
+
+  /// No description provided for @libraryDetailCreditsDirectorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Director} other{Directors}}'**
+  String libraryDetailCreditsDirectorLabel(int count);
+
+  /// No description provided for @libraryDetailCreditsCreatorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Creator} other{Creators}}'**
+  String libraryDetailCreditsCreatorLabel(int count);
+
+  /// No description provided for @libraryDetailCreditsWriterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Writer} other{Writers}}'**
+  String libraryDetailCreditsWriterLabel(int count);
+
+  /// No description provided for @libraryDetailCreditsStudioLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Studio} other{Studios}}'**
+  String libraryDetailCreditsStudioLabel(int count);
+
+  /// No description provided for @libraryDetailCreditsNetworkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Network} other{Networks}}'**
+  String libraryDetailCreditsNetworkLabel(int count);
+
+  /// No description provided for @libraryDetailCreditsOverflowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String libraryDetailCreditsOverflowMore(int count);
+
+  /// No description provided for @libraryDetailCreditsCastTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast'**
+  String get libraryDetailCreditsCastTitle;
+
+  /// No description provided for @libraryDetailCreditsCastRoleSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} as {role}'**
+  String libraryDetailCreditsCastRoleSemantics(String actor, String role);
 }
 
 class _FeatureLibraryLocalizationsDelegate

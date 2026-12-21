@@ -380,6 +380,7 @@ final class _CatalogueMediaDetailContainerWidgetState
                   onSelectSeason: notifier.selectSeason,
                   onRetryEpisodes: notifier.retryLoadActiveSeasonEpisodes,
                   onToggleWatchlist: notifier.toggleWatchlist,
+                  isCreditsEnabled: flags.isDetailCreditsEnabled,
                   onWatchTrailer: onWatchTrailer,
                   ambientTrailerHeader: ambientHeaderData,
                   onOpenOnJellyfin: flags.isJellyfinCrossLinkEnabled

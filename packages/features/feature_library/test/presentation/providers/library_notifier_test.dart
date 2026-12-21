@@ -49,6 +49,7 @@ void main() {
               isPlayerEnabled: true,
               isDetailTrailersEnabled: true,
               isBackgroundTrailerAutoplayEnabled: true,
+              isDetailCreditsEnabled: true,
             );
           }),
         ],
@@ -642,6 +643,7 @@ typedef _LibraryFlagsTuple = ({
   bool isPlayerEnabled,
   bool isDetailTrailersEnabled,
   bool isBackgroundTrailerAutoplayEnabled,
+  bool isDetailCreditsEnabled,
 });
 
 final class _MutableLibraryFlagsNotifier extends Notifier<_LibraryFlagsTuple> {
@@ -652,6 +654,7 @@ final class _MutableLibraryFlagsNotifier extends Notifier<_LibraryFlagsTuple> {
     isPlayerEnabled: true,
     isDetailTrailersEnabled: true,
     isBackgroundTrailerAutoplayEnabled: true,
+    isDetailCreditsEnabled: true,
   );
 
   void setUnrelatedFlags({
@@ -665,6 +668,7 @@ final class _MutableLibraryFlagsNotifier extends Notifier<_LibraryFlagsTuple> {
       isPlayerEnabled: isPlayerEnabled,
       isDetailTrailersEnabled: isDetailTrailersEnabled,
       isBackgroundTrailerAutoplayEnabled: isBackgroundTrailerAutoplayEnabled,
+      isDetailCreditsEnabled: state.isDetailCreditsEnabled,
     );
   }
 }

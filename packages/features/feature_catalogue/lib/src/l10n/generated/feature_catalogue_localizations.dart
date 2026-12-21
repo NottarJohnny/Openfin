@@ -1207,6 +1207,54 @@ abstract class FeatureCatalogueLocalizations {
   /// In en, this message translates to:
   /// **'Open Network & VPN Settings'**
   String get catalogueOpenNetworkVpnAction;
+
+  /// No description provided for @catalogueDetailCreditsDirectorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Director} other{Directors}}'**
+  String catalogueDetailCreditsDirectorLabel(int count);
+
+  /// No description provided for @catalogueDetailCreditsCreatorLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Creator} other{Creators}}'**
+  String catalogueDetailCreditsCreatorLabel(int count);
+
+  /// No description provided for @catalogueDetailCreditsWriterLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Writer} other{Writers}}'**
+  String catalogueDetailCreditsWriterLabel(int count);
+
+  /// No description provided for @catalogueDetailCreditsStudioLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Studio} other{Studios}}'**
+  String catalogueDetailCreditsStudioLabel(int count);
+
+  /// No description provided for @catalogueDetailCreditsNetworkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Network} other{Networks}}'**
+  String catalogueDetailCreditsNetworkLabel(int count);
+
+  /// No description provided for @catalogueDetailCreditsOverflowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'+{count} more'**
+  String catalogueDetailCreditsOverflowMore(int count);
+
+  /// No description provided for @catalogueDetailCreditsCastTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast'**
+  String get catalogueDetailCreditsCastTitle;
+
+  /// No description provided for @catalogueDetailCreditsCastRoleSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{actor} as {role}'**
+  String catalogueDetailCreditsCastRoleSemantics(String actor, String role);
 }
 
 class _FeatureCatalogueLocalizationsDelegate

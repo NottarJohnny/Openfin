@@ -5,6 +5,7 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 import '../../../domain/library_season_watched_policy.dart';
 import '../../../l10n/generated/feature_library_localizations.dart';
 import '../../providers/library_media_detail_view_state.dart';
+import 'library_media_credits_contract_mapper.dart';
 
 /// Pure presentation mapper translating [LibraryMediaDetailViewState], live
 /// [MediaDetailDisplayPreferences], and [FeatureLibraryLocalizations] into
@@ -25,6 +26,7 @@ abstract final class LibraryMediaDetailContractMapper {
     ValueChanged<JellyfinSeasonItem>? onToggleSeasonPlayed,
     void Function(String itemId, String mediaSourceId)? onSelectMediaSource,
     bool isPlayerEnabled = true,
+    bool isCreditsEnabled = true,
     VoidCallback? onWatchTrailer,
     MediaDetailAmbientHeaderData? ambientTrailerHeader,
     Widget? feedbackBannerWidget,
@@ -155,6 +157,14 @@ abstract final class LibraryMediaDetailContractMapper {
             ),
         ];
 
+    final MediaDetailCreditsSectionData? creditsSection =
+        LibraryMediaCreditsContractMapper.mapToSectionData(
+          credits: detail.credits,
+          preferences: preferences,
+          isCreditsCapabilityEnabled: isCreditsEnabled,
+          localizations: localizations,
+        );
+
     final MediaDetailEpisodesSectionData? episodesSection = detail.isSeries
         ? _buildEpisodesSection(
             state: state,
@@ -216,6 +226,7 @@ abstract final class LibraryMediaDetailContractMapper {
       secondaryActions: secondaryActions,
       ambientTrailerHeader: ambientTrailerHeader,
       feedbackBannerWidget: feedbackBannerWidget,
+      creditsSection: creditsSection,
       episodesSection: episodesSection,
     );
   }

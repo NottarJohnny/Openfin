@@ -51,6 +51,7 @@ void main() {
             isPlayerEnabled: isPlayerEnabled,
             isDetailTrailersEnabled: true,
             isBackgroundTrailerAutoplayEnabled: true,
+            isDetailCreditsEnabled: true,
           )),
           libraryMediaDetailPreferencesProvider.overrideWith(
             (Ref ref) => ref.watch(testPreferencesProvider),

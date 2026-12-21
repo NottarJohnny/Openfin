@@ -261,5 +261,65 @@
   "libraryVpnDisconnectedMessage": "Your WireGuard tunnel is currently disconnected. Connect the tunnel in Network & VPN or switch to Web mode to browse your library.",
   "libraryMissingModeUrlTitle": "Server URL required for active mode",
   "libraryMissingModeUrlMessage": "No Jellyfin server URL is configured for the current transport mode. Edit your server URLs in Settings → Integrations.",
-  "libraryOpenNetworkVpnAction": "Open Network & VPN Settings"
+  "libraryOpenNetworkVpnAction": "Open Network & VPN Settings",
+  "libraryDetailCreditsDirectorLabel": "{count, plural, =1{Director} other{Directors}}",
+  "@libraryDetailCreditsDirectorLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailCreditsCreatorLabel": "{count, plural, =1{Creator} other{Creators}}",
+  "@libraryDetailCreditsCreatorLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailCreditsWriterLabel": "{count, plural, =1{Writer} other{Writers}}",
+  "@libraryDetailCreditsWriterLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailCreditsStudioLabel": "{count, plural, =1{Studio} other{Studios}}",
+  "@libraryDetailCreditsStudioLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailCreditsNetworkLabel": "{count, plural, =1{Network} other{Networks}}",
+  "@libraryDetailCreditsNetworkLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailCreditsOverflowMore": "+{count} more",
+  "@libraryDetailCreditsOverflowMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDetailCreditsCastTitle": "Cast",
+  "libraryDetailCreditsCastRoleSemantics": "{actor} as {role}",
+  "@libraryDetailCreditsCastRoleSemantics": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  }
 }

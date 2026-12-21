@@ -140,5 +140,13 @@
   "libraryVpnDisconnectedMessage": "Votre tunnel WireGuard est déconnecté. Connectez le tunnel dans Réseau & VPN ou passez en mode Web pour accéder à votre bibliothèque.",
   "libraryMissingModeUrlTitle": "URL du serveur requise pour le mode actif",
   "libraryMissingModeUrlMessage": "Aucune URL Jellyfin n'est configurée pour le mode de transport actuel. Modifiez les URL du serveur dans Paramètres → Intégrations.",
-  "libraryOpenNetworkVpnAction": "Ouvrir Réseau & VPN"
+  "libraryOpenNetworkVpnAction": "Ouvrir Réseau & VPN",
+  "libraryDetailCreditsDirectorLabel": "{count, plural, =1{Réalisateur} other{Réalisateurs}}",
+  "libraryDetailCreditsCreatorLabel": "{count, plural, =1{Créateur} other{Créateurs}}",
+  "libraryDetailCreditsWriterLabel": "{count, plural, =1{Scénariste} other{Scénaristes}}",
+  "libraryDetailCreditsStudioLabel": "{count, plural, =1{Studio} other{Studios}}",
+  "libraryDetailCreditsNetworkLabel": "{count, plural, =1{Chaîne} other{Chaînes}}",
+  "libraryDetailCreditsOverflowMore": "+{count} autres",
+  "libraryDetailCreditsCastTitle": "Distribution",
+  "libraryDetailCreditsCastRoleSemantics": "{actor} dans le rôle de {role}"
 }

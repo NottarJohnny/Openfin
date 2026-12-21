@@ -652,4 +652,72 @@ class FeatureCatalogueLocalizationsFr extends FeatureCatalogueLocalizations {
 
   @override
   String get catalogueOpenNetworkVpnAction => 'Ouvrir Réseau & VPN';
+
+  @override
+  String catalogueDetailCreditsDirectorLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Réalisateurs',
+      one: 'Réalisateur',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogueDetailCreditsCreatorLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Créateurs',
+      one: 'Créateur',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogueDetailCreditsWriterLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Scénaristes',
+      one: 'Scénariste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogueDetailCreditsStudioLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Studios',
+      one: 'Studio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogueDetailCreditsNetworkLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Chaînes',
+      one: 'Chaîne',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogueDetailCreditsOverflowMore(int count) {
+    return '+$count autres';
+  }
+
+  @override
+  String get catalogueDetailCreditsCastTitle => 'Distribution';
+
+  @override
+  String catalogueDetailCreditsCastRoleSemantics(String actor, String role) {
+    return '$actor dans le rôle de $role';
+  }
 }

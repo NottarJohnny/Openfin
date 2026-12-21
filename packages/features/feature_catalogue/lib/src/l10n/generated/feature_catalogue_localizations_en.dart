@@ -639,4 +639,72 @@ class FeatureCatalogueLocalizationsEn extends FeatureCatalogueLocalizations {
 
   @override
   String get catalogueOpenNetworkVpnAction => 'Open Network & VPN Settings';
+
+  @override
+  String catalogueDetailCreditsDirectorLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Directors',
+      one: 'Director',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogueDetailCreditsCreatorLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Creators',
+      one: 'Creator',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogueDetailCreditsWriterLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Writers',
+      one: 'Writer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogueDetailCreditsStudioLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Studios',
+      one: 'Studio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogueDetailCreditsNetworkLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Networks',
+      one: 'Network',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String catalogueDetailCreditsOverflowMore(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String get catalogueDetailCreditsCastTitle => 'Cast';
+
+  @override
+  String catalogueDetailCreditsCastRoleSemantics(String actor, String role) {
+    return '$actor as $role';
+  }
 }

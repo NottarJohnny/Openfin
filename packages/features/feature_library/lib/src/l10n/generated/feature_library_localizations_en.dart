@@ -505,4 +505,72 @@ class FeatureLibraryLocalizationsEn extends FeatureLibraryLocalizations {
 
   @override
   String get libraryOpenNetworkVpnAction => 'Open Network & VPN Settings';
+
+  @override
+  String libraryDetailCreditsDirectorLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Directors',
+      one: 'Director',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryDetailCreditsCreatorLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Creators',
+      one: 'Creator',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryDetailCreditsWriterLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Writers',
+      one: 'Writer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryDetailCreditsStudioLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Studios',
+      one: 'Studio',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryDetailCreditsNetworkLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Networks',
+      one: 'Network',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryDetailCreditsOverflowMore(int count) {
+    return '+$count more';
+  }
+
+  @override
+  String get libraryDetailCreditsCastTitle => 'Cast';
+
+  @override
+  String libraryDetailCreditsCastRoleSemantics(String actor, String role) {
+    return '$actor as $role';
+  }
 }

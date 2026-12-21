@@ -63,6 +63,7 @@ final class LibraryMediaDetailNotifier
             bool isPlayerEnabled,
             bool isDetailTrailersEnabled,
             bool isBackgroundTrailerAutoplayEnabled,
+            bool isDetailCreditsEnabled,
           })
           flags,
         ) => flags.isDetailTrailersEnabled,
