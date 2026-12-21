@@ -16,9 +16,13 @@
 /// and desktop controls, title bars, pause icons, spinners, and watermarks.
 abstract final class YoutubeEmbedScriptBuilder {
   /// Canonical HTTPS Referer header preventing YouTube Error 153 on Android and
-  /// iOS WebViews.
+  /// iOS mobile WebViews.
   static const String refererHeaderValue =
       'https://com.openfin.openfin_mobile/';
+
+  /// Canonical HTTPS Referer header preventing YouTube Error 153 on Android TV,
+  /// Google TV, and Fire TV WebViews (`apps/openfin_tv`).
+  static const String tvRefererHeaderValue = 'https://com.openfin.openfin_tv/';
 
   /// JavaScript channel name registered on `WebViewController`.
   static const String bridgeChannelName = 'OpenfinYoutubeBridge';

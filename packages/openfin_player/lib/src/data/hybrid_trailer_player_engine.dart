@@ -21,14 +21,17 @@ import 'youtube_iframe_player_engine.dart';
 final class HybridTrailerPlayerEngine implements OpenfinPlayerEngine {
   /// Creates a [HybridTrailerPlayerEngine].
   ///
-  /// Supply [mediaKitProfile] and [emitYoutubeProgressEvents] to distinguish
-  /// lightweight ambient detail-header previews from fullscreen trailer
-  /// playback.
+  /// Supply [mediaKitProfile], [emitYoutubeProgressEvents], and
+  /// [youtubeRefererHeaderValue] to distinguish lightweight ambient
+  /// detail-header previews from fullscreen trailer playback and mobile vs TV
+  /// application IDs.
   HybridTrailerPlayerEngine({
     OpenfinPlayerEngine Function()? createMediaKitEngine,
     OpenfinPlayerEngine Function()? createYoutubeEngine,
     this.mediaKitProfile = MediaKitEngineProfile.fullPlayback,
     this.emitYoutubeProgressEvents = true,
+    this.youtubeRefererHeaderValue =
+        YoutubeEmbedScriptBuilder.refererHeaderValue,
   }) : _createMediaKitEngine =
            createMediaKitEngine ??
            (() => MediaKitPlayerEngine(profile: mediaKitProfile)),
@@ -36,6 +39,7 @@ final class HybridTrailerPlayerEngine implements OpenfinPlayerEngine {
            createYoutubeEngine ??
            (() => YoutubeIframePlayerEngine(
              emitProgressEvents: emitYoutubeProgressEvents,
+             refererHeaderValue: youtubeRefererHeaderValue,
            ));
 
   /// Buffer profile applied when instantiating a default [MediaKitPlayerEngine].
@@ -45,6 +49,11 @@ final class HybridTrailerPlayerEngine implements OpenfinPlayerEngine {
   /// progress messages across the JS-to-Dart bridge (`false` for ambient
   /// trailers without a timeline scrubber).
   final bool emitYoutubeProgressEvents;
+
+  /// HTTPS `Referer` header forwarded to default [YoutubeIframePlayerEngine]
+  /// delegates (mobile default or [YoutubeEmbedScriptBuilder.tvRefererHeaderValue]
+  /// on `apps/openfin_tv`).
+  final String youtubeRefererHeaderValue;
 
   final OpenfinPlayerEngine Function() _createMediaKitEngine;
   final OpenfinPlayerEngine Function() _createYoutubeEngine;
