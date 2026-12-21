@@ -24,6 +24,7 @@ All contributors (human and AI) **MUST** follow the detailed rules in `.agents/r
 Project context documents:
 - [docs/VISION.md](./docs/VISION.md) — Product vision and UX principles
 - [docs/ROADMAP.md](./docs/ROADMAP.md) — Phased implementation roadmap
+- [docs/BUILD.md](./docs/BUILD.md) — Full application build (including native WireGuard engine) and device deployment guide
 - [docs/adr/](./docs/adr/) — Architecture Decision Records
 - [specs/](./specs/) — Archived human-approved Implementation Plans (`specs/<issue-id>-<kebab-slug>.md`)
 
@@ -58,12 +59,16 @@ The primary agent acts as the **Orchestrator**. For every new feature or signifi
 
 ---
 
-## 4. Standard Workspace Commands (Once Melos Is Bootstrapped)
+## 4. Standard Workspace Commands & Full App Builds
 
 ```bash
 melos bootstrap                                   # Link packages and fetch dependencies
 melos run format:check                            # Verify dart format across all packages
+melos run verify:boundaries                       # Enforce package dependency boundaries & barrel-only imports
 melos run analyze                                 # Run dart analyze (0 warnings, 0 errors required)
 melos run test                                    # Execute unit and widget tests
-melos run build_runner                            # Run Freezed / JSON / Riverpod code generation
 ```
+
+### Full Mobile Build & Device Deployment (`openfin-build-deploy`)
+- Whenever building or deploying `apps/openfin_mobile` (especially from a fresh clone or sibling Git worktree), agents **MUST** activate the [`openfin-build-deploy`](./.agents/skills/openfin-build-deploy/SKILL.md) skill and follow [docs/BUILD.md](./docs/BUILD.md).
+- **Mandatory prerequisite:** Compile the gitignored userspace WireGuard native library (`tool/build_wireguard_native.ps1 -Target android` on Windows, or `./tool/build_wireguard_native.sh android|ios` on macOS/Linux) **before** running `flutter build` / `flutter run`, otherwise WireGuard VPN transport will report that it is not built for the target platform.

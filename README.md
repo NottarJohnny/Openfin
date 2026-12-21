@@ -9,4 +9,4 @@ Openfin is a modular, client-direct **Jellyfin + Seerr** media client built with
 
 ## Documentation
 
-- [Product Vision](./docs/VISION.md) • [Implementation Roadmap](./docs/ROADMAP.md) • [Architecture Decision Records](./docs/adr/) • [Changelog](./CHANGELOG.md) • [Contributor & Agent Governance](./AGENTS.md)
+- [Product Vision](./docs/VISION.md) • [Implementation Roadmap](./docs/ROADMAP.md) • [Build & Deployment Guide](./docs/BUILD.md) • [Architecture Decision Records](./docs/adr/) • [Changelog](./CHANGELOG.md) • [Contributor & Agent Governance](./AGENTS.md)
