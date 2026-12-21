@@ -2,6 +2,7 @@ import 'package:openfin_core/openfin_core.dart';
 
 import '../dtos/jellyfin_media_detail_dto.dart';
 import 'jellyfin_image_url_builder.dart';
+import 'jellyfin_media_credits_mapper.dart';
 import 'jellyfin_media_source_option_mapper.dart';
 import 'jellyfin_media_stream_parser.dart';
 import 'jellyfin_trailer_mapper.dart';
@@ -101,6 +102,12 @@ abstract final class JellyfinMediaDetailMapper {
       localTrailerCount: dto.localTrailerCount > 0 ? dto.localTrailerCount : 0,
       remoteTrailers: JellyfinTrailerMapper.mapRemoteTrailers(
         dto.remoteTrailers,
+      ),
+      credits: JellyfinMediaCreditsMapper.toDomain(
+        people: dto.people,
+        studios: dto.studios,
+        isSeries: isSeries,
+        canonicalServerUrl: canonicalServerUrl,
       ),
     );
   }
