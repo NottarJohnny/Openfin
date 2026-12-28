@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../components/focus/glass_focus_frame_widget.dart';
 import '../components/surfaces/glass_surface_widget.dart';
 import '../theme/openfin_theme_context_extension.dart';
 import '../tokens/glass_surface_level.dart';
@@ -114,12 +115,14 @@ final class AdaptiveMasterDetailScaffold extends StatelessWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            OpenfinSpacing.small,
-            OpenfinSpacing.extraSmall,
-            OpenfinSpacing.small,
-            OpenfinSpacing.small,
-          ),
+          padding: context.isTvFormFactor
+              ? EdgeInsets.zero
+              : const EdgeInsets.fromLTRB(
+                  OpenfinSpacing.small,
+                  OpenfinSpacing.extraSmall,
+                  OpenfinSpacing.small,
+                  OpenfinSpacing.small,
+                ),
           child: Stack(
             fit: StackFit.expand,
             children: <Widget>[
@@ -181,42 +184,47 @@ final class AdaptiveMasterDetailScaffold extends StatelessWidget {
             label: compactBackTooltip,
             child: Tooltip(
               message: compactBackTooltip,
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: OpenfinRadius.pill,
-                  onTap: onCompactDetailClosed,
-                  child: GlassSurfaceWidget(
-                    level: GlassSurfaceLevel.subtle,
-                    enableBlur: false,
+              child: GlassFocusFrameWidget(
+                borderRadius: OpenfinRadius.pill,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
                     borderRadius: OpenfinRadius.pill,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: OpenfinSpacing.small,
-                      vertical: OpenfinSpacing.extraSmall,
-                    ),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minWidth: OpenfinSpacing.minimumTouchTarget,
-                        minHeight:
-                            OpenfinSpacing.minimumTouchTarget -
-                            OpenfinSpacing.medium,
+                    onTap: onCompactDetailClosed,
+                    child: GlassSurfaceWidget(
+                      level: GlassSurfaceLevel.subtle,
+                      enableBlur: false,
+                      borderRadius: OpenfinRadius.pill,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: OpenfinSpacing.small,
+                        vertical: OpenfinSpacing.extraSmall,
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Icon(
-                            Icons.arrow_back_rounded,
-                            size: OpenfinSpacing.standardIconSize,
-                            color: colorScheme.onSurface,
-                          ),
-                          const SizedBox(width: OpenfinSpacing.extraExtraSmall),
-                          Text(
-                            compactBackLabel,
-                            style: textTheme.labelLarge?.copyWith(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: OpenfinSpacing.minimumTouchTarget,
+                          minHeight:
+                              OpenfinSpacing.minimumTouchTarget -
+                              OpenfinSpacing.medium,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Icon(
+                              Icons.arrow_back_rounded,
+                              size: OpenfinSpacing.standardIconSize,
                               color: colorScheme.onSurface,
                             ),
-                          ),
-                        ],
+                            const SizedBox(
+                              width: OpenfinSpacing.extraExtraSmall,
+                            ),
+                            Text(
+                              compactBackLabel,
+                              style: textTheme.labelLarge?.copyWith(
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -255,6 +263,17 @@ final class AdaptiveMasterDetailScaffold extends StatelessWidget {
         : OpenfinSpacing.medium;
     final Widget activeDetailPaneChild =
         detail ?? emptyDetail ?? const SizedBox.shrink();
+    // WHY: On TV form factor, the hosting TV shell already owns overscan and
+    // outer shell padding so split panes match the Left Navigation Rail height
+    // pixel-for-pixel.
+    final EdgeInsets outerPadding = context.isTvFormFactor
+        ? EdgeInsets.zero
+        : EdgeInsets.fromLTRB(
+            outerHorizontalPadding,
+            OpenfinSpacing.small,
+            outerHorizontalPadding,
+            OpenfinSpacing.medium,
+          );
 
     return SafeArea(
       bottom: false,
@@ -264,28 +283,27 @@ final class AdaptiveMasterDetailScaffold extends StatelessWidget {
             maxWidth: OpenfinSpacing.expandedMaxContentWidth,
           ),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              outerHorizontalPadding,
-              OpenfinSpacing.small,
-              outerHorizontalPadding,
-              OpenfinSpacing.medium,
-            ),
+            padding: outerPadding,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Expanded(
                   flex: OpenfinSpacing.masterPaneFlex,
-                  child: GlassSurfaceWidget(
-                    borderRadius: OpenfinRadius.pane,
-                    child: master,
+                  child: FocusTraversalGroup(
+                    child: GlassSurfaceWidget(
+                      borderRadius: OpenfinRadius.pane,
+                      child: master,
+                    ),
                   ),
                 ),
                 SizedBox(width: paneGutter),
                 Expanded(
                   flex: OpenfinSpacing.detailPaneFlex,
-                  child: GlassSurfaceWidget(
-                    borderRadius: OpenfinRadius.pane,
-                    child: activeDetailPaneChild,
+                  child: FocusTraversalGroup(
+                    child: GlassSurfaceWidget(
+                      borderRadius: OpenfinRadius.pane,
+                      child: activeDetailPaneChild,
+                    ),
                   ),
                 ),
               ],

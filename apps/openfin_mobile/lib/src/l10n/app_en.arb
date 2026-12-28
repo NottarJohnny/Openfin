@@ -191,6 +191,10 @@
   "@errorFeatureFlagNotFound": {
     "description": "Localized error message when toggling an unknown feature flag."
   },
+  "errorFeatureFlagUnsupportedOnPlatform": "This feature flag is not available on this platform.",
+  "@errorFeatureFlagUnsupportedOnPlatform": {
+    "description": "Localized error message when attempting to toggle a feature flag outside its supported platform."
+  },
   "errorPreferencesStorageCorrupted": "Some saved local preferences were corrupted and have been restored to safe defaults.",
   "@errorPreferencesStorageCorrupted": {
     "description": "Localized notice when corrupted local preferences are safely recovered."

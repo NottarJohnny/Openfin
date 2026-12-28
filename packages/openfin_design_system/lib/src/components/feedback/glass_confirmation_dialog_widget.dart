@@ -17,6 +17,7 @@ final class GlassConfirmationDialogWidget extends StatelessWidget {
     required this.confirmLabel,
     required this.cancelLabel,
     this.icon,
+    this.autofocusCancel = true,
     super.key,
   });
 
@@ -39,6 +40,10 @@ final class GlassConfirmationDialogWidget extends StatelessWidget {
   /// Optional leading icon rendered beside [title].
   final IconData? icon;
 
+  /// Requests initial D-Pad focus on the Cancel button when `true` (default)
+  /// so destructive or exit confirmations are never triggered accidentally.
+  final bool autofocusCancel;
+
   /// Displays a [GlassConfirmationDialogWidget] modally and resolves to `true`
   /// when the user confirms or `false` when dismissed/cancelled.
   static Future<bool> show({
@@ -48,6 +53,7 @@ final class GlassConfirmationDialogWidget extends StatelessWidget {
     required String confirmLabel,
     required String cancelLabel,
     IconData? icon,
+    bool autofocusCancel = true,
   }) async {
     final bool? confirmed = await showDialog<bool>(
       context: context,
@@ -58,6 +64,7 @@ final class GlassConfirmationDialogWidget extends StatelessWidget {
           confirmLabel: confirmLabel,
           cancelLabel: cancelLabel,
           icon: icon,
+          autofocusCancel: autofocusCancel,
         );
       },
     );
@@ -111,20 +118,23 @@ final class GlassConfirmationDialogWidget extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: OpenfinSpacing.large),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: <Widget>[
-                  GlassActionButtonWidget(
-                    label: cancelLabel,
-                    variant: GlassButtonVariant.secondary,
-                    onPressed: () => Navigator.of(context).pop(false),
-                  ),
-                  const SizedBox(width: OpenfinSpacing.small),
-                  GlassActionButtonWidget(
-                    label: confirmLabel,
-                    onPressed: () => Navigator.of(context).pop(true),
-                  ),
-                ],
+              FocusTraversalGroup(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: <Widget>[
+                    GlassActionButtonWidget(
+                      label: cancelLabel,
+                      variant: GlassButtonVariant.secondary,
+                      autofocus: autofocusCancel,
+                      onPressed: () => Navigator.of(context).pop(false),
+                    ),
+                    const SizedBox(width: OpenfinSpacing.small),
+                    GlassActionButtonWidget(
+                      label: confirmLabel,
+                      onPressed: () => Navigator.of(context).pop(true),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

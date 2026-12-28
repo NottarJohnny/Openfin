@@ -16,6 +16,7 @@ final class FeatureFlagState {
     required this.storedEnabled,
     required this.effectiveEnabled,
     Iterable<String> disabledByParentFlagIds = const <String>[],
+    this.isSupportedOnActivePlatform = true,
   }) : disabledByParentFlagIds = List<String>.unmodifiable(
          disabledByParentFlagIds,
        );
@@ -24,17 +25,24 @@ final class FeatureFlagState {
   final FeatureFlagDefinition definition;
 
   /// Persisted (or default) boolean preference before parent dependency
-  /// cascading is applied.
+  /// cascading is applied. Always `false` when [isSupportedOnActivePlatform]
+  /// is `false`.
   final bool storedEnabled;
 
   /// Effective runtime boolean state evaluated by the shell, router, and UI
-  /// slots (`true` only when enabled AND all parent flags are effectively
-  /// enabled, or when `definition.isCoreRequired` is `true`).
+  /// slots (`true` only when [isSupportedOnActivePlatform] is `true`, enabled,
+  /// AND all parent flags are effectively enabled, or when
+  /// `definition.isCoreRequired` is `true` on a supported platform).
   final bool effectiveEnabled;
 
   /// Unmodifiable list of parent flag IDs that are currently disabling this
   /// flag via `dependsOnFlags`.
   final List<String> disabledByParentFlagIds;
+
+  /// Whether this flag is applicable to the currently running
+  /// `OpenfinAppPlatform` (`false` hides it from Settings and forces
+  /// `effectiveEnabled == false`).
+  final bool isSupportedOnActivePlatform;
 
   /// Returns `true` when this flag is locked inactive because at least one
   /// parent flag in `definition.dependsOnFlags` is effectively disabled.
@@ -42,7 +50,9 @@ final class FeatureFlagState {
 
   /// Returns `true` when this flag can be toggled by the user in Settings.
   bool get canToggle =>
-      !definition.isCoreRequired && !isLockedByParentDependency;
+      isSupportedOnActivePlatform &&
+      !definition.isCoreRequired &&
+      !isLockedByParentDependency;
 
   @override
   bool operator ==(Object other) {
@@ -53,6 +63,7 @@ final class FeatureFlagState {
         other.definition != definition ||
         other.storedEnabled != storedEnabled ||
         other.effectiveEnabled != effectiveEnabled ||
+        other.isSupportedOnActivePlatform != isSupportedOnActivePlatform ||
         other.disabledByParentFlagIds.length !=
             disabledByParentFlagIds.length) {
       return false;
@@ -72,6 +83,7 @@ final class FeatureFlagState {
     storedEnabled,
     effectiveEnabled,
     Object.hashAll(disabledByParentFlagIds),
+    isSupportedOnActivePlatform,
   );
 
   @override
@@ -80,6 +92,7 @@ final class FeatureFlagState {
         'id: ${definition.id}, '
         'storedEnabled: $storedEnabled, '
         'effectiveEnabled: $effectiveEnabled, '
+        'isSupportedOnActivePlatform: $isSupportedOnActivePlatform, '
         'disabledByParentFlagIds: $disabledByParentFlagIds'
         ')';
   }

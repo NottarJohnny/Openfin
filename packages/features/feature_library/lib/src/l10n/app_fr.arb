@@ -58,6 +58,7 @@
   "libraryReauthenticateAction": "Ouvrir les Paramètres",
   "libraryRetryAction": "Réessayer",
   "libraryRefreshAction": "Actualiser",
+  "libraryRefreshTooltip": "Actualiser la bibliothèque",
   "libraryNoMovieLibrariesTitle": "Aucune bibliothèque de films trouvée",
   "libraryNoMovieLibrariesMessage": "Aucune bibliothèque de films Jellyfin n’est disponible pour votre compte.",
   "libraryNoSeriesLibrariesTitle": "Aucune bibliothèque de séries trouvée",

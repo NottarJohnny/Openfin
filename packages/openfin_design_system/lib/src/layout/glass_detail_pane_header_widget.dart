@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../components/focus/glass_focus_frame_widget.dart';
 import '../components/surfaces/glass_surface_widget.dart';
 import '../tokens/glass_surface_level.dart';
 import '../tokens/openfin_radius.dart';
@@ -62,48 +63,51 @@ final class GlassDetailPaneHeaderWidget extends StatelessWidget {
             label: closeTooltip,
             child: Tooltip(
               message: closeTooltip,
-              child: Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  borderRadius: OpenfinRadius.pill,
-                  onTap: onClose,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      minWidth: OpenfinSpacing.minimumTouchTarget,
-                      minHeight: OpenfinSpacing.minimumTouchTarget,
-                    ),
-                    child: Center(
-                      child: GlassSurfaceWidget(
-                        level: GlassSurfaceLevel.subtle,
-                        enableBlur: false,
-                        borderRadius: OpenfinRadius.pill,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: closeLabel != null
-                              ? OpenfinSpacing.small
-                              : OpenfinSpacing.extraSmall,
-                          vertical: OpenfinSpacing.extraSmall,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Icon(
-                              Icons.close_rounded,
-                              size: OpenfinSpacing.standardIconSize,
-                              color: colorScheme.onSurface,
-                            ),
-                            if (closeLabel != null &&
-                                closeLabel!.trim().isNotEmpty) ...<Widget>[
-                              const SizedBox(
-                                width: OpenfinSpacing.extraExtraSmall,
+              child: GlassFocusFrameWidget(
+                borderRadius: OpenfinRadius.pill,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    borderRadius: OpenfinRadius.pill,
+                    onTap: onClose,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: OpenfinSpacing.minimumTouchTarget,
+                        minHeight: OpenfinSpacing.minimumTouchTarget,
+                      ),
+                      child: Center(
+                        child: GlassSurfaceWidget(
+                          level: GlassSurfaceLevel.subtle,
+                          enableBlur: false,
+                          borderRadius: OpenfinRadius.pill,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: closeLabel != null
+                                ? OpenfinSpacing.small
+                                : OpenfinSpacing.extraSmall,
+                            vertical: OpenfinSpacing.extraSmall,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Icon(
+                                Icons.close_rounded,
+                                size: OpenfinSpacing.standardIconSize,
+                                color: colorScheme.onSurface,
                               ),
-                              Text(
-                                closeLabel!,
-                                style: textTheme.labelLarge?.copyWith(
-                                  color: colorScheme.onSurface,
+                              if (closeLabel != null &&
+                                  closeLabel!.trim().isNotEmpty) ...<Widget>[
+                                const SizedBox(
+                                  width: OpenfinSpacing.extraExtraSmall,
                                 ),
-                              ),
+                                Text(
+                                  closeLabel!,
+                                  style: textTheme.labelLarge?.copyWith(
+                                    color: colorScheme.onSurface,
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ),
                     ),

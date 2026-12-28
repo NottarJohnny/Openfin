@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../layout/adaptive_detail_presentation_mode.dart';
 import '../layout/glass_dock_inset_scope.dart';
+import '../layout/openfin_layout_scope.dart';
 import '../tokens/openfin_breakpoint.dart';
+import '../tokens/openfin_form_factor.dart';
 import 'openfin_glass_theme_extension.dart';
 import 'openfin_theme_builder.dart';
 import 'openfin_theme_configuration.dart';
@@ -60,4 +63,18 @@ extension OpenfinThemeContextExtension on BuildContext {
   /// Returns the bottom clearance (in logical pixels) required for scrollable
   /// content to clear `FloatingGlassDockWidget`.
   double get openfinDockBottomInset => GlassDockInsetScope.of(this);
+
+  /// Returns the active UI [OpenfinFormFactor] published by
+  /// [OpenfinLayoutScope] (`touch` by default).
+  OpenfinFormFactor get openfinFormFactor =>
+      OpenfinLayoutScope.formFactorOf(this);
+
+  /// Returns `true` when running inside the 10-foot television form factor
+  /// (`apps/openfin_tv`).
+  bool get isTvFormFactor => openfinFormFactor == OpenfinFormFactor.tv;
+
+  /// Returns the default [AdaptiveDetailPresentationMode] configured by
+  /// [OpenfinLayoutScope] for media browse screens.
+  AdaptiveDetailPresentationMode get openfinDefaultMediaDetailMode =>
+      OpenfinLayoutScope.defaultMediaDetailModeOf(this);
 }

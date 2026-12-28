@@ -2195,5 +2195,41 @@
   "mediaDetailCreditsCastSubtitle": "Show the horizontal cast rail with actor portraits and character roles.",
   "@mediaDetailCreditsCastSubtitle": {
     "description": "Switch subtitle for the Cast rail toggle."
+  },
+  "flagTvOverscanSafeAreaTitle": "TV Overscan Safe Area",
+  "@flagTvOverscanSafeAreaTitle": {
+    "description": "Display title for the tv.feature.overscan_safe_area feature flag."
+  },
+  "flagTvOverscanSafeAreaDescription": "Adds a 5% safe margin (48dp × 27dp) around the TV interface to prevent edge clipping on television displays.",
+  "@flagTvOverscanSafeAreaDescription": {
+    "description": "Description for the tv.feature.overscan_safe_area feature flag."
+  },
+  "flagTvCollapsibleNavigationRailTitle": "Collapsible TV Navigation Rail",
+  "@flagTvCollapsibleNavigationRailTitle": {
+    "description": "Display title for the tv.feature.collapsible_navigation_rail feature flag."
+  },
+  "flagTvCollapsibleNavigationRailDescription": "Automatically collapses the left navigation rail to compact icons while browsing content and expands it with labels when focused.",
+  "@flagTvCollapsibleNavigationRailDescription": {
+    "description": "Description for the tv.feature.collapsible_navigation_rail feature flag."
+  },
+  "tvOverscanSectionTitle": "TV Display Safe Area",
+  "@tvOverscanSectionTitle": {
+    "description": "Section title above the TV Overscan Safe Area toggle in Settings → Appearance → Accessibility."
+  },
+  "tvOverscanSwitchTitle": "TV Overscan Safe Area",
+  "@tvOverscanSwitchTitle": {
+    "description": "Switch title toggling the 5% TV overscan safe margin."
+  },
+  "tvOverscanSwitchSubtitle": "Keep a 5% margin (48dp × 27dp) around the screen. Turn off for zero-overscan TVs and emulators.",
+  "@tvOverscanSwitchSubtitle": {
+    "description": "Switch subtitle explaining TV overscan margin and zero-overscan displays."
+  },
+  "wireguardSetupSubtitleManualOnly": "Paste a WireGuard .conf configuration or enter your tunnel settings manually.",
+  "@wireguardSetupSubtitleManualOnly": {
+    "description": "Subtitle shown in WireGuard setup on TV when only Paste and Manual Entry methods are available."
+  },
+  "errorFeatureFlagUnsupportedOnPlatform": "This feature flag is not available on this platform.",
+  "@errorFeatureFlagUnsupportedOnPlatform": {
+    "description": "Localized error shown when attempting to toggle a feature flag outside its supported platform."
   }
 }

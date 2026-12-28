@@ -357,6 +357,9 @@ class FeatureCatalogueLocalizationsEn extends FeatureCatalogueLocalizations {
   String get catalogueRefreshAction => 'Refresh';
 
   @override
+  String get catalogueRefreshTooltip => 'Refresh catalogue';
+
+  @override
   String get catalogueErrorOffline =>
       'Could not reach your Seerr server. Check your network connection and server address.';
 

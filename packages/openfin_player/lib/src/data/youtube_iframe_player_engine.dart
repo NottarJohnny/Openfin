@@ -29,10 +29,13 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
   ///
   /// Supply [webViewController] in tests to avoid host platform WebView
   /// allocation. Set [emitProgressEvents] to `false` for ambient previews that
-  /// do not display a timeline scrubber.
+  /// do not display a timeline scrubber, and override [refererHeaderValue] on
+  /// non-mobile shells (for example [YoutubeEmbedScriptBuilder.tvRefererHeaderValue]
+  /// on `apps/openfin_tv`).
   YoutubeIframePlayerEngine({
     WebViewController? webViewController,
     this.emitProgressEvents = true,
+    this.refererHeaderValue = YoutubeEmbedScriptBuilder.refererHeaderValue,
   }) : _stateController = StreamController<PlayerEngineState>.broadcast() {
     if (webViewController != null) {
       _controller = webViewController;
@@ -45,6 +48,11 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
   /// Whether the injected DOM script posts `timeupdate` progress updates back
   /// to Dart (`false` suppresses 4 Hz IPC traffic for ambient detail trailers).
   final bool emitProgressEvents;
+
+  /// HTTPS `Referer` header sent when loading `youtube.com/embed/<videoId>` to
+  /// satisfy YouTube's embed identity policy and prevent Error 153 across both
+  /// mobile and TV application IDs.
+  final String refererHeaderValue;
 
   /// Minimum playback timestamp (`150 ms`) required after DOM isolation before
   /// lifting the loading curtain / crossfading ambient video.
@@ -167,9 +175,7 @@ final class YoutubeIframePlayerEngine implements OpenfinPlayerEngine {
 
       await _controller.loadRequest(
         embedUri,
-        headers: const <String, String>{
-          'Referer': YoutubeEmbedScriptBuilder.refererHeaderValue,
-        },
+        headers: <String, String>{'Referer': refererHeaderValue},
       );
 
       return ActionResult.success(actionType: request.actionType);

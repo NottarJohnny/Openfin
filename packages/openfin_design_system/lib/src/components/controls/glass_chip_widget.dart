@@ -6,6 +6,7 @@ import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/openfin_motion.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../focus/glass_focus_frame_widget.dart';
 
 /// Accessible (`>= 48dp` hit height), zero-blur selectable Glass pill used for
 /// accent palette presets, filter chips, and tag selectors.
@@ -18,6 +19,8 @@ final class GlassChipWidget extends StatelessWidget {
     this.leading,
     this.selectedColor,
     this.semanticsLabel,
+    this.focusNode,
+    this.autofocus = false,
     super.key,
   });
 
@@ -39,6 +42,12 @@ final class GlassChipWidget extends StatelessWidget {
 
   /// Optional screen-reader label; defaults to [label].
   final String? semanticsLabel;
+
+  /// Optional focus node allowing callers to focus this chip programmatically.
+  final FocusNode? focusNode;
+
+  /// Requests focus automatically on mount when `true`.
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -72,50 +81,55 @@ final class GlassChipWidget extends StatelessWidget {
       button: true,
       selected: isSelected,
       label: semanticsLabel ?? label,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onSelected,
-          borderRadius: OpenfinRadius.pill,
-          child: AnimatedContainer(
-            duration: transitionDuration,
-            curve: OpenfinMotion.standardCurve,
-            constraints: const BoxConstraints(
-              minWidth: OpenfinSpacing.minimumTouchTarget,
-              minHeight: OpenfinSpacing.minimumTouchTarget,
-            ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: OpenfinSpacing.medium,
-              vertical: OpenfinSpacing.extraSmall,
-            ),
-            decoration: BoxDecoration(
-              color: backgroundColor,
-              borderRadius: OpenfinRadius.pill,
-              border: Border.all(
-                color: borderColor,
-                width: isSelected
-                    ? OpenfinSpacing.selectedBorderWidth
-                    : OpenfinSpacing.glassBorderWidth,
+      child: GlassFocusFrameWidget(
+        borderRadius: OpenfinRadius.pill,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            focusNode: focusNode,
+            autofocus: autofocus,
+            onTap: onSelected,
+            borderRadius: OpenfinRadius.pill,
+            child: AnimatedContainer(
+              duration: transitionDuration,
+              curve: OpenfinMotion.standardCurve,
+              constraints: const BoxConstraints(
+                minWidth: OpenfinSpacing.minimumTouchTarget,
+                minHeight: OpenfinSpacing.minimumTouchTarget,
               ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (leading != null) ...<Widget>[
-                  leading!,
-                  const SizedBox(width: OpenfinSpacing.extraSmall),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.labelLarge?.copyWith(
-                      color: foregroundColor,
+              padding: const EdgeInsets.symmetric(
+                horizontal: OpenfinSpacing.medium,
+                vertical: OpenfinSpacing.extraSmall,
+              ),
+              decoration: BoxDecoration(
+                color: backgroundColor,
+                borderRadius: OpenfinRadius.pill,
+                border: Border.all(
+                  color: borderColor,
+                  width: isSelected
+                      ? OpenfinSpacing.selectedBorderWidth
+                      : OpenfinSpacing.glassBorderWidth,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (leading != null) ...<Widget>[
+                    leading!,
+                    const SizedBox(width: OpenfinSpacing.extraSmall),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.labelLarge?.copyWith(
+                        color: foregroundColor,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

@@ -21,6 +21,9 @@ final class LibraryTopControlBarWidget extends StatelessWidget {
     required this.onSearchChanged,
     required this.onSearchClear,
     required this.onOpenFilters,
+    this.isRefreshing = false,
+    this.onRefresh,
+    this.isBackInterceptEnabled = true,
     super.key,
   });
 
@@ -52,6 +55,18 @@ final class LibraryTopControlBarWidget extends StatelessWidget {
   /// Callback invoked when the user taps the Filter button.
   final VoidCallback onOpenFilters;
 
+  /// Displays a loading spinner inside the TV Refresh button while `true`.
+  final bool isRefreshing;
+
+  /// Optional callback invoked when the user triggers the D-Pad Refresh action.
+  final VoidCallback? onRefresh;
+
+  /// Whether system `BACK` may collapse an active search field.
+  ///
+  /// Disabled while a Media Detail pane is open on the same route so pressing
+  /// `BACK` dismisses only Media Detail and preserves the active search query.
+  final bool isBackInterceptEnabled;
+
   @override
   Widget build(BuildContext context) {
     final FeatureLibraryLocalizations l10n = FeatureLibraryLocalizations.of(
@@ -72,10 +87,16 @@ final class LibraryTopControlBarWidget extends StatelessWidget {
       filterTooltip: l10n.libraryFilterButtonTooltip,
       onOpenFilters: onOpenFilters,
       filterButtonKey: const ValueKey<String>('library_filter_button'),
+      isRefreshVisible: context.isTvFormFactor && onRefresh != null,
+      isRefreshing: isRefreshing,
+      refreshTooltip: l10n.libraryRefreshTooltip,
+      onRefresh: onRefresh,
+      refreshButtonKey: const ValueKey<String>('library_refresh_button'),
       searchToggleButtonKey: const ValueKey<String>(
         'library_search_toggle_button',
       ),
       searchFieldKey: const ValueKey<String>('library_search_field'),
+      isBackInterceptEnabled: isBackInterceptEnabled,
       tabOptions: <GlassSegmentedOption<LibraryTab>>[
         GlassSegmentedOption<LibraryTab>(
           value: LibraryTab.movies,

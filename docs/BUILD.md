@@ -1,9 +1,9 @@
 # Openfin — Full Application Build & Device Deployment Guide
 
-Building a complete, production-capable Openfin mobile binary requires **two distinct build stages**:
+Building a complete, production-capable Openfin mobile or TV binary requires **two distinct build stages**:
 
 1. **Native Userspace WireGuard C-ABI Engine** (`packages/openfin_tunnel_wireguard/native/openfin_wg_netstack`) compiled via Go + NDK/Xcode.
-2. **Flutter Application Binary** (`apps/openfin_mobile`) packaging the Dart/Flutter app together with the compiled WireGuard native libraries.
+2. **Flutter Application Binary** (`apps/openfin_mobile` or `apps/openfin_tv`) packaging the Dart/Flutter app together with the compiled WireGuard native libraries.
 
 > [!IMPORTANT]
 > **Fresh clones & Git worktrees (`../openfin-worktrees/<slug>`):** Compiled WireGuard binaries (`libopenfin_wg_netstack.so`, `libopenfin_wg_netstack.a`, `openfin_wg_netstack.dll`, `libopenfin_wg_netstack.dylib`) are intentionally excluded by `.gitignore`.
@@ -32,7 +32,7 @@ Run from the **repository or feature worktree root**:
 melos bootstrap
 ```
 
-If any `.arb` translation file was modified and generated localization files are out of date, regenerate them in the affected package(s) (`apps/openfin_mobile`, `packages/features/feature_*`):
+If any `.arb` translation file was modified and generated localization files are out of date, regenerate them in the affected package(s) (`apps/openfin_mobile`, `apps/openfin_tv`, `packages/features/feature_*`):
 
 ```bash
 flutter gen-l10n
@@ -44,11 +44,13 @@ flutter gen-l10n
 
 Openfin's isolated userspace WireGuard + gVisor netstack + LAN Cast Relay engine (`ADR-0013`, `ADR-0015`) is compiled via the helper scripts in `tool/`:
 
-### Android (`arm64-v8a` + `x86_64`)
+### Android (`armeabi-v7a` + `arm64-v8a` + `x86_64`)
 
-Outputs:
-- `apps/openfin_mobile/android/app/src/main/jniLibs/arm64-v8a/libopenfin_wg_netstack.so`
-- `apps/openfin_mobile/android/app/src/main/jniLibs/x86_64/libopenfin_wg_netstack.so`
+Compiles all three Android ABIs once (`armeabi-v7a` for 32-bit Amazon Fire TV sticks & budget TVs, `arm64-v8a` for 64-bit phones/TVs, and `x86_64` for emulators) and bundles them into both `apps/openfin_mobile` and `apps/openfin_tv` by default (use `-App mobile|tv` on Windows or `mobile|tv` as the 2nd argument on macOS/Linux to target a single shell):
+
+Outputs (with default `all`):
+- `apps/openfin_mobile/android/app/src/main/jniLibs/{armeabi-v7a,arm64-v8a,x86_64}/libopenfin_wg_netstack.so`
+- `apps/openfin_tv/android/app/src/main/jniLibs/{armeabi-v7a,arm64-v8a,x86_64}/libopenfin_wg_netstack.so`
 
 **Windows (PowerShell):**
 
@@ -146,7 +148,52 @@ flutter build ios --release
 
 ---
 
-## 5. Quick Troubleshooting
+## 5. Step 4 — Build & Deploy `apps/openfin_tv` (Android TV, Google TV & Amazon Fire TV)
+
+`apps/openfin_tv` (`applicationId: com.openfin.openfin_tv`, `minSdk = 28`) targets Android TV, Google TV, and Amazon Fire TV (Fire OS 7+) with zero Google Play Services dependencies.
+
+### Verify Multi-ABI Native WireGuard Libraries
+
+```powershell
+foreach ($abi in @('armeabi-v7a', 'arm64-v8a', 'x86_64')) {
+    Test-Path "apps\openfin_tv\android\app\src\main\jniLibs\$abi\libopenfin_wg_netstack.so"
+}
+```
+
+### Build a Universal Multi-ABI Release APK (`armeabi-v7a` + `arm64-v8a` + `x86_64`)
+
+```powershell
+Set-Location apps\openfin_tv
+flutter build apk --release
+```
+
+Output: `apps/openfin_tv/build/app/outputs/flutter-apk/app-release.apk`
+
+For smaller per-architecture sideloading APKs (e.g., `app-armeabi-v7a-release.apk` for 32-bit Fire TV sticks, `app-arm64-v8a-release.apk` for Shield TV / Chromecast with Google TV / Fire TV Cube):
+
+```powershell
+Set-Location apps\openfin_tv
+flutter build apk --release --split-per-abi
+```
+
+### Sideload & Launch on Android TV / Google TV / Fire TV via `adb` (USB or LAN)
+
+```powershell
+# 1. Connect over LAN (enable ADB Debugging in TV Developer Options first)
+adb connect <TV_LAN_IP>:5555
+adb devices -l
+
+# 2. Install/replace the APK on the TV device
+adb -s <TV_SERIAL_OR_IP:5555> install -r apps\openfin_tv\build\app\outputs\flutter-apk\app-release.apk
+
+# 3. Restart and launch via the Android TV Leanback intent
+adb -s <TV_SERIAL_OR_IP:5555> shell am force-stop com.openfin.openfin_tv
+adb -s <TV_SERIAL_OR_IP:5555> shell am start -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -n com.openfin.openfin_tv/.MainActivity
+```
+
+---
+
+## 6. Quick Troubleshooting
 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |

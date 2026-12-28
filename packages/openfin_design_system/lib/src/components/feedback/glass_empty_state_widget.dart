@@ -51,57 +51,60 @@ final class GlassEmptyStateWidget extends StatelessWidget {
     final TextTheme textTheme = Theme.of(context).textTheme;
 
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-        child: Padding(
-          padding: const EdgeInsets.all(OpenfinSpacing.large),
-          child: GlassSurfaceWidget(
-            level: GlassSurfaceLevel.subtle,
-            enableBlur: false,
-            borderRadius: OpenfinRadius.extraLarge,
-            padding: const EdgeInsets.all(OpenfinSpacing.extraLarge),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                GlassSurfaceWidget(
-                  level: GlassSurfaceLevel.subtle,
-                  enableBlur: false,
-                  borderRadius: OpenfinRadius.pill,
-                  tintColor: colorScheme.primary,
-                  child: SizedBox(
-                    width: _iconMedallionSize,
-                    height: _iconMedallionSize,
-                    child: Icon(
-                      icon,
-                      size: _emptyIconSize,
-                      color: colorScheme.primary,
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+          child: Padding(
+            padding: const EdgeInsets.all(OpenfinSpacing.large),
+            child: GlassSurfaceWidget(
+              level: GlassSurfaceLevel.subtle,
+              enableBlur: false,
+              borderRadius: OpenfinRadius.extraLarge,
+              padding: const EdgeInsets.all(OpenfinSpacing.extraLarge),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  GlassSurfaceWidget(
+                    level: GlassSurfaceLevel.subtle,
+                    enableBlur: false,
+                    borderRadius: OpenfinRadius.pill,
+                    tintColor: colorScheme.primary,
+                    child: SizedBox(
+                      width: _iconMedallionSize,
+                      height: _iconMedallionSize,
+                      child: Icon(
+                        icon,
+                        size: _emptyIconSize,
+                        color: colorScheme.primary,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: OpenfinSpacing.medium),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: textTheme.titleLarge?.copyWith(
-                    color: colorScheme.onSurface,
+                  const SizedBox(height: OpenfinSpacing.medium),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: textTheme.titleLarge?.copyWith(
+                      color: colorScheme.onSurface,
+                    ),
                   ),
-                ),
-                const SizedBox(height: OpenfinSpacing.extraSmall),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                  const SizedBox(height: OpenfinSpacing.extraSmall),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                if (actionLabel != null && onActionPressed != null) ...<Widget>[
-                  const SizedBox(height: OpenfinSpacing.large),
-                  GlassActionButtonWidget(
-                    label: actionLabel!,
-                    onPressed: onActionPressed,
-                  ),
+                  if (actionLabel != null &&
+                      onActionPressed != null) ...<Widget>[
+                    const SizedBox(height: OpenfinSpacing.large),
+                    GlassActionButtonWidget(
+                      label: actionLabel!,
+                      onPressed: onActionPressed,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

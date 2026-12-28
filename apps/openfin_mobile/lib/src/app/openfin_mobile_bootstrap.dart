@@ -244,6 +244,9 @@ abstract final class OpenfinMobileBootstrap {
         PersistentThemePreferencesService(keyValueStore: localKeyValueStore);
     final PersistentLanguagePreferenceService languagePreferenceService =
         PersistentLanguagePreferenceService(keyValueStore: localKeyValueStore);
+    // Uses PersistentFeatureFlagService's default OpenfinAppPlatform.mobile
+    // scope so mobile-only Cast flags stay active while TV-only flags remain
+    // hidden and disabled.
     final PersistentFeatureFlagService featureFlagService =
         PersistentFeatureFlagService(
           definitions: flagDefinitions,
@@ -298,6 +301,7 @@ abstract final class OpenfinMobileBootstrap {
     return ProviderScope(
       key: scopeKey,
       overrides: [
+        openfinAppPlatformProvider.overrideWithValue(OpenfinAppPlatform.mobile),
         mobileRootNavigatorKeyProvider.overrideWithValue(rootNavigatorKey),
         localKeyValueStoreProvider.overrideWithValue(localKeyValueStore),
         secureKeyValueStoreProvider.overrideWithValue(resolvedSecureStore),

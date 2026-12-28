@@ -7,6 +7,7 @@ import '../../state/feature_flags_view_state.dart';
 import '../bootstrap/startup_preferences_snapshot_provider.dart';
 import 'feature_flag_definitions_provider.dart';
 import 'feature_flag_service_provider.dart';
+import 'openfin_app_platform_provider.dart';
 
 /// Riverpod provider exposing reactive [FeatureFlagsViewState] and live
 /// runtime feature flag mutations via [FeatureFlagsNotifier].
@@ -29,6 +30,9 @@ final class FeatureFlagsNotifier extends Notifier<FeatureFlagsViewState> {
     final List<FeatureFlagDefinition> definitions = ref.watch(
       featureFlagDefinitionsProvider,
     );
+    final OpenfinAppPlatform activePlatform = ref.watch(
+      openfinAppPlatformProvider,
+    );
     final StartupPreferencesSnapshot? startupSnapshot = ref.watch(
       startupPreferencesSnapshotProvider,
     );
@@ -46,7 +50,10 @@ final class FeatureFlagsNotifier extends Notifier<FeatureFlagsViewState> {
         // and routes never flash on cold start.
         final List<FeatureFlagState> initialFlags =
             startupSnapshot.featureFlags.isEmpty && definitions.isNotEmpty
-            ? _buildInitialDefaultStates(definitions)
+            ? _buildInitialDefaultStates(
+                definitions,
+                activePlatform: activePlatform,
+              )
             : startupSnapshot.featureFlags;
         return FeatureFlagsViewState(
           flags: initialFlags,
@@ -62,6 +69,7 @@ final class FeatureFlagsNotifier extends Notifier<FeatureFlagsViewState> {
         flags: _mergeSnapshotWithDefinitions(
           snapshotFlags: startupSnapshot.featureFlags,
           definitions: definitions,
+          activePlatform: activePlatform,
         ),
         lastError: startupSnapshot.featureFlagsRecoveryError,
       );
@@ -73,6 +81,7 @@ final class FeatureFlagsNotifier extends Notifier<FeatureFlagsViewState> {
 
     final List<FeatureFlagState> defaultStates = _buildInitialDefaultStates(
       definitions,
+      activePlatform: activePlatform,
     );
     return FeatureFlagsViewState(flags: defaultStates);
   }
@@ -177,6 +186,7 @@ final class FeatureFlagsNotifier extends Notifier<FeatureFlagsViewState> {
   static List<FeatureFlagState> _mergeSnapshotWithDefinitions({
     required List<FeatureFlagState> snapshotFlags,
     required List<FeatureFlagDefinition> definitions,
+    required OpenfinAppPlatform activePlatform,
   }) {
     final Map<String, FeatureFlagState> snapshotById =
         <String, FeatureFlagState>{
@@ -185,6 +195,7 @@ final class FeatureFlagsNotifier extends Notifier<FeatureFlagsViewState> {
         };
     final List<FeatureFlagState> defaultStates = _buildInitialDefaultStates(
       definitions,
+      activePlatform: activePlatform,
     );
     return <FeatureFlagState>[
       for (final FeatureFlagState defaultState in defaultStates)
@@ -193,11 +204,12 @@ final class FeatureFlagsNotifier extends Notifier<FeatureFlagsViewState> {
   }
 
   /// Computes deterministic initial synchronous states matching each flag's
-  /// `defaultEnabled` and `isCoreRequired` before async storage hydration
-  /// completes.
+  /// `defaultEnabled`, `isCoreRequired`, and [activePlatform] scope before
+  /// async storage hydration completes.
   static List<FeatureFlagState> _buildInitialDefaultStates(
-    List<FeatureFlagDefinition> definitions,
-  ) {
+    List<FeatureFlagDefinition> definitions, {
+    required OpenfinAppPlatform activePlatform,
+  }) {
     final Map<String, FeatureFlagDefinition> byId =
         <String, FeatureFlagDefinition>{
           for (final FeatureFlagDefinition definition in definitions)
@@ -212,6 +224,10 @@ final class FeatureFlagsNotifier extends Notifier<FeatureFlagsViewState> {
       }
       final FeatureFlagDefinition? definition = byId[flagId];
       if (definition == null) {
+        return false;
+      }
+      if (!definition.supportsPlatform(activePlatform)) {
+        effectiveCache[flagId] = false;
         return false;
       }
       if (definition.isCoreRequired) {
@@ -230,10 +246,13 @@ final class FeatureFlagsNotifier extends Notifier<FeatureFlagsViewState> {
       for (final FeatureFlagDefinition definition in definitions)
         FeatureFlagState(
           definition: definition,
-          storedEnabled: definition.isCoreRequired
-              ? true
-              : definition.defaultEnabled,
+          storedEnabled: !definition.supportsPlatform(activePlatform)
+              ? false
+              : (definition.isCoreRequired ? true : definition.defaultEnabled),
           effectiveEnabled: resolveDefaultEffective(definition.id),
+          isSupportedOnActivePlatform: definition.supportsPlatform(
+            activePlatform,
+          ),
           disabledByParentFlagIds: <String>[
             for (final String parentId in definition.dependsOnFlags)
               if (!resolveDefaultEffective(parentId)) parentId,

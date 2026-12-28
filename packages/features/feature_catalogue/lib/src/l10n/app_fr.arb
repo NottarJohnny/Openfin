@@ -108,6 +108,7 @@
   "catalogueEmptyDiscoveryTitle": "Rien à afficher pour le moment",
   "catalogueEmptyDiscoveryMessage": "Seerr n'a retourné aucun élément pour ce flux.",
   "catalogueRefreshAction": "Actualiser",
+  "catalogueRefreshTooltip": "Actualiser le catalogue",
   "catalogueErrorOffline": "Impossible de joindre votre serveur Seerr. Vérifiez votre réseau et l'adresse du serveur.",
   "catalogueErrorTimeout": "Votre serveur Seerr a mis trop de temps à répondre. Réessayez dans un instant.",
   "catalogueErrorTls": "La vérification du certificat TLS a échoué lors de la connexion à Seerr.",

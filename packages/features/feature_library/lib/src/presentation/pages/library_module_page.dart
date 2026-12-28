@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
@@ -60,6 +62,7 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
   late final ScrollController _moviesScrollController;
   late final ScrollController _seriesScrollController;
   bool _isFilterDialogOpen = false;
+  bool _isRefreshing = false;
   String? _lastAppliedDeepLinkKey;
 
   @override
@@ -206,6 +209,24 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
   void _handleClearSearch() {
     _searchController.clear();
     ref.read(libraryProvider.notifier).clearSearch();
+  }
+
+  Future<void> _handleManualRefresh() async {
+    if (_isRefreshing) {
+      return;
+    }
+    setState(() {
+      _isRefreshing = true;
+    });
+    try {
+      await ref.read(libraryProvider.notifier).refreshActiveTab();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRefreshing = false;
+        });
+      }
+    }
   }
 
   @override
@@ -390,6 +411,9 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
     return AdaptiveExpandableDetailScaffold(
       closeDetailLabel: l10n.libraryDetailCloseLabel,
       closeDetailTooltip: l10n.libraryDetailCloseTooltip,
+      detailPresentationMode: context.isTvFormFactor
+          ? AdaptiveDetailPresentationMode.fullscreen
+          : AdaptiveDetailPresentationMode.adaptive,
       onCloseDetail: notifier.clearActiveSelection,
       detail: selectedItem != null
           ? LibraryDetailSlotContainerWidget(
@@ -406,6 +430,9 @@ final class _LibraryModulePageState extends ConsumerState<LibraryModulePage> {
             isSearchActive: viewState.isSearchActive,
             isFiltersFeatureEnabled: flags.isFiltersEnabled,
             activeFilterCount: viewState.activeTabFilterCount,
+            isBackInterceptEnabled: selectedItem == null,
+            isRefreshing: _isRefreshing,
+            onRefresh: () => unawaited(_handleManualRefresh()),
             onTabSelected: notifier.selectTab,
             onSearchChanged: notifier.updateSearchQuery,
             onSearchClear: _handleClearSearch,

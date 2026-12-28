@@ -46,6 +46,9 @@ final class MobileWireguardProfileImportService
   bool _isCameraHardwareUnavailable = false;
 
   @override
+  bool get canPickConfigurationFile => true;
+
+  @override
   bool get canScanQrCode {
     if (kIsWeb || _isCameraHardwareUnavailable) {
       return false;
@@ -53,6 +56,15 @@ final class MobileWireguardProfileImportService
     return defaultTargetPlatform == TargetPlatform.android ||
         defaultTargetPlatform == TargetPlatform.iOS;
   }
+
+  @override
+  Set<WireguardImportMethod> get supportedImportMethods =>
+      const <WireguardImportMethod>{
+        WireguardImportMethod.configFile,
+        WireguardImportMethod.pasteConfig,
+        WireguardImportMethod.qrCode,
+        WireguardImportMethod.manualEntry,
+      };
 
   @override
   Future<ObjectResult<ImportedWireguardConfigPayload>> pickConfigurationFile(

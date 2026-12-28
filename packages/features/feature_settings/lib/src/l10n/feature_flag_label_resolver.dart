@@ -68,6 +68,10 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagCapabilityVpnWireguardTitle,
       'flagSectionSettingsNetworkTransportTitle' =>
         localizations.flagSectionSettingsNetworkTransportTitle,
+      'flagTvOverscanSafeAreaTitle' =>
+        localizations.flagTvOverscanSafeAreaTitle,
+      'flagTvCollapsibleNavigationRailTitle' =>
+        localizations.flagTvCollapsibleNavigationRailTitle,
       _ => definition.id,
     };
   }
@@ -138,6 +142,10 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagCapabilityVpnWireguardDescription,
       'flagSectionSettingsNetworkTransportDescription' =>
         localizations.flagSectionSettingsNetworkTransportDescription,
+      'flagTvOverscanSafeAreaDescription' =>
+        localizations.flagTvOverscanSafeAreaDescription,
+      'flagTvCollapsibleNavigationRailDescription' =>
+        localizations.flagTvCollapsibleNavigationRailDescription,
       _ => definition.descriptionKey,
     };
   }

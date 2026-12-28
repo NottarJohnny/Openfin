@@ -5,6 +5,7 @@ import '../../theme/openfin_glass_theme_extension.dart';
 import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/glass_status_tone.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../focus/glass_focus_frame_widget.dart';
 
 /// Reusable zero-blur icon-only Glass secondary action button with accessible
 /// `>= 44dp` (default `48dp`) hit target, localized [Tooltip], active state
@@ -24,6 +25,8 @@ final class GlassIconActionButtonWidget extends StatelessWidget {
     this.tone = GlassStatusTone.neutral,
     this.size = OpenfinSpacing.minimumTouchTarget,
     this.iconSize = OpenfinSpacing.standardIconSize,
+    this.focusNode,
+    this.autofocus = false,
     super.key,
   });
 
@@ -64,6 +67,12 @@ final class GlassIconActionButtonWidget extends StatelessWidget {
 
   /// Dimension of [icon] (and loading spinner) in logical pixels.
   final double iconSize;
+
+  /// Optional focus node allowing callers to focus this icon button.
+  final FocusNode? focusNode;
+
+  /// Requests focus automatically on mount when `true`.
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -129,21 +138,26 @@ final class GlassIconActionButtonWidget extends StatelessWidget {
           child: SizedBox(
             width: size,
             height: size,
-            child: Material(
-              color: effectiveFillColor,
-              shape: CircleBorder(
-                side: BorderSide(
-                  color: effectiveBorderColor,
-                  width: isActive
-                      ? OpenfinSpacing.selectedBorderWidth
-                      : OpenfinSpacing.glassBorderWidth,
+            child: GlassFocusFrameWidget(
+              shape: BoxShape.circle,
+              child: Material(
+                color: effectiveFillColor,
+                shape: CircleBorder(
+                  side: BorderSide(
+                    color: effectiveBorderColor,
+                    width: isActive
+                        ? OpenfinSpacing.selectedBorderWidth
+                        : OpenfinSpacing.glassBorderWidth,
+                  ),
                 ),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: isInteractive ? onPressed : null,
-                customBorder: const CircleBorder(),
-                child: Center(child: indicatorContent),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  focusNode: focusNode,
+                  autofocus: autofocus,
+                  onTap: isInteractive ? onPressed : null,
+                  customBorder: const CircleBorder(),
+                  child: Center(child: indicatorContent),
+                ),
               ),
             ),
           ),

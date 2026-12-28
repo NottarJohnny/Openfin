@@ -11,4 +11,11 @@ enum AdaptiveDetailPresentationMode {
   /// popup (with card-to-popup morph transition when an origin rect is
   /// supplied).
   popupAlways,
+
+  /// 10-foot TV fullscreen presentation: hides the Master browse pane via
+  /// `Offstage` + `TickerMode(enabled: false)` (preserving scroll position with
+  /// zero active `BackdropFilter` layers) while presenting the selected Detail
+  /// subtree full-width inside a single `GlassSurfaceWidget` with deterministic
+  /// D-Pad focus restoration on close.
+  fullscreen,
 }

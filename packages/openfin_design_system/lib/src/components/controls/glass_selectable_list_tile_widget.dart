@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../tokens/glass_surface_level.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../focus/glass_focus_frame_widget.dart';
 import '../surfaces/glass_surface_widget.dart';
 
 /// Reusable, zero-blur (`GlassSurfaceLevel.subtle`) selectable list tile for
@@ -55,83 +56,86 @@ final class GlassSelectableListTileWidget extends StatelessWidget {
       button: true,
       selected: isSelected,
       label: title,
-      child: GlassSurfaceWidget(
-        level: GlassSurfaceLevel.subtle,
-        enableBlur: false,
-        isSelected: isSelected,
-        tintColor: isSelected ? colorScheme.primary : null,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            borderRadius: OpenfinRadius.large,
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: OpenfinSpacing.minimumTouchTarget,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: OpenfinSpacing.medium,
-                  vertical: OpenfinSpacing.small,
+      child: GlassFocusFrameWidget(
+        borderRadius: OpenfinRadius.large,
+        child: GlassSurfaceWidget(
+          level: GlassSurfaceLevel.subtle,
+          enableBlur: false,
+          isSelected: isSelected,
+          tintColor: isSelected ? colorScheme.primary : null,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: OpenfinRadius.large,
+              onTap: onTap,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minHeight: OpenfinSpacing.minimumTouchTarget,
                 ),
-                child: Row(
-                  children: <Widget>[
-                    GlassSurfaceWidget(
-                      level: GlassSurfaceLevel.subtle,
-                      enableBlur: false,
-                      borderRadius: OpenfinRadius.medium,
-                      tintColor: isSelected ? colorScheme.primary : null,
-                      child: SizedBox(
-                        width: _iconMedallionSize,
-                        height: _iconMedallionSize,
-                        child: Icon(
-                          icon,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: OpenfinSpacing.medium,
+                    vertical: OpenfinSpacing.small,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      GlassSurfaceWidget(
+                        level: GlassSurfaceLevel.subtle,
+                        enableBlur: false,
+                        borderRadius: OpenfinRadius.medium,
+                        tintColor: isSelected ? colorScheme.primary : null,
+                        child: SizedBox(
+                          width: _iconMedallionSize,
+                          height: _iconMedallionSize,
+                          child: Icon(
+                            icon,
+                            size: OpenfinSpacing.standardIconSize,
+                            color: isSelected
+                                ? colorScheme.primary
+                                : colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: OpenfinSpacing.small),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              title,
+                              style: textTheme.titleMedium?.copyWith(
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                            if (subtitle != null) ...<Widget>[
+                              const SizedBox(
+                                height: OpenfinSpacing.extraExtraSmall,
+                              ),
+                              Text(
+                                subtitle!,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      if (trailing != null) ...<Widget>[
+                        const SizedBox(width: OpenfinSpacing.extraSmall),
+                        trailing!,
+                      ] else if (showChevron) ...<Widget>[
+                        const SizedBox(width: OpenfinSpacing.extraSmall),
+                        Icon(
+                          Icons.chevron_right_rounded,
                           size: OpenfinSpacing.standardIconSize,
                           color: isSelected
                               ? colorScheme.primary
                               : colorScheme.onSurfaceVariant,
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: OpenfinSpacing.small),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            title,
-                            style: textTheme.titleMedium?.copyWith(
-                              color: colorScheme.onSurface,
-                            ),
-                          ),
-                          if (subtitle != null) ...<Widget>[
-                            const SizedBox(
-                              height: OpenfinSpacing.extraExtraSmall,
-                            ),
-                            Text(
-                              subtitle!,
-                              style: textTheme.bodySmall?.copyWith(
-                                color: colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    if (trailing != null) ...<Widget>[
-                      const SizedBox(width: OpenfinSpacing.extraSmall),
-                      trailing!,
-                    ] else if (showChevron) ...<Widget>[
-                      const SizedBox(width: OpenfinSpacing.extraSmall),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: OpenfinSpacing.standardIconSize,
-                        color: isSelected
-                            ? colorScheme.primary
-                            : colorScheme.onSurfaceVariant,
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),

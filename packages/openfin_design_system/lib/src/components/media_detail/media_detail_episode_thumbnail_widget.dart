@@ -7,6 +7,7 @@ import '../../tokens/glass_status_tone.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
 import '../feedback/glass_progress_bar_widget.dart';
+import '../focus/glass_focus_frame_widget.dart';
 import '../media/media_artwork_surface_widget.dart';
 
 /// Zero-blur `16:9` episode still thumbnail rendered inside
@@ -185,18 +186,21 @@ final class MediaDetailEpisodeThumbnailWidget extends StatelessWidget {
                 child: Semantics(
                   button: true,
                   label: playTooltip,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: <Widget>[
-                      thumbnailStack,
-                      Material(
-                        type: MaterialType.transparency,
-                        child: InkWell(
-                          onTap: onPlayPressed,
-                          borderRadius: OpenfinRadius.small,
+                  child: GlassFocusFrameWidget(
+                    borderRadius: OpenfinRadius.small,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        thumbnailStack,
+                        Material(
+                          type: MaterialType.transparency,
+                          child: InkWell(
+                            onTap: onPlayPressed,
+                            borderRadius: OpenfinRadius.small,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               )

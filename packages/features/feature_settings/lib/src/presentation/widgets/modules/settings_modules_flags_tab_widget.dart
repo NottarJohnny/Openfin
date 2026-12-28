@@ -29,7 +29,7 @@ final class SettingsModulesFlagsTabWidget extends ConsumerWidget {
     );
     final double bottomDockInset = context.openfinDockBottomInset;
 
-    final List<FeatureFlagState> moduleFlags = flagsState.flags
+    final List<FeatureFlagState> moduleFlags = flagsState.visibleFlags
         .where(
           (FeatureFlagState flagState) =>
               flagState.definition.scope == FeatureFlagScope.module,

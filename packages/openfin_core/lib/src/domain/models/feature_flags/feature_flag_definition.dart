@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import 'feature_flag_lifecycle.dart';
 import 'feature_flag_scope.dart';
+import 'openfin_app_platform.dart';
 
 /// Immutable metadata descriptor registering a runtime feature flag inside
 /// Openfin's modular engine.
@@ -16,6 +17,8 @@ final class FeatureFlagDefinition {
   /// enabled for this flag to be active at runtime.
   /// [isCoreRequired] locks the flag ON (used exclusively by `module.settings`)
   /// so users can never lock themselves out of Settings.
+  /// [supportedPlatforms] restricts where this flag is visible and evaluable
+  /// (defaults to [OpenfinAppPlatform.all]).
   FeatureFlagDefinition({
     required this.id,
     required this.scope,
@@ -25,7 +28,11 @@ final class FeatureFlagDefinition {
     required this.descriptionKey,
     Iterable<String> dependsOnFlags = const <String>[],
     this.isCoreRequired = false,
-  }) : dependsOnFlags = List<String>.unmodifiable(dependsOnFlags);
+    Iterable<OpenfinAppPlatform> supportedPlatforms = OpenfinAppPlatform.all,
+  }) : dependsOnFlags = List<String>.unmodifiable(dependsOnFlags),
+       supportedPlatforms = Set<OpenfinAppPlatform>.unmodifiable(
+         supportedPlatforms,
+       );
 
   /// Unique typed flag identifier (see `FeatureFlagIds`).
   final String id;
@@ -53,6 +60,16 @@ final class FeatureFlagDefinition {
   /// off by users or programmatic calls.
   final bool isCoreRequired;
 
+  /// Unmodifiable set of [OpenfinAppPlatform] targets where this flag is
+  /// applicable. Flags outside the active platform are hidden in Settings and
+  /// always evaluate to `effectiveEnabled == false`.
+  final Set<OpenfinAppPlatform> supportedPlatforms;
+
+  /// Returns `true` when this feature flag applies to [platform].
+  bool supportsPlatform(OpenfinAppPlatform platform) {
+    return supportedPlatforms.contains(platform);
+  }
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) {
@@ -66,13 +83,17 @@ final class FeatureFlagDefinition {
         other.titleKey != titleKey ||
         other.descriptionKey != descriptionKey ||
         other.isCoreRequired != isCoreRequired ||
-        other.dependsOnFlags.length != dependsOnFlags.length) {
+        other.dependsOnFlags.length != dependsOnFlags.length ||
+        other.supportedPlatforms.length != supportedPlatforms.length) {
       return false;
     }
     for (int index = 0; index < dependsOnFlags.length; index++) {
       if (other.dependsOnFlags[index] != dependsOnFlags[index]) {
         return false;
       }
+    }
+    if (!other.supportedPlatforms.containsAll(supportedPlatforms)) {
+      return false;
     }
     return true;
   }
@@ -87,6 +108,7 @@ final class FeatureFlagDefinition {
     descriptionKey,
     Object.hashAll(dependsOnFlags),
     isCoreRequired,
+    Object.hashAllUnordered(supportedPlatforms),
   );
 
   @override
@@ -96,7 +118,8 @@ final class FeatureFlagDefinition {
         'scope: $scope, '
         'lifecycle: $lifecycle, '
         'defaultEnabled: $defaultEnabled, '
-        'isCoreRequired: $isCoreRequired'
+        'isCoreRequired: $isCoreRequired, '
+        'supportedPlatforms: $supportedPlatforms'
         ')';
   }
 }

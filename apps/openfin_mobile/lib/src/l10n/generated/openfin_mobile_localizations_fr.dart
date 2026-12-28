@@ -152,6 +152,10 @@ class OpenfinMobileLocalizationsFr extends OpenfinMobileLocalizations {
       'Le drapeau de fonctionnalité demandé est introuvable.';
 
   @override
+  String get errorFeatureFlagUnsupportedOnPlatform =>
+      'Ce drapeau de fonctionnalité n\'est pas disponible sur cette plateforme.';
+
+  @override
   String get errorPreferencesStorageCorrupted =>
       'Certaines préférences locales enregistrées étaient corrompues et ont été restaurées par défaut.';
 

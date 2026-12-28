@@ -23,6 +23,7 @@ export 'src/presentation/providers/components/resolved_component_variant_provide
 export 'src/presentation/providers/feature_flags/feature_flag_definitions_provider.dart';
 export 'src/presentation/providers/feature_flags/feature_flag_service_provider.dart';
 export 'src/presentation/providers/feature_flags/feature_flags_notifier.dart';
+export 'src/presentation/providers/feature_flags/openfin_app_platform_provider.dart';
 export 'src/presentation/providers/feature_flags/settings_slot_entries_provider.dart';
 export 'src/presentation/providers/integrations/jellyfin_connection_notifier.dart';
 export 'src/presentation/providers/integrations/jellyfin_connection_service_provider.dart';

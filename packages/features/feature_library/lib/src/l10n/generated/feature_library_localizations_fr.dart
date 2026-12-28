@@ -199,6 +199,9 @@ class FeatureLibraryLocalizationsFr extends FeatureLibraryLocalizations {
   String get libraryRefreshAction => 'Actualiser';
 
   @override
+  String get libraryRefreshTooltip => 'Actualiser la bibliothèque';
+
+  @override
   String get libraryNoMovieLibrariesTitle =>
       'Aucune bibliothèque de films trouvée';
 

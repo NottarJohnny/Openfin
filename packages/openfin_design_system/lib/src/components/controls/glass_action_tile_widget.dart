@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../tokens/glass_surface_level.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../focus/glass_focus_frame_widget.dart';
 import '../surfaces/glass_surface_widget.dart';
 
 /// Accessible (`>= 48dp` touch target), **zero-blur** interactive Glass action
@@ -62,84 +63,87 @@ final class GlassActionTileWidget extends StatelessWidget {
       label: semanticsLabel ?? title,
       child: Opacity(
         opacity: isEnabled ? 1.0 : _disabledOpacity,
-        child: GlassSurfaceWidget(
-          level: GlassSurfaceLevel.subtle,
-          enableBlur: false,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: OpenfinRadius.large,
-              onTap: onTap,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: OpenfinSpacing.minimumTouchTarget,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: OpenfinSpacing.medium,
-                    vertical: OpenfinSpacing.small,
+        child: GlassFocusFrameWidget(
+          borderRadius: OpenfinRadius.large,
+          child: GlassSurfaceWidget(
+            level: GlassSurfaceLevel.subtle,
+            enableBlur: false,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: OpenfinRadius.large,
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: OpenfinSpacing.minimumTouchTarget,
                   ),
-                  child: Row(
-                    children: <Widget>[
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colorScheme.primary.withValues(
-                            alpha: _iconBadgeFillAlpha,
-                          ),
-                          borderRadius: OpenfinRadius.small,
-                          border: Border.all(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: OpenfinSpacing.medium,
+                      vertical: OpenfinSpacing.small,
+                    ),
+                    child: Row(
+                      children: <Widget>[
+                        DecoratedBox(
+                          decoration: BoxDecoration(
                             color: colorScheme.primary.withValues(
-                              alpha: _iconBadgeBorderAlpha,
+                              alpha: _iconBadgeFillAlpha,
+                            ),
+                            borderRadius: OpenfinRadius.small,
+                            border: Border.all(
+                              color: colorScheme.primary.withValues(
+                                alpha: _iconBadgeBorderAlpha,
+                              ),
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(
+                              OpenfinSpacing.extraSmall,
+                            ),
+                            child: Icon(
+                              icon,
+                              size: OpenfinSpacing.standardIconSize,
+                              color: colorScheme.primary,
                             ),
                           ),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(
-                            OpenfinSpacing.extraSmall,
-                          ),
-                          child: Icon(
-                            icon,
-                            size: OpenfinSpacing.standardIconSize,
-                            color: colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: OpenfinSpacing.small),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            Text(
-                              title,
-                              style: textTheme.titleSmall?.copyWith(
-                                color: colorScheme.onSurface,
-                              ),
-                            ),
-                            if (subtitle != null &&
-                                subtitle!.trim().isNotEmpty) ...<Widget>[
-                              const SizedBox(
-                                height: OpenfinSpacing.extraExtraSmall,
-                              ),
+                        const SizedBox(width: OpenfinSpacing.small),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
                               Text(
-                                subtitle!,
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
+                                title,
+                                style: textTheme.titleSmall?.copyWith(
+                                  color: colorScheme.onSurface,
                                 ),
                               ),
+                              if (subtitle != null &&
+                                  subtitle!.trim().isNotEmpty) ...<Widget>[
+                                const SizedBox(
+                                  height: OpenfinSpacing.extraExtraSmall,
+                                ),
+                                Text(
+                                  subtitle!,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
-                      ),
-                      if (showTrailingChevron) ...<Widget>[
-                        const SizedBox(width: OpenfinSpacing.extraSmall),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: OpenfinSpacing.standardIconSize,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
+                        if (showTrailingChevron) ...<Widget>[
+                          const SizedBox(width: OpenfinSpacing.extraSmall),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: OpenfinSpacing.standardIconSize,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),

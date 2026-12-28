@@ -9,6 +9,7 @@ import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
 import '../feedback/glass_progress_bar_widget.dart';
 import '../feedback/glass_status_badge_widget.dart';
+import '../focus/glass_focus_frame_widget.dart';
 import '../surfaces/glass_readability_scrim_widget.dart';
 import '../surfaces/glass_surface_widget.dart';
 import 'media_artwork_surface_widget.dart';
@@ -133,152 +134,155 @@ final class FullBleedMediaPosterCardWidget extends StatelessWidget {
       label: semanticLabel ?? title,
       child: AspectRatio(
         aspectRatio: posterAspectRatio,
-        child: GlassSurfaceWidget(
-          level: GlassSurfaceLevel.subtle,
-          enableBlur: false,
-          borderRadius: OpenfinRadius.medium,
-          isSelected: isSelected,
-          child: Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              borderRadius: OpenfinRadius.medium,
-              onTap: onPressed,
-              child: Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  MediaArtworkSurfaceWidget(
-                    imageUrl: imageUrl,
-                    fallbackIcon: fallbackIcon,
-                    borderRadius: OpenfinRadius.medium,
-                  ),
-                  if (hasRating || hasStatusBadge)
-                    Positioned(
-                      top: OpenfinSpacing.extraSmall,
-                      left: OpenfinSpacing.extraSmall,
-                      right: OpenfinSpacing.extraSmall,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          if (hasRating)
-                            DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: ratingPillBackground,
-                                borderRadius: OpenfinRadius.pill,
-                                border: Border.all(
-                                  color: glassTheme.subtleSurface
-                                      .resolveBorderColor(
-                                        isReducedTransparencyActive:
-                                            isReducedTransparencyActive,
+        child: GlassFocusFrameWidget(
+          enableScale: true,
+          child: GlassSurfaceWidget(
+            level: GlassSurfaceLevel.subtle,
+            enableBlur: false,
+            borderRadius: OpenfinRadius.medium,
+            isSelected: isSelected,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: OpenfinRadius.medium,
+                onTap: onPressed,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    MediaArtworkSurfaceWidget(
+                      imageUrl: imageUrl,
+                      fallbackIcon: fallbackIcon,
+                      borderRadius: OpenfinRadius.medium,
+                    ),
+                    if (hasRating || hasStatusBadge)
+                      Positioned(
+                        top: OpenfinSpacing.extraSmall,
+                        left: OpenfinSpacing.extraSmall,
+                        right: OpenfinSpacing.extraSmall,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            if (hasRating)
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: ratingPillBackground,
+                                  borderRadius: OpenfinRadius.pill,
+                                  border: Border.all(
+                                    color: glassTheme.subtleSurface
+                                        .resolveBorderColor(
+                                          isReducedTransparencyActive:
+                                              isReducedTransparencyActive,
+                                        ),
+                                  ),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: OpenfinSpacing.extraSmall,
+                                    vertical: OpenfinSpacing.extraExtraSmall,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      Icon(
+                                        Icons.star_rounded,
+                                        size: OpenfinSpacing.compactIconSize,
+                                        color: glassTheme.warningColor,
                                       ),
+                                      const SizedBox(
+                                        width: OpenfinSpacing.extraExtraSmall,
+                                      ),
+                                      Text(
+                                        ratingLabel!,
+                                        style: textTheme.labelMedium?.copyWith(
+                                          color: isReducedTransparencyActive
+                                              ? colorScheme.onSurface
+                                              : scrimTextColor,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: OpenfinSpacing.extraSmall,
-                                  vertical: OpenfinSpacing.extraExtraSmall,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: <Widget>[
-                                    Icon(
-                                      Icons.star_rounded,
-                                      size: OpenfinSpacing.compactIconSize,
-                                      color: glassTheme.warningColor,
-                                    ),
-                                    const SizedBox(
-                                      width: OpenfinSpacing.extraExtraSmall,
-                                    ),
-                                    Text(
-                                      ratingLabel!,
-                                      style: textTheme.labelMedium?.copyWith(
-                                        color: isReducedTransparencyActive
-                                            ? colorScheme.onSurface
-                                            : scrimTextColor,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          const Spacer(),
-                          if (hasStatusBadge)
-                            Flexible(
-                              child:
-                                  statusBadgeSemanticsLabel != null &&
-                                      statusBadgeSemanticsLabel!
-                                          .trim()
-                                          .isNotEmpty
-                                  ? Semantics(
-                                      label: statusBadgeSemanticsLabel,
-                                      excludeSemantics: true,
-                                      child: GlassStatusBadgeWidget(
+                            const Spacer(),
+                            if (hasStatusBadge)
+                              Flexible(
+                                child:
+                                    statusBadgeSemanticsLabel != null &&
+                                        statusBadgeSemanticsLabel!
+                                            .trim()
+                                            .isNotEmpty
+                                    ? Semantics(
+                                        label: statusBadgeSemanticsLabel,
+                                        excludeSemantics: true,
+                                        child: GlassStatusBadgeWidget(
+                                          label: statusBadgeLabel!,
+                                          tone: statusBadgeTone,
+                                        ),
+                                      )
+                                    : GlassStatusBadgeWidget(
                                         label: statusBadgeLabel!,
                                         tone: statusBadgeTone,
                                       ),
-                                    )
-                                  : GlassStatusBadgeWidget(
-                                      label: statusBadgeLabel!,
-                                      tone: statusBadgeTone,
-                                    ),
-                            ),
-                        ],
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: GlassReadabilityScrimWidget(
-                      fadeTopToTransparent: true,
-                      borderRadius: const BorderRadius.vertical(
-                        bottom: Radius.circular(OpenfinRadius.mediumValue),
-                      ),
-                      padding: const EdgeInsets.fromLTRB(
-                        OpenfinSpacing.small,
-                        OpenfinSpacing.extraExtraLarge + OpenfinSpacing.small,
-                        OpenfinSpacing.small,
-                        OpenfinSpacing.small,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleSmall?.copyWith(
-                              color: scrimTextColor,
-                            ),
-                          ),
-                          if (hasSubtitle) ...<Widget>[
-                            const SizedBox(
-                              height: OpenfinSpacing.extraExtraSmall,
-                            ),
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: GlassReadabilityScrimWidget(
+                        fadeTopToTransparent: true,
+                        borderRadius: const BorderRadius.vertical(
+                          bottom: Radius.circular(OpenfinRadius.mediumValue),
+                        ),
+                        padding: const EdgeInsets.fromLTRB(
+                          OpenfinSpacing.small,
+                          OpenfinSpacing.extraExtraLarge + OpenfinSpacing.small,
+                          OpenfinSpacing.small,
+                          OpenfinSpacing.small,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
                             Text(
-                              subtitle!,
-                              maxLines: 1,
+                              title,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: textTheme.bodySmall?.copyWith(
-                                color: scrimTextColor.withValues(
-                                  alpha: _subtitleTextAlpha,
-                                ),
+                              style: textTheme.titleSmall?.copyWith(
+                                color: scrimTextColor,
                               ),
                             ),
+                            if (hasSubtitle) ...<Widget>[
+                              const SizedBox(
+                                height: OpenfinSpacing.extraExtraSmall,
+                              ),
+                              Text(
+                                subtitle!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: scrimTextColor.withValues(
+                                    alpha: _subtitleTextAlpha,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            if (hasPartialProgress) ...<Widget>[
+                              const SizedBox(height: OpenfinSpacing.extraSmall),
+                              GlassProgressBarWidget(
+                                progress: progressFraction!,
+                                semanticsLabel: progressSemanticsLabel,
+                              ),
+                            ],
                           ],
-                          if (hasPartialProgress) ...<Widget>[
-                            const SizedBox(height: OpenfinSpacing.extraSmall),
-                            GlassProgressBarWidget(
-                              progress: progressFraction!,
-                              semanticsLabel: progressSemanticsLabel,
-                            ),
-                          ],
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

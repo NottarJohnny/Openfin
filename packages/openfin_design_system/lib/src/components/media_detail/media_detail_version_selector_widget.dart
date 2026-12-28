@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../tokens/glass_surface_level.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
+import '../focus/glass_focus_frame_widget.dart';
 import '../surfaces/glass_surface_widget.dart';
 import 'media_detail_version_option_data.dart';
 import 'media_detail_version_picker_dialog_widget.dart';
@@ -49,97 +50,100 @@ final class MediaDetailVersionSelectorWidget extends StatelessWidget {
       child: Semantics(
         button: true,
         label: '${selector.label}: ${selectedOption.label}',
-        child: GlassSurfaceWidget(
-          level: GlassSurfaceLevel.subtle,
-          enableBlur: false,
+        child: GlassFocusFrameWidget(
           borderRadius: isCompact ? OpenfinRadius.pill : OpenfinRadius.medium,
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: isCompact
-                  ? OpenfinRadius.pill
-                  : OpenfinRadius.medium,
-              onTap: () => _openVersionPicker(context),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: isCompact
-                      ? _compactMinHeight
-                      : OpenfinSpacing.minimumTouchTarget,
-                ),
-                child: Padding(
-                  padding: isCompact
-                      ? const EdgeInsets.symmetric(
-                          horizontal: OpenfinSpacing.small,
-                          vertical: OpenfinSpacing.extraExtraSmall,
-                        )
-                      : const EdgeInsets.symmetric(
-                          horizontal: OpenfinSpacing.medium,
-                          vertical: OpenfinSpacing.small,
+          child: GlassSurfaceWidget(
+            level: GlassSurfaceLevel.subtle,
+            enableBlur: false,
+            borderRadius: isCompact ? OpenfinRadius.pill : OpenfinRadius.medium,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: isCompact
+                    ? OpenfinRadius.pill
+                    : OpenfinRadius.medium,
+                onTap: () => _openVersionPicker(context),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: isCompact
+                        ? _compactMinHeight
+                        : OpenfinSpacing.minimumTouchTarget,
+                  ),
+                  child: Padding(
+                    padding: isCompact
+                        ? const EdgeInsets.symmetric(
+                            horizontal: OpenfinSpacing.small,
+                            vertical: OpenfinSpacing.extraExtraSmall,
+                          )
+                        : const EdgeInsets.symmetric(
+                            horizontal: OpenfinSpacing.medium,
+                            vertical: OpenfinSpacing.small,
+                          ),
+                    child: Row(
+                      mainAxisSize: isCompact
+                          ? MainAxisSize.min
+                          : MainAxisSize.max,
+                      children: <Widget>[
+                        Icon(
+                          Icons.layers_outlined,
+                          size: isCompact
+                              ? OpenfinSpacing.compactIconSize
+                              : OpenfinSpacing.standardIconSize,
+                          color: colorScheme.primary,
                         ),
-                  child: Row(
-                    mainAxisSize: isCompact
-                        ? MainAxisSize.min
-                        : MainAxisSize.max,
-                    children: <Widget>[
-                      Icon(
-                        Icons.layers_outlined,
-                        size: isCompact
-                            ? OpenfinSpacing.compactIconSize
-                            : OpenfinSpacing.standardIconSize,
-                        color: colorScheme.primary,
-                      ),
-                      const SizedBox(width: OpenfinSpacing.extraSmall),
-                      Flexible(
-                        child: isCompact
-                            ? Text(
-                                selectedOption.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.labelMedium?.copyWith(
-                                  color: colorScheme.onSurface,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              )
-                            : Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  Text(
-                                    '${selector.label} · '
-                                    '${selectedOption.label}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: textTheme.titleSmall?.copyWith(
-                                      color: colorScheme.onSurface,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                        const SizedBox(width: OpenfinSpacing.extraSmall),
+                        Flexible(
+                          child: isCompact
+                              ? Text(
+                                  selectedOption.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.labelMedium?.copyWith(
+                                    color: colorScheme.onSurface,
+                                    fontWeight: FontWeight.w600,
                                   ),
-                                  if (subtitle != null &&
-                                      subtitle.isNotEmpty) ...<Widget>[
-                                    const SizedBox(
-                                      height: OpenfinSpacing.extraExtraSmall,
-                                    ),
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
                                     Text(
-                                      subtitle,
+                                      '${selector.label} · '
+                                      '${selectedOption.label}',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: textTheme.labelSmall?.copyWith(
-                                        color: colorScheme.onSurfaceVariant,
+                                      style: textTheme.titleSmall?.copyWith(
+                                        color: colorScheme.onSurface,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
+                                    if (subtitle != null &&
+                                        subtitle.isNotEmpty) ...<Widget>[
+                                      const SizedBox(
+                                        height: OpenfinSpacing.extraExtraSmall,
+                                      ),
+                                      Text(
+                                        subtitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: textTheme.labelSmall?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
                                   ],
-                                ],
-                              ),
-                      ),
-                      const SizedBox(width: OpenfinSpacing.extraSmall),
-                      Icon(
-                        Icons.expand_more_rounded,
-                        size: isCompact
-                            ? OpenfinSpacing.compactIconSize
-                            : OpenfinSpacing.standardIconSize,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ],
+                                ),
+                        ),
+                        const SizedBox(width: OpenfinSpacing.extraSmall),
+                        Icon(
+                          Icons.expand_more_rounded,
+                          size: isCompact
+                              ? OpenfinSpacing.compactIconSize
+                              : OpenfinSpacing.standardIconSize,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

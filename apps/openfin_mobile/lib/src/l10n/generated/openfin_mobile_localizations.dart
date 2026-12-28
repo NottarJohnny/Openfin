@@ -350,6 +350,12 @@ abstract class OpenfinMobileLocalizations {
   /// **'The requested feature flag could not be found.'**
   String get errorFeatureFlagNotFound;
 
+  /// Localized error message when attempting to toggle a feature flag outside its supported platform.
+  ///
+  /// In en, this message translates to:
+  /// **'This feature flag is not available on this platform.'**
+  String get errorFeatureFlagUnsupportedOnPlatform;
+
   /// Localized notice when corrupted local preferences are safely recovered.
   ///
   /// In en, this message translates to:

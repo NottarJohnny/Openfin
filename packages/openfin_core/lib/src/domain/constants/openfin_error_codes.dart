@@ -35,6 +35,12 @@ abstract final class OpenfinErrorCodes {
   /// Requested feature flag identifier is not registered in the active catalog.
   static const String featureFlagNotFound = 'OPENFIN_FEATURE_FLAG_NOT_FOUND';
 
+  /// Attempted to toggle a feature flag that is not supported on the active
+  /// host application platform (for example toggling a mobile-only Cast flag on
+  /// Android TV or a TV-only flag on mobile).
+  static const String featureFlagUnsupportedOnPlatform =
+      'OPENFIN_FEATURE_FLAG_UNSUPPORTED_ON_PLATFORM';
+
   /// Persisted local preferences payload was corrupted or unreadable and had to
   /// be recovered using safe defaults.
   static const String preferencesStorageCorrupted =

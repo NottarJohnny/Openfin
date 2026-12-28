@@ -151,6 +151,10 @@ class OpenfinMobileLocalizationsEn extends OpenfinMobileLocalizations {
       'The requested feature flag could not be found.';
 
   @override
+  String get errorFeatureFlagUnsupportedOnPlatform =>
+      'This feature flag is not available on this platform.';
+
+  @override
   String get errorPreferencesStorageCorrupted =>
       'Some saved local preferences were corrupted and have been restored to safe defaults.';
 

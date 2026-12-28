@@ -362,6 +362,9 @@ class FeatureCatalogueLocalizationsFr extends FeatureCatalogueLocalizations {
   String get catalogueRefreshAction => 'Actualiser';
 
   @override
+  String get catalogueRefreshTooltip => 'Actualiser le catalogue';
+
+  @override
   String get catalogueErrorOffline =>
       'Impossible de joindre votre serveur Seerr. Vérifiez votre réseau et l\'adresse du serveur.';
 

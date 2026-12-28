@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/glass_button_variant.dart';
+import '../../tokens/openfin_motion.dart';
 import '../../tokens/openfin_spacing.dart';
 import '../controls/glass_action_button_widget.dart';
 import '../feedback/glass_empty_state_widget.dart';
@@ -123,6 +127,30 @@ final class _SpotlightBackdropCarouselWidgetState
       _lastEndReachedItemCount = itemCount;
       onEndReached();
     }
+  }
+
+  void _handleCardFocused(int itemIndex) {
+    if (!mounted || itemIndex == _activePageIndex) {
+      return;
+    }
+    setState(() {
+      _activePageIndex = itemIndex;
+    });
+    final PageController? controller = _pageController;
+    if (controller == null || !controller.hasClients) {
+      return;
+    }
+    if (context.isReducedMotionActive) {
+      controller.jumpToPage(itemIndex);
+      return;
+    }
+    unawaited(
+      controller.animateToPage(
+        itemIndex,
+        duration: OpenfinMotion.standard,
+        curve: OpenfinMotion.standardCurve,
+      ),
+    );
   }
 
   @override
@@ -251,6 +279,11 @@ final class _SpotlightBackdropCarouselWidgetState
                           return MediaSpotlightBackdropCardWidget(
                             item: item,
                             isFocused: itemIndex == _activePageIndex,
+                            onFocusChange: (bool isFocused) {
+                              if (isFocused) {
+                                _handleCardFocused(itemIndex);
+                              }
+                            },
                             onPressed: hasSelectionHandler
                                 ? () {
                                     if (onItemSelectedWithOrigin != null) {

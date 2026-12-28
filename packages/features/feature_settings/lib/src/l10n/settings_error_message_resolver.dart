@@ -21,6 +21,8 @@ abstract final class SettingsErrorMessageResolver {
         localizations.errorCoreModuleCannotBeDisabled,
       OpenfinErrorLocalizationKeys.featureFlagNotFound =>
         localizations.errorFeatureFlagNotFound,
+      OpenfinErrorLocalizationKeys.featureFlagUnsupportedOnPlatform =>
+        localizations.errorFeatureFlagUnsupportedOnPlatform,
       OpenfinErrorLocalizationKeys.preferencesStorageCorrupted =>
         localizations.errorPreferencesStorageCorrupted,
       OpenfinErrorLocalizationKeys.preferencesStorageWriteFailed =>

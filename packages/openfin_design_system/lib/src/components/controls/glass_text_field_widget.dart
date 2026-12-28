@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/openfin_glass_theme_extension.dart';
 import '../../theme/openfin_theme_context_extension.dart';
+import '../../tokens/openfin_focus_tokens.dart';
+import '../../tokens/openfin_motion.dart';
 import '../../tokens/openfin_radius.dart';
 import '../../tokens/openfin_spacing.dart';
 
@@ -142,6 +146,10 @@ final class _GlassTextFieldWidgetState extends State<GlassTextFieldWidget> {
     final int? effectiveMinLines = widget.obscureText ? null : widget.minLines;
     final int? effectiveMaxLines = widget.obscureText ? 1 : widget.maxLines;
 
+    final double effectiveFocusedBorderWidth = context.isTvFormFactor
+        ? OpenfinSpacing.focusRingWidth
+        : GlassTextFieldWidget._focusedBorderWidth;
+
     final OutlineInputBorder defaultBorder = OutlineInputBorder(
       borderRadius: OpenfinRadius.medium,
       borderSide: BorderSide(color: hasError ? colorScheme.error : borderColor),
@@ -151,7 +159,7 @@ final class _GlassTextFieldWidgetState extends State<GlassTextFieldWidget> {
       borderRadius: OpenfinRadius.medium,
       borderSide: BorderSide(
         color: hasError ? colorScheme.error : colorScheme.primary,
-        width: GlassTextFieldWidget._focusedBorderWidth,
+        width: effectiveFocusedBorderWidth,
       ),
     );
 
@@ -159,7 +167,7 @@ final class _GlassTextFieldWidgetState extends State<GlassTextFieldWidget> {
       borderRadius: OpenfinRadius.medium,
       borderSide: BorderSide(
         color: colorScheme.error,
-        width: GlassTextFieldWidget._focusedBorderWidth,
+        width: effectiveFocusedBorderWidth,
       ),
     );
 
@@ -179,65 +187,91 @@ final class _GlassTextFieldWidgetState extends State<GlassTextFieldWidget> {
           )
         : null;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Text(
-          widget.label,
-          style: textTheme.labelLarge?.copyWith(color: colorScheme.onSurface),
-        ),
-        const SizedBox(height: OpenfinSpacing.extraSmall),
-        TextField(
-          controller: widget.controller,
-          obscureText: effectiveObscureText,
-          minLines: effectiveMinLines,
-          maxLines: effectiveMaxLines,
-          keyboardType: widget.keyboardType,
-          textInputAction: widget.textInputAction,
-          autocorrect: widget.autocorrect,
-          enableSuggestions: widget.enableSuggestions,
-          enabled: widget.enabled,
-          autofillHints: widget.autofillHints,
-          onChanged: widget.onChanged,
-          onSubmitted: widget.onSubmitted,
-          style: textTheme.bodyLarge?.copyWith(color: colorScheme.onSurface),
-          decoration: InputDecoration(
-            filled: true,
-            fillColor: fillColor,
-            hintText: widget.hintText,
-            hintStyle: textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (bool isFocused) {
+        if (!isFocused || !context.isTvFormFactor) {
+          return;
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || Scrollable.maybeOf(context) == null) {
+            return;
+          }
+          unawaited(
+            Scrollable.ensureVisible(
+              context,
+              alignment: OpenfinFocusTokens.ensureVisibleAlignment,
+              duration: context.isReducedMotionActive
+                  ? OpenfinMotion.instant
+                  : OpenfinFocusTokens.ensureVisibleDuration,
+              curve: OpenfinMotion.standardCurve,
             ),
-            helperText: hasError ? null : widget.helperText,
-            helperMaxLines: 3,
-            helperStyle: textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-            errorText: hasError ? widget.errorText : null,
-            errorMaxLines: 3,
-            errorStyle: textTheme.bodySmall?.copyWith(color: colorScheme.error),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: OpenfinSpacing.medium,
-              vertical: OpenfinSpacing.small,
-            ),
-            prefixIcon: widget.prefixIcon != null
-                ? Icon(
-                    widget.prefixIcon,
-                    size: OpenfinSpacing.standardIconSize,
-                    color: colorScheme.onSurfaceVariant,
-                  )
-                : null,
-            suffixIcon: suffixIconWidget,
-            border: defaultBorder,
-            enabledBorder: defaultBorder,
-            disabledBorder: defaultBorder,
-            focusedBorder: focusedBorder,
-            errorBorder: errorBorder,
-            focusedErrorBorder: errorBorder,
+          );
+        });
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(
+            widget.label,
+            style: textTheme.labelLarge?.copyWith(color: colorScheme.onSurface),
           ),
-        ),
-      ],
+          const SizedBox(height: OpenfinSpacing.extraSmall),
+          TextField(
+            controller: widget.controller,
+            obscureText: effectiveObscureText,
+            minLines: effectiveMinLines,
+            maxLines: effectiveMaxLines,
+            keyboardType: widget.keyboardType,
+            textInputAction: widget.textInputAction,
+            autocorrect: widget.autocorrect,
+            enableSuggestions: widget.enableSuggestions,
+            enabled: widget.enabled,
+            autofillHints: widget.autofillHints,
+            onChanged: widget.onChanged,
+            onSubmitted: widget.onSubmitted,
+            style: textTheme.bodyLarge?.copyWith(color: colorScheme.onSurface),
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: fillColor,
+              hintText: widget.hintText,
+              hintStyle: textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+              helperText: hasError ? null : widget.helperText,
+              helperMaxLines: 3,
+              helperStyle: textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+              errorText: hasError ? widget.errorText : null,
+              errorMaxLines: 3,
+              errorStyle: textTheme.bodySmall?.copyWith(
+                color: colorScheme.error,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: OpenfinSpacing.medium,
+                vertical: OpenfinSpacing.small,
+              ),
+              prefixIcon: widget.prefixIcon != null
+                  ? Icon(
+                      widget.prefixIcon,
+                      size: OpenfinSpacing.standardIconSize,
+                      color: colorScheme.onSurfaceVariant,
+                    )
+                  : null,
+              suffixIcon: suffixIconWidget,
+              border: defaultBorder,
+              enabledBorder: defaultBorder,
+              disabledBorder: defaultBorder,
+              focusedBorder: focusedBorder,
+              errorBorder: errorBorder,
+              focusedErrorBorder: errorBorder,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

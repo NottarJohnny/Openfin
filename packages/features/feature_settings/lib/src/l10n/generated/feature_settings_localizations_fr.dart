@@ -1879,4 +1879,37 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
   @override
   String get mediaDetailCreditsCastSubtitle =>
       'Afficher le rail horizontal de la distribution avec portraits et rôles.';
+
+  @override
+  String get flagTvOverscanSafeAreaTitle => 'Zone de sécurité TV (Overscan)';
+
+  @override
+  String get flagTvOverscanSafeAreaDescription =>
+      'Ajoute une marge de sécurité de 5 % (48dp × 27dp) autour de l\'interface TV pour éviter le rognage sur les téléviseurs.';
+
+  @override
+  String get flagTvCollapsibleNavigationRailTitle =>
+      'Barre de navigation TV rétractable';
+
+  @override
+  String get flagTvCollapsibleNavigationRailDescription =>
+      'Réduit automatiquement la barre de navigation gauche en icônes compactes pendant la navigation et l\'affiche avec ses libellés au focus.';
+
+  @override
+  String get tvOverscanSectionTitle => 'Zone d\'affichage TV';
+
+  @override
+  String get tvOverscanSwitchTitle => 'Zone de sécurité TV (Overscan)';
+
+  @override
+  String get tvOverscanSwitchSubtitle =>
+      'Conserve une marge de 5 % (48dp × 27dp) autour de l\'écran. Désactivez cette option pour les écrans et émulateurs sans overscan.';
+
+  @override
+  String get wireguardSetupSubtitleManualOnly =>
+      'Collez une configuration WireGuard .conf ou saisissez les paramètres du tunnel manuellement.';
+
+  @override
+  String get errorFeatureFlagUnsupportedOnPlatform =>
+      'Ce drapeau de fonctionnalité n\'est pas disponible sur cette plateforme.';
 }

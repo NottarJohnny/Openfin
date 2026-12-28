@@ -5,6 +5,7 @@ import '../../../domain/constants/openfin_error_localization_keys.dart';
 import '../../../domain/constants/openfin_storage_keys.dart';
 import '../../../domain/models/feature_flags/feature_flag_definition.dart';
 import '../../../domain/models/feature_flags/feature_flag_state.dart';
+import '../../../domain/models/feature_flags/openfin_app_platform.dart';
 import '../../../domain/requests/feature_flags/get_feature_flags_request.dart';
 import '../../../domain/requests/feature_flags/reset_feature_flags_request.dart';
 import '../../../domain/requests/feature_flags/set_feature_flag_request.dart';
@@ -18,24 +19,33 @@ import '../../../domain/services/storage/local_key_value_store.dart';
 /// [LocalKeyValueStore].
 ///
 /// ### Behavioral Invariants
-/// 1. **Core-Required Protection**: Any flag with `isCoreRequired: true` is
-///    always resolved as `effectiveEnabled: true`; attempting to set it to
-///    `false` returns `ResultStatus.validationError` without mutating storage.
-/// 2. **Parent-Child Cascading (`dependsOnFlags`)**: Effective enabled state is
+/// 1. **Platform Applicability Scoping ([activePlatform])**: Flags whose
+///    `definition.supportedPlatforms` omits [activePlatform] ALWAYS resolve to
+///    `storedEnabled: false`, `effectiveEnabled: false`, and
+///    `isSupportedOnActivePlatform: false` even if local storage contains stale
+///    overrides. Attempting to mutate an unsupported flag returns
+///    `ResultStatus.validationError` (`featureFlagUnsupportedOnPlatform`)
+///    without touching storage.
+/// 2. **Core-Required Protection**: Any flag with `isCoreRequired: true` is
+///    always resolved as `effectiveEnabled: true` (on supported platforms);
+///    attempting to set it to `false` returns `ResultStatus.validationError`
+///    without mutating storage.
+/// 3. **Parent-Child Cascading (`dependsOnFlags`)**: Effective enabled state is
 ///    computed transitively with cycle detection so disabling a parent module
 ///    automatically disables its child sections while preserving each child's
 ///    `storedEnabled` preference for instant restoration when the parent is
 ///    re-enabled.
-/// 3. **Corrupted Storage Recovery**: Malformed JSON or invalid value types in
+/// 4. **Corrupted Storage Recovery**: Malformed JSON or invalid value types in
 ///    storage never block startup — valid entries are preserved or defaults are
 ///    restored and surfaced with `ResultStatus.partialSuccess`.
 final class PersistentFeatureFlagService implements FeatureFlagService {
-  /// Creates a [PersistentFeatureFlagService] managing [definitions] and
-  /// persisting overrides into [keyValueStore].
+  /// Creates a [PersistentFeatureFlagService] managing [definitions] for
+  /// [activePlatform] and persisting overrides into [keyValueStore].
   PersistentFeatureFlagService({
     required Iterable<FeatureFlagDefinition> definitions,
     required LocalKeyValueStore keyValueStore,
     this.storageKey = OpenfinStorageKeys.featureFlags,
+    this.activePlatform = OpenfinAppPlatform.mobile,
   }) : _definitions = List<FeatureFlagDefinition>.unmodifiable(definitions),
        _definitionsById = _indexDefinitions(definitions),
        _keyValueStore = keyValueStore;
@@ -46,6 +56,10 @@ final class PersistentFeatureFlagService implements FeatureFlagService {
 
   /// Storage key used to persist JSON-encoded flag overrides.
   final String storageKey;
+
+  /// Host application platform against which every flag's `supportedPlatforms`
+  /// scope is evaluated.
+  final OpenfinAppPlatform activePlatform;
 
   Map<String, bool>? _cachedOverrides;
 
@@ -93,6 +107,24 @@ final class PersistentFeatureFlagService implements FeatureFlagService {
           technicalMessage:
               'Feature flag "${request.flagId}" is not registered in the '
               'active FeatureFlagService catalog.',
+        ),
+      );
+    }
+
+    // Reject programmatic or UI mutations targeting flags outside the active
+    // platform (e.g., enabling mobile-only Cast on TV or TV overscan on mobile)
+    // without touching persisted storage.
+    if (!targetDefinition.supportsPlatform(activePlatform)) {
+      return CollectionResult<FeatureFlagState>.failure(
+        actionType: request.actionType,
+        status: ResultStatus.validationError,
+        error: OpenfinError(
+          code: OpenfinErrorCodes.featureFlagUnsupportedOnPlatform,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.featureFlagUnsupportedOnPlatform,
+          technicalMessage:
+              'Feature flag "${request.flagId}" is not supported on platform '
+              '"${activePlatform.name}".',
         ),
       );
     }
@@ -249,12 +281,16 @@ final class PersistentFeatureFlagService implements FeatureFlagService {
           continue;
         }
         final FeatureFlagDefinition? definition = _definitionsById[rawKey];
-        if (definition == null || (definition.isCoreRequired && !rawValue)) {
-          // Silently ignore unknown stale flags or forbidden core-required
-          // false overrides while preserving valid customizations.
-          if (definition != null && definition.isCoreRequired && !rawValue) {
-            encounteredInvalidEntry = true;
-          }
+        if (definition == null ||
+            !definition.supportsPlatform(activePlatform)) {
+          // Silently ignore unknown stale flags and out-of-platform overrides
+          // (for example, if a user migrated a backup or a flag was
+          // reclassified to mobileOnly/tvOnly) without emitting a spurious
+          // storage corruption warning.
+          continue;
+        }
+        if (definition.isCoreRequired && !rawValue) {
+          encounteredInvalidEntry = true;
           continue;
         }
         parsedOverrides[rawKey] = rawValue;
@@ -308,6 +344,13 @@ final class PersistentFeatureFlagService implements FeatureFlagService {
       if (definition == null) {
         return false;
       }
+      // Out-of-platform flags are strictly inert on the active platform even
+      // if marked defaultEnabled or referenced by persisted overrides or child
+      // dependencies; forcing false here also cascades cleanly to dependents.
+      if (!definition.supportsPlatform(activePlatform)) {
+        effectiveMemo[flagId] = false;
+        return false;
+      }
       if (definition.isCoreRequired) {
         effectiveMemo[flagId] = true;
         return true;
@@ -336,10 +379,20 @@ final class PersistentFeatureFlagService implements FeatureFlagService {
 
     final List<FeatureFlagState> states = <FeatureFlagState>[];
     for (final FeatureFlagDefinition definition in _definitions) {
-      final bool storedEnabled = definition.isCoreRequired
-          ? true
-          : (overrides[definition.id] ?? definition.defaultEnabled);
-      final bool effectiveEnabled = resolveEffective(definition.id);
+      final bool isSupportedOnActivePlatform = definition.supportsPlatform(
+        activePlatform,
+      );
+      // Force both storedEnabled and effectiveEnabled to false when a flag is
+      // outside the active platform scope so downstream consumers and Settings
+      // default checks never treat an unsupported flag as active or dirty.
+      final bool storedEnabled = !isSupportedOnActivePlatform
+          ? false
+          : (definition.isCoreRequired
+                ? true
+                : (overrides[definition.id] ?? definition.defaultEnabled));
+      final bool effectiveEnabled = isSupportedOnActivePlatform
+          ? resolveEffective(definition.id)
+          : false;
       final List<String> disabledParents = <String>[
         for (final String parentFlagId in definition.dependsOnFlags)
           if (!resolveEffective(parentFlagId)) parentFlagId,
@@ -351,6 +404,7 @@ final class PersistentFeatureFlagService implements FeatureFlagService {
           storedEnabled: storedEnabled,
           effectiveEnabled: effectiveEnabled,
           disabledByParentFlagIds: disabledParents,
+          isSupportedOnActivePlatform: isSupportedOnActivePlatform,
         ),
       );
     }
