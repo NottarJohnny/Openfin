@@ -6,16 +6,13 @@ import 'package:openfin_core/openfin_core.dart';
 import '../../state/companion_onboarding_phase.dart';
 import '../../state/companion_onboarding_view_state.dart';
 import '../../state/feature_flags_view_state.dart';
-import '../../state/jellyfin_connection_view_state.dart';
 import '../../state/network_transport_view_state.dart';
-import '../../state/seerr_connection_view_state.dart';
 import '../feature_flags/feature_flags_notifier.dart';
-import '../integrations/jellyfin_connection_notifier.dart';
 import '../integrations/network_connectivity_observer_provider.dart';
 import '../integrations/network_transport_notifier.dart';
-import '../integrations/seerr_connection_notifier.dart';
 import '../integrations/wireguard_tunnel_service_provider.dart';
 import '../preferences/language_preference_notifier.dart';
+import 'companion_onboarding_apply_coordinator.dart';
 import 'companion_onboarding_server_service_provider.dart';
 
 /// Riverpod provider exposing reactive [CompanionOnboardingViewState] and the
@@ -36,12 +33,10 @@ companionOnboardingProvider =
 /// 2. Enforces immediate listener teardown on `capability.onboarding.phone_companion`
 ///    `ON → OFF`, app backgrounding (`paused`/`detached`), mid-pairing LAN
 ///    network changes, expiry, or user cancellation.
-/// 3. Executes the deterministic **Save → Switch Transport → Verify Handshake
-///    → Fail-Closed Gate → Jellyfin → Seerr** automated Apply & Connect
-///    pipeline, mirroring secret-free live step snapshots simultaneously to the
-///    TV UI and `GET /pair/<TOKEN>/status`.
-/// 4. Stages URL-only Jellyfin/Seerr endpoints strictly in memory without fake
-///    tokens and exposes a direct Quick Connect handoff flag on completion.
+/// 3. Delegates the deterministic WireGuard → Fail-Closed VPN Gate → Jellyfin →
+///    Seerr Apply & Connect pipeline to [CompanionOnboardingApplyCoordinator],
+///    mirroring secret-free live step snapshots simultaneously to the TV UI and
+///    `GET /pair/<TOKEN>/status`.
 final class CompanionOnboardingNotifier
     extends Notifier<CompanionOnboardingViewState> {
   /// Creates a [CompanionOnboardingNotifier] with optional test-overridable
@@ -263,9 +258,29 @@ final class CompanionOnboardingNotifier
     switch (event) {
       case CompanionPayloadSubmittedEvent():
         _cancelCountdownTimer();
+        final int activeEpoch = _sessionEpoch;
+        final CompanionOnboardingApplyCoordinator coordinator =
+            CompanionOnboardingApplyCoordinator(
+              ref: ref,
+              isSessionStillActive: () =>
+                  ref.mounted && activeEpoch == _sessionEpoch,
+              publishProgress:
+                  ({
+                    required String sessionId,
+                    required CompanionApplyPhase phase,
+                    required List<CompanionApplyStepSnapshot> steps,
+                    required bool hasStagedJellyfinForQuickConnect,
+                  }) => _publishProgress(
+                    activeEpoch: activeEpoch,
+                    sessionId: sessionId,
+                    phase: phase,
+                    steps: steps,
+                    hasStagedJellyfinForQuickConnect:
+                        hasStagedJellyfinForQuickConnect,
+                  ),
+            );
         unawaited(
-          _applySubmittedPayload(
-            activeEpoch: _sessionEpoch,
+          coordinator.applyPayload(
             sessionId: event.sessionId,
             payload: event.payload,
           ),
@@ -343,469 +358,6 @@ final class CompanionOnboardingNotifier
     }
   }
 
-  /// Executes the deterministic automated Apply & Connect pipeline:
-  /// 1. WireGuard `.conf` save → switch to `VPN` → verify `Noise_IKpsk2`
-  ///    handshake (or activate existing WireGuard profile for VPN-only URLs).
-  /// 2. Enforce fail-closed VPN gate: if `VPN` mode is active and the tunnel
-  ///    is not connected, skip Jellyfin/Seerr network authentication while
-  ///    staging validated URLs cleanly in memory.
-  /// 3. Jellyfin: authenticate if credentials supplied, update endpoints if
-  ///    already authenticated, or stage URLs in memory for Quick Connect handoff.
-  /// 4. Seerr: authenticate if credentials supplied, update endpoints if
-  ///    already authenticated, or stage URLs in memory.
-  /// 5. Publish terminal `completed` snapshot so the phone browser displays
-  ///    live results and the ephemeral LAN HTTP server shuts down immediately.
-  Future<void> _applySubmittedPayload({
-    required int activeEpoch,
-    required String sessionId,
-    required CompanionSubmittedPayload payload,
-  }) async {
-    final bool needsWireguardStep =
-        payload.wireguard != null || payload.hasAnyVpnOnlyEndpoint;
-    final List<CompanionApplyStepSnapshot> stepSnapshots =
-        <CompanionApplyStepSnapshot>[
-          if (needsWireguardStep)
-            const CompanionApplyStepSnapshot(
-              stepId: CompanionApplyStepId.wireguard,
-              status: CompanionApplyStepStatus.pending,
-              messageKey: 'companionOnboardingStepPending',
-            ),
-          if (payload.jellyfin != null)
-            const CompanionApplyStepSnapshot(
-              stepId: CompanionApplyStepId.jellyfin,
-              status: CompanionApplyStepStatus.pending,
-              messageKey: 'companionOnboardingStepPending',
-            ),
-          if (payload.seerr != null)
-            const CompanionApplyStepSnapshot(
-              stepId: CompanionApplyStepId.seerr,
-              status: CompanionApplyStepStatus.pending,
-              messageKey: 'companionOnboardingStepPending',
-            ),
-        ];
-
-    await _publishProgress(
-      activeEpoch: activeEpoch,
-      sessionId: sessionId,
-      phase: CompanionApplyPhase.applying,
-      steps: stepSnapshots,
-      hasStagedJellyfinForQuickConnect: false,
-    );
-    if (!ref.mounted || activeEpoch != _sessionEpoch) {
-      return;
-    }
-
-    // Step 1: WireGuard VPN & deterministic transport selection.
-    if (needsWireguardStep) {
-      _replaceStep(
-        stepSnapshots,
-        const CompanionApplyStepSnapshot(
-          stepId: CompanionApplyStepId.wireguard,
-          status: CompanionApplyStepStatus.inProgress,
-          messageKey: 'companionOnboardingStepInProgress',
-        ),
-      );
-      await _publishProgress(
-        activeEpoch: activeEpoch,
-        sessionId: sessionId,
-        phase: CompanionApplyPhase.applying,
-        steps: stepSnapshots,
-        hasStagedJellyfinForQuickConnect: false,
-      );
-      if (!ref.mounted || activeEpoch != _sessionEpoch) {
-        return;
-      }
-
-      final NetworkTransportNotifier transportNotifier = ref.read(
-        networkTransportProvider.notifier,
-      );
-      final ({bool didSucceed, OpenfinError? error}) vpnOutcome =
-          payload.wireguard != null
-          ? await transportNotifier.importAndActivateVpnForCompanion(
-              rawConfigText: payload.wireguard!.rawConfigText,
-              suggestedProfileName: payload.wireguard!.profileName,
-            )
-          : await transportNotifier.ensureVpnConnectedForCompanion();
-      if (!ref.mounted || activeEpoch != _sessionEpoch) {
-        return;
-      }
-
-      _replaceStep(
-        stepSnapshots,
-        vpnOutcome.didSucceed
-            ? const CompanionApplyStepSnapshot(
-                stepId: CompanionApplyStepId.wireguard,
-                status: CompanionApplyStepStatus.succeeded,
-                messageKey: 'companionOnboardingStepConnected',
-              )
-            : CompanionApplyStepSnapshot(
-                stepId: CompanionApplyStepId.wireguard,
-                status: CompanionApplyStepStatus.failed,
-                messageKey: 'companionOnboardingStepFailed',
-                errorLocalizationKey: vpnOutcome.error?.localizationKey,
-              ),
-      );
-      await _publishProgress(
-        activeEpoch: activeEpoch,
-        sessionId: sessionId,
-        phase: CompanionApplyPhase.applying,
-        steps: stepSnapshots,
-        hasStagedJellyfinForQuickConnect: false,
-      );
-      if (!ref.mounted || activeEpoch != _sessionEpoch) {
-        return;
-      }
-    }
-
-    // Re-evaluate fail-closed VPN gate after Step 1 before touching Jellyfin
-    // or Seerr over the network.
-    final NetworkTransportViewState currentTransport = ref.read(
-      networkTransportProvider,
-    );
-    final bool isFailClosedVpnBlocked =
-        currentTransport.effectiveMode == NetworkTransportMode.vpn &&
-        !currentTransport.isTunnelConnected;
-
-    bool hasStagedJellyfinForQuickConnect = false;
-
-    // Step 2: Jellyfin endpoint save/stage and optional credential auth.
-    final CompanionJellyfinSubmission? jellyfinSubmission = payload.jellyfin;
-    if (jellyfinSubmission != null) {
-      final JellyfinConnectionNotifier jellyfinNotifier = ref.read(
-        jellyfinConnectionProvider.notifier,
-      );
-      final String webUrl = jellyfinSubmission.webServerUrl ?? '';
-      final String? vpnUrl = jellyfinSubmission.vpnServerUrl;
-      final bool useSameUrl = jellyfinSubmission.useSameUrlForVpn;
-
-      if (isFailClosedVpnBlocked) {
-        jellyfinNotifier.stageOnboardingEndpoints(
-          webServerUrl: webUrl,
-          vpnServerUrl: vpnUrl,
-          useSameUrlForVpn: useSameUrl,
-        );
-        _replaceStep(
-          stepSnapshots,
-          const CompanionApplyStepSnapshot(
-            stepId: CompanionApplyStepId.jellyfin,
-            status: CompanionApplyStepStatus.skipped,
-            messageKey: 'companionOnboardingStepSkippedVpn',
-          ),
-        );
-      } else if (jellyfinSubmission.hasCredentials) {
-        _replaceStep(
-          stepSnapshots,
-          const CompanionApplyStepSnapshot(
-            stepId: CompanionApplyStepId.jellyfin,
-            status: CompanionApplyStepStatus.inProgress,
-            messageKey: 'companionOnboardingStepInProgress',
-          ),
-        );
-        await _publishProgress(
-          activeEpoch: activeEpoch,
-          sessionId: sessionId,
-          phase: CompanionApplyPhase.applying,
-          steps: stepSnapshots,
-          hasStagedJellyfinForQuickConnect: false,
-        );
-        if (!ref.mounted || activeEpoch != _sessionEpoch) {
-          return;
-        }
-
-        final bool didAuthenticate = await jellyfinNotifier.connect(
-          rawServerUrl: webUrl,
-          rawVpnServerUrl: vpnUrl,
-          useSameUrlForVpn: useSameUrl,
-          username: jellyfinSubmission.username!,
-          password: jellyfinSubmission.password!,
-        );
-        if (!ref.mounted || activeEpoch != _sessionEpoch) {
-          return;
-        }
-
-        if (didAuthenticate) {
-          _replaceStep(
-            stepSnapshots,
-            const CompanionApplyStepSnapshot(
-              stepId: CompanionApplyStepId.jellyfin,
-              status: CompanionApplyStepStatus.succeeded,
-              messageKey: 'companionOnboardingStepConnected',
-            ),
-          );
-        } else {
-          // Preserve validated URLs in memory even on wrong password so the
-          // user does not need to re-type them on the TV remote.
-          jellyfinNotifier.stageOnboardingEndpoints(
-            webServerUrl: webUrl,
-            vpnServerUrl: vpnUrl,
-            useSameUrlForVpn: useSameUrl,
-          );
-          final OpenfinError? latestError = ref
-              .read(jellyfinConnectionProvider)
-              .lastError;
-          _replaceStep(
-            stepSnapshots,
-            CompanionApplyStepSnapshot(
-              stepId: CompanionApplyStepId.jellyfin,
-              status: CompanionApplyStepStatus.failed,
-              messageKey: 'companionOnboardingStepFailed',
-              errorLocalizationKey: latestError?.localizationKey,
-            ),
-          );
-        }
-      } else {
-        final JellyfinConnectionViewState currentJellyfin = ref.read(
-          jellyfinConnectionProvider,
-        );
-        final bool isAlreadyAuthenticated =
-            currentJellyfin.credentials != null &&
-            currentJellyfin.status != JellyfinConnectionStatus.unconfigured &&
-            currentJellyfin.status != JellyfinConnectionStatus.sessionExpired;
-        if (isAlreadyAuthenticated) {
-          _replaceStep(
-            stepSnapshots,
-            const CompanionApplyStepSnapshot(
-              stepId: CompanionApplyStepId.jellyfin,
-              status: CompanionApplyStepStatus.inProgress,
-              messageKey: 'companionOnboardingStepInProgress',
-            ),
-          );
-          await _publishProgress(
-            activeEpoch: activeEpoch,
-            sessionId: sessionId,
-            phase: CompanionApplyPhase.applying,
-            steps: stepSnapshots,
-            hasStagedJellyfinForQuickConnect: false,
-          );
-          if (!ref.mounted || activeEpoch != _sessionEpoch) {
-            return;
-          }
-
-          final bool didUpdate = await jellyfinNotifier.updateServerEndpoints(
-            rawWebServerUrl: webUrl,
-            rawVpnServerUrl: vpnUrl,
-            useSameUrlForVpn: useSameUrl,
-          );
-          if (!ref.mounted || activeEpoch != _sessionEpoch) {
-            return;
-          }
-
-          _replaceStep(
-            stepSnapshots,
-            didUpdate
-                ? const CompanionApplyStepSnapshot(
-                    stepId: CompanionApplyStepId.jellyfin,
-                    status: CompanionApplyStepStatus.succeeded,
-                    messageKey: 'companionOnboardingStepConnected',
-                  )
-                : CompanionApplyStepSnapshot(
-                    stepId: CompanionApplyStepId.jellyfin,
-                    status: CompanionApplyStepStatus.failed,
-                    messageKey: 'companionOnboardingStepFailed',
-                    errorLocalizationKey: ref
-                        .read(jellyfinConnectionProvider)
-                        .lastError
-                        ?.localizationKey,
-                  ),
-          );
-        } else {
-          // URL-only submission without credentials: stage strictly in memory
-          // without fake tokens and surface the primary Quick Connect CTA.
-          jellyfinNotifier.stageOnboardingEndpoints(
-            webServerUrl: webUrl,
-            vpnServerUrl: vpnUrl,
-            useSameUrlForVpn: useSameUrl,
-          );
-          hasStagedJellyfinForQuickConnect = true;
-          _replaceStep(
-            stepSnapshots,
-            const CompanionApplyStepSnapshot(
-              stepId: CompanionApplyStepId.jellyfin,
-              status: CompanionApplyStepStatus.stagedAwaitingSignIn,
-              messageKey: 'companionOnboardingStepStagedQuickConnect',
-            ),
-          );
-        }
-      }
-
-      await _publishProgress(
-        activeEpoch: activeEpoch,
-        sessionId: sessionId,
-        phase: CompanionApplyPhase.applying,
-        steps: stepSnapshots,
-        hasStagedJellyfinForQuickConnect: hasStagedJellyfinForQuickConnect,
-      );
-      if (!ref.mounted || activeEpoch != _sessionEpoch) {
-        return;
-      }
-    }
-
-    // Step 3: Seerr endpoint save/stage and optional credential auth.
-    final CompanionSeerrSubmission? seerrSubmission = payload.seerr;
-    if (seerrSubmission != null) {
-      final SeerrConnectionNotifier seerrNotifier = ref.read(
-        seerrConnectionProvider.notifier,
-      );
-      final String webUrl = seerrSubmission.webServerUrl ?? '';
-      final String? vpnUrl = seerrSubmission.vpnServerUrl;
-      final bool useSameUrl = seerrSubmission.useSameUrlForVpn;
-
-      if (isFailClosedVpnBlocked) {
-        seerrNotifier.stageOnboardingEndpoints(
-          webServerUrl: webUrl,
-          vpnServerUrl: vpnUrl,
-          useSameUrlForVpn: useSameUrl,
-        );
-        _replaceStep(
-          stepSnapshots,
-          const CompanionApplyStepSnapshot(
-            stepId: CompanionApplyStepId.seerr,
-            status: CompanionApplyStepStatus.skipped,
-            messageKey: 'companionOnboardingStepSkippedVpn',
-          ),
-        );
-      } else if (seerrSubmission.hasCredentials) {
-        _replaceStep(
-          stepSnapshots,
-          const CompanionApplyStepSnapshot(
-            stepId: CompanionApplyStepId.seerr,
-            status: CompanionApplyStepStatus.inProgress,
-            messageKey: 'companionOnboardingStepInProgress',
-          ),
-        );
-        await _publishProgress(
-          activeEpoch: activeEpoch,
-          sessionId: sessionId,
-          phase: CompanionApplyPhase.applying,
-          steps: stepSnapshots,
-          hasStagedJellyfinForQuickConnect: hasStagedJellyfinForQuickConnect,
-        );
-        if (!ref.mounted || activeEpoch != _sessionEpoch) {
-          return;
-        }
-
-        final bool didAuthenticate = await seerrNotifier.connect(
-          rawServerUrl: webUrl,
-          rawVpnServerUrl: vpnUrl,
-          useSameUrlForVpn: useSameUrl,
-          authMode: seerrSubmission.authMode!,
-          accountIdentifier: seerrSubmission.identifier!,
-          password: seerrSubmission.password!,
-        );
-        if (!ref.mounted || activeEpoch != _sessionEpoch) {
-          return;
-        }
-
-        if (didAuthenticate) {
-          _replaceStep(
-            stepSnapshots,
-            const CompanionApplyStepSnapshot(
-              stepId: CompanionApplyStepId.seerr,
-              status: CompanionApplyStepStatus.succeeded,
-              messageKey: 'companionOnboardingStepConnected',
-            ),
-          );
-        } else {
-          seerrNotifier.stageOnboardingEndpoints(
-            webServerUrl: webUrl,
-            vpnServerUrl: vpnUrl,
-            useSameUrlForVpn: useSameUrl,
-          );
-          final OpenfinError? latestError = ref
-              .read(seerrConnectionProvider)
-              .lastError;
-          _replaceStep(
-            stepSnapshots,
-            CompanionApplyStepSnapshot(
-              stepId: CompanionApplyStepId.seerr,
-              status: CompanionApplyStepStatus.failed,
-              messageKey: 'companionOnboardingStepFailed',
-              errorLocalizationKey: latestError?.localizationKey,
-            ),
-          );
-        }
-      } else {
-        final SeerrConnectionViewState currentSeerr = ref.read(
-          seerrConnectionProvider,
-        );
-        final bool isAlreadyAuthenticated =
-            currentSeerr.credentials != null &&
-            currentSeerr.status != SeerrConnectionStatus.unconfigured &&
-            currentSeerr.status != SeerrConnectionStatus.sessionExpired;
-        if (isAlreadyAuthenticated) {
-          _replaceStep(
-            stepSnapshots,
-            const CompanionApplyStepSnapshot(
-              stepId: CompanionApplyStepId.seerr,
-              status: CompanionApplyStepStatus.inProgress,
-              messageKey: 'companionOnboardingStepInProgress',
-            ),
-          );
-          await _publishProgress(
-            activeEpoch: activeEpoch,
-            sessionId: sessionId,
-            phase: CompanionApplyPhase.applying,
-            steps: stepSnapshots,
-            hasStagedJellyfinForQuickConnect: hasStagedJellyfinForQuickConnect,
-          );
-          if (!ref.mounted || activeEpoch != _sessionEpoch) {
-            return;
-          }
-
-          final bool didUpdate = await seerrNotifier.updateServerEndpoints(
-            rawWebServerUrl: webUrl,
-            rawVpnServerUrl: vpnUrl,
-            useSameUrlForVpn: useSameUrl,
-          );
-          if (!ref.mounted || activeEpoch != _sessionEpoch) {
-            return;
-          }
-
-          _replaceStep(
-            stepSnapshots,
-            didUpdate
-                ? const CompanionApplyStepSnapshot(
-                    stepId: CompanionApplyStepId.seerr,
-                    status: CompanionApplyStepStatus.succeeded,
-                    messageKey: 'companionOnboardingStepConnected',
-                  )
-                : CompanionApplyStepSnapshot(
-                    stepId: CompanionApplyStepId.seerr,
-                    status: CompanionApplyStepStatus.failed,
-                    messageKey: 'companionOnboardingStepFailed',
-                    errorLocalizationKey: ref
-                        .read(seerrConnectionProvider)
-                        .lastError
-                        ?.localizationKey,
-                  ),
-          );
-        } else {
-          seerrNotifier.stageOnboardingEndpoints(
-            webServerUrl: webUrl,
-            vpnServerUrl: vpnUrl,
-            useSameUrlForVpn: useSameUrl,
-          );
-          _replaceStep(
-            stepSnapshots,
-            const CompanionApplyStepSnapshot(
-              stepId: CompanionApplyStepId.seerr,
-              status: CompanionApplyStepStatus.stagedAwaitingSignIn,
-              messageKey: 'companionOnboardingStepStagedSignIn',
-            ),
-          );
-        }
-      }
-    }
-
-    await _publishProgress(
-      activeEpoch: activeEpoch,
-      sessionId: sessionId,
-      phase: CompanionApplyPhase.completed,
-      steps: stepSnapshots,
-      hasStagedJellyfinForQuickConnect: hasStagedJellyfinForQuickConnect,
-    );
-  }
-
   Future<void> _publishProgress({
     required int activeEpoch,
     required String sessionId,
@@ -845,20 +397,6 @@ final class CompanionOnboardingNotifier
         progressSnapshot: snapshot,
       ),
     );
-  }
-
-  void _replaceStep(
-    List<CompanionApplyStepSnapshot> steps,
-    CompanionApplyStepSnapshot updatedStep,
-  ) {
-    final int targetIndex = steps.indexWhere(
-      (CompanionApplyStepSnapshot step) => step.stepId == updatedStep.stepId,
-    );
-    if (targetIndex >= 0) {
-      steps[targetIndex] = updatedStep;
-    } else {
-      steps.add(updatedStep);
-    }
   }
 
   void _cancelCountdownTimer() {

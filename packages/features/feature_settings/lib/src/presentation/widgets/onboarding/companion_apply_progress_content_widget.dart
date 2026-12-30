@@ -94,9 +94,9 @@ final class CompanionApplyProgressContentWidget extends StatelessWidget {
       CompanionApplyStepStatus.succeeded =>
         localizations.companionOnboardingStepConnected,
       CompanionApplyStepStatus.stagedAwaitingSignIn =>
-        localizations.companionOnboardingStepStagedQuickConnect,
+        localizations.companionOnboardingStepUrlSaved,
       CompanionApplyStepStatus.skipped =>
-        localizations.companionOnboardingStepSkippedVpn,
+        localizations.companionOnboardingStepSkipped,
       CompanionApplyStepStatus.failed =>
         localizations.companionOnboardingStepFailed,
     };

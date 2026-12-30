@@ -2118,12 +2118,18 @@ class FeatureSettingsLocalizationsFr extends FeatureSettingsLocalizations {
   String get companionOnboardingStepConnected => 'Connecté';
 
   @override
+  String get companionOnboardingStepUrlSaved => 'URL enregistrée';
+
+  @override
   String get companionOnboardingStepStagedQuickConnect =>
       'URL enregistrée — Prêt pour Quick Connect';
 
   @override
   String get companionOnboardingStepStagedSignIn =>
       'URL enregistrée — Connexion requise';
+
+  @override
+  String get companionOnboardingStepSkipped => 'Ignoré';
 
   @override
   String get companionOnboardingStepSkippedVpn => 'Ignoré (VPN non connecté)';

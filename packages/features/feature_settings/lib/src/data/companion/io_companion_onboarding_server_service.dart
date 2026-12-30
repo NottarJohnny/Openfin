@@ -51,7 +51,7 @@ final class IoCompanionOnboardingServerService
   /// rejection of non-RFC 1918 peers over a real local socket.
   IoCompanionOnboardingServerService({
     CompanionLanIpv4Resolver? lanIpv4Resolver,
-    bool allowLoopbackPeersForTesting = false,
+    @visibleForTesting bool allowLoopbackPeersForTesting = false,
     @visibleForTesting bool allowLoopbackBindForTesting = false,
     DateTime Function()? clock,
     Random? secureRandom,

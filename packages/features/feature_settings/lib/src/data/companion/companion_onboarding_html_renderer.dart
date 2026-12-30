@@ -91,6 +91,11 @@ abstract final class CompanionOnboardingHtmlRenderer {
       flex-direction: column;
       gap: var(--openfin-space-md);
     }
+    #onboarding-form {
+      display: flex;
+      flex-direction: column;
+      gap: var(--openfin-space-md);
+    }
     .header {
       display: flex;
       justify-content: space-between;
@@ -317,6 +322,18 @@ abstract final class CompanionOnboardingHtmlRenderer {
       let activeLang = "$initialLocale";
       const basePath = window.location.pathname.replace(/\\/+\$/, "");
       let pollHandle = null;
+      let latestStatusSnapshot = null;
+      let consecutivePollErrors = 0;
+      const maxConsecutivePollErrors = 5;
+
+      function hasTranslationKey(key) {
+        if (!key) return false;
+        const dict = I18N[activeLang] || I18N.en;
+        return (
+          Object.prototype.hasOwnProperty.call(dict, key) ||
+          Object.prototype.hasOwnProperty.call(I18N.en, key)
+        );
+      }
 
       function t(key) {
         const dict = I18N[activeLang] || I18N.en;
@@ -326,17 +343,20 @@ abstract final class CompanionOnboardingHtmlRenderer {
       function applyTranslations() {
         document.documentElement.lang = activeLang;
         document.title = t("pageTitle");
-        document.querySelectorAll("[data-i18n]").forEach(function (el) {
-          el.textContent = t(el.getAttribute("data-i18n"));
+        document.querySelectorAll("[data-i18n]").forEach(function (element) {
+          element.textContent = t(element.getAttribute("data-i18n"));
         });
-        document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
-          el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder")));
+        document.querySelectorAll("[data-i18n-placeholder]").forEach(function (element) {
+          element.setAttribute("placeholder", t(element.getAttribute("data-i18n-placeholder")));
         });
-        const enBtn = document.getElementById("lang-en");
-        const frBtn = document.getElementById("lang-fr");
-        if (enBtn) enBtn.classList.toggle("active", activeLang === "en");
-        if (frBtn) frBtn.classList.toggle("active", activeLang === "fr");
+        const enButton = document.getElementById("lang-en");
+        const frButton = document.getElementById("lang-fr");
+        if (enButton) enButton.classList.toggle("active", activeLang === "en");
+        if (frButton) frButton.classList.toggle("active", activeLang === "fr");
         updateSeerrIdentifierLabel();
+        if (latestStatusSnapshot !== null) {
+          renderStatusSnapshot(latestStatusSnapshot);
+        }
       }
 
       function updateSeerrIdentifierLabel() {
@@ -381,12 +401,15 @@ abstract final class CompanionOnboardingHtmlRenderer {
         }
         const unmatched = [];
         errors.forEach(function (entry) {
-          const msg = t(entry.localizationKey || "errorCompanionOnboardingInvalidPayload");
+          const errorKey = hasTranslationKey(entry.localizationKey)
+            ? entry.localizationKey
+            : "errorCompanionOnboardingInvalidPayload";
+          const message = t(errorKey);
           const target = document.querySelector('[data-field-error="' + entry.fieldKey + '"]');
           if (target) {
-            target.textContent = msg;
+            target.textContent = message;
           } else {
-            unmatched.push(msg);
+            unmatched.push(message);
           }
         });
         if (unmatched.length > 0) {
@@ -395,6 +418,7 @@ abstract final class CompanionOnboardingHtmlRenderer {
       }
 
       function renderStatusSnapshot(snapshot) {
+        latestStatusSnapshot = snapshot;
         const form = document.getElementById("onboarding-form");
         const panel = document.getElementById("status-panel");
         const title = document.getElementById("status-title");
@@ -405,8 +429,8 @@ abstract final class CompanionOnboardingHtmlRenderer {
         panel.classList.remove("hidden");
 
         const steps = Array.isArray(snapshot.steps) ? snapshot.steps : [];
-        const hasFailures = steps.some(function (s) {
-          return s.status === "failed" || s.status === "skipped";
+        const hasFailures = steps.some(function (step) {
+          return step.status === "failed" || step.status === "skipped";
         });
 
         if (snapshot.phase === "completed") {
@@ -436,7 +460,9 @@ abstract final class CompanionOnboardingHtmlRenderer {
 
           const detail = document.createElement("div");
           detail.className = "step-detail";
-          const detailKey = step.errorLocalizationKey || ("msg_" + step.messageKey);
+          const detailKey = hasTranslationKey(step.errorLocalizationKey)
+            ? step.errorLocalizationKey
+            : ("msg_" + step.messageKey);
           detail.textContent = t(detailKey);
 
           info.appendChild(stepTitle);
@@ -459,18 +485,30 @@ abstract final class CompanionOnboardingHtmlRenderer {
             cache: "no-store",
             credentials: "omit"
           });
+          consecutivePollErrors = 0;
           if (response.status === 410 || response.status === 403) {
             stopPolling();
-            return;
+            return true;
           }
-          if (!response.ok) return;
+          if (!response.ok) return false;
           const snapshot = await response.json();
           renderStatusSnapshot(snapshot);
-          if (snapshot.phase === "completed" || snapshot.phase === "failed" || snapshot.phase === "expired") {
+          if (
+            snapshot.phase === "completed" ||
+            snapshot.phase === "failed" ||
+            snapshot.phase === "expired"
+          ) {
             stopPolling();
+            return true;
           }
-        } catch (_err) {
-          // Transient polling interruption after server teardown is safe to ignore once completed.
+          return false;
+        } catch (_pollError) {
+          consecutivePollErrors += 1;
+          if (consecutivePollErrors >= maxConsecutivePollErrors) {
+            stopPolling();
+            return true;
+          }
+          return false;
         }
       }
 
@@ -596,9 +634,12 @@ abstract final class CompanionOnboardingHtmlRenderer {
             body: JSON.stringify(buildPayload())
           });
           if (response.status === 202) {
+            consecutivePollErrors = 0;
             renderStatusSnapshot({ phase: "applying", steps: [] });
-            await pollStatusOnce();
-            pollHandle = setInterval(pollStatusOnce, 500);
+            const isTerminal = await pollStatusOnce();
+            if (!isTerminal) {
+              pollHandle = setInterval(pollStatusOnce, 500);
+            }
             return;
           }
           if (response.status === 413) {
@@ -611,7 +652,7 @@ abstract final class CompanionOnboardingHtmlRenderer {
           } else {
             showGlobalError(t("statusNetworkError"));
           }
-        } catch (_err) {
+        } catch (_submitError) {
           showGlobalError(t("statusNetworkError"));
         } finally {
           submitBtn.disabled = false;

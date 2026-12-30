@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 import 'package:openfin_core/openfin_core.dart';
 
 /// In-memory validated server endpoint pair staged during Phone Companion

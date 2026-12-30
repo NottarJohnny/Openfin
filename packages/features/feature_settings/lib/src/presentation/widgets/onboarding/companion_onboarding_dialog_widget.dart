@@ -6,19 +6,17 @@ import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../../l10n/generated/feature_settings_localizations.dart';
-import '../../../l10n/settings_error_message_resolver.dart';
 import '../../providers/feature_flags/feature_flags_notifier.dart';
 import '../../providers/onboarding/companion_onboarding_notifier.dart';
 import '../../state/companion_onboarding_phase.dart';
 import '../../state/companion_onboarding_view_state.dart';
 import '../../state/feature_flags_view_state.dart';
-import 'companion_apply_progress_content_widget.dart';
+import 'companion_onboarding_dialog_body_widget.dart';
 import 'companion_onboarding_dialog_footer_widget.dart';
-import 'companion_qr_pairing_content_widget.dart';
 
 /// Elevated Glass modal dialog coordinating the full Phone Companion LAN QR
-/// onboarding experience, automatic lifecycle/BACK teardown, and Quick Connect
-/// handoff.
+/// onboarding experience, automatic lifecycle/BACK/flag-off teardown, and
+/// Quick Connect handoff.
 ///
 /// Wraps its interior inside [ModuleErrorBoundaryWidget] and introduces zero
 /// extra `BackdropFilter` layers beyond `GlassModalDialogWidget`'s single
@@ -115,7 +113,10 @@ final class _CompanionOnboardingDialogWidgetState
     bool triggerQuickConnect = false,
   }) {
     _ensureSessionStopped(reason);
-    Navigator.of(context).pop();
+    final NavigatorState navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    }
     if (triggerQuickConnect) {
       widget.onContinueWithQuickConnect?.call();
     }
@@ -136,6 +137,30 @@ final class _CompanionOnboardingDialogWidgetState
             true,
       ),
     );
+
+    ref.listen<CompanionOnboardingPhase>(
+      companionOnboardingProvider.select(
+        (CompanionOnboardingViewState viewState) => viewState.phase,
+      ),
+      (CompanionOnboardingPhase? previous, CompanionOnboardingPhase next) {
+        // WHY: External teardown paths (app backgrounding or live disabling of
+        // `capability.onboarding.phone_companion`) reset the notifier phase to
+        // `idle`. Dismiss any open modal route immediately so TV D-Pad focus
+        // returns cleanly to Settings instead of leaving a stranded spinner.
+        if (previous != null &&
+            previous != CompanionOnboardingPhase.idle &&
+            next == CompanionOnboardingPhase.idle &&
+            mounted &&
+            !_hasTriggeredTeardown) {
+          _hasTriggeredTeardown = true;
+          final NavigatorState navigator = Navigator.of(context);
+          if (navigator.canPop()) {
+            navigator.pop();
+          }
+        }
+      },
+    );
+
     final bool showQuickConnectHandoff =
         onboardingState.phase == CompanionOnboardingPhase.completed &&
         onboardingState.hasStagedJellyfinForQuickConnect &&
@@ -160,78 +185,10 @@ final class _CompanionOnboardingDialogWidgetState
           fallbackTitle: localizations.moduleErrorFallbackTitle,
           fallbackMessage: localizations.moduleErrorFallbackMessage,
           retryLabel: localizations.moduleErrorRetryButton,
-          builder: (BuildContext boundaryContext) => switch (onboardingState
-              .phase) {
-            CompanionOnboardingPhase.idle ||
-            CompanionOnboardingPhase.starting => Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: OpenfinSpacing.extraLarge,
+          builder: (BuildContext boundaryContext) =>
+              CompanionOnboardingDialogBodyWidget(
+                onboardingState: onboardingState,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: OpenfinSpacing.medium),
-                  Text(localizations.companionOnboardingStartingMessage),
-                ],
-              ),
-            ),
-            CompanionOnboardingPhase.waitingForPhone =>
-              onboardingState.session != null
-                  ? CompanionQrPairingContentWidget(
-                      session: onboardingState.session!,
-                      remainingSeconds: onboardingState.remainingSeconds,
-                    )
-                  : const SizedBox.shrink(),
-            CompanionOnboardingPhase.applying =>
-              CompanionApplyProgressContentWidget(
-                steps: onboardingState.steps,
-                isCompleted: false,
-                hasPartialFailures: onboardingState.hasPartialFailures,
-              ),
-            CompanionOnboardingPhase.completed =>
-              CompanionApplyProgressContentWidget(
-                steps: onboardingState.steps,
-                isCompleted: true,
-                hasPartialFailures: onboardingState.hasPartialFailures,
-              ),
-            CompanionOnboardingPhase.expired => GlassNoticeBannerWidget(
-              key: const ValueKey<String>(
-                'companion_onboarding_expired_banner',
-              ),
-              icon: Icons.timer_off_outlined,
-              tone: GlassStatusTone.warning,
-              title: localizations.companionOnboardingExpiredTitle,
-              message: localizations.companionOnboardingExpiredMessage,
-            ),
-            CompanionOnboardingPhase.networkChanged => GlassNoticeBannerWidget(
-              key: const ValueKey<String>(
-                'companion_onboarding_network_changed_banner',
-              ),
-              icon: Icons.wifi_off_rounded,
-              tone: GlassStatusTone.warning,
-              title: localizations.companionOnboardingNetworkChangedTitle,
-              message: localizations.companionOnboardingNetworkChangedMessage,
-            ),
-            CompanionOnboardingPhase.error => GlassNoticeBannerWidget(
-              key: const ValueKey<String>('companion_onboarding_error_banner'),
-              icon: Icons.error_outline_rounded,
-              tone: GlassStatusTone.danger,
-              title: localizations.errorBannerTitle,
-              message: SettingsErrorMessageResolver.resolve(
-                localizations: localizations,
-                error:
-                    onboardingState.lastError ??
-                    const OpenfinError(
-                      code: OpenfinErrorCodes
-                          .companionOnboardingServerStartFailed,
-                      localizationKey: OpenfinErrorLocalizationKeys
-                          .companionOnboardingServerStartFailed,
-                      technicalMessage: 'Companion onboarding error.',
-                    ),
-              ),
-            ),
-          },
         ),
         footer: CompanionOnboardingDialogFooterWidget(
           onboardingState: onboardingState,

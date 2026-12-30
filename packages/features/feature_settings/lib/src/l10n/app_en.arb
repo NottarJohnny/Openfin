@@ -2471,17 +2471,25 @@
   "@companionOnboardingStepConnected": {
     "description": "Step status badge when saved and verified connected."
   },
+  "companionOnboardingStepUrlSaved": "URL Saved",
+  "@companionOnboardingStepUrlSaved": {
+    "description": "Concise step status badge when Jellyfin or Seerr URL(s) were staged without sign-in credentials."
+  },
   "companionOnboardingStepStagedQuickConnect": "URL Saved — Ready for Quick Connect",
   "@companionOnboardingStepStagedQuickConnect": {
-    "description": "Step status label when Jellyfin URL(s) were staged without credentials."
+    "description": "Step detail copy when Jellyfin URL(s) were staged without credentials."
   },
   "companionOnboardingStepStagedSignIn": "URL Saved — Sign-in Required",
   "@companionOnboardingStepStagedSignIn": {
-    "description": "Step status label when Seerr URL(s) were staged without credentials."
+    "description": "Step detail copy when Seerr URL(s) were staged without credentials."
+  },
+  "companionOnboardingStepSkipped": "Skipped",
+  "@companionOnboardingStepSkipped": {
+    "description": "Concise step status badge when a step was skipped."
   },
   "companionOnboardingStepSkippedVpn": "Skipped (VPN not connected)",
   "@companionOnboardingStepSkippedVpn": {
-    "description": "Step status label when fail-closed VPN gating skipped Jellyfin/Seerr authentication."
+    "description": "Step detail copy when fail-closed VPN gating skipped Jellyfin/Seerr authentication."
   },
   "companionOnboardingStepFailed": "Failed",
   "@companionOnboardingStepFailed": {

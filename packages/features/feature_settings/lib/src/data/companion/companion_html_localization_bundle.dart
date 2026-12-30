@@ -138,14 +138,70 @@ abstract final class CompanionHtmlLocalizationBundle {
             'WireGuard peer handshake timed out.',
         OpenfinErrorLocalizationKeys.wireguardProfileNotConfigured:
             'A WireGuard profile is required for VPN-only server URLs.',
+        OpenfinErrorLocalizationKeys.wireguardNotConnected:
+            'WireGuard VPN tunnel is not connected. Server traffic stays blocked.',
+        OpenfinErrorLocalizationKeys.wireguardNativeEngineUnavailable:
+            'The native WireGuard VPN engine is unavailable in this TV build.',
+        OpenfinErrorLocalizationKeys.wireguardTunnelConnectionFailed:
+            'Unable to connect or route traffic through the WireGuard tunnel.',
+        OpenfinErrorLocalizationKeys.wireguardTunnelDnsResolutionFailed:
+            'Unable to resolve the server hostname inside the WireGuard tunnel.',
+        OpenfinErrorLocalizationKeys.wireguardUnsupportedOnWeb:
+            'Embedded WireGuard VPN tunneling is not supported on Web builds.',
         OpenfinErrorLocalizationKeys.jellyfinInvalidCredentials:
             'Jellyfin rejected the username or password.',
         OpenfinErrorLocalizationKeys.jellyfinServerUnreachable:
             'Unable to reach the Jellyfin server.',
+        OpenfinErrorLocalizationKeys.jellyfinServerTimeout:
+            'The Jellyfin server took too long to respond.',
+        OpenfinErrorLocalizationKeys.jellyfinTlsCertificateError:
+            'TLS certificate verification failed for the Jellyfin server.',
+        OpenfinErrorLocalizationKeys.jellyfinServerNotInitialized:
+            'This Jellyfin server has not completed its initial startup wizard.',
+        OpenfinErrorLocalizationKeys.jellyfinUnexpectedResponse:
+            'The Jellyfin server returned an unexpected response.',
+        OpenfinErrorLocalizationKeys.jellyfinInsufficientPermissions:
+            'This Jellyfin account is disabled or lacks required permissions.',
+        OpenfinErrorLocalizationKeys.jellyfinMissingAccessToken:
+            'Jellyfin accepted sign-in without returning an access token.',
+        OpenfinErrorLocalizationKeys.jellyfinSessionExpired:
+            'The Jellyfin session expired. Sign in again on your TV.',
+        OpenfinErrorLocalizationKeys.jellyfinConnectorNotConfigured:
+            'The Jellyfin connector is not available in this build.',
         OpenfinErrorLocalizationKeys.seerrInvalidCredentials:
             'Seerr rejected the account credentials.',
         OpenfinErrorLocalizationKeys.seerrServerUnreachable:
             'Unable to reach the Seerr server.',
+        OpenfinErrorLocalizationKeys.seerrServerTimeout:
+            'The Seerr server took too long to respond.',
+        OpenfinErrorLocalizationKeys.seerrTlsCertificateError:
+            'TLS certificate verification failed for the Seerr server.',
+        OpenfinErrorLocalizationKeys.seerrServerNotInitialized:
+            'This Seerr server has not completed its initial setup.',
+        OpenfinErrorLocalizationKeys.seerrLocalLoginDisabled:
+            'Local Seerr account login is disabled on this server. Try Jellyfin Account.',
+        OpenfinErrorLocalizationKeys.seerrJellyfinLoginUnavailable:
+            'Jellyfin account login is not configured on this Seerr server. Try Local Account.',
+        OpenfinErrorLocalizationKeys.seerrUnexpectedResponse:
+            'The Seerr server returned an unexpected response.',
+        OpenfinErrorLocalizationKeys.seerrInsufficientPermissions:
+            'This Seerr account lacks the permissions required for this action.',
+        OpenfinErrorLocalizationKeys.seerrMissingSessionCookie:
+            'Seerr accepted sign-in without returning a session cookie.',
+        OpenfinErrorLocalizationKeys.seerrSessionExpired:
+            'The Seerr session expired. Sign in again on your TV.',
+        OpenfinErrorLocalizationKeys.seerrConnectorNotConfigured:
+            'The Seerr connector is not available in this build.',
+        OpenfinErrorLocalizationKeys.secureStorageWriteFailed:
+            'Unable to save encrypted credentials in the TV keyring.',
+        OpenfinErrorLocalizationKeys.secureStorageReadFailed:
+            'Unable to read encrypted credentials from the TV keyring.',
+        OpenfinErrorLocalizationKeys.secureCredentialsCorrupted:
+            'Saved encrypted credentials on the TV were corrupted. Sign in again.',
+        OpenfinErrorLocalizationKeys.missingVpnModeServerUrl:
+            'A VPN Mode server URL is required while VPN mode is active.',
+        OpenfinErrorLocalizationKeys.unexpected:
+            'An unexpected error occurred while applying this configuration.',
       },
       'fr': <String, String>{
         'pageTitle': 'Configuration Openfin TV',
@@ -270,14 +326,70 @@ abstract final class CompanionHtmlLocalizationBundle {
             'Le handshake WireGuard a expiré.',
         OpenfinErrorLocalizationKeys.wireguardProfileNotConfigured:
             'Un profil WireGuard est requis pour les URLs VPN uniquement.',
+        OpenfinErrorLocalizationKeys.wireguardNotConnected:
+            "Le tunnel VPN WireGuard n'est pas connecté. Le trafic serveur reste bloqué.",
+        OpenfinErrorLocalizationKeys.wireguardNativeEngineUnavailable:
+            "Le moteur natif WireGuard n'est pas disponible dans cette version TV.",
+        OpenfinErrorLocalizationKeys.wireguardTunnelConnectionFailed:
+            "Impossible d'établir ou d'acheminer le trafic via le tunnel WireGuard.",
+        OpenfinErrorLocalizationKeys.wireguardTunnelDnsResolutionFailed:
+            "Impossible de résoudre le nom d'hôte du serveur dans le tunnel WireGuard.",
+        OpenfinErrorLocalizationKeys.wireguardUnsupportedOnWeb:
+            "Le tunnel WireGuard intégré n'est pas pris en charge sur Web.",
         OpenfinErrorLocalizationKeys.jellyfinInvalidCredentials:
-            'Jellyfin a refusé le nom d’utilisateur ou le mot de passe.',
+            "Jellyfin a refusé le nom d'utilisateur ou le mot de passe.",
         OpenfinErrorLocalizationKeys.jellyfinServerUnreachable:
             'Impossible de joindre le serveur Jellyfin.',
+        OpenfinErrorLocalizationKeys.jellyfinServerTimeout:
+            'Le serveur Jellyfin met trop de temps à répondre.',
+        OpenfinErrorLocalizationKeys.jellyfinTlsCertificateError:
+            'La vérification du certificat TLS a échoué pour le serveur Jellyfin.',
+        OpenfinErrorLocalizationKeys.jellyfinServerNotInitialized:
+            "Ce serveur Jellyfin n'a pas encore terminé sa configuration initiale.",
+        OpenfinErrorLocalizationKeys.jellyfinUnexpectedResponse:
+            'Le serveur Jellyfin a renvoyé une réponse inattendue.',
+        OpenfinErrorLocalizationKeys.jellyfinInsufficientPermissions:
+            'Ce compte Jellyfin est désactivé ou manque des permissions requises.',
+        OpenfinErrorLocalizationKeys.jellyfinMissingAccessToken:
+            "Jellyfin a accepté la connexion sans renvoyer de jeton d'accès.",
+        OpenfinErrorLocalizationKeys.jellyfinSessionExpired:
+            'La session Jellyfin a expiré. Reconnectez-vous sur votre TV.',
+        OpenfinErrorLocalizationKeys.jellyfinConnectorNotConfigured:
+            "Le connecteur Jellyfin n'est pas disponible dans cette version.",
         OpenfinErrorLocalizationKeys.seerrInvalidCredentials:
             'Seerr a refusé les identifiants du compte.',
         OpenfinErrorLocalizationKeys.seerrServerUnreachable:
             'Impossible de joindre le serveur Seerr.',
+        OpenfinErrorLocalizationKeys.seerrServerTimeout:
+            'Le serveur Seerr met trop de temps à répondre.',
+        OpenfinErrorLocalizationKeys.seerrTlsCertificateError:
+            'La vérification du certificat TLS a échoué pour le serveur Seerr.',
+        OpenfinErrorLocalizationKeys.seerrServerNotInitialized:
+            "Ce serveur Seerr n'a pas encore terminé sa configuration initiale.",
+        OpenfinErrorLocalizationKeys.seerrLocalLoginDisabled:
+            'La connexion par compte local Seerr est désactivée. Essayez Compte Jellyfin.',
+        OpenfinErrorLocalizationKeys.seerrJellyfinLoginUnavailable:
+            "La connexion par compte Jellyfin n'est pas configurée sur ce serveur Seerr. Essayez Compte local.",
+        OpenfinErrorLocalizationKeys.seerrUnexpectedResponse:
+            'Le serveur Seerr a renvoyé une réponse inattendue.',
+        OpenfinErrorLocalizationKeys.seerrInsufficientPermissions:
+            'Ce compte Seerr ne dispose pas des permissions nécessaires.',
+        OpenfinErrorLocalizationKeys.seerrMissingSessionCookie:
+            'Seerr a accepté la connexion sans renvoyer de cookie de session.',
+        OpenfinErrorLocalizationKeys.seerrSessionExpired:
+            'La session Seerr a expiré. Reconnectez-vous sur votre TV.',
+        OpenfinErrorLocalizationKeys.seerrConnectorNotConfigured:
+            "Le connecteur Seerr n'est pas disponible dans cette version.",
+        OpenfinErrorLocalizationKeys.secureStorageWriteFailed:
+            "Impossible d'enregistrer les identifiants chiffrés dans le trousseau TV.",
+        OpenfinErrorLocalizationKeys.secureStorageReadFailed:
+            'Impossible de lire les identifiants chiffrés du trousseau TV.',
+        OpenfinErrorLocalizationKeys.secureCredentialsCorrupted:
+            'Les identifiants chiffrés sur la TV étaient corrompus. Reconnectez-vous.',
+        OpenfinErrorLocalizationKeys.missingVpnModeServerUrl:
+            'Une URL de serveur en mode VPN est requise lorsque le mode VPN est actif.',
+        OpenfinErrorLocalizationKeys.unexpected:
+            "Une erreur inattendue s'est produite lors de l'application de la configuration.",
       },
     };
   }

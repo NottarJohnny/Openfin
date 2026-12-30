@@ -3698,19 +3698,31 @@ abstract class FeatureSettingsLocalizations {
   /// **'Connected'**
   String get companionOnboardingStepConnected;
 
-  /// Step status label when Jellyfin URL(s) were staged without credentials.
+  /// Concise step status badge when Jellyfin or Seerr URL(s) were staged without sign-in credentials.
+  ///
+  /// In en, this message translates to:
+  /// **'URL Saved'**
+  String get companionOnboardingStepUrlSaved;
+
+  /// Step detail copy when Jellyfin URL(s) were staged without credentials.
   ///
   /// In en, this message translates to:
   /// **'URL Saved — Ready for Quick Connect'**
   String get companionOnboardingStepStagedQuickConnect;
 
-  /// Step status label when Seerr URL(s) were staged without credentials.
+  /// Step detail copy when Seerr URL(s) were staged without credentials.
   ///
   /// In en, this message translates to:
   /// **'URL Saved — Sign-in Required'**
   String get companionOnboardingStepStagedSignIn;
 
-  /// Step status label when fail-closed VPN gating skipped Jellyfin/Seerr authentication.
+  /// Concise step status badge when a step was skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get companionOnboardingStepSkipped;
+
+  /// Step detail copy when fail-closed VPN gating skipped Jellyfin/Seerr authentication.
   ///
   /// In en, this message translates to:
   /// **'Skipped (VPN not connected)'**
