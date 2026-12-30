@@ -190,6 +190,51 @@ abstract final class OpenfinErrorCodes {
   static const String jellyfinNoPlayableMediaSource =
       'OPENFIN_JELLYFIN_NO_PLAYABLE_MEDIA_SOURCE';
 
+  /// Jellyfin server reported Quick Connect disabled (`QuickConnect/Enabled`
+  /// returned `false` or initiation was rejected with `401`/`403`/`404`).
+  static const String jellyfinQuickConnectDisabled =
+      'OPENFIN_JELLYFIN_QUICK_CONNECT_DISABLED';
+
+  /// Jellyfin Quick Connect code expired (server returned `404` during polling
+  /// or local 5-minute TTL elapsed before approval).
+  static const String jellyfinQuickConnectExpired =
+      'OPENFIN_JELLYFIN_QUICK_CONNECT_EXPIRED';
+
+  /// Initiating, polling, or exchanging a Jellyfin Quick Connect session failed
+  /// with an unexpected protocol or server error.
+  static const String jellyfinQuickConnectFailed =
+      'OPENFIN_JELLYFIN_QUICK_CONNECT_FAILED';
+
+  /// Ephemeral Phone Companion LAN onboarding server is unsupported on the
+  /// active platform (such as browser-only `apps/openfin_web`).
+  static const String companionOnboardingUnsupported =
+      'OPENFIN_COMPANION_ONBOARDING_UNSUPPORTED';
+
+  /// No active private RFC 1918 Wi-Fi or Ethernet IPv4 interface was available
+  /// to bind the Phone Companion LAN onboarding server.
+  static const String companionOnboardingNoLocalNetwork =
+      'OPENFIN_COMPANION_ONBOARDING_NO_LOCAL_NETWORK';
+
+  /// Binding or initializing the ephemeral Phone Companion LAN HTTP listener
+  /// failed at the host socket layer.
+  static const String companionOnboardingServerStartFailed =
+      'OPENFIN_COMPANION_ONBOARDING_SERVER_START_FAILED';
+
+  /// Phone Companion pairing session timed out after its hard 5-minute TTL or
+  /// was revoked after hitting the invalid-attempt lockout limit.
+  static const String companionOnboardingSessionExpired =
+      'OPENFIN_COMPANION_ONBOARDING_SESSION_EXPIRED';
+
+  /// Host LAN interface or private IPv4 address changed mid-pairing, tearing
+  /// down the stale Phone Companion onboarding listener.
+  static const String companionOnboardingNetworkChanged =
+      'OPENFIN_COMPANION_ONBOARDING_NETWORK_CHANGED';
+
+  /// Phone Companion submission payload was empty, exceeded the 64 KiB cap, or
+  /// failed field/URL/WireGuard/capability validation.
+  static const String companionOnboardingInvalidPayload =
+      'OPENFIN_COMPANION_ONBOARDING_INVALID_PAYLOAD';
+
   /// No concrete `OpenfinPlayerEngine` implementation was wired into the
   /// active composition root.
   static const String playerEngineNotConfigured =

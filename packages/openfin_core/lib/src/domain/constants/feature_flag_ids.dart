@@ -160,4 +160,16 @@ abstract final class FeatureFlagIds {
   /// expands with localized labels when focused (`apps/openfin_tv`).
   static const String tvFeatureCollapsibleNavigationRail =
       'tv.feature.collapsible_navigation_rail';
+
+  /// Capability flag controlling the ephemeral LAN Phone Companion QR
+  /// onboarding portal (`defaults: true` on `tv`, `false` on `mobile` and
+  /// `desktop`, unsupported on `web`; `dependsOnFlags: [moduleSettings]`).
+  static const String capabilityOnboardingPhoneCompanion =
+      'capability.onboarding.phone_companion';
+
+  /// Capability flag controlling passwordless 6-digit Jellyfin Quick Connect
+  /// authentication across TV and Mobile
+  /// (`dependsOnFlags: [settingsIntegrationJellyfin]`).
+  static const String capabilityJellyfinQuickConnect =
+      'capability.jellyfin.quick_connect';
 }

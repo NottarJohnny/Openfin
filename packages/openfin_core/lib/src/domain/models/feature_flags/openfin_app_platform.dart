@@ -34,4 +34,13 @@ enum OpenfinAppPlatform {
   static const Set<OpenfinAppPlatform> tvOnly = <OpenfinAppPlatform>{
     OpenfinAppPlatform.tv,
   };
+
+  /// Platform scope covering all native Openfin shells capable of local OS
+  /// socket operations (`apps/openfin_mobile`, `apps/openfin_tv`, and
+  /// `apps/openfin_desktop`), excluding browser-only `apps/openfin_web`.
+  static const Set<OpenfinAppPlatform> nativeOnly = <OpenfinAppPlatform>{
+    OpenfinAppPlatform.mobile,
+    OpenfinAppPlatform.tv,
+    OpenfinAppPlatform.desktop,
+  };
 }
