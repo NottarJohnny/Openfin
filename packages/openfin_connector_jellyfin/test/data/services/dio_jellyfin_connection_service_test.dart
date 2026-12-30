@@ -538,5 +538,333 @@ void main() {
         expect(result.error?.code, OpenfinErrorCodes.jellyfinSessionExpired);
       },
     );
+
+    // Context: Jellyfin server behind a reverse-proxy subpath has StartupWizardCompleted=true and QuickConnect/Enabled=true.
+    // Expected result: Calls GET System/Info/Public, GET QuickConnect/Enabled, and POST QuickConnect/Initiate preserving subpath, returns code+secret, and redacts secret in toString().
+    test(
+      'initiateQuickConnect_enabledServerWithSubpath_returnsCodeAndRedactedSecret',
+      () async {
+        const String rawSecret = 'qc-ephemeral-secret-abc123';
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+              if (options.uri.path.endsWith('/System/Info/Public')) {
+                return StubJellyfinHttpClientAdapter.jsonResponse(
+                  statusCode: 200,
+                  body: samplePublicSystemInfoJson,
+                );
+              }
+              if (options.uri.path.endsWith('/QuickConnect/Enabled')) {
+                return StubJellyfinHttpClientAdapter.jsonResponse(
+                  statusCode: 200,
+                  body: true,
+                );
+              }
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: const <String, Object?>{
+                  'Code': '482915',
+                  'Secret': rawSecret,
+                  'Authenticated': false,
+                  'DateAdded': '2026-12-30T17:00:00Z',
+                },
+              );
+            });
+        final DioJellyfinConnectionService service =
+            DioJellyfinConnectionService(httpClientAdapter: adapter);
+
+        final ObjectResult<JellyfinQuickConnectInitiation> result =
+            await service.initiateQuickConnect(
+              const InitiateJellyfinQuickConnectRequest(
+                rawServerUrl: 'media.example.com:8920/jellyfin/',
+                deviceId: 'tv-device-001',
+              ),
+            );
+
+        expect(result.isSuccess, isTrue);
+        expect(adapter.recordedRequests.length, 3);
+        expect(
+          adapter.recordedRequests[0].uri.toString(),
+          'https://media.example.com:8920/jellyfin/System/Info/Public',
+        );
+        expect(
+          adapter.recordedRequests[1].uri.toString(),
+          'https://media.example.com:8920/jellyfin/QuickConnect/Enabled',
+        );
+        expect(
+          adapter.recordedRequests[2].uri.toString(),
+          'https://media.example.com:8920/jellyfin/QuickConnect/Initiate',
+        );
+        expect(adapter.recordedRequests[2].method, 'POST');
+        expect(
+          adapter.recordedRequests[2].headers['Authorization'],
+          contains('DeviceId="tv-device-001"'),
+        );
+
+        final JellyfinQuickConnectInitiation initiation = result.data!;
+        expect(initiation.code, '482915');
+        expect(initiation.secret, rawSecret);
+        expect(initiation.isAuthenticated, isFalse);
+        expect(initiation.serverInfo.serverName, 'Living Room Jellyfin');
+        expect(initiation.toString(), isNot(contains(rawSecret)));
+        expect(initiation.toString(), contains('<redacted>'));
+      },
+    );
+
+    // Context: Jellyfin server reports QuickConnect/Enabled=false (or returns HTTP 401/403/404 on QuickConnect/Initiate).
+    // Expected result: Returns failure with jellyfinQuickConnectDisabled without calling POST QuickConnect/Initiate when disabled.
+    test(
+      'initiateQuickConnect_disabledOnServer_returnsQuickConnectDisabledError',
+      () async {
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+              if (options.uri.path.endsWith('/System/Info/Public')) {
+                return StubJellyfinHttpClientAdapter.jsonResponse(
+                  statusCode: 200,
+                  body: samplePublicSystemInfoJson,
+                );
+              }
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: false,
+              );
+            });
+        final DioJellyfinConnectionService service =
+            DioJellyfinConnectionService(httpClientAdapter: adapter);
+
+        final ObjectResult<JellyfinQuickConnectInitiation> result =
+            await service.initiateQuickConnect(
+              const InitiateJellyfinQuickConnectRequest(
+                rawServerUrl: 'https://jellyfin.example.com',
+                deviceId: 'tv-device-001',
+              ),
+            );
+
+        expect(result.isFailure, isTrue);
+        expect(
+          result.error?.code,
+          OpenfinErrorCodes.jellyfinQuickConnectDisabled,
+        );
+        expect(
+          result.error?.localizationKey,
+          OpenfinErrorLocalizationKeys.jellyfinQuickConnectDisabled,
+        );
+        expect(adapter.recordedRequests.length, 2);
+      },
+    );
+
+    // Context: Pre-flight GET System/Info/Public reports StartupWizardCompleted=false during Quick Connect initiation.
+    // Expected result: Fails fast with jellyfinServerNotInitialized without probing QuickConnect endpoints.
+    test(
+      'initiateQuickConnect_uninitializedServer_failsFastWithNotInitializedError',
+      () async {
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: <String, Object?>{
+                  ...samplePublicSystemInfoJson,
+                  'StartupWizardCompleted': false,
+                },
+              );
+            });
+        final DioJellyfinConnectionService service =
+            DioJellyfinConnectionService(httpClientAdapter: adapter);
+
+        final ObjectResult<JellyfinQuickConnectInitiation> result =
+            await service.initiateQuickConnect(
+              const InitiateJellyfinQuickConnectRequest(
+                rawServerUrl: 'https://jellyfin.example.com',
+                deviceId: 'tv-device-001',
+              ),
+            );
+
+        expect(result.isFailure, isTrue);
+        expect(
+          result.error?.code,
+          OpenfinErrorCodes.jellyfinServerNotInitialized,
+        );
+        expect(adapter.recordedRequests.length, 1);
+      },
+    );
+
+    // Context: Caller attempts Quick Connect initiation against an explicit cleartext http:// server URL.
+    // Expected result: Returns validationError with insecureHttpUrlRejected and issues zero HTTP calls.
+    test(
+      'initiateQuickConnect_cleartextHttpUrl_returnsInsecureHttpRejected',
+      () async {
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+              throw StateError('Network must not be called for cleartext http');
+            });
+        final DioJellyfinConnectionService service =
+            DioJellyfinConnectionService(httpClientAdapter: adapter);
+
+        final ObjectResult<JellyfinQuickConnectInitiation> result =
+            await service.initiateQuickConnect(
+              const InitiateJellyfinQuickConnectRequest(
+                rawServerUrl: 'http://192.168.1.20:8096',
+                deviceId: 'tv-device-001',
+              ),
+            );
+
+        expect(result.isFailure, isTrue);
+        expect(result.status, ResultStatus.validationError);
+        expect(result.error?.code, OpenfinErrorCodes.insecureHttpUrlRejected);
+        expect(adapter.recordedRequests, isEmpty);
+      },
+    );
+
+    // Context: Polling GET QuickConnect/Connect?secret=<secret> returns Authenticated=false first and Authenticated=true on the second poll.
+    // Expected result: Maps both responses cleanly into JellyfinQuickConnectPollState while redacting secret in request and state toString().
+    test('pollQuickConnect_pendingThenAuthenticated_returnsPollState', () async {
+      const String rawSecret = 'qc-poll-secret-xyz789';
+      int pollCount = 0;
+      final StubJellyfinHttpClientAdapter adapter =
+          StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+            pollCount++;
+            return StubJellyfinHttpClientAdapter.jsonResponse(
+              statusCode: 200,
+              body: <String, Object?>{
+                'Code': '482915',
+                'Secret': rawSecret,
+                'Authenticated': pollCount >= 2,
+              },
+            );
+          });
+      final DioJellyfinConnectionService service = DioJellyfinConnectionService(
+        httpClientAdapter: adapter,
+      );
+
+      const PollJellyfinQuickConnectRequest pollRequest =
+          PollJellyfinQuickConnectRequest(
+            rawServerUrl: 'https://jellyfin.example.com/media',
+            secret: rawSecret,
+            deviceId: 'tv-device-001',
+          );
+      expect(pollRequest.toString(), isNot(contains(rawSecret)));
+      expect(pollRequest.toString(), contains('<redacted>'));
+
+      final ObjectResult<JellyfinQuickConnectPollState> firstPoll =
+          await service.pollQuickConnect(pollRequest);
+      final ObjectResult<JellyfinQuickConnectPollState> secondPoll =
+          await service.pollQuickConnect(pollRequest);
+
+      expect(firstPoll.isSuccess, isTrue);
+      expect(firstPoll.data?.isAuthenticated, isFalse);
+      expect(firstPoll.data?.toString(), isNot(contains(rawSecret)));
+
+      expect(secondPoll.isSuccess, isTrue);
+      expect(secondPoll.data?.isAuthenticated, isTrue);
+      expect(secondPoll.data?.code, '482915');
+      expect(
+        adapter.recordedRequests.first.uri.toString(),
+        'https://jellyfin.example.com/media/QuickConnect/Connect?secret=$rawSecret',
+      );
+    });
+
+    // Context: Polling GET QuickConnect/Connect returns HTTP 404 after the code expired on the server.
+    // Expected result: Maps HTTP 404 to ResultStatus.notFound with jellyfinQuickConnectExpired error code and localization key.
+    test(
+      'pollQuickConnect_http404Expired_returnsNotFoundQuickConnectExpired',
+      () async {
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+              return StubJellyfinHttpClientAdapter.emptyResponse(
+                statusCode: 404,
+              );
+            });
+        final DioJellyfinConnectionService service =
+            DioJellyfinConnectionService(httpClientAdapter: adapter);
+
+        final ObjectResult<JellyfinQuickConnectPollState> result = await service
+            .pollQuickConnect(
+              const PollJellyfinQuickConnectRequest(
+                rawServerUrl: 'https://jellyfin.example.com',
+                secret: 'expired-secret',
+                deviceId: 'tv-device-001',
+              ),
+            );
+
+        expect(result.isFailure, isTrue);
+        expect(result.status, ResultStatus.notFound);
+        expect(
+          result.error?.code,
+          OpenfinErrorCodes.jellyfinQuickConnectExpired,
+        );
+        expect(
+          result.error?.localizationKey,
+          OpenfinErrorLocalizationKeys.jellyfinQuickConnectExpired,
+        );
+      },
+    );
+
+    // Context: User approves the Quick Connect code and Openfin calls POST Users/AuthenticateWithQuickConnect with {"Secret": "..."}.
+    // Expected result: Sends MediaBrowser header with DeviceId, posts {"Secret": ...}, returns passwordless JellyfinSessionCredentials, and redacts secret in request toString().
+    test(
+      'authenticateWithQuickConnect_approvedSecret_returnsPasswordlessCredentials',
+      () async {
+        const String approvedSecret = 'qc-approved-secret-555';
+        final StubJellyfinHttpClientAdapter adapter =
+            StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+              if (options.uri.path.endsWith('/System/Info/Public')) {
+                return StubJellyfinHttpClientAdapter.jsonResponse(
+                  statusCode: 200,
+                  body: samplePublicSystemInfoJson,
+                );
+              }
+              return StubJellyfinHttpClientAdapter.jsonResponse(
+                statusCode: 200,
+                body: <String, Object?>{
+                  'AccessToken': 'jf-qc-issued-token-777',
+                  'ServerId': 'server-id-001',
+                  'User': sampleUserJson,
+                },
+              );
+            });
+        final DioJellyfinConnectionService service =
+            DioJellyfinConnectionService(httpClientAdapter: adapter);
+
+        const AuthenticateJellyfinQuickConnectRequest authRequest =
+            AuthenticateJellyfinQuickConnectRequest(
+              rawServerUrl: 'https://jellyfin.example.com/media/',
+              secret: approvedSecret,
+              deviceId: 'tv-device-001',
+            );
+        expect(authRequest.toString(), isNot(contains(approvedSecret)));
+        expect(authRequest.toString(), contains('<redacted>'));
+
+        final ObjectResult<JellyfinAuthenticationResult> result = await service
+            .authenticateWithQuickConnect(authRequest);
+
+        expect(result.isSuccess, isTrue);
+        expect(adapter.recordedRequests.length, 2);
+        final RequestOptions postRequest = adapter.recordedRequests[1];
+        expect(postRequest.method, 'POST');
+        expect(
+          postRequest.uri.toString(),
+          'https://jellyfin.example.com/media/Users/AuthenticateWithQuickConnect',
+        );
+        expect(
+          postRequest.headers['Authorization'],
+          contains('DeviceId="tv-device-001"'),
+        );
+        expect(adapter.recordedJsonBodies[1], <String, Object?>{
+          'Secret': approvedSecret,
+        });
+
+        final JellyfinSessionCredentials credentials = result.data!.credentials;
+        expect(credentials.serverUrl, 'https://jellyfin.example.com/media');
+        expect(credentials.serverId, 'server-id-001');
+        expect(credentials.userId, 'user-id-42');
+        expect(credentials.deviceId, 'tv-device-001');
+        expect(credentials.username, 'alice');
+        expect(credentials.accessToken, 'jf-qc-issued-token-777');
+        expect(credentials.toString(), isNot(contains(approvedSecret)));
+        expect(
+          credentials.toString(),
+          isNot(contains('jf-qc-issued-token-777')),
+        );
+      },
+    );
   });
 }
