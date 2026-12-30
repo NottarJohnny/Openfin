@@ -80,5 +80,14 @@
   "errorDisallowedVpnServerUrl": "Saisissez une URL VPN valide (HTTPS, ou HTTP privé RFC1918, CGNAT, IPv6 ULA, AllowedIPs ou DNS du tunnel). Le HTTP public en clair est bloqué.",
   "errorMissingWebModeServerUrl": "Aucune URL HTTPS de mode Web n'est configurée pour ce serveur. Modifiez les URL du serveur ou passez en mode VPN.",
   "errorMissingVpnModeServerUrl": "Aucune URL de mode VPN n'est configurée pour ce serveur. Modifiez les URL du serveur pour en ajouter une.",
+  "errorJellyfinQuickConnectDisabled": "Quick Connect est désactivé sur ce serveur Jellyfin. Activez-le dans le tableau de bord Jellyfin ou connectez-vous par mot de passe.",
+  "errorJellyfinQuickConnectExpired": "Le code Jellyfin Quick Connect a expiré avant sa validation. Générez un nouveau code et réessayez.",
+  "errorJellyfinQuickConnectFailed": "Impossible de finaliser la connexion Jellyfin Quick Connect. Essayez un nouveau code ou la connexion par mot de passe.",
+  "errorCompanionOnboardingUnsupported": "La configuration par téléphone (QR) n'est pas prise en charge sur cette plateforme.",
+  "errorCompanionOnboardingNoLocalNetwork": "Connectez cet appareil à un réseau Wi-Fi ou Ethernet local (réseau privé) avant de lancer la configuration par téléphone.",
+  "errorCompanionOnboardingServerStartFailed": "Impossible de démarrer le serveur local de configuration par téléphone. Vérifiez votre réseau local et réessayez.",
+  "errorCompanionOnboardingSessionExpired": "Le lien d'appairage par téléphone a expiré. Générez un nouveau QR code pour réessayer.",
+  "errorCompanionOnboardingNetworkChanged": "Votre réseau local a changé pendant l'appairage. Générez un nouveau QR code pour vous reconnecter.",
+  "errorCompanionOnboardingInvalidPayload": "La configuration envoyée est vide ou invalide. Vérifiez les champs signalés sur votre téléphone.",
   "errorUnexpected": "Une erreur inattendue s'est produite. Les paramètres sûrs restent actifs."
 }

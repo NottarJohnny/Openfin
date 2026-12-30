@@ -316,6 +316,42 @@ class OpenfinTvLocalizationsEn extends OpenfinTvLocalizations {
       'No VPN Mode Server URL is configured for this server. Edit Server URLs to add one.';
 
   @override
+  String get errorJellyfinQuickConnectDisabled =>
+      'Quick Connect is disabled on this Jellyfin server. Enable it in the Jellyfin Dashboard or sign in with your password.';
+
+  @override
+  String get errorJellyfinQuickConnectExpired =>
+      'The Jellyfin Quick Connect code expired before it was approved. Generate a new code and try again.';
+
+  @override
+  String get errorJellyfinQuickConnectFailed =>
+      'Jellyfin Quick Connect could not complete sign-in. Try generating a new code or using password login.';
+
+  @override
+  String get errorCompanionOnboardingUnsupported =>
+      'Phone Companion QR setup is not supported on this platform.';
+
+  @override
+  String get errorCompanionOnboardingNoLocalNetwork =>
+      'Connect this device to a local Wi-Fi or Ethernet network (private LAN) before starting Phone Companion setup.';
+
+  @override
+  String get errorCompanionOnboardingServerStartFailed =>
+      'Unable to start the local Phone Companion setup server. Check your local network connection and try again.';
+
+  @override
+  String get errorCompanionOnboardingSessionExpired =>
+      'The Phone Companion pairing link expired. Generate a new QR code to retry.';
+
+  @override
+  String get errorCompanionOnboardingNetworkChanged =>
+      'Your local network changed during pairing. Generate a new QR code to reconnect.';
+
+  @override
+  String get errorCompanionOnboardingInvalidPayload =>
+      'The submitted configuration was empty or invalid. Review the highlighted fields on your phone.';
+
+  @override
   String get errorUnexpected =>
       'An unexpected error occurred. Safe defaults remain active.';
 }

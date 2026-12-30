@@ -578,6 +578,60 @@ abstract class OpenfinTvLocalizations {
   /// **'No VPN Mode Server URL is configured for this server. Edit Server URLs to add one.'**
   String get errorMissingVpnModeServerUrl;
 
+  /// No description provided for @errorJellyfinQuickConnectDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Connect is disabled on this Jellyfin server. Enable it in the Jellyfin Dashboard or sign in with your password.'**
+  String get errorJellyfinQuickConnectDisabled;
+
+  /// No description provided for @errorJellyfinQuickConnectExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The Jellyfin Quick Connect code expired before it was approved. Generate a new code and try again.'**
+  String get errorJellyfinQuickConnectExpired;
+
+  /// No description provided for @errorJellyfinQuickConnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin Quick Connect could not complete sign-in. Try generating a new code or using password login.'**
+  String get errorJellyfinQuickConnectFailed;
+
+  /// No description provided for @errorCompanionOnboardingUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Companion QR setup is not supported on this platform.'**
+  String get errorCompanionOnboardingUnsupported;
+
+  /// No description provided for @errorCompanionOnboardingNoLocalNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect this device to a local Wi-Fi or Ethernet network (private LAN) before starting Phone Companion setup.'**
+  String get errorCompanionOnboardingNoLocalNetwork;
+
+  /// No description provided for @errorCompanionOnboardingServerStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to start the local Phone Companion setup server. Check your local network connection and try again.'**
+  String get errorCompanionOnboardingServerStartFailed;
+
+  /// No description provided for @errorCompanionOnboardingSessionExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The Phone Companion pairing link expired. Generate a new QR code to retry.'**
+  String get errorCompanionOnboardingSessionExpired;
+
+  /// No description provided for @errorCompanionOnboardingNetworkChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Your local network changed during pairing. Generate a new QR code to reconnect.'**
+  String get errorCompanionOnboardingNetworkChanged;
+
+  /// No description provided for @errorCompanionOnboardingInvalidPayload.
+  ///
+  /// In en, this message translates to:
+  /// **'The submitted configuration was empty or invalid. Review the highlighted fields on your phone.'**
+  String get errorCompanionOnboardingInvalidPayload;
+
   /// No description provided for @errorUnexpected.
   ///
   /// In en, this message translates to:

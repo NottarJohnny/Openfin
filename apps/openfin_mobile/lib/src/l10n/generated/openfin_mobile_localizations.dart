@@ -775,6 +775,60 @@ abstract class OpenfinMobileLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t start the Android background relay service for VPN casting.'**
   String get errorPlayerCastVpnRelayForegroundServiceFailed;
+
+  /// Localized error when Quick Connect is disabled on the Jellyfin server.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Connect is disabled on this Jellyfin server. Enable it in the Jellyfin Dashboard or sign in with your password.'**
+  String get errorJellyfinQuickConnectDisabled;
+
+  /// Localized error when a Jellyfin Quick Connect code expires.
+  ///
+  /// In en, this message translates to:
+  /// **'The Jellyfin Quick Connect code expired before it was approved. Generate a new code and try again.'**
+  String get errorJellyfinQuickConnectExpired;
+
+  /// Localized error when Jellyfin Quick Connect fails unexpectedly.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin Quick Connect could not complete sign-in. Try generating a new code or using password login.'**
+  String get errorJellyfinQuickConnectFailed;
+
+  /// Localized error when starting Phone Companion on an unsupported platform such as Web.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Companion QR setup is not supported on this platform.'**
+  String get errorCompanionOnboardingUnsupported;
+
+  /// Localized error when no private RFC 1918 LAN IPv4 address is available.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect this device to a local Wi-Fi or Ethernet network (private LAN) before starting Phone Companion setup.'**
+  String get errorCompanionOnboardingNoLocalNetwork;
+
+  /// Localized error when binding the ephemeral LAN HTTP server fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to start the local Phone Companion setup server. Check your local network connection and try again.'**
+  String get errorCompanionOnboardingServerStartFailed;
+
+  /// Localized error when a Phone Companion session expires or locks out.
+  ///
+  /// In en, this message translates to:
+  /// **'The Phone Companion pairing link expired. Generate a new QR code to retry.'**
+  String get errorCompanionOnboardingSessionExpired;
+
+  /// Localized error when the device's LAN connection changes mid-pairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your local network changed during pairing. Generate a new QR code to reconnect.'**
+  String get errorCompanionOnboardingNetworkChanged;
+
+  /// Localized error when a Phone Companion submission fails validation.
+  ///
+  /// In en, this message translates to:
+  /// **'The submitted configuration was empty or invalid. Review the highlighted fields on your phone.'**
+  String get errorCompanionOnboardingInvalidPayload;
 }
 
 class _OpenfinMobileLocalizationsDelegate

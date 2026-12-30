@@ -317,6 +317,42 @@ class OpenfinTvLocalizationsFr extends OpenfinTvLocalizations {
       'Aucune URL de mode VPN n\'est configurée pour ce serveur. Modifiez les URL du serveur pour en ajouter une.';
 
   @override
+  String get errorJellyfinQuickConnectDisabled =>
+      'Quick Connect est désactivé sur ce serveur Jellyfin. Activez-le dans le tableau de bord Jellyfin ou connectez-vous par mot de passe.';
+
+  @override
+  String get errorJellyfinQuickConnectExpired =>
+      'Le code Jellyfin Quick Connect a expiré avant sa validation. Générez un nouveau code et réessayez.';
+
+  @override
+  String get errorJellyfinQuickConnectFailed =>
+      'Impossible de finaliser la connexion Jellyfin Quick Connect. Essayez un nouveau code ou la connexion par mot de passe.';
+
+  @override
+  String get errorCompanionOnboardingUnsupported =>
+      'La configuration par téléphone (QR) n\'est pas prise en charge sur cette plateforme.';
+
+  @override
+  String get errorCompanionOnboardingNoLocalNetwork =>
+      'Connectez cet appareil à un réseau Wi-Fi ou Ethernet local (réseau privé) avant de lancer la configuration par téléphone.';
+
+  @override
+  String get errorCompanionOnboardingServerStartFailed =>
+      'Impossible de démarrer le serveur local de configuration par téléphone. Vérifiez votre réseau local et réessayez.';
+
+  @override
+  String get errorCompanionOnboardingSessionExpired =>
+      'Le lien d\'appairage par téléphone a expiré. Générez un nouveau QR code pour réessayer.';
+
+  @override
+  String get errorCompanionOnboardingNetworkChanged =>
+      'Votre réseau local a changé pendant l\'appairage. Générez un nouveau QR code pour vous reconnecter.';
+
+  @override
+  String get errorCompanionOnboardingInvalidPayload =>
+      'La configuration envoyée est vide ou invalide. Vérifiez les champs signalés sur votre téléphone.';
+
+  @override
   String get errorUnexpected =>
       'Une erreur inattendue s\'est produite. Les paramètres sûrs restent actifs.';
 }

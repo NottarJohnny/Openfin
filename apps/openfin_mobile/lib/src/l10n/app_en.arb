@@ -474,5 +474,41 @@
   "errorPlayerCastVpnRelayForegroundServiceFailed": "Couldn't start the Android background relay service for VPN casting.",
   "@errorPlayerCastVpnRelayForegroundServiceFailed": {
     "description": "Localized error when promoting the Android Foreground Service for VPN Cast relay fails."
+  },
+  "errorJellyfinQuickConnectDisabled": "Quick Connect is disabled on this Jellyfin server. Enable it in the Jellyfin Dashboard or sign in with your password.",
+  "@errorJellyfinQuickConnectDisabled": {
+    "description": "Localized error when Quick Connect is disabled on the Jellyfin server."
+  },
+  "errorJellyfinQuickConnectExpired": "The Jellyfin Quick Connect code expired before it was approved. Generate a new code and try again.",
+  "@errorJellyfinQuickConnectExpired": {
+    "description": "Localized error when a Jellyfin Quick Connect code expires."
+  },
+  "errorJellyfinQuickConnectFailed": "Jellyfin Quick Connect could not complete sign-in. Try generating a new code or using password login.",
+  "@errorJellyfinQuickConnectFailed": {
+    "description": "Localized error when Jellyfin Quick Connect fails unexpectedly."
+  },
+  "errorCompanionOnboardingUnsupported": "Phone Companion QR setup is not supported on this platform.",
+  "@errorCompanionOnboardingUnsupported": {
+    "description": "Localized error when starting Phone Companion on an unsupported platform such as Web."
+  },
+  "errorCompanionOnboardingNoLocalNetwork": "Connect this device to a local Wi-Fi or Ethernet network (private LAN) before starting Phone Companion setup.",
+  "@errorCompanionOnboardingNoLocalNetwork": {
+    "description": "Localized error when no private RFC 1918 LAN IPv4 address is available."
+  },
+  "errorCompanionOnboardingServerStartFailed": "Unable to start the local Phone Companion setup server. Check your local network connection and try again.",
+  "@errorCompanionOnboardingServerStartFailed": {
+    "description": "Localized error when binding the ephemeral LAN HTTP server fails."
+  },
+  "errorCompanionOnboardingSessionExpired": "The Phone Companion pairing link expired. Generate a new QR code to retry.",
+  "@errorCompanionOnboardingSessionExpired": {
+    "description": "Localized error when a Phone Companion session expires or locks out."
+  },
+  "errorCompanionOnboardingNetworkChanged": "Your local network changed during pairing. Generate a new QR code to reconnect.",
+  "@errorCompanionOnboardingNetworkChanged": {
+    "description": "Localized error when the device's LAN connection changes mid-pairing."
+  },
+  "errorCompanionOnboardingInvalidPayload": "The submitted configuration was empty or invalid. Review the highlighted fields on your phone.",
+  "@errorCompanionOnboardingInvalidPayload": {
+    "description": "Localized error when a Phone Companion submission fails validation."
   }
 }
