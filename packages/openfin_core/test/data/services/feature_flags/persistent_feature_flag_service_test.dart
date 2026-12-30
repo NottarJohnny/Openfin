@@ -624,5 +624,241 @@ void main() {
         expect(await store.readString(OpenfinStorageKeys.featureFlags), isNull);
       },
     );
+
+    // Context: Service runs on OpenfinAppPlatform.tv with capability.onboarding.phone_companion configured with defaultEnabled=false and tv platform override=true.
+    // Expected result: Resolves storedEnabled=true, effectiveEnabled=true, defaultEnabledOnActivePlatform=true, and clean default state without storage overrides.
+    test(
+      'getFeatureFlags_tvPlatformOverride_resolvesTrueByDefaultAndCleanDefaultState',
+      () async {
+        final List<FeatureFlagDefinition> companionDefinitions =
+            <FeatureFlagDefinition>[
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.moduleSettings,
+                scope: FeatureFlagScope.module,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: true,
+                titleKey: 'settings',
+                descriptionKey: 'settingsDesc',
+                isCoreRequired: true,
+              ),
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+                scope: FeatureFlagScope.capability,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: false,
+                titleKey: 'companion',
+                descriptionKey: 'companionDesc',
+                dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
+                supportedPlatforms: OpenfinAppPlatform.nativeOnly,
+                platformDefaultOverrides: const <OpenfinAppPlatform, bool>{
+                  OpenfinAppPlatform.tv: true,
+                },
+              ),
+            ];
+
+        final PersistentFeatureFlagService service =
+            PersistentFeatureFlagService(
+              definitions: companionDefinitions,
+              keyValueStore: InMemoryKeyValueStore(),
+              activePlatform: OpenfinAppPlatform.tv,
+            );
+
+        final CollectionResult<FeatureFlagState> result = await service
+            .getFeatureFlags(const GetFeatureFlagsRequest());
+
+        expect(result.isSuccess, isTrue);
+        final FeatureFlagState companionState = findFlag(
+          result,
+          FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+        );
+        expect(companionState.isSupportedOnActivePlatform, isTrue);
+        expect(companionState.defaultEnabledOnActivePlatform, isTrue);
+        expect(companionState.storedEnabled, isTrue);
+        expect(companionState.effectiveEnabled, isTrue);
+        expect(
+          companionState.storedEnabled,
+          companionState.defaultEnabledOnActivePlatform,
+        );
+      },
+    );
+
+    // Context: Service runs on OpenfinAppPlatform.mobile with capability.onboarding.phone_companion configured with defaultEnabled=false and tv override=true.
+    // Expected result: Resolves supported=true, defaultEnabledOnActivePlatform=false, storedEnabled=false, effectiveEnabled=false, and canToggle=true.
+    test(
+      'getFeatureFlags_mobilePlatform_resolvesFalseByDefaultForPhoneCompanion',
+      () async {
+        final List<FeatureFlagDefinition> companionDefinitions =
+            <FeatureFlagDefinition>[
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.moduleSettings,
+                scope: FeatureFlagScope.module,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: true,
+                titleKey: 'settings',
+                descriptionKey: 'settingsDesc',
+                isCoreRequired: true,
+              ),
+              FeatureFlagDefinition(
+                id: FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+                scope: FeatureFlagScope.capability,
+                lifecycle: FeatureFlagLifecycle.permanent,
+                defaultEnabled: false,
+                titleKey: 'companion',
+                descriptionKey: 'companionDesc',
+                dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
+                supportedPlatforms: OpenfinAppPlatform.nativeOnly,
+                platformDefaultOverrides: const <OpenfinAppPlatform, bool>{
+                  OpenfinAppPlatform.tv: true,
+                },
+              ),
+            ];
+
+        final PersistentFeatureFlagService service =
+            PersistentFeatureFlagService(
+              definitions: companionDefinitions,
+              keyValueStore: InMemoryKeyValueStore(),
+            );
+
+        final CollectionResult<FeatureFlagState> result = await service
+            .getFeatureFlags(const GetFeatureFlagsRequest());
+
+        expect(result.isSuccess, isTrue);
+        final FeatureFlagState companionState = findFlag(
+          result,
+          FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+        );
+        expect(companionState.isSupportedOnActivePlatform, isTrue);
+        expect(companionState.defaultEnabledOnActivePlatform, isFalse);
+        expect(companionState.storedEnabled, isFalse);
+        expect(companionState.effectiveEnabled, isFalse);
+        expect(companionState.canToggle, isTrue);
+      },
+    );
+
+    // Context: Service runs on OpenfinAppPlatform.web with a nativeOnly flag (capability.onboarding.phone_companion).
+    // Expected result: Hides and disables the nativeOnly flag with isSupportedOnActivePlatform=false, effectiveEnabled=false, and canToggle=false.
+    test(
+      'getFeatureFlags_webPlatform_hidesAndDisablesNativeOnlyFlag',
+      () async {
+        final PersistentFeatureFlagService service =
+            PersistentFeatureFlagService(
+              definitions: <FeatureFlagDefinition>[
+                FeatureFlagDefinition(
+                  id: FeatureFlagIds.moduleSettings,
+                  scope: FeatureFlagScope.module,
+                  lifecycle: FeatureFlagLifecycle.permanent,
+                  defaultEnabled: true,
+                  titleKey: 'settings',
+                  descriptionKey: 'settingsDesc',
+                  isCoreRequired: true,
+                ),
+                FeatureFlagDefinition(
+                  id: FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+                  scope: FeatureFlagScope.capability,
+                  lifecycle: FeatureFlagLifecycle.permanent,
+                  defaultEnabled: false,
+                  titleKey: 'companion',
+                  descriptionKey: 'companionDesc',
+                  dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
+                  supportedPlatforms: OpenfinAppPlatform.nativeOnly,
+                  platformDefaultOverrides: const <OpenfinAppPlatform, bool>{
+                    OpenfinAppPlatform.tv: true,
+                  },
+                ),
+              ],
+              keyValueStore: InMemoryKeyValueStore(),
+              activePlatform: OpenfinAppPlatform.web,
+            );
+
+        final CollectionResult<FeatureFlagState> result = await service
+            .getFeatureFlags(const GetFeatureFlagsRequest());
+
+        expect(result.isSuccess, isTrue);
+        final FeatureFlagState companionState = findFlag(
+          result,
+          FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+        );
+        expect(companionState.isSupportedOnActivePlatform, isFalse);
+        expect(companionState.defaultEnabledOnActivePlatform, isFalse);
+        expect(companionState.storedEnabled, isFalse);
+        expect(companionState.effectiveEnabled, isFalse);
+        expect(companionState.canToggle, isFalse);
+      },
+    );
+
+    // Context: On TV, user disables capability.onboarding.phone_companion (persisting false) and then re-enables it to match the TV platform default (true).
+    // Expected result: Persists the false override while customized, then prunes the redundant entry cleanly from storage when restored to the active platform default.
+    test(
+      'setFeatureFlag_matchingPlatformDefault_prunesRedundantStorageOverride',
+      () async {
+        final InMemoryKeyValueStore store = InMemoryKeyValueStore();
+        final PersistentFeatureFlagService service =
+            PersistentFeatureFlagService(
+              definitions: <FeatureFlagDefinition>[
+                FeatureFlagDefinition(
+                  id: FeatureFlagIds.moduleSettings,
+                  scope: FeatureFlagScope.module,
+                  lifecycle: FeatureFlagLifecycle.permanent,
+                  defaultEnabled: true,
+                  titleKey: 'settings',
+                  descriptionKey: 'settingsDesc',
+                  isCoreRequired: true,
+                ),
+                FeatureFlagDefinition(
+                  id: FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+                  scope: FeatureFlagScope.capability,
+                  lifecycle: FeatureFlagLifecycle.permanent,
+                  defaultEnabled: false,
+                  titleKey: 'companion',
+                  descriptionKey: 'companionDesc',
+                  dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
+                  supportedPlatforms: OpenfinAppPlatform.nativeOnly,
+                  platformDefaultOverrides: const <OpenfinAppPlatform, bool>{
+                    OpenfinAppPlatform.tv: true,
+                  },
+                ),
+              ],
+              keyValueStore: store,
+              activePlatform: OpenfinAppPlatform.tv,
+            );
+
+        final CollectionResult<FeatureFlagState> disabledResult = await service
+            .setFeatureFlag(
+              const SetFeatureFlagRequest(
+                flagId: FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+                isEnabled: false,
+              ),
+            );
+        expect(disabledResult.isSuccess, isTrue);
+        expect(
+          findFlag(
+            disabledResult,
+            FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+          ).effectiveEnabled,
+          isFalse,
+        );
+        expect(
+          await store.readString(OpenfinStorageKeys.featureFlags),
+          '{"${FeatureFlagIds.capabilityOnboardingPhoneCompanion}":false}',
+        );
+
+        final CollectionResult<FeatureFlagState> restoredResult = await service
+            .setFeatureFlag(
+              const SetFeatureFlagRequest(
+                flagId: FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+                isEnabled: true,
+              ),
+            );
+        expect(restoredResult.isSuccess, isTrue);
+        expect(
+          findFlag(
+            restoredResult,
+            FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+          ).effectiveEnabled,
+          isTrue,
+        );
+        expect(await store.readString(OpenfinStorageKeys.featureFlags), '{}');
+      },
+    );
   });
 }
