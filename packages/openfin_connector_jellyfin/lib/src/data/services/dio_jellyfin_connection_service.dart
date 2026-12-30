@@ -278,26 +278,47 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
           clientVersion: _clientConfig.clientVersion,
         );
 
+    // Step 1: Isolate `GET System/Info/Public` so mistyped reverse-proxy
+    // subpaths (`404`) or proxy auth errors (`401`/`403`) surface standard
+    // server reachability/response errors instead of falsely reporting Quick
+    // Connect as disabled.
+    final JellyfinPublicSystemInfo serverInfo;
     try {
-      // Step 1: Verify the Jellyfin server is reachable and has completed its
-      // startup wizard before initiating Quick Connect.
-      final JellyfinPublicSystemInfo serverInfo = await _fetchPublicSystemInfo(
-        dioClient,
+      serverInfo = await _fetchPublicSystemInfo(dioClient);
+    } on DioException catch (dioException, stackTrace) {
+      final ({ResultStatus status, OpenfinError error}) mappedFailure =
+          JellyfinDioErrorMapper.mapDioException(
+            dioException,
+            isAuthenticationAttempt: false,
+            stackTrace: stackTrace,
+          );
+      return ObjectResult<JellyfinQuickConnectInitiation>.failure(
+        actionType: request.actionType,
+        status: mappedFailure.status,
+        error: mappedFailure.error,
       );
-      if (!serverInfo.isStartupWizardCompleted) {
-        return ObjectResult<JellyfinQuickConnectInitiation>.failure(
-          actionType: request.actionType,
-          error: const OpenfinError(
-            code: OpenfinErrorCodes.jellyfinServerNotInitialized,
-            localizationKey:
-                OpenfinErrorLocalizationKeys.jellyfinServerNotInitialized,
-            technicalMessage:
-                'Target Jellyfin server reported StartupWizardCompleted=false '
-                'and has not completed initial setup.',
-          ),
-        );
-      }
+    } on FormatException catch (formatException, stackTrace) {
+      return ObjectResult<JellyfinQuickConnectInitiation>.failure(
+        actionType: request.actionType,
+        error: _buildMalformedPayloadError(formatException, stackTrace),
+      );
+    }
 
+    if (!serverInfo.isStartupWizardCompleted) {
+      return ObjectResult<JellyfinQuickConnectInitiation>.failure(
+        actionType: request.actionType,
+        error: const OpenfinError(
+          code: OpenfinErrorCodes.jellyfinServerNotInitialized,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.jellyfinServerNotInitialized,
+          technicalMessage:
+              'Target Jellyfin server reported StartupWizardCompleted=false '
+              'and has not completed initial setup.',
+        ),
+      );
+    }
+
+    try {
       // Step 2: Explicitly probe `GET QuickConnect/Enabled` so servers with
       // Quick Connect turned off surface a clear localized fallback notice.
       final bool isQuickConnectEnabled = await _probeQuickConnectEnabled(
@@ -509,24 +530,45 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
           clientVersion: _clientConfig.clientVersion,
         );
 
+    // Step 1: Isolate `GET System/Info/Public` so server reachability or proxy
+    // errors are not misclassified as Quick Connect secret expiry/rejection.
+    final JellyfinPublicSystemInfo serverInfo;
     try {
-      final JellyfinPublicSystemInfo serverInfo = await _fetchPublicSystemInfo(
-        dioClient,
+      serverInfo = await _fetchPublicSystemInfo(dioClient);
+    } on DioException catch (dioException, stackTrace) {
+      final ({ResultStatus status, OpenfinError error}) mappedFailure =
+          JellyfinDioErrorMapper.mapDioException(
+            dioException,
+            isAuthenticationAttempt: false,
+            stackTrace: stackTrace,
+          );
+      return ObjectResult<JellyfinAuthenticationResult>.failure(
+        actionType: request.actionType,
+        status: mappedFailure.status,
+        error: mappedFailure.error,
       );
-      if (!serverInfo.isStartupWizardCompleted) {
-        return ObjectResult<JellyfinAuthenticationResult>.failure(
-          actionType: request.actionType,
-          error: const OpenfinError(
-            code: OpenfinErrorCodes.jellyfinServerNotInitialized,
-            localizationKey:
-                OpenfinErrorLocalizationKeys.jellyfinServerNotInitialized,
-            technicalMessage:
-                'Target Jellyfin server reported StartupWizardCompleted=false '
-                'and has not completed initial setup.',
-          ),
-        );
-      }
+    } on FormatException catch (formatException, stackTrace) {
+      return ObjectResult<JellyfinAuthenticationResult>.failure(
+        actionType: request.actionType,
+        error: _buildMalformedPayloadError(formatException, stackTrace),
+      );
+    }
 
+    if (!serverInfo.isStartupWizardCompleted) {
+      return ObjectResult<JellyfinAuthenticationResult>.failure(
+        actionType: request.actionType,
+        error: const OpenfinError(
+          code: OpenfinErrorCodes.jellyfinServerNotInitialized,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.jellyfinServerNotInitialized,
+          technicalMessage:
+              'Target Jellyfin server reported StartupWizardCompleted=false '
+              'and has not completed initial setup.',
+        ),
+      );
+    }
+
+    try {
       final Response<Object?> authResponse = await dioClient.post<Object?>(
         JellyfinApiPaths.authenticateWithQuickConnect,
         data: <String, String>{'Secret': trimmedSecret},
