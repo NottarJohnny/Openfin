@@ -355,10 +355,19 @@ abstract final class CompanionSubmissionValidator {
       return null;
     }
 
+    // WHY: Companion HTML forms default the "Use the same URL over VPN"
+    // checkbox to unchecked (`false`). When a user submits a Web HTTPS URL
+    // without a separate VPN URL, normalizing `effectiveUseSameUrlForVpn` to
+    // `true` avoids downstream `OPENFIN_MISSING_VPN_MODE_SERVER_URL` failures.
+    final bool effectiveUseSameUrlForVpn =
+        useSameUrlForVpn ||
+        (validatedUrls.normalizedWebUrl != null &&
+            validatedUrls.normalizedVpnUrl == null);
+
     return CompanionJellyfinSubmission(
       webServerUrl: validatedUrls.normalizedWebUrl,
       vpnServerUrl: validatedUrls.normalizedVpnUrl,
-      useSameUrlForVpn: useSameUrlForVpn,
+      useSameUrlForVpn: effectiveUseSameUrlForVpn,
       username: hasUsername ? rawUsername : null,
       password: hasPassword ? rawPassword : null,
     );
@@ -488,10 +497,19 @@ abstract final class CompanionSubmissionValidator {
       return null;
     }
 
+    // WHY: Companion HTML forms default the "Use the same URL over VPN"
+    // checkbox to unchecked (`false`). When a user submits a Web HTTPS URL
+    // without a separate VPN URL, normalizing `effectiveUseSameUrlForVpn` to
+    // `true` avoids downstream `OPENFIN_MISSING_VPN_MODE_SERVER_URL` failures.
+    final bool effectiveUseSameUrlForVpn =
+        useSameUrlForVpn ||
+        (validatedUrls.normalizedWebUrl != null &&
+            validatedUrls.normalizedVpnUrl == null);
+
     return CompanionSeerrSubmission(
       webServerUrl: validatedUrls.normalizedWebUrl,
       vpnServerUrl: validatedUrls.normalizedVpnUrl,
-      useSameUrlForVpn: useSameUrlForVpn,
+      useSameUrlForVpn: effectiveUseSameUrlForVpn,
       authMode: resolvedAuthMode,
       identifier: hasIdentifier ? rawIdentifier : null,
       password: hasPassword ? rawPassword : null,
