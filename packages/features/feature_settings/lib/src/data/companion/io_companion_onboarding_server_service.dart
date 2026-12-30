@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:meta/meta.dart';
 import 'package:openfin_core/openfin_core.dart';
 
 import 'companion_lan_ipv4_resolver.dart';
@@ -41,17 +42,23 @@ final class IoCompanionOnboardingServerService
     implements CompanionOnboardingServerService {
   /// Creates an [IoCompanionOnboardingServerService].
   ///
-  /// [allowLoopbackPeersForTesting] MUST remain `false` in production; setting
-  /// it `true` in isolated unit tests allows loopback HTTP requests on
-  /// `127.0.0.1` to exercise all HTTP security gates without a physical LAN.
+  /// [allowLoopbackPeersForTesting] and [allowLoopbackBindForTesting] MUST
+  /// remain `false` in production. Setting [allowLoopbackPeersForTesting] to
+  /// `true` in isolated unit tests allows loopback HTTP requests on `127.0.0.1`
+  /// to exercise all HTTP security gates without a physical LAN; setting only
+  /// [allowLoopbackBindForTesting] to `true` binds `127.0.0.1` while keeping
+  /// Gate 3's strict RFC 1918 peer check enabled so tests can verify `403`
+  /// rejection of non-RFC 1918 peers over a real local socket.
   IoCompanionOnboardingServerService({
     CompanionLanIpv4Resolver? lanIpv4Resolver,
     bool allowLoopbackPeersForTesting = false,
+    @visibleForTesting bool allowLoopbackBindForTesting = false,
     DateTime Function()? clock,
     Random? secureRandom,
     Duration applyCeilingDuration = defaultApplyCeilingDuration,
   }) : _lanIpv4Resolver = lanIpv4Resolver ?? const IoCompanionLanIpv4Resolver(),
        _allowLoopbackPeersForTesting = allowLoopbackPeersForTesting,
+       _allowLoopbackBindForTesting = allowLoopbackBindForTesting,
        _clock = clock ?? DateTime.now,
        _secureRandom = secureRandom ?? Random.secure(),
        _applyCeilingDuration = applyCeilingDuration;
@@ -72,6 +79,7 @@ final class IoCompanionOnboardingServerService
 
   final CompanionLanIpv4Resolver _lanIpv4Resolver;
   final bool _allowLoopbackPeersForTesting;
+  final bool _allowLoopbackBindForTesting;
   final DateTime Function() _clock;
   final Random _secureRandom;
   final Duration _applyCeilingDuration;
@@ -468,6 +476,7 @@ final class IoCompanionOnboardingServerService
     // Gate 5: Streaming `<= 64 KiB` body cap prevents unbounded memory growth.
     final int maxBytes = requestConfig.maxPayloadBytes;
     if (httpRequest.contentLength > maxBytes) {
+      httpRequest.response.persistentConnection = false;
       await _sendJsonResponse(
         httpRequest.response,
         statusCode: HttpStatus.requestEntityTooLarge,
@@ -483,17 +492,25 @@ final class IoCompanionOnboardingServerService
       accumulatedBytes += chunk.length;
       if (accumulatedBytes > maxBytes) {
         exceededByteCap = true;
+        bodyBytes.clear();
+        // WHY: In `dart:io`, breaking out of `await for` cancels the
+        // `HttpRequest` stream and immediately tears down the underlying TCP
+        // socket before any subsequent response can be written. Send and flush
+        // the `413` response with `Connection: close` BEFORE `break` so
+        // chunked smartphone uploads receive the localized size-limit error
+        // cleanly without allocating unbounded memory.
+        httpRequest.response.persistentConnection = false;
+        await _sendJsonResponse(
+          httpRequest.response,
+          statusCode: HttpStatus.requestEntityTooLarge,
+          payload: const <String, Object?>{'error': 'payload_too_large'},
+        );
         break;
       }
       bodyBytes.add(chunk);
     }
 
     if (exceededByteCap) {
-      await _sendJsonResponse(
-        httpRequest.response,
-        statusCode: HttpStatus.requestEntityTooLarge,
-        payload: const <String, Object?>{'error': 'payload_too_large'},
-      );
       return;
     }
 
@@ -638,8 +655,14 @@ final class IoCompanionOnboardingServerService
     if (IpCidrValidator.isRfc1918Ipv4Address(ipv4Address)) {
       return true;
     }
-    return _allowLoopbackPeersForTesting && ipv4Address == '127.0.0.1';
+    return (_allowLoopbackPeersForTesting || _allowLoopbackBindForTesting) &&
+        ipv4Address == '127.0.0.1';
   }
+
+  /// Exposes Gate 3's peer IPv4/IPv6 allowlist check strictly for unit tests.
+  @visibleForTesting
+  bool isAllowedPeerAddress(InternetAddress remoteAddress) =>
+      _isAllowedPeerAddress(remoteAddress);
 
   bool _isAllowedPeerAddress(InternetAddress remoteAddress) {
     final String rawPeerAddress = remoteAddress.address.trim();

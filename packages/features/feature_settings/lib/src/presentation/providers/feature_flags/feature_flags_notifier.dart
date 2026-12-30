@@ -237,7 +237,8 @@ final class FeatureFlagsNotifier extends Notifier<FeatureFlagsViewState> {
       final bool allParentsEnabled = definition.dependsOnFlags.every(
         resolveDefaultEffective,
       );
-      final bool resolved = definition.defaultEnabled && allParentsEnabled;
+      final bool resolved =
+          definition.resolveDefaultEnabled(activePlatform) && allParentsEnabled;
       effectiveCache[flagId] = resolved;
       return resolved;
     }
@@ -246,11 +247,12 @@ final class FeatureFlagsNotifier extends Notifier<FeatureFlagsViewState> {
       for (final FeatureFlagDefinition definition in definitions)
         FeatureFlagState(
           definition: definition,
-          storedEnabled: !definition.supportsPlatform(activePlatform)
-              ? false
-              : (definition.isCoreRequired ? true : definition.defaultEnabled),
+          storedEnabled: definition.resolveDefaultEnabled(activePlatform),
           effectiveEnabled: resolveDefaultEffective(definition.id),
           isSupportedOnActivePlatform: definition.supportsPlatform(
+            activePlatform,
+          ),
+          defaultEnabledOnActivePlatform: definition.resolveDefaultEnabled(
             activePlatform,
           ),
           disabledByParentFlagIds: <String>[
