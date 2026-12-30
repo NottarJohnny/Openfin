@@ -7,11 +7,14 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../../../l10n/generated/feature_settings_localizations.dart';
 import '../../../../l10n/settings_error_message_resolver.dart';
+import '../../../providers/feature_flags/feature_flags_notifier.dart';
 import '../../../providers/feature_flags/openfin_app_platform_provider.dart';
 import '../../../providers/integrations/network_transport_notifier.dart';
 import '../../../providers/integrations/wireguard_profile_import_service_provider.dart';
+import '../../../state/feature_flags_view_state.dart';
 import '../../../state/network_transport_view_state.dart';
 import '../../../state/wireguard_status_badge_descriptor.dart';
+import '../../onboarding/companion_onboarding_dialog_widget.dart';
 import 'wireguard_paste_config_dialog_widget.dart';
 import 'wireguard_profile_form_widget.dart';
 import 'wireguard_setup_methods_grid_widget.dart';
@@ -24,7 +27,13 @@ import 'wireguard_tunnel_summary_widget.dart';
 final class NetworkTransportIntegrationSectionWidget
     extends ConsumerStatefulWidget {
   /// Creates a [NetworkTransportIntegrationSectionWidget].
-  const NetworkTransportIntegrationSectionWidget({super.key});
+  const NetworkTransportIntegrationSectionWidget({
+    this.onOpenCompanionOnboarding,
+    super.key,
+  });
+
+  /// Optional callback opening the Phone Companion QR onboarding modal.
+  final VoidCallback? onOpenCompanionOnboarding;
 
   @override
   ConsumerState<NetworkTransportIntegrationSectionWidget> createState() =>
@@ -112,6 +121,13 @@ final class _NetworkTransportIntegrationSectionWidgetState
     );
     final OpenfinAppPlatform activePlatform = ref.watch(
       openfinAppPlatformProvider,
+    );
+    final bool isPhoneCompanionEnabled = ref.watch(
+      featureFlagsProvider.select(
+        (FeatureFlagsViewState flagsState) => flagsState.isEffectiveEnabled(
+          FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+        ),
+      ),
     );
     final WireguardStatusBadgeDescriptor badgeDescriptor =
         WireguardStatusBadgeResolver.resolveFromFields(
@@ -321,6 +337,33 @@ final class _NetworkTransportIntegrationSectionWidgetState
               onScanQrPressed: () =>
                   unawaited(transportNotifier.importFromQrCode()),
               onManualEntryPressed: transportNotifier.openManualForm,
+              additionalMethodTiles: isPhoneCompanionEnabled
+                  ? <Widget>[
+                      GlassActionTileWidget(
+                        key: const ValueKey<String>(
+                          'wireguard_setup_phone_companion_tile',
+                        ),
+                        icon: Icons.qr_code_2_rounded,
+                        title:
+                            localizations.companionOnboardingWireguardTileTitle,
+                        subtitle: localizations
+                            .companionOnboardingWireguardTileSubtitle,
+                        onTap: transportState.isActionInFlight
+                            ? null
+                            : () {
+                                if (widget.onOpenCompanionOnboarding != null) {
+                                  widget.onOpenCompanionOnboarding!();
+                                  return;
+                                }
+                                unawaited(
+                                  CompanionOnboardingDialogWidget.show(
+                                    context: context,
+                                  ),
+                                );
+                              },
+                      ),
+                    ]
+                  : const <Widget>[],
             ),
         ],
       ),

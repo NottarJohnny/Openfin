@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:openfin_core/openfin_core.dart';
 
+import '../../domain/models/staged_server_endpoints.dart';
+
 /// Immutable UI state exposed by `jellyfinConnectionProvider` representing the
 /// live Jellyfin server connection lifecycle, cached session metadata, and
 /// structured diagnostic errors.
@@ -12,6 +14,7 @@ final class JellyfinConnectionViewState {
     this.credentials,
     this.serverInfo,
     this.userProfile,
+    this.stagedEndpoints,
     this.lastError,
     this.isActionInFlight = false,
     this.hasHydrated = false,
@@ -28,6 +31,10 @@ final class JellyfinConnectionViewState {
 
   /// Most recent verified Jellyfin user profile, when known.
   final JellyfinUserProfile? userProfile;
+
+  /// Optional in-memory validated server URLs staged from Phone Companion
+  /// onboarding awaiting sign-in (never persisted as fake credentials).
+  final StagedServerEndpoints? stagedEndpoints;
 
   /// Most recent structured error for inline diagnostic banners, if any.
   final OpenfinError? lastError;
@@ -75,6 +82,8 @@ final class JellyfinConnectionViewState {
     bool clearServerInfo = false,
     JellyfinUserProfile? userProfile,
     bool clearUserProfile = false,
+    StagedServerEndpoints? stagedEndpoints,
+    bool clearStagedEndpoints = false,
     OpenfinError? lastError,
     bool clearError = false,
     bool? isActionInFlight,
@@ -85,6 +94,9 @@ final class JellyfinConnectionViewState {
       credentials: clearCredentials ? null : (credentials ?? this.credentials),
       serverInfo: clearServerInfo ? null : (serverInfo ?? this.serverInfo),
       userProfile: clearUserProfile ? null : (userProfile ?? this.userProfile),
+      stagedEndpoints: clearStagedEndpoints
+          ? null
+          : (stagedEndpoints ?? this.stagedEndpoints),
       lastError: clearError ? null : (lastError ?? this.lastError),
       isActionInFlight: isActionInFlight ?? this.isActionInFlight,
       hasHydrated: hasHydrated ?? this.hasHydrated,
@@ -101,6 +113,7 @@ final class JellyfinConnectionViewState {
         other.credentials == credentials &&
         other.serverInfo == serverInfo &&
         other.userProfile == userProfile &&
+        other.stagedEndpoints == stagedEndpoints &&
         other.lastError == lastError &&
         other.isActionInFlight == isActionInFlight &&
         other.hasHydrated == hasHydrated;
@@ -112,6 +125,7 @@ final class JellyfinConnectionViewState {
     credentials,
     serverInfo,
     userProfile,
+    stagedEndpoints,
     lastError,
     isActionInFlight,
     hasHydrated,

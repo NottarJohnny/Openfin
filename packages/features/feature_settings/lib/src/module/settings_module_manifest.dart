@@ -199,6 +199,30 @@ abstract final class SettingsModuleManifest {
           descriptionKey: 'flagTvCollapsibleNavigationRailDescription',
           supportedPlatforms: OpenfinAppPlatform.tvOnly,
         ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+          scope: FeatureFlagScope.capability,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: false,
+          titleKey: 'flagCapabilityOnboardingPhoneCompanionTitle',
+          descriptionKey: 'flagCapabilityOnboardingPhoneCompanionDescription',
+          dependsOnFlags: const <String>[FeatureFlagIds.moduleSettings],
+          supportedPlatforms: OpenfinAppPlatform.nativeOnly,
+          platformDefaultOverrides: const <OpenfinAppPlatform, bool>{
+            OpenfinAppPlatform.tv: true,
+          },
+        ),
+        FeatureFlagDefinition(
+          id: FeatureFlagIds.capabilityJellyfinQuickConnect,
+          scope: FeatureFlagScope.capability,
+          lifecycle: FeatureFlagLifecycle.permanent,
+          defaultEnabled: true,
+          titleKey: 'flagCapabilityJellyfinQuickConnectTitle',
+          descriptionKey: 'flagCapabilityJellyfinQuickConnectDescription',
+          dependsOnFlags: const <String>[
+            FeatureFlagIds.settingsIntegrationJellyfin,
+          ],
+        ),
       ],
       sections: <OpenfinSectionDescriptor>[
         OpenfinSectionDescriptor(

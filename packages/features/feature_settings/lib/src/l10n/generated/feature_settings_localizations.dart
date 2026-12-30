@@ -3361,6 +3361,420 @@ abstract class FeatureSettingsLocalizations {
   /// In en, this message translates to:
   /// **'This feature flag is not available on this platform.'**
   String get errorFeatureFlagUnsupportedOnPlatform;
+
+  /// Display title for capability.onboarding.phone_companion feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Companion Setup (QR)'**
+  String get flagCapabilityOnboardingPhoneCompanionTitle;
+
+  /// Description for capability.onboarding.phone_companion feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosts a temporary, single-use local Wi-Fi setup page unlocked by QR code so you can send WireGuard VPN, Jellyfin, and Seerr settings from your phone.'**
+  String get flagCapabilityOnboardingPhoneCompanionDescription;
+
+  /// Display title for capability.jellyfin.quick_connect feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin Quick Connect'**
+  String get flagCapabilityJellyfinQuickConnectTitle;
+
+  /// Description for capability.jellyfin.quick_connect feature flag.
+  ///
+  /// In en, this message translates to:
+  /// **'Allows passwordless Jellyfin sign-in by approving a 6-digit code from another signed-in Jellyfin device.'**
+  String get flagCapabilityJellyfinQuickConnectDescription;
+
+  /// Button label starting passwordless Jellyfin Quick Connect authentication.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Quick Connect'**
+  String get jellyfinQuickConnectButton;
+
+  /// Modal dialog heading for Jellyfin Quick Connect pairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin Quick Connect'**
+  String get jellyfinQuickConnectDialogTitle;
+
+  /// Loading label shown while initiating a Jellyfin Quick Connect session.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacting Jellyfin server...'**
+  String get jellyfinQuickConnectInitiatingStatus;
+
+  /// Step-by-step instructions shown inside the Jellyfin Quick Connect modal.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Jellyfin on your phone, tablet, or browser, go to Settings → Quick Connect, and enter this code.'**
+  String get jellyfinQuickConnectInstructions;
+
+  /// Displays the verified Jellyfin server name inside the Quick Connect modal.
+  ///
+  /// In en, this message translates to:
+  /// **'Server: {serverName}'**
+  String jellyfinQuickConnectServerLabel(String serverName);
+
+  /// Live status caption while polling Jellyfin Quick Connect every 3 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for approval on your other device...'**
+  String get jellyfinQuickConnectWaitingStatus;
+
+  /// Live status caption while exchanging the approved Quick Connect secret for an access token.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved! Signing in securely...'**
+  String get jellyfinQuickConnectAuthenticatingStatus;
+
+  /// Live status caption shown during transient offline/timeout retries while polling Quick Connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary connection interruption — retrying...'**
+  String get jellyfinQuickConnectRetryingStatus;
+
+  /// Countdown badge showing remaining MM:SS lifetime of a Quick Connect code.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires in {timeRemaining}'**
+  String jellyfinQuickConnectCountdownLabel(String timeRemaining);
+
+  /// Heading shown when the 5-minute Quick Connect code expires.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Connect Code Expired'**
+  String get jellyfinQuickConnectExpiredTitle;
+
+  /// Explanation shown when a Quick Connect code expires.
+  ///
+  /// In en, this message translates to:
+  /// **'This 6-digit code has expired. Generate a fresh code to continue signing in.'**
+  String get jellyfinQuickConnectExpiredMessage;
+
+  /// CTA button generating a fresh 6-digit Quick Connect code after expiry.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate New Code'**
+  String get jellyfinQuickConnectGenerateNewButton;
+
+  /// Heading shown when the target Jellyfin server has Quick Connect turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Connect Is Disabled'**
+  String get jellyfinQuickConnectDisabledTitle;
+
+  /// Explanation shown when Jellyfin reports Quick Connect disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable Quick Connect in your Jellyfin Dashboard (General → Quick Connect), or sign in using your username and password.'**
+  String get jellyfinQuickConnectDisabledMessage;
+
+  /// Fallback button returning from Quick Connect to standard password login.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Password Login'**
+  String get jellyfinQuickConnectUsePasswordButton;
+
+  /// Heading shown when Quick Connect is blocked by the fail-closed VPN gate.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN Tunnel Not Connected'**
+  String get jellyfinQuickConnectVpnRequiredTitle;
+
+  /// Message explaining fail-closed VPN blocking during Quick Connect.
+  ///
+  /// In en, this message translates to:
+  /// **'VPN mode is active and your WireGuard tunnel is disconnected. Connect WireGuard first so no traffic leaves outside the tunnel.'**
+  String get jellyfinQuickConnectVpnRequiredMessage;
+
+  /// Deep-link button jumping to Settings → Integrations → Network & VPN.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Network & VPN'**
+  String get jellyfinQuickConnectOpenNetworkButton;
+
+  /// TV hint shown when Quick Connect is triggered without a valid Jellyfin server URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your Jellyfin server URL first, or use Configure from Phone (QR) to send it effortlessly.'**
+  String get jellyfinQuickConnectUrlRequiredHintTv;
+
+  /// Cancel button inside the Jellyfin Quick Connect modal.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get jellyfinQuickConnectCancelButton;
+
+  /// Retry button inside the Jellyfin Quick Connect modal after an error.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get jellyfinQuickConnectRetryButton;
+
+  /// Headline on the reusable Phone Companion QR onboarding CTA banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure from Phone (QR)'**
+  String get companionOnboardingBannerTitle;
+
+  /// Subtitle on the reusable Phone Companion QR onboarding CTA banner.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a QR code with your phone to send WireGuard VPN, Jellyfin, and Seerr settings over local Wi-Fi — no TV remote typing required.'**
+  String get companionOnboardingBannerSubtitle;
+
+  /// Primary action button label on the Phone Companion banner card.
+  ///
+  /// In en, this message translates to:
+  /// **'Open QR Setup'**
+  String get companionOnboardingActionLabel;
+
+  /// Tile title inside WireGuard setup methods launching Phone Companion QR onboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure from Phone (QR)'**
+  String get companionOnboardingWireguardTileTitle;
+
+  /// Tile subtitle inside WireGuard setup methods.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a WireGuard .conf file plus server URLs from your smartphone browser over local Wi-Fi.'**
+  String get companionOnboardingWireguardTileSubtitle;
+
+  /// Modal dialog heading for Phone Companion LAN QR onboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure from Phone'**
+  String get companionOnboardingDialogTitle;
+
+  /// Loading label shown while binding the ephemeral RFC 1918 LAN listener.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting temporary local setup link...'**
+  String get companionOnboardingStartingMessage;
+
+  /// Instructions accompanying the Phone Companion QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this QR code with your phone camera (on the same Wi-Fi or LAN) to open the setup page.'**
+  String get companionOnboardingScanInstructions;
+
+  /// Accessibility semantics label describing the Phone Companion QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code to open the Openfin local phone setup page'**
+  String get companionOnboardingQrSemanticsLabel;
+
+  /// Label above the readable http://<LAN_IP>:<PORT>/pair/<TOKEN> fallback URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Or open this local address on your phone:'**
+  String get companionOnboardingFallbackUrlLabel;
+
+  /// Countdown badge showing remaining MM:SS lifetime of the single-use LAN link.
+  ///
+  /// In en, this message translates to:
+  /// **'Link expires in {timeRemaining}'**
+  String companionOnboardingCountdownLabel(String timeRemaining);
+
+  /// Privacy and security notice displayed under the Phone Companion QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Local network only • Protected by a single-use 256-bit link • Closes automatically after setup.'**
+  String get companionOnboardingPrivacyNotice;
+
+  /// Troubleshooting hint shown below the QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure your phone and TV are connected to the same home Wi-Fi or router (guest Wi-Fi isolation can block direct pairing).'**
+  String get companionOnboardingLanHint;
+
+  /// Button creating a fresh single-use pairing QR code after expiry or LAN change.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate New QR Code'**
+  String get companionOnboardingRegenerateButton;
+
+  /// Cancel button closing the Phone Companion dialog and shutting down the LAN server.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get companionOnboardingCancelButton;
+
+  /// Done button closing the Phone Companion dialog after automated Apply & Connect completes.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get companionOnboardingDoneButton;
+
+  /// Button starting a fresh pairing session after an error or partial failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry Pairing'**
+  String get companionOnboardingRetryButton;
+
+  /// Primary post-apply handoff button when Jellyfin URL(s) were staged without credentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Quick Connect'**
+  String get companionOnboardingContinueQuickConnectButton;
+
+  /// Heading shown when the 5-minute Phone Companion TTL expires.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing Link Expired'**
+  String get companionOnboardingExpiredTitle;
+
+  /// Explanation shown when the Phone Companion pairing session expires.
+  ///
+  /// In en, this message translates to:
+  /// **'The temporary local link has expired and closed automatically. Generate a new QR code to continue.'**
+  String get companionOnboardingExpiredMessage;
+
+  /// Heading shown when the TV's LAN IP or Wi-Fi connection changes mid-pairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Network Changed'**
+  String get companionOnboardingNetworkChangedTitle;
+
+  /// Explanation shown after mid-pairing LAN change teardown.
+  ///
+  /// In en, this message translates to:
+  /// **'Your TV\'s local network changed, so the previous QR link was closed for safety. Generate a new QR code on the active network.'**
+  String get companionOnboardingNetworkChangedMessage;
+
+  /// Heading shown while automated WireGuard → Jellyfin → Seerr Apply & Connect runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Applying Configuration...'**
+  String get companionOnboardingApplyingTitle;
+
+  /// Heading shown when all submitted Phone Companion steps succeed cleanly.
+  ///
+  /// In en, this message translates to:
+  /// **'Configuration Applied'**
+  String get companionOnboardingCompletedTitle;
+
+  /// Heading shown when Phone Companion completes with at least one failed or skipped step.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished with Notices'**
+  String get companionOnboardingPartialSuccessTitle;
+
+  /// Step row title for WireGuard VPN in Phone Companion Apply & Connect.
+  ///
+  /// In en, this message translates to:
+  /// **'WireGuard VPN'**
+  String get companionOnboardingStepWireguardTitle;
+
+  /// Step row title for Jellyfin in Phone Companion Apply & Connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin'**
+  String get companionOnboardingStepJellyfinTitle;
+
+  /// Step row title for Seerr in Phone Companion Apply & Connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Seerr'**
+  String get companionOnboardingStepSeerrTitle;
+
+  /// Step status badge when queued.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get companionOnboardingStepPending;
+
+  /// Step status badge while applying.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting...'**
+  String get companionOnboardingStepInProgress;
+
+  /// Step status badge when saved and verified connected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get companionOnboardingStepConnected;
+
+  /// Step status label when Jellyfin URL(s) were staged without credentials.
+  ///
+  /// In en, this message translates to:
+  /// **'URL Saved — Ready for Quick Connect'**
+  String get companionOnboardingStepStagedQuickConnect;
+
+  /// Step status label when Seerr URL(s) were staged without credentials.
+  ///
+  /// In en, this message translates to:
+  /// **'URL Saved — Sign-in Required'**
+  String get companionOnboardingStepStagedSignIn;
+
+  /// Step status label when fail-closed VPN gating skipped Jellyfin/Seerr authentication.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped (VPN not connected)'**
+  String get companionOnboardingStepSkippedVpn;
+
+  /// Step status badge when a step failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get companionOnboardingStepFailed;
+
+  /// Localized error when Quick Connect is disabled on the Jellyfin server.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick Connect is disabled on this Jellyfin server. Enable it in the Jellyfin Dashboard or sign in with your password.'**
+  String get errorJellyfinQuickConnectDisabled;
+
+  /// Localized error when a Jellyfin Quick Connect code expires.
+  ///
+  /// In en, this message translates to:
+  /// **'The Jellyfin Quick Connect code expired before it was approved. Generate a new code and try again.'**
+  String get errorJellyfinQuickConnectExpired;
+
+  /// Localized error when Jellyfin Quick Connect fails unexpectedly.
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin Quick Connect could not complete sign-in. Try generating a new code or using password login.'**
+  String get errorJellyfinQuickConnectFailed;
+
+  /// Localized error when starting Phone Companion on an unsupported platform such as Web.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Companion QR setup is not supported on this platform.'**
+  String get errorCompanionOnboardingUnsupported;
+
+  /// Localized error when no private RFC 1918 LAN IPv4 address is available.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect this device to a local Wi-Fi or Ethernet network (private LAN) before starting Phone Companion setup.'**
+  String get errorCompanionOnboardingNoLocalNetwork;
+
+  /// Localized error when binding the ephemeral LAN HTTP server fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to start the local Phone Companion setup server. Check your local network connection and try again.'**
+  String get errorCompanionOnboardingServerStartFailed;
+
+  /// Localized error when a Phone Companion session expires or locks out.
+  ///
+  /// In en, this message translates to:
+  /// **'The Phone Companion pairing link expired. Generate a new QR code to retry.'**
+  String get errorCompanionOnboardingSessionExpired;
+
+  /// Localized error when the TV's LAN connection changes mid-pairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your local network changed during pairing. Generate a new QR code to reconnect.'**
+  String get errorCompanionOnboardingNetworkChanged;
+
+  /// Localized error when a Phone Companion submission fails validation.
+  ///
+  /// In en, this message translates to:
+  /// **'The submitted configuration was empty or invalid. Review the highlighted fields on your phone.'**
+  String get errorCompanionOnboardingInvalidPayload;
 }
 
 class _FeatureSettingsLocalizationsDelegate

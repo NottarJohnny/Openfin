@@ -72,6 +72,10 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagTvOverscanSafeAreaTitle,
       'flagTvCollapsibleNavigationRailTitle' =>
         localizations.flagTvCollapsibleNavigationRailTitle,
+      'flagCapabilityOnboardingPhoneCompanionTitle' =>
+        localizations.flagCapabilityOnboardingPhoneCompanionTitle,
+      'flagCapabilityJellyfinQuickConnectTitle' =>
+        localizations.flagCapabilityJellyfinQuickConnectTitle,
       _ => definition.id,
     };
   }
@@ -146,6 +150,10 @@ abstract final class FeatureFlagLabelResolver {
         localizations.flagTvOverscanSafeAreaDescription,
       'flagTvCollapsibleNavigationRailDescription' =>
         localizations.flagTvCollapsibleNavigationRailDescription,
+      'flagCapabilityOnboardingPhoneCompanionDescription' =>
+        localizations.flagCapabilityOnboardingPhoneCompanionDescription,
+      'flagCapabilityJellyfinQuickConnectDescription' =>
+        localizations.flagCapabilityJellyfinQuickConnectDescription,
       _ => definition.descriptionKey,
     };
   }

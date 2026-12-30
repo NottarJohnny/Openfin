@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
+import '../../../domain/models/staged_server_endpoints.dart';
 import '../../../l10n/generated/feature_settings_localizations.dart';
 import 'network/dual_server_url_fields_widget.dart';
 
@@ -30,6 +31,7 @@ final class SeerrConnectionFormWidget extends StatefulWidget {
     this.isVpnCapabilityEnabled = true,
     this.allowedIpBlocks = const <IpCidrBlock>[],
     this.initialCredentials,
+    this.stagedEndpoints,
     this.onDisconnectPressed,
     super.key,
   });
@@ -52,6 +54,10 @@ final class SeerrConnectionFormWidget extends StatefulWidget {
   /// Optional existing passwordless credentials used to pre-fill server URLs,
   /// auth mode, and username on reconnection.
   final SeerrSessionCredentials? initialCredentials;
+
+  /// Optional in-memory validated server URLs staged from Phone Companion
+  /// onboarding awaiting sign-in.
+  final StagedServerEndpoints? stagedEndpoints;
 
   /// Callback invoked after client-side URL and required-field validation pass.
   final SeerrConnectFormSubmitCallback onSubmit;
@@ -83,11 +89,12 @@ final class _SeerrConnectionFormWidgetState
   void initState() {
     super.initState();
     final SeerrSessionCredentials? initial = widget.initialCredentials;
+    final StagedServerEndpoints? staged = widget.stagedEndpoints;
     _serverUrlController = TextEditingController(
-      text: initial?.serverUrl ?? '',
+      text: staged?.webServerUrl ?? initial?.serverUrl ?? '',
     );
     _vpnServerUrlController = TextEditingController(
-      text: initial?.vpnServerUrl ?? '',
+      text: staged?.vpnServerUrl ?? initial?.vpnServerUrl ?? '',
     );
     _identifierController = TextEditingController(
       text: initial?.username ?? '',
@@ -95,6 +102,7 @@ final class _SeerrConnectionFormWidgetState
     _passwordController = TextEditingController();
     _selectedAuthMode = initial?.authMode ?? SeerrAuthMode.jellyfin;
     _useSameUrlForVpn =
+        staged?.useSameUrlForVpn ??
         initial?.useSameUrlForVpn ??
         (widget.activeTransportMode != NetworkTransportMode.vpn);
   }
@@ -102,6 +110,17 @@ final class _SeerrConnectionFormWidgetState
   @override
   void didUpdateWidget(covariant SeerrConnectionFormWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final StagedServerEndpoints? previousStaged = oldWidget.stagedEndpoints;
+    final StagedServerEndpoints? currentStaged = widget.stagedEndpoints;
+    if (previousStaged != currentStaged && currentStaged != null) {
+      _serverUrlController.text = currentStaged.webServerUrl;
+      _vpnServerUrlController.text = currentStaged.vpnServerUrl ?? '';
+      _useSameUrlForVpn = currentStaged.useSameUrlForVpn;
+      _serverUrlError = null;
+      _vpnServerUrlError = null;
+      return;
+    }
+
     final SeerrSessionCredentials? previous = oldWidget.initialCredentials;
     final SeerrSessionCredentials? current = widget.initialCredentials;
     if (previous != current && current != null) {

@@ -1,13 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
+import '../../../domain/models/staged_server_endpoints.dart';
 import '../../../l10n/generated/feature_settings_localizations.dart';
 import '../../../module/settings_module_manifest.dart';
 import '../../providers/feature_flags/feature_flags_notifier.dart';
+import '../../providers/feature_flags/openfin_app_platform_provider.dart';
 import '../../providers/feature_flags/settings_slot_entries_provider.dart';
+import '../../providers/integrations/jellyfin_connection_notifier.dart';
 import '../../state/feature_flags_view_state.dart';
+import '../../state/jellyfin_connection_view_state.dart';
+import '../onboarding/companion_onboarding_banner_card_widget.dart';
+import '../onboarding/companion_onboarding_dialog_widget.dart';
+import '../onboarding/jellyfin_quick_connect_dialog_widget.dart';
 import 'jellyfin_integration_section_widget.dart';
 import 'network/network_transport_integration_section_widget.dart';
 import 'seerr_integration_section_widget.dart';
@@ -90,6 +99,50 @@ final class _SettingsIntegrationsDetailViewState
     });
   }
 
+  void _openCompanionOnboarding(BuildContext context) {
+    unawaited(
+      CompanionOnboardingDialogWidget.show(
+        context: context,
+        onContinueWithQuickConnect: () => _handleQuickConnectHandoff(context),
+      ),
+    );
+  }
+
+  void _handleQuickConnectHandoff(BuildContext context) {
+    if (!mounted) {
+      return;
+    }
+    _selectEntry(SettingsModuleManifest.jellyfinIntegrationSectionId);
+    final JellyfinConnectionViewState jellyfinState = ref.read(
+      jellyfinConnectionProvider,
+    );
+    final StagedServerEndpoints? stagedEndpoints =
+        jellyfinState.stagedEndpoints;
+    final String rawWebUrl =
+        stagedEndpoints?.webServerUrl ??
+        jellyfinState.credentials?.serverUrl ??
+        '';
+    final String? rawVpnUrl =
+        stagedEndpoints?.vpnServerUrl ??
+        jellyfinState.credentials?.vpnServerUrl;
+    final bool useSameUrlForVpn =
+        stagedEndpoints?.useSameUrlForVpn ??
+        jellyfinState.credentials?.useSameUrlForVpn ??
+        true;
+
+    unawaited(
+      JellyfinQuickConnectDialogWidget.show(
+        context: context,
+        rawWebServerUrl: rawWebUrl,
+        rawVpnServerUrl: rawVpnUrl,
+        useSameUrlForVpn: useSameUrlForVpn,
+        onOpenNetworkSettings: () => _selectEntry(
+          SettingsModuleManifest.networkTransportIntegrationSectionId,
+        ),
+      ),
+    );
+  }
+
   IconData _resolveTabIcon(String entryId) {
     return switch (entryId) {
       SettingsModuleManifest.networkTransportIntegrationSectionId =>
@@ -118,7 +171,12 @@ final class _SettingsIntegrationsDetailViewState
   Widget build(BuildContext context) {
     final FeatureSettingsLocalizations localizations =
         FeatureSettingsLocalizations.of(context);
-    final ({bool isNetworkEnabled, bool isJellyfinEnabled, bool isSeerrEnabled})
+    final ({
+      bool isNetworkEnabled,
+      bool isJellyfinEnabled,
+      bool isSeerrEnabled,
+      bool isPhoneCompanionEnabled,
+    })
     integrationFlags = ref.watch(
       featureFlagsProvider.select(
         (FeatureFlagsViewState flagsState) => (
@@ -131,8 +189,14 @@ final class _SettingsIntegrationsDetailViewState
           isSeerrEnabled: flagsState.isEffectiveEnabled(
             FeatureFlagIds.settingsIntegrationSeerr,
           ),
+          isPhoneCompanionEnabled: flagsState.isEffectiveEnabled(
+            FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+          ),
         ),
       ),
+    );
+    final OpenfinAppPlatform activePlatform = ref.watch(
+      openfinAppPlatformProvider,
     );
     final List<GlassSlotEntry> externalEntries = ref.watch(
       settingsSlotEntriesProvider(UiSlotIds.settingsIntegrations),
@@ -147,7 +211,12 @@ final class _SettingsIntegrationsDetailViewState
               title: localizations.networkTransportIntegrationTitle,
               priority: 5,
               builder: (BuildContext sectionContext) =>
-                  const NetworkTransportIntegrationSectionWidget(),
+                  NetworkTransportIntegrationSectionWidget(
+                    onOpenCompanionOnboarding:
+                        integrationFlags.isPhoneCompanionEnabled
+                        ? () => _openCompanionOnboarding(context)
+                        : null,
+                  ),
             ),
           if (integrationFlags.isJellyfinEnabled)
             GlassSlotEntry(
@@ -160,6 +229,11 @@ final class _SettingsIntegrationsDetailViewState
                       SettingsModuleManifest
                           .networkTransportIntegrationSectionId,
                     ),
+                    onOpenCompanionOnboarding:
+                        integrationFlags.isPhoneCompanionEnabled
+                        ? () => _openCompanionOnboarding(context)
+                        : null,
+                    showUnconfiguredCompanionBanner: false,
                   ),
             ),
           if (integrationFlags.isSeerrEnabled)
@@ -173,6 +247,11 @@ final class _SettingsIntegrationsDetailViewState
                       SettingsModuleManifest
                           .networkTransportIntegrationSectionId,
                     ),
+                    onOpenCompanionOnboarding:
+                        integrationFlags.isPhoneCompanionEnabled
+                        ? () => _openCompanionOnboarding(context)
+                        : null,
+                    showUnconfiguredCompanionBanner: false,
                   ),
             ),
           ...externalEntries,
@@ -236,6 +315,13 @@ final class _SettingsIntegrationsDetailViewState
           OpenfinSpacing.medium + bottomDockInset,
         ),
         children: <Widget>[
+          if (integrationFlags.isPhoneCompanionEnabled) ...<Widget>[
+            CompanionOnboardingBannerCardWidget(
+              autofocusAction: activePlatform == OpenfinAppPlatform.tv,
+              onOpenPairingPressed: () => _openCompanionOnboarding(context),
+            ),
+            const SizedBox(height: OpenfinSpacing.medium),
+          ],
           ModuleErrorBoundaryWidget(
             key: ValueKey<String>('integration_boundary_${activeEntry.id}'),
             moduleId: activeEntry.id,

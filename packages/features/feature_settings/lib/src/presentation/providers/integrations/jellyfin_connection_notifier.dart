@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openfin_core/openfin_core.dart';
 
+import '../../../domain/models/staged_server_endpoints.dart';
 import '../../state/jellyfin_connection_view_state.dart';
 import '../../state/network_transport_view_state.dart';
 import '../storage/server_credentials_vault_service_provider.dart';
@@ -34,6 +35,7 @@ final class JellyfinConnectionNotifier
   /// flight. Comparing `activeEpoch` against `_sessionEpoch` after every
   /// `await` guarantees stale responses are discarded.
   int _sessionEpoch = 0;
+  int _stagedRevision = 0;
 
   @override
   JellyfinConnectionViewState build() {
@@ -91,7 +93,10 @@ final class JellyfinConnectionNotifier
     final JellyfinSessionCredentials? storedCredentials = vaultResult.data;
     if (storedCredentials == null) {
       // Zero Jellyfin network calls when no session has been configured yet.
-      state = const JellyfinConnectionViewState(hasHydrated: true);
+      state = JellyfinConnectionViewState(
+        stagedEndpoints: state.stagedEndpoints,
+        hasHydrated: true,
+      );
       return;
     }
 
@@ -448,6 +453,288 @@ final class JellyfinConnectionNotifier
   /// Clears the currently displayed inline diagnostic error banner.
   void dismissError() {
     state = state.copyWith(clearError: true);
+  }
+
+  /// Stages validated Jellyfin Web and/or VPN server endpoints strictly in
+  /// memory (never writing fake or blank credentials to the encrypted vault)
+  /// so the sign-in form and Quick Connect flow pre-fill seamlessly.
+  void stageOnboardingEndpoints({
+    required String webServerUrl,
+    required bool useSameUrlForVpn,
+    String? vpnServerUrl,
+  }) {
+    state = state.copyWith(
+      stagedEndpoints: StagedServerEndpoints(
+        webServerUrl: webServerUrl.trim(),
+        vpnServerUrl: useSameUrlForVpn ? null : vpnServerUrl?.trim(),
+        useSameUrlForVpn: useSameUrlForVpn,
+        revision: ++_stagedRevision,
+      ),
+      clearError: true,
+    );
+  }
+
+  /// Clears any in-memory staged onboarding endpoints.
+  void clearStagedEndpoints() {
+    state = state.copyWith(clearStagedEndpoints: true);
+  }
+
+  /// Validates [rawWebServerUrl] / [rawVpnServerUrl], enforces the fail-closed
+  /// VPN gate when `VPN` transport mode is active, registers the Jellyfin
+  /// loopback bridge origin if needed, and resolves the stable `DeviceId` prior
+  /// to initiating Jellyfin Quick Connect.
+  Future<
+    ({
+      String? wireBaseUrl,
+      String normalizedWebUrl,
+      String? normalizedVpnUrl,
+      bool effectiveUseSameUrlForVpn,
+      String? deviceId,
+      NetworkTransportMode activeTransportMode,
+      bool isVpnDisconnected,
+      OpenfinError? error,
+    })
+  >
+  prepareQuickConnectContext({
+    required String rawWebServerUrl,
+    required bool useSameUrlForVpn,
+    String? rawVpnServerUrl,
+  }) async {
+    final NetworkTransportViewState initialTransport = ref.read(
+      networkTransportProvider,
+    );
+    final NetworkTransportMode activeMode = initialTransport.effectiveMode;
+    final bool effectiveSameUrl =
+        !initialTransport.isWireguardCapabilityEnabled || useSameUrlForVpn;
+
+    final ({
+      String normalizedWebUrl,
+      String? normalizedVpnUrl,
+      OpenfinError? error,
+    })
+    endpointValidation = _validateDualServerEndpoints(
+      rawWebServerUrl: rawWebServerUrl,
+      rawVpnServerUrl: rawVpnServerUrl,
+      useSameUrlForVpn: effectiveSameUrl,
+    );
+    if (endpointValidation.error != null) {
+      return (
+        wireBaseUrl: null,
+        normalizedWebUrl: endpointValidation.normalizedWebUrl,
+        normalizedVpnUrl: endpointValidation.normalizedVpnUrl,
+        effectiveUseSameUrlForVpn: effectiveSameUrl,
+        deviceId: null,
+        activeTransportMode: activeMode,
+        isVpnDisconnected: false,
+        error: endpointValidation.error,
+      );
+    }
+
+    String? resolvedWireBaseUrl;
+    if (activeMode == NetworkTransportMode.web) {
+      if (endpointValidation.normalizedWebUrl.isEmpty) {
+        return (
+          wireBaseUrl: null,
+          normalizedWebUrl: endpointValidation.normalizedWebUrl,
+          normalizedVpnUrl: endpointValidation.normalizedVpnUrl,
+          effectiveUseSameUrlForVpn: effectiveSameUrl,
+          deviceId: null,
+          activeTransportMode: activeMode,
+          isVpnDisconnected: false,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.missingWebModeServerUrl,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.missingWebModeServerUrl,
+            technicalMessage:
+                'Cannot start Quick Connect in Web mode without a Web Mode '
+                'Server URL.',
+          ),
+        );
+      }
+      resolvedWireBaseUrl = endpointValidation.normalizedWebUrl;
+    } else {
+      // WHY: Enforce Openfin's fail-closed VPN gate before issuing any Quick
+      // Connect HTTP probe. Zero packets may leave on the public host network
+      // when VPN mode is active and the WireGuard tunnel is disconnected.
+      if (!initialTransport.isTunnelConnected) {
+        final bool hasProfile = initialTransport.hasStoredProfile;
+        return (
+          wireBaseUrl: null,
+          normalizedWebUrl: endpointValidation.normalizedWebUrl,
+          normalizedVpnUrl: endpointValidation.normalizedVpnUrl,
+          effectiveUseSameUrlForVpn: effectiveSameUrl,
+          deviceId: null,
+          activeTransportMode: activeMode,
+          isVpnDisconnected: true,
+          error: OpenfinError(
+            code: hasProfile
+                ? OpenfinErrorCodes.wireguardNotConnected
+                : OpenfinErrorCodes.wireguardProfileNotConfigured,
+            localizationKey: hasProfile
+                ? OpenfinErrorLocalizationKeys.wireguardNotConnected
+                : OpenfinErrorLocalizationKeys.wireguardProfileNotConfigured,
+            technicalMessage:
+                'Fail-closed VPN gate blocked Quick Connect while WireGuard '
+                'tunnel is not connected.',
+          ),
+        );
+      }
+
+      final String logicalVpnUrl = effectiveSameUrl
+          ? endpointValidation.normalizedWebUrl
+          : (endpointValidation.normalizedVpnUrl ?? '');
+      await ref
+          .read(networkTransportProvider.notifier)
+          .registerAllowedOrigin(
+            slot: VpnOriginSlot.jellyfin,
+            logicalServerUrl: logicalVpnUrl,
+          );
+      if (!ref.mounted) {
+        return (
+          wireBaseUrl: null,
+          normalizedWebUrl: endpointValidation.normalizedWebUrl,
+          normalizedVpnUrl: endpointValidation.normalizedVpnUrl,
+          effectiveUseSameUrlForVpn: effectiveSameUrl,
+          deviceId: null,
+          activeTransportMode: activeMode,
+          isVpnDisconnected: false,
+          error: null,
+        );
+      }
+
+      final NetworkTransportViewState refreshedTransport = ref.read(
+        networkTransportProvider,
+      );
+      resolvedWireBaseUrl = refreshedTransport.resolveWireBaseUrl(
+        slot: VpnOriginSlot.jellyfin,
+        logicalServerUrl: logicalVpnUrl,
+      );
+      if (resolvedWireBaseUrl == null) {
+        return (
+          wireBaseUrl: null,
+          normalizedWebUrl: endpointValidation.normalizedWebUrl,
+          normalizedVpnUrl: endpointValidation.normalizedVpnUrl,
+          effectiveUseSameUrlForVpn: effectiveSameUrl,
+          deviceId: null,
+          activeTransportMode: activeMode,
+          isVpnDisconnected: !refreshedTransport.isTunnelConnected,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.disallowedVpnServerUrl,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.disallowedVpnServerUrl,
+            technicalMessage:
+                'Unable to register Jellyfin VPN origin for Quick Connect.',
+          ),
+        );
+      }
+    }
+
+    final String? existingDeviceId = state.credentials?.deviceId.trim();
+    final String resolvedDeviceId;
+    if (existingDeviceId != null && existingDeviceId.isNotEmpty) {
+      resolvedDeviceId = existingDeviceId;
+    } else {
+      final JellyfinDeviceIdService deviceIdService = ref.read(
+        jellyfinDeviceIdServiceProvider,
+      );
+      final ObjectResult<String> deviceIdResult = await deviceIdService
+          .getOrCreateDeviceId(const GetOrCreateJellyfinDeviceIdRequest());
+      final String? persistedDeviceId = deviceIdResult.data?.trim();
+      if (!deviceIdResult.isSuccess ||
+          persistedDeviceId == null ||
+          persistedDeviceId.isEmpty) {
+        return (
+          wireBaseUrl: null,
+          normalizedWebUrl: endpointValidation.normalizedWebUrl,
+          normalizedVpnUrl: endpointValidation.normalizedVpnUrl,
+          effectiveUseSameUrlForVpn: effectiveSameUrl,
+          deviceId: null,
+          activeTransportMode: activeMode,
+          isVpnDisconnected: false,
+          error:
+              deviceIdResult.error ??
+              const OpenfinError(
+                code: OpenfinErrorCodes.unexpected,
+                localizationKey: OpenfinErrorLocalizationKeys.unexpected,
+                technicalMessage:
+                    'Unable to resolve a stable Jellyfin DeviceId for Quick '
+                    'Connect.',
+              ),
+        );
+      }
+      resolvedDeviceId = persistedDeviceId;
+    }
+
+    return (
+      wireBaseUrl: resolvedWireBaseUrl,
+      normalizedWebUrl: endpointValidation.normalizedWebUrl,
+      normalizedVpnUrl: endpointValidation.normalizedVpnUrl,
+      effectiveUseSameUrlForVpn: effectiveSameUrl,
+      deviceId: resolvedDeviceId,
+      activeTransportMode: activeMode,
+      isVpnDisconnected: false,
+      error: null,
+    );
+  }
+
+  /// Persists passwordless [JellyfinSessionCredentials] obtained via Quick
+  /// Connect using canonical logical Web/VPN URLs (never ephemeral `127.0.0.1`
+  /// bridge URLs), clears any staged URLs, and transitions Jellyfin to
+  /// [JellyfinConnectionStatus.connected].
+  Future<({bool didSucceed, OpenfinError? error})>
+  completeQuickConnectAuthentication({
+    required JellyfinAuthenticationResult authResult,
+    required String normalizedWebUrl,
+    required String? normalizedVpnUrl,
+    required bool useSameUrlForVpn,
+  }) async {
+    final int activeEpoch = ++_sessionEpoch;
+    final JellyfinSessionCredentials logicalCredentials = authResult.credentials
+        .copyWith(
+          serverUrl: normalizedWebUrl,
+          vpnServerUrl: useSameUrlForVpn ? null : normalizedVpnUrl,
+          clearVpnServerUrl: useSameUrlForVpn,
+          useSameUrlForVpn: useSameUrlForVpn,
+        );
+
+    final ServerCredentialsVaultService vaultService = ref.read(
+      serverCredentialsVaultServiceProvider,
+    );
+    final ObjectResult<JellyfinSessionCredentials> saveResult =
+        await vaultService.saveJellyfinCredentials(
+          SaveJellyfinCredentialsRequest(credentials: logicalCredentials),
+        );
+    if (!ref.mounted || activeEpoch != _sessionEpoch) {
+      return (didSucceed: false, error: null);
+    }
+
+    if (!saveResult.isSuccess) {
+      final OpenfinError vaultError =
+          saveResult.error ??
+          const OpenfinError(
+            code: OpenfinErrorCodes.secureStorageWriteFailed,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.secureStorageWriteFailed,
+            technicalMessage:
+                'Failed to persist Jellyfin Quick Connect credentials in vault.',
+          );
+      state = state.copyWith(
+        status: JellyfinConnectionStatus.vaultError,
+        lastError: vaultError,
+        isActionInFlight: false,
+        hasHydrated: true,
+      );
+      return (didSucceed: false, error: vaultError);
+    }
+
+    state = JellyfinConnectionViewState(
+      status: JellyfinConnectionStatus.connected,
+      credentials: saveResult.data ?? logicalCredentials,
+      serverInfo: authResult.serverInfo,
+      userProfile: authResult.userProfile,
+      hasHydrated: true,
+    );
+    return (didSucceed: true, error: null);
   }
 
   Future<void> _validateStoredCredentialsForEpoch({

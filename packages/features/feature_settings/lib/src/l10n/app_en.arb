@@ -2231,5 +2231,296 @@
   "errorFeatureFlagUnsupportedOnPlatform": "This feature flag is not available on this platform.",
   "@errorFeatureFlagUnsupportedOnPlatform": {
     "description": "Localized error shown when attempting to toggle a feature flag outside its supported platform."
+  },
+  "flagCapabilityOnboardingPhoneCompanionTitle": "Phone Companion Setup (QR)",
+  "@flagCapabilityOnboardingPhoneCompanionTitle": {
+    "description": "Display title for capability.onboarding.phone_companion feature flag."
+  },
+  "flagCapabilityOnboardingPhoneCompanionDescription": "Hosts a temporary, single-use local Wi-Fi setup page unlocked by QR code so you can send WireGuard VPN, Jellyfin, and Seerr settings from your phone.",
+  "@flagCapabilityOnboardingPhoneCompanionDescription": {
+    "description": "Description for capability.onboarding.phone_companion feature flag."
+  },
+  "flagCapabilityJellyfinQuickConnectTitle": "Jellyfin Quick Connect",
+  "@flagCapabilityJellyfinQuickConnectTitle": {
+    "description": "Display title for capability.jellyfin.quick_connect feature flag."
+  },
+  "flagCapabilityJellyfinQuickConnectDescription": "Allows passwordless Jellyfin sign-in by approving a 6-digit code from another signed-in Jellyfin device.",
+  "@flagCapabilityJellyfinQuickConnectDescription": {
+    "description": "Description for capability.jellyfin.quick_connect feature flag."
+  },
+  "jellyfinQuickConnectButton": "Sign in with Quick Connect",
+  "@jellyfinQuickConnectButton": {
+    "description": "Button label starting passwordless Jellyfin Quick Connect authentication."
+  },
+  "jellyfinQuickConnectDialogTitle": "Jellyfin Quick Connect",
+  "@jellyfinQuickConnectDialogTitle": {
+    "description": "Modal dialog heading for Jellyfin Quick Connect pairing."
+  },
+  "jellyfinQuickConnectInitiatingStatus": "Contacting Jellyfin server...",
+  "@jellyfinQuickConnectInitiatingStatus": {
+    "description": "Loading label shown while initiating a Jellyfin Quick Connect session."
+  },
+  "jellyfinQuickConnectInstructions": "Open Jellyfin on your phone, tablet, or browser, go to Settings → Quick Connect, and enter this code.",
+  "@jellyfinQuickConnectInstructions": {
+    "description": "Step-by-step instructions shown inside the Jellyfin Quick Connect modal."
+  },
+  "jellyfinQuickConnectServerLabel": "Server: {serverName}",
+  "@jellyfinQuickConnectServerLabel": {
+    "description": "Displays the verified Jellyfin server name inside the Quick Connect modal.",
+    "placeholders": {
+      "serverName": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinQuickConnectWaitingStatus": "Waiting for approval on your other device...",
+  "@jellyfinQuickConnectWaitingStatus": {
+    "description": "Live status caption while polling Jellyfin Quick Connect every 3 seconds."
+  },
+  "jellyfinQuickConnectAuthenticatingStatus": "Approved! Signing in securely...",
+  "@jellyfinQuickConnectAuthenticatingStatus": {
+    "description": "Live status caption while exchanging the approved Quick Connect secret for an access token."
+  },
+  "jellyfinQuickConnectRetryingStatus": "Temporary connection interruption — retrying...",
+  "@jellyfinQuickConnectRetryingStatus": {
+    "description": "Live status caption shown during transient offline/timeout retries while polling Quick Connect."
+  },
+  "jellyfinQuickConnectCountdownLabel": "Expires in {timeRemaining}",
+  "@jellyfinQuickConnectCountdownLabel": {
+    "description": "Countdown badge showing remaining MM:SS lifetime of a Quick Connect code.",
+    "placeholders": {
+      "timeRemaining": {
+        "type": "String"
+      }
+    }
+  },
+  "jellyfinQuickConnectExpiredTitle": "Quick Connect Code Expired",
+  "@jellyfinQuickConnectExpiredTitle": {
+    "description": "Heading shown when the 5-minute Quick Connect code expires."
+  },
+  "jellyfinQuickConnectExpiredMessage": "This 6-digit code has expired. Generate a fresh code to continue signing in.",
+  "@jellyfinQuickConnectExpiredMessage": {
+    "description": "Explanation shown when a Quick Connect code expires."
+  },
+  "jellyfinQuickConnectGenerateNewButton": "Generate New Code",
+  "@jellyfinQuickConnectGenerateNewButton": {
+    "description": "CTA button generating a fresh 6-digit Quick Connect code after expiry."
+  },
+  "jellyfinQuickConnectDisabledTitle": "Quick Connect Is Disabled",
+  "@jellyfinQuickConnectDisabledTitle": {
+    "description": "Heading shown when the target Jellyfin server has Quick Connect turned off."
+  },
+  "jellyfinQuickConnectDisabledMessage": "Enable Quick Connect in your Jellyfin Dashboard (General → Quick Connect), or sign in using your username and password.",
+  "@jellyfinQuickConnectDisabledMessage": {
+    "description": "Explanation shown when Jellyfin reports Quick Connect disabled."
+  },
+  "jellyfinQuickConnectUsePasswordButton": "Use Password Login",
+  "@jellyfinQuickConnectUsePasswordButton": {
+    "description": "Fallback button returning from Quick Connect to standard password login."
+  },
+  "jellyfinQuickConnectVpnRequiredTitle": "VPN Tunnel Not Connected",
+  "@jellyfinQuickConnectVpnRequiredTitle": {
+    "description": "Heading shown when Quick Connect is blocked by the fail-closed VPN gate."
+  },
+  "jellyfinQuickConnectVpnRequiredMessage": "VPN mode is active and your WireGuard tunnel is disconnected. Connect WireGuard first so no traffic leaves outside the tunnel.",
+  "@jellyfinQuickConnectVpnRequiredMessage": {
+    "description": "Message explaining fail-closed VPN blocking during Quick Connect."
+  },
+  "jellyfinQuickConnectOpenNetworkButton": "Open Network & VPN",
+  "@jellyfinQuickConnectOpenNetworkButton": {
+    "description": "Deep-link button jumping to Settings → Integrations → Network & VPN."
+  },
+  "jellyfinQuickConnectUrlRequiredHintTv": "Enter your Jellyfin server URL first, or use Configure from Phone (QR) to send it effortlessly.",
+  "@jellyfinQuickConnectUrlRequiredHintTv": {
+    "description": "TV hint shown when Quick Connect is triggered without a valid Jellyfin server URL."
+  },
+  "jellyfinQuickConnectCancelButton": "Cancel",
+  "@jellyfinQuickConnectCancelButton": {
+    "description": "Cancel button inside the Jellyfin Quick Connect modal."
+  },
+  "jellyfinQuickConnectRetryButton": "Retry",
+  "@jellyfinQuickConnectRetryButton": {
+    "description": "Retry button inside the Jellyfin Quick Connect modal after an error."
+  },
+  "companionOnboardingBannerTitle": "Configure from Phone (QR)",
+  "@companionOnboardingBannerTitle": {
+    "description": "Headline on the reusable Phone Companion QR onboarding CTA banner."
+  },
+  "companionOnboardingBannerSubtitle": "Scan a QR code with your phone to send WireGuard VPN, Jellyfin, and Seerr settings over local Wi-Fi — no TV remote typing required.",
+  "@companionOnboardingBannerSubtitle": {
+    "description": "Subtitle on the reusable Phone Companion QR onboarding CTA banner."
+  },
+  "companionOnboardingActionLabel": "Open QR Setup",
+  "@companionOnboardingActionLabel": {
+    "description": "Primary action button label on the Phone Companion banner card."
+  },
+  "companionOnboardingWireguardTileTitle": "Configure from Phone (QR)",
+  "@companionOnboardingWireguardTileTitle": {
+    "description": "Tile title inside WireGuard setup methods launching Phone Companion QR onboarding."
+  },
+  "companionOnboardingWireguardTileSubtitle": "Send a WireGuard .conf file plus server URLs from your smartphone browser over local Wi-Fi.",
+  "@companionOnboardingWireguardTileSubtitle": {
+    "description": "Tile subtitle inside WireGuard setup methods."
+  },
+  "companionOnboardingDialogTitle": "Configure from Phone",
+  "@companionOnboardingDialogTitle": {
+    "description": "Modal dialog heading for Phone Companion LAN QR onboarding."
+  },
+  "companionOnboardingStartingMessage": "Starting temporary local setup link...",
+  "@companionOnboardingStartingMessage": {
+    "description": "Loading label shown while binding the ephemeral RFC 1918 LAN listener."
+  },
+  "companionOnboardingScanInstructions": "Scan this QR code with your phone camera (on the same Wi-Fi or LAN) to open the setup page.",
+  "@companionOnboardingScanInstructions": {
+    "description": "Instructions accompanying the Phone Companion QR code."
+  },
+  "companionOnboardingQrSemanticsLabel": "QR code to open the Openfin local phone setup page",
+  "@companionOnboardingQrSemanticsLabel": {
+    "description": "Accessibility semantics label describing the Phone Companion QR code."
+  },
+  "companionOnboardingFallbackUrlLabel": "Or open this local address on your phone:",
+  "@companionOnboardingFallbackUrlLabel": {
+    "description": "Label above the readable http://<LAN_IP>:<PORT>/pair/<TOKEN> fallback URL."
+  },
+  "companionOnboardingCountdownLabel": "Link expires in {timeRemaining}",
+  "@companionOnboardingCountdownLabel": {
+    "description": "Countdown badge showing remaining MM:SS lifetime of the single-use LAN link.",
+    "placeholders": {
+      "timeRemaining": {
+        "type": "String"
+      }
+    }
+  },
+  "companionOnboardingPrivacyNotice": "Local network only • Protected by a single-use 256-bit link • Closes automatically after setup.",
+  "@companionOnboardingPrivacyNotice": {
+    "description": "Privacy and security notice displayed under the Phone Companion QR code."
+  },
+  "companionOnboardingLanHint": "Make sure your phone and TV are connected to the same home Wi-Fi or router (guest Wi-Fi isolation can block direct pairing).",
+  "@companionOnboardingLanHint": {
+    "description": "Troubleshooting hint shown below the QR code."
+  },
+  "companionOnboardingRegenerateButton": "Generate New QR Code",
+  "@companionOnboardingRegenerateButton": {
+    "description": "Button creating a fresh single-use pairing QR code after expiry or LAN change."
+  },
+  "companionOnboardingCancelButton": "Cancel",
+  "@companionOnboardingCancelButton": {
+    "description": "Cancel button closing the Phone Companion dialog and shutting down the LAN server."
+  },
+  "companionOnboardingDoneButton": "Done",
+  "@companionOnboardingDoneButton": {
+    "description": "Done button closing the Phone Companion dialog after automated Apply & Connect completes."
+  },
+  "companionOnboardingRetryButton": "Retry Pairing",
+  "@companionOnboardingRetryButton": {
+    "description": "Button starting a fresh pairing session after an error or partial failure."
+  },
+  "companionOnboardingContinueQuickConnectButton": "Sign in with Quick Connect",
+  "@companionOnboardingContinueQuickConnectButton": {
+    "description": "Primary post-apply handoff button when Jellyfin URL(s) were staged without credentials."
+  },
+  "companionOnboardingExpiredTitle": "Pairing Link Expired",
+  "@companionOnboardingExpiredTitle": {
+    "description": "Heading shown when the 5-minute Phone Companion TTL expires."
+  },
+  "companionOnboardingExpiredMessage": "The temporary local link has expired and closed automatically. Generate a new QR code to continue.",
+  "@companionOnboardingExpiredMessage": {
+    "description": "Explanation shown when the Phone Companion pairing session expires."
+  },
+  "companionOnboardingNetworkChangedTitle": "Local Network Changed",
+  "@companionOnboardingNetworkChangedTitle": {
+    "description": "Heading shown when the TV's LAN IP or Wi-Fi connection changes mid-pairing."
+  },
+  "companionOnboardingNetworkChangedMessage": "Your TV's local network changed, so the previous QR link was closed for safety. Generate a new QR code on the active network.",
+  "@companionOnboardingNetworkChangedMessage": {
+    "description": "Explanation shown after mid-pairing LAN change teardown."
+  },
+  "companionOnboardingApplyingTitle": "Applying Configuration...",
+  "@companionOnboardingApplyingTitle": {
+    "description": "Heading shown while automated WireGuard → Jellyfin → Seerr Apply & Connect runs."
+  },
+  "companionOnboardingCompletedTitle": "Configuration Applied",
+  "@companionOnboardingCompletedTitle": {
+    "description": "Heading shown when all submitted Phone Companion steps succeed cleanly."
+  },
+  "companionOnboardingPartialSuccessTitle": "Finished with Notices",
+  "@companionOnboardingPartialSuccessTitle": {
+    "description": "Heading shown when Phone Companion completes with at least one failed or skipped step."
+  },
+  "companionOnboardingStepWireguardTitle": "WireGuard VPN",
+  "@companionOnboardingStepWireguardTitle": {
+    "description": "Step row title for WireGuard VPN in Phone Companion Apply & Connect."
+  },
+  "companionOnboardingStepJellyfinTitle": "Jellyfin",
+  "@companionOnboardingStepJellyfinTitle": {
+    "description": "Step row title for Jellyfin in Phone Companion Apply & Connect."
+  },
+  "companionOnboardingStepSeerrTitle": "Seerr",
+  "@companionOnboardingStepSeerrTitle": {
+    "description": "Step row title for Seerr in Phone Companion Apply & Connect."
+  },
+  "companionOnboardingStepPending": "Pending",
+  "@companionOnboardingStepPending": {
+    "description": "Step status badge when queued."
+  },
+  "companionOnboardingStepInProgress": "Connecting...",
+  "@companionOnboardingStepInProgress": {
+    "description": "Step status badge while applying."
+  },
+  "companionOnboardingStepConnected": "Connected",
+  "@companionOnboardingStepConnected": {
+    "description": "Step status badge when saved and verified connected."
+  },
+  "companionOnboardingStepStagedQuickConnect": "URL Saved — Ready for Quick Connect",
+  "@companionOnboardingStepStagedQuickConnect": {
+    "description": "Step status label when Jellyfin URL(s) were staged without credentials."
+  },
+  "companionOnboardingStepStagedSignIn": "URL Saved — Sign-in Required",
+  "@companionOnboardingStepStagedSignIn": {
+    "description": "Step status label when Seerr URL(s) were staged without credentials."
+  },
+  "companionOnboardingStepSkippedVpn": "Skipped (VPN not connected)",
+  "@companionOnboardingStepSkippedVpn": {
+    "description": "Step status label when fail-closed VPN gating skipped Jellyfin/Seerr authentication."
+  },
+  "companionOnboardingStepFailed": "Failed",
+  "@companionOnboardingStepFailed": {
+    "description": "Step status badge when a step failed."
+  },
+  "errorJellyfinQuickConnectDisabled": "Quick Connect is disabled on this Jellyfin server. Enable it in the Jellyfin Dashboard or sign in with your password.",
+  "@errorJellyfinQuickConnectDisabled": {
+    "description": "Localized error when Quick Connect is disabled on the Jellyfin server."
+  },
+  "errorJellyfinQuickConnectExpired": "The Jellyfin Quick Connect code expired before it was approved. Generate a new code and try again.",
+  "@errorJellyfinQuickConnectExpired": {
+    "description": "Localized error when a Jellyfin Quick Connect code expires."
+  },
+  "errorJellyfinQuickConnectFailed": "Jellyfin Quick Connect could not complete sign-in. Try generating a new code or using password login.",
+  "@errorJellyfinQuickConnectFailed": {
+    "description": "Localized error when Jellyfin Quick Connect fails unexpectedly."
+  },
+  "errorCompanionOnboardingUnsupported": "Phone Companion QR setup is not supported on this platform.",
+  "@errorCompanionOnboardingUnsupported": {
+    "description": "Localized error when starting Phone Companion on an unsupported platform such as Web."
+  },
+  "errorCompanionOnboardingNoLocalNetwork": "Connect this device to a local Wi-Fi or Ethernet network (private LAN) before starting Phone Companion setup.",
+  "@errorCompanionOnboardingNoLocalNetwork": {
+    "description": "Localized error when no private RFC 1918 LAN IPv4 address is available."
+  },
+  "errorCompanionOnboardingServerStartFailed": "Unable to start the local Phone Companion setup server. Check your local network connection and try again.",
+  "@errorCompanionOnboardingServerStartFailed": {
+    "description": "Localized error when binding the ephemeral LAN HTTP server fails."
+  },
+  "errorCompanionOnboardingSessionExpired": "The Phone Companion pairing link expired. Generate a new QR code to retry.",
+  "@errorCompanionOnboardingSessionExpired": {
+    "description": "Localized error when a Phone Companion session expires or locks out."
+  },
+  "errorCompanionOnboardingNetworkChanged": "Your local network changed during pairing. Generate a new QR code to reconnect.",
+  "@errorCompanionOnboardingNetworkChanged": {
+    "description": "Localized error when the TV's LAN connection changes mid-pairing."
+  },
+  "errorCompanionOnboardingInvalidPayload": "The submitted configuration was empty or invalid. Review the highlighted fields on your phone.",
+  "@errorCompanionOnboardingInvalidPayload": {
+    "description": "Localized error when a Phone Companion submission fails validation."
   }
 }

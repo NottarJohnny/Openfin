@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
@@ -5,11 +7,17 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../../l10n/generated/feature_settings_localizations.dart';
 import '../../../l10n/settings_error_message_resolver.dart';
+import '../../providers/feature_flags/feature_flags_notifier.dart';
+import '../../providers/feature_flags/openfin_app_platform_provider.dart';
 import '../../providers/integrations/jellyfin_connection_notifier.dart';
 import '../../providers/integrations/network_transport_notifier.dart';
+import '../../state/feature_flags_view_state.dart';
 import '../../state/jellyfin_connection_view_state.dart';
 import '../../state/jellyfin_status_badge_descriptor.dart';
 import '../../state/network_transport_view_state.dart';
+import '../onboarding/companion_onboarding_banner_card_widget.dart';
+import '../onboarding/companion_onboarding_dialog_widget.dart';
+import '../onboarding/jellyfin_quick_connect_dialog_widget.dart';
 import 'jellyfin_connected_summary_widget.dart';
 import 'jellyfin_connection_form_widget.dart';
 import 'jellyfin_status_badge_resolver.dart';
@@ -24,11 +32,21 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
   /// Creates a [JellyfinIntegrationSectionWidget].
   const JellyfinIntegrationSectionWidget({
     this.onNavigateToNetworkTab,
+    this.onOpenCompanionOnboarding,
+    this.showUnconfiguredCompanionBanner = true,
     super.key,
   });
 
   /// Optional callback jumping directly to Tab #1 (`Network & VPN`).
   final VoidCallback? onNavigateToNetworkTab;
+
+  /// Optional callback opening the Phone Companion QR onboarding modal.
+  final VoidCallback? onOpenCompanionOnboarding;
+
+  /// Whether to show an inline TV unconfigured Phone Companion banner inside
+  /// this card (disabled when `SettingsIntegrationsDetailView` already mounts
+  /// the top Integrations banner).
+  final bool showUnconfiguredCompanionBanner;
 
   Future<void> _confirmDisconnect(BuildContext context, WidgetRef ref) async {
     final FeatureSettingsLocalizations localizations =
@@ -94,6 +112,30 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
     final List<IpCidrBlock> allowedIpBlocks =
         transportSummary.storedProfile?.parsedAllowedIpBlocks ??
         const <IpCidrBlock>[];
+    final OpenfinAppPlatform activePlatform = ref.watch(
+      openfinAppPlatformProvider,
+    );
+    final ({bool isQuickConnectEnabled, bool isPhoneCompanionEnabled})
+    onboardingFlags = ref.watch(
+      featureFlagsProvider.select(
+        (FeatureFlagsViewState flagsState) => (
+          isQuickConnectEnabled:
+              flagsState.flags.any(
+                (FeatureFlagState flag) =>
+                    flag.definition.id ==
+                    FeatureFlagIds.capabilityJellyfinQuickConnect,
+              )
+              ? flagsState.isEffectiveEnabled(
+                  FeatureFlagIds.capabilityJellyfinQuickConnect,
+                )
+              : true,
+          isPhoneCompanionEnabled: flagsState.isEffectiveEnabled(
+            FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+          ),
+        ),
+      ),
+    );
+    final bool isTvPlatform = activePlatform == OpenfinAppPlatform.tv;
     final JellyfinStatusBadgeDescriptor badgeDescriptor =
         JellyfinStatusBadgeResolver.resolve(
           status: connectionState.status,
@@ -221,7 +263,26 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
               ),
               onDisconnectConfirmed: connectionNotifier.disconnect,
             )
-          else
+          else ...<Widget>[
+            if (isTvPlatform &&
+                showUnconfiguredCompanionBanner &&
+                onboardingFlags.isPhoneCompanionEnabled) ...<Widget>[
+              CompanionOnboardingBannerCardWidget(
+                cardKey: const ValueKey<String>(
+                  'jellyfin_unconfigured_companion_banner_card',
+                ),
+                onOpenPairingPressed: () {
+                  if (onOpenCompanionOnboarding != null) {
+                    onOpenCompanionOnboarding!();
+                    return;
+                  }
+                  unawaited(
+                    CompanionOnboardingDialogWidget.show(context: context),
+                  );
+                },
+              ),
+              const SizedBox(height: OpenfinSpacing.medium),
+            ],
             JellyfinConnectionFormWidget(
               isReconnectMode:
                   connectionState.status ==
@@ -230,9 +291,28 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
               activeTransportMode: transportSummary.effectiveMode,
               isVpnCapabilityEnabled:
                   transportSummary.isWireguardCapabilityEnabled,
+              isQuickConnectEnabled: onboardingFlags.isQuickConnectEnabled,
+              isTvPlatform: isTvPlatform,
               allowedIpBlocks: allowedIpBlocks,
               initialCredentials: connectionState.credentials,
+              stagedEndpoints: connectionState.stagedEndpoints,
               onSubmit: connectionNotifier.connect,
+              onQuickConnectRequested:
+                  ({
+                    required String rawWebServerUrl,
+                    required bool useSameUrlForVpn,
+                    String? rawVpnServerUrl,
+                  }) {
+                    unawaited(
+                      JellyfinQuickConnectDialogWidget.show(
+                        context: context,
+                        rawWebServerUrl: rawWebServerUrl,
+                        rawVpnServerUrl: rawVpnServerUrl,
+                        useSameUrlForVpn: useSameUrlForVpn,
+                        onOpenNetworkSettings: onNavigateToNetworkTab,
+                      ),
+                    );
+                  },
               onDisconnectPressed:
                   connectionState.status ==
                           JellyfinConnectionStatus.sessionExpired ||
@@ -241,6 +321,7 @@ final class JellyfinIntegrationSectionWidget extends ConsumerWidget {
                   ? () => _confirmDisconnect(context, ref)
                   : null,
             ),
+          ],
         ],
       ),
     );

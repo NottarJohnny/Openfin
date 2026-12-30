@@ -1893,4 +1893,253 @@ class FeatureSettingsLocalizationsEn extends FeatureSettingsLocalizations {
   @override
   String get errorFeatureFlagUnsupportedOnPlatform =>
       'This feature flag is not available on this platform.';
+
+  @override
+  String get flagCapabilityOnboardingPhoneCompanionTitle =>
+      'Phone Companion Setup (QR)';
+
+  @override
+  String get flagCapabilityOnboardingPhoneCompanionDescription =>
+      'Hosts a temporary, single-use local Wi-Fi setup page unlocked by QR code so you can send WireGuard VPN, Jellyfin, and Seerr settings from your phone.';
+
+  @override
+  String get flagCapabilityJellyfinQuickConnectTitle =>
+      'Jellyfin Quick Connect';
+
+  @override
+  String get flagCapabilityJellyfinQuickConnectDescription =>
+      'Allows passwordless Jellyfin sign-in by approving a 6-digit code from another signed-in Jellyfin device.';
+
+  @override
+  String get jellyfinQuickConnectButton => 'Sign in with Quick Connect';
+
+  @override
+  String get jellyfinQuickConnectDialogTitle => 'Jellyfin Quick Connect';
+
+  @override
+  String get jellyfinQuickConnectInitiatingStatus =>
+      'Contacting Jellyfin server...';
+
+  @override
+  String get jellyfinQuickConnectInstructions =>
+      'Open Jellyfin on your phone, tablet, or browser, go to Settings → Quick Connect, and enter this code.';
+
+  @override
+  String jellyfinQuickConnectServerLabel(String serverName) {
+    return 'Server: $serverName';
+  }
+
+  @override
+  String get jellyfinQuickConnectWaitingStatus =>
+      'Waiting for approval on your other device...';
+
+  @override
+  String get jellyfinQuickConnectAuthenticatingStatus =>
+      'Approved! Signing in securely...';
+
+  @override
+  String get jellyfinQuickConnectRetryingStatus =>
+      'Temporary connection interruption — retrying...';
+
+  @override
+  String jellyfinQuickConnectCountdownLabel(String timeRemaining) {
+    return 'Expires in $timeRemaining';
+  }
+
+  @override
+  String get jellyfinQuickConnectExpiredTitle => 'Quick Connect Code Expired';
+
+  @override
+  String get jellyfinQuickConnectExpiredMessage =>
+      'This 6-digit code has expired. Generate a fresh code to continue signing in.';
+
+  @override
+  String get jellyfinQuickConnectGenerateNewButton => 'Generate New Code';
+
+  @override
+  String get jellyfinQuickConnectDisabledTitle => 'Quick Connect Is Disabled';
+
+  @override
+  String get jellyfinQuickConnectDisabledMessage =>
+      'Enable Quick Connect in your Jellyfin Dashboard (General → Quick Connect), or sign in using your username and password.';
+
+  @override
+  String get jellyfinQuickConnectUsePasswordButton => 'Use Password Login';
+
+  @override
+  String get jellyfinQuickConnectVpnRequiredTitle => 'VPN Tunnel Not Connected';
+
+  @override
+  String get jellyfinQuickConnectVpnRequiredMessage =>
+      'VPN mode is active and your WireGuard tunnel is disconnected. Connect WireGuard first so no traffic leaves outside the tunnel.';
+
+  @override
+  String get jellyfinQuickConnectOpenNetworkButton => 'Open Network & VPN';
+
+  @override
+  String get jellyfinQuickConnectUrlRequiredHintTv =>
+      'Enter your Jellyfin server URL first, or use Configure from Phone (QR) to send it effortlessly.';
+
+  @override
+  String get jellyfinQuickConnectCancelButton => 'Cancel';
+
+  @override
+  String get jellyfinQuickConnectRetryButton => 'Retry';
+
+  @override
+  String get companionOnboardingBannerTitle => 'Configure from Phone (QR)';
+
+  @override
+  String get companionOnboardingBannerSubtitle =>
+      'Scan a QR code with your phone to send WireGuard VPN, Jellyfin, and Seerr settings over local Wi-Fi — no TV remote typing required.';
+
+  @override
+  String get companionOnboardingActionLabel => 'Open QR Setup';
+
+  @override
+  String get companionOnboardingWireguardTileTitle =>
+      'Configure from Phone (QR)';
+
+  @override
+  String get companionOnboardingWireguardTileSubtitle =>
+      'Send a WireGuard .conf file plus server URLs from your smartphone browser over local Wi-Fi.';
+
+  @override
+  String get companionOnboardingDialogTitle => 'Configure from Phone';
+
+  @override
+  String get companionOnboardingStartingMessage =>
+      'Starting temporary local setup link...';
+
+  @override
+  String get companionOnboardingScanInstructions =>
+      'Scan this QR code with your phone camera (on the same Wi-Fi or LAN) to open the setup page.';
+
+  @override
+  String get companionOnboardingQrSemanticsLabel =>
+      'QR code to open the Openfin local phone setup page';
+
+  @override
+  String get companionOnboardingFallbackUrlLabel =>
+      'Or open this local address on your phone:';
+
+  @override
+  String companionOnboardingCountdownLabel(String timeRemaining) {
+    return 'Link expires in $timeRemaining';
+  }
+
+  @override
+  String get companionOnboardingPrivacyNotice =>
+      'Local network only • Protected by a single-use 256-bit link • Closes automatically after setup.';
+
+  @override
+  String get companionOnboardingLanHint =>
+      'Make sure your phone and TV are connected to the same home Wi-Fi or router (guest Wi-Fi isolation can block direct pairing).';
+
+  @override
+  String get companionOnboardingRegenerateButton => 'Generate New QR Code';
+
+  @override
+  String get companionOnboardingCancelButton => 'Cancel';
+
+  @override
+  String get companionOnboardingDoneButton => 'Done';
+
+  @override
+  String get companionOnboardingRetryButton => 'Retry Pairing';
+
+  @override
+  String get companionOnboardingContinueQuickConnectButton =>
+      'Sign in with Quick Connect';
+
+  @override
+  String get companionOnboardingExpiredTitle => 'Pairing Link Expired';
+
+  @override
+  String get companionOnboardingExpiredMessage =>
+      'The temporary local link has expired and closed automatically. Generate a new QR code to continue.';
+
+  @override
+  String get companionOnboardingNetworkChangedTitle => 'Local Network Changed';
+
+  @override
+  String get companionOnboardingNetworkChangedMessage =>
+      'Your TV\'s local network changed, so the previous QR link was closed for safety. Generate a new QR code on the active network.';
+
+  @override
+  String get companionOnboardingApplyingTitle => 'Applying Configuration...';
+
+  @override
+  String get companionOnboardingCompletedTitle => 'Configuration Applied';
+
+  @override
+  String get companionOnboardingPartialSuccessTitle => 'Finished with Notices';
+
+  @override
+  String get companionOnboardingStepWireguardTitle => 'WireGuard VPN';
+
+  @override
+  String get companionOnboardingStepJellyfinTitle => 'Jellyfin';
+
+  @override
+  String get companionOnboardingStepSeerrTitle => 'Seerr';
+
+  @override
+  String get companionOnboardingStepPending => 'Pending';
+
+  @override
+  String get companionOnboardingStepInProgress => 'Connecting...';
+
+  @override
+  String get companionOnboardingStepConnected => 'Connected';
+
+  @override
+  String get companionOnboardingStepStagedQuickConnect =>
+      'URL Saved — Ready for Quick Connect';
+
+  @override
+  String get companionOnboardingStepStagedSignIn =>
+      'URL Saved — Sign-in Required';
+
+  @override
+  String get companionOnboardingStepSkippedVpn => 'Skipped (VPN not connected)';
+
+  @override
+  String get companionOnboardingStepFailed => 'Failed';
+
+  @override
+  String get errorJellyfinQuickConnectDisabled =>
+      'Quick Connect is disabled on this Jellyfin server. Enable it in the Jellyfin Dashboard or sign in with your password.';
+
+  @override
+  String get errorJellyfinQuickConnectExpired =>
+      'The Jellyfin Quick Connect code expired before it was approved. Generate a new code and try again.';
+
+  @override
+  String get errorJellyfinQuickConnectFailed =>
+      'Jellyfin Quick Connect could not complete sign-in. Try generating a new code or using password login.';
+
+  @override
+  String get errorCompanionOnboardingUnsupported =>
+      'Phone Companion QR setup is not supported on this platform.';
+
+  @override
+  String get errorCompanionOnboardingNoLocalNetwork =>
+      'Connect this device to a local Wi-Fi or Ethernet network (private LAN) before starting Phone Companion setup.';
+
+  @override
+  String get errorCompanionOnboardingServerStartFailed =>
+      'Unable to start the local Phone Companion setup server. Check your local network connection and try again.';
+
+  @override
+  String get errorCompanionOnboardingSessionExpired =>
+      'The Phone Companion pairing link expired. Generate a new QR code to retry.';
+
+  @override
+  String get errorCompanionOnboardingNetworkChanged =>
+      'Your local network changed during pairing. Generate a new QR code to reconnect.';
+
+  @override
+  String get errorCompanionOnboardingInvalidPayload =>
+      'The submitted configuration was empty or invalid. Review the highlighted fields on your phone.';
 }

@@ -716,6 +716,189 @@ final class NetworkTransportNotifier
     state = state.copyWith(clearError: true);
   }
 
+  /// Imports a WireGuard `.conf` profile submitted through Phone Companion
+  /// onboarding, encrypts it in `WireguardProfileVaultService`, switches active
+  /// transport to `VPN` (arming the fail-closed gate immediately), and verifies
+  /// the `Noise_IKpsk2` handshake before returning a structured outcome.
+  Future<({bool didSucceed, OpenfinError? error})>
+  importAndActivateVpnForCompanion({
+    required String rawConfigText,
+    String? suggestedProfileName,
+  }) async {
+    if (!state.isWireguardCapabilityEnabled) {
+      return (
+        didSucceed: false,
+        error: const OpenfinError(
+          code: OpenfinErrorCodes.featureFlagUnsupportedOnPlatform,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.featureFlagUnsupportedOnPlatform,
+          technicalMessage: 'WireGuard VPN capability is disabled in Settings.',
+        ),
+      );
+    }
+
+    final int activeEpoch = ++_operationEpoch;
+    state = state.copyWith(isActionInFlight: true, clearError: true);
+
+    final WireguardTunnelService tunnelService = ref.read(
+      wireguardTunnelServiceProvider,
+    );
+    final ObjectResult<WireguardTunnelProfile> parseResult = await tunnelService
+        .parseConfig(
+          ParseWireguardConfigRequest(
+            rawConfigText: rawConfigText,
+            suggestedProfileName: suggestedProfileName,
+          ),
+        );
+    if (!ref.mounted || activeEpoch != _operationEpoch) {
+      return (didSucceed: false, error: null);
+    }
+    final WireguardTunnelProfile? parsedProfile = parseResult.data;
+    if (parseResult.isFailure || parsedProfile == null) {
+      state = state.copyWith(
+        isActionInFlight: false,
+        lastError: parseResult.error,
+      );
+      return (didSucceed: false, error: parseResult.error);
+    }
+
+    final WireguardProfileVaultService vaultService = ref.read(
+      wireguardProfileVaultServiceProvider,
+    );
+    final ObjectResult<WireguardTunnelProfile> saveResult = await vaultService
+        .saveProfile(SaveWireguardProfileRequest(profile: parsedProfile));
+    if (!ref.mounted || activeEpoch != _operationEpoch) {
+      return (didSucceed: false, error: null);
+    }
+    final WireguardTunnelProfile? persistedProfile = saveResult.data;
+    if (saveResult.isFailure || persistedProfile == null) {
+      state = state.copyWith(
+        telemetry: WireguardTunnelTelemetry(
+          status: WireguardConnectionStatus.vaultError,
+          lastError: saveResult.error,
+        ),
+        lastError: saveResult.error,
+        isActionInFlight: false,
+      );
+      return (didSucceed: false, error: saveResult.error);
+    }
+
+    // Arm fail-closed VPN mode synchronously in memory before persisting mode
+    // and initiating the WireGuard handshake so subsequent Jellyfin/Seerr steps
+    // can never leak onto the host public network if the handshake fails.
+    state = state.copyWith(
+      storedProfile: persistedProfile,
+      persistedMode: NetworkTransportMode.vpn,
+      effectiveMode: NetworkTransportMode.vpn,
+      isEditingProfile: false,
+      isManualFormOpen: false,
+      hasHydrated: true,
+      clearError: true,
+    );
+
+    final NetworkTransportPreferencesService preferencesService = ref.read(
+      networkTransportPreferencesServiceProvider,
+    );
+    await preferencesService.setTransportMode(
+      const SetNetworkTransportModeRequest(mode: NetworkTransportMode.vpn),
+    );
+    if (!ref.mounted || activeEpoch != _operationEpoch) {
+      return (didSucceed: false, error: null);
+    }
+
+    final bool didConnect = await _connectTunnelForEpoch(
+      activeEpoch: activeEpoch,
+      profile: persistedProfile,
+      isReconnect: false,
+    );
+    return (didSucceed: didConnect, error: didConnect ? null : state.lastError);
+  }
+
+  /// Ensures `VPN` mode is active and connected using an existing stored
+  /// WireGuard profile when Phone Companion receives VPN-only server URLs
+  /// without a replacement `.conf`.
+  Future<({bool didSucceed, OpenfinError? error})>
+  ensureVpnConnectedForCompanion() async {
+    if (!state.isWireguardCapabilityEnabled) {
+      return (
+        didSucceed: false,
+        error: const OpenfinError(
+          code: OpenfinErrorCodes.featureFlagUnsupportedOnPlatform,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.featureFlagUnsupportedOnPlatform,
+          technicalMessage: 'WireGuard VPN capability is disabled in Settings.',
+        ),
+      );
+    }
+
+    final int activeEpoch = ++_operationEpoch;
+    WireguardTunnelProfile? profile = state.storedProfile;
+    if (profile == null) {
+      final WireguardProfileVaultService vaultService = ref.read(
+        wireguardProfileVaultServiceProvider,
+      );
+      final ObjectResult<WireguardTunnelProfile?> vaultResult =
+          await vaultService.getProfile(const GetWireguardProfileRequest());
+      if (!ref.mounted || activeEpoch != _operationEpoch) {
+        return (didSucceed: false, error: null);
+      }
+      if (vaultResult.isFailure) {
+        state = state.copyWith(lastError: vaultResult.error);
+        return (didSucceed: false, error: vaultResult.error);
+      }
+      profile = vaultResult.data;
+    }
+
+    if (profile == null) {
+      const OpenfinError missingProfileError = OpenfinError(
+        code: OpenfinErrorCodes.wireguardProfileNotConfigured,
+        localizationKey:
+            OpenfinErrorLocalizationKeys.wireguardProfileNotConfigured,
+        technicalMessage:
+            'A WireGuard profile is required to connect VPN-only server URLs.',
+      );
+      state = state.copyWith(
+        persistedMode: NetworkTransportMode.vpn,
+        effectiveMode: NetworkTransportMode.vpn,
+        telemetry: WireguardTunnelTelemetry.unconfigured,
+        lastError: missingProfileError,
+        isActionInFlight: false,
+        hasHydrated: true,
+      );
+      return (didSucceed: false, error: missingProfileError);
+    }
+
+    if (state.effectiveMode != NetworkTransportMode.vpn) {
+      state = state.copyWith(
+        storedProfile: profile,
+        persistedMode: NetworkTransportMode.vpn,
+        effectiveMode: NetworkTransportMode.vpn,
+        hasHydrated: true,
+        clearError: true,
+      );
+      final NetworkTransportPreferencesService preferencesService = ref.read(
+        networkTransportPreferencesServiceProvider,
+      );
+      await preferencesService.setTransportMode(
+        const SetNetworkTransportModeRequest(mode: NetworkTransportMode.vpn),
+      );
+      if (!ref.mounted || activeEpoch != _operationEpoch) {
+        return (didSucceed: false, error: null);
+      }
+    }
+
+    if (state.isTunnelConnected) {
+      return (didSucceed: true, error: null);
+    }
+
+    final bool didConnect = await _connectTunnelForEpoch(
+      activeEpoch: activeEpoch,
+      profile: profile,
+      isReconnect: false,
+    );
+    return (didSucceed: didConnect, error: didConnect ? null : state.lastError);
+  }
+
   Future<void> _hydrateVaultProfileAndConnectIfNeeded() async {
     final int activeEpoch = ++_operationEpoch;
     await _loadVaultProfileForEpoch(activeEpoch);
