@@ -12,6 +12,8 @@ import 'package:openfin_tv/src/app/openfin_tv_app.dart';
 import 'package:openfin_tv/src/app/openfin_tv_bootstrap.dart';
 import 'package:openfin_tv/src/navigation/openfin_tv_router_provider.dart';
 
+import '../../support/fake_tv_companion_onboarding_server_service.dart';
+
 void main() {
   group('OpenfinTvModularShellPageTest', () {
     const Size tvViewport = Size(960, 540);
@@ -60,6 +62,7 @@ void main() {
       WidgetTester tester, {
       InMemoryKeyValueStore? localStore,
       InMemorySecureKeyValueStore? secureStore,
+      CompanionOnboardingServerService? companionOnboardingServerService,
       Locale? simulatedOsLocale = const Locale('en'),
       Key? scopeKey,
     }) async {
@@ -70,6 +73,7 @@ void main() {
           wireguardTunnelService: const UnsupportedWireguardTunnelService(),
           networkConnectivityObserver:
               const UnsupportedNetworkConnectivityObserver(),
+          companionOnboardingServerService: companionOnboardingServerService,
           jellyfinConnectionService:
               const UnconfiguredJellyfinConnectionService(),
           jellyfinMoviesService: const UnconfiguredJellyfinMoviesService(),
@@ -630,6 +634,60 @@ void main() {
         final FocusNode? detailFocus = FocusManager.instance.primaryFocus;
         expect(detailFocus, isNotNull);
         expect(detailFocus, isNot(isA<FocusScopeNode>()));
+      },
+    );
+
+    // Context: OpenfinTvBootstrap launches with default flags, starts a Phone Companion LAN onboarding session, and then the host OS sends AppLifecycleState.paused.
+    // Expected result: capability.onboarding.phone_companion resolves true by default on TV with clean default state, and AppLifecycleState.paused immediately stops the active companion server and clears session state.
+    testWidgets(
+      'bootstrap_phoneCompanionDefaultTrueAndAppPaused_tearsDownActiveSession',
+      (WidgetTester tester) async {
+        useTvViewport(tester);
+        final FakeTvCompanionOnboardingServerService companionServer =
+            FakeTvCompanionOnboardingServerService();
+        addTearDown(companionServer.dispose);
+
+        await mountTvApp(
+          tester,
+          companionOnboardingServerService: companionServer,
+        );
+
+        final ProviderContainer container = readContainer(tester);
+        final FeatureFlagsViewState flagsState = container.read(
+          featureFlagsProvider,
+        );
+        expect(
+          flagsState.isEffectiveEnabled(
+            FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+          ),
+          isTrue,
+        );
+        expect(flagsState.areAllDefaults, isTrue);
+
+        await tester.runAsync(
+          () => container
+              .read(companionOnboardingProvider.notifier)
+              .startSession(),
+        );
+        await tester.pump();
+
+        expect(
+          container.read(companionOnboardingProvider).phase,
+          CompanionOnboardingPhase.waitingForPhone,
+        );
+        expect(companionServer.activeSession, isNotNull);
+
+        // Simulate TV app moving to background -> immediate teardown required by ADR-0017.
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pumpAndSettle();
+
+        expect(companionServer.activeSession, isNull);
+        expect(companionServer.stopRequests, isNotEmpty);
+        expect(companionServer.stopRequests.last.reason, 'app_backgrounded');
+        expect(
+          container.read(companionOnboardingProvider).phase,
+          CompanionOnboardingPhase.idle,
+        );
       },
     );
   });
