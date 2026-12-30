@@ -339,16 +339,17 @@ void main() {
         final List<CompanionOnboardingServerEvent> recordedEvents =
             <CompanionOnboardingServerEvent>[];
         final Completer<void> stoppedCompleter = Completer<void>();
-        final StreamSubscription<CompanionOnboardingServerEvent> sub = service
-            .events
-            .listen((CompanionOnboardingServerEvent event) {
-              recordedEvents.add(event);
-              if (event is CompanionServerStoppedEvent &&
-                  !stoppedCompleter.isCompleted) {
-                stoppedCompleter.complete();
-              }
-            });
-        addTearDown(sub.cancel);
+        final StreamSubscription<CompanionOnboardingServerEvent>
+        eventSubscription = service.events.listen((
+          CompanionOnboardingServerEvent event,
+        ) {
+          recordedEvents.add(event);
+          if (event is CompanionServerStoppedEvent &&
+              !stoppedCompleter.isCompleted) {
+            stoppedCompleter.complete();
+          }
+        });
+        addTearDown(eventSubscription.cancel);
 
         final CompanionOnboardingSession session = (await service.startSession(
           StartCompanionOnboardingRequest(capabilities: defaultCapabilities),
@@ -414,15 +415,16 @@ void main() {
 
         final Completer<CompanionPayloadSubmittedEvent> submittedCompleter =
             Completer<CompanionPayloadSubmittedEvent>();
-        final StreamSubscription<CompanionOnboardingServerEvent> sub = service
-            .events
-            .listen((CompanionOnboardingServerEvent event) {
-              if (event is CompanionPayloadSubmittedEvent &&
-                  !submittedCompleter.isCompleted) {
-                submittedCompleter.complete(event);
-              }
-            });
-        addTearDown(sub.cancel);
+        final StreamSubscription<CompanionOnboardingServerEvent>
+        eventSubscription = service.events.listen((
+          CompanionOnboardingServerEvent event,
+        ) {
+          if (event is CompanionPayloadSubmittedEvent &&
+              !submittedCompleter.isCompleted) {
+            submittedCompleter.complete(event);
+          }
+        });
+        addTearDown(eventSubscription.cancel);
 
         final CompanionOnboardingSession session = (await service.startSession(
           StartCompanionOnboardingRequest(capabilities: defaultCapabilities),
@@ -472,15 +474,16 @@ void main() {
 
         final Completer<CompanionServerStoppedEvent> stoppedCompleter =
             Completer<CompanionServerStoppedEvent>();
-        final StreamSubscription<CompanionOnboardingServerEvent> sub = service
-            .events
-            .listen((CompanionOnboardingServerEvent event) {
-              if (event is CompanionServerStoppedEvent &&
-                  !stoppedCompleter.isCompleted) {
-                stoppedCompleter.complete(event);
-              }
-            });
-        addTearDown(sub.cancel);
+        final StreamSubscription<CompanionOnboardingServerEvent>
+        eventSubscription = service.events.listen((
+          CompanionOnboardingServerEvent event,
+        ) {
+          if (event is CompanionServerStoppedEvent &&
+              !stoppedCompleter.isCompleted) {
+            stoppedCompleter.complete(event);
+          }
+        });
+        addTearDown(eventSubscription.cancel);
 
         final CompanionOnboardingSession session = (await service.startSession(
           StartCompanionOnboardingRequest(capabilities: defaultCapabilities),
@@ -504,10 +507,10 @@ void main() {
         );
 
         final ({int statusCode, HttpHeaders headers, String body})
-        applyingResp = await sendHttp(method: 'GET', uri: statusUri);
-        expect(applyingResp.statusCode, HttpStatus.ok);
+        applyingResponse = await sendHttp(method: 'GET', uri: statusUri);
+        expect(applyingResponse.statusCode, HttpStatus.ok);
         expect(
-          (jsonDecode(applyingResp.body) as Map<String, Object?>)['phase'],
+          (jsonDecode(applyingResponse.body) as Map<String, Object?>)['phase'],
           'applying',
         );
         expect(service.activeSession, isNotNull);
@@ -530,14 +533,14 @@ void main() {
         );
 
         final ({int statusCode, HttpHeaders headers, String body})
-        completedResp = await sendHttp(method: 'GET', uri: statusUri);
-        expect(completedResp.statusCode, HttpStatus.ok);
+        completedResponse = await sendHttp(method: 'GET', uri: statusUri);
+        expect(completedResponse.statusCode, HttpStatus.ok);
         final Map<String, Object?> decodedFinal =
-            jsonDecode(completedResp.body) as Map<String, Object?>;
+            jsonDecode(completedResponse.body) as Map<String, Object?>;
         expect(decodedFinal['phase'], 'completed');
         expect(decodedFinal['hasStagedJellyfinForQuickConnect'], isTrue);
-        expect(completedResp.body, isNot(contains('password')));
-        expect(completedResp.body, isNot(contains('PrivateKey')));
+        expect(completedResponse.body, isNot(contains('password')));
+        expect(completedResponse.body, isNot(contains('PrivateKey')));
 
         final CompanionServerStoppedEvent stoppedEvent = await stoppedCompleter
             .future
@@ -567,19 +570,20 @@ void main() {
           Completer<CompanionSessionExpiredEvent>();
       final Completer<CompanionServerStoppedEvent> stoppedCompleter =
           Completer<CompanionServerStoppedEvent>();
-      final StreamSubscription<CompanionOnboardingServerEvent> sub = service
-          .events
-          .listen((CompanionOnboardingServerEvent event) {
-            if (event is CompanionSessionExpiredEvent &&
-                !expiredCompleter.isCompleted) {
-              expiredCompleter.complete(event);
-            }
-            if (event is CompanionServerStoppedEvent &&
-                !stoppedCompleter.isCompleted) {
-              stoppedCompleter.complete(event);
-            }
-          });
-      addTearDown(sub.cancel);
+      final StreamSubscription<CompanionOnboardingServerEvent>
+      eventSubscription = service.events.listen((
+        CompanionOnboardingServerEvent event,
+      ) {
+        if (event is CompanionSessionExpiredEvent &&
+            !expiredCompleter.isCompleted) {
+          expiredCompleter.complete(event);
+        }
+        if (event is CompanionServerStoppedEvent &&
+            !stoppedCompleter.isCompleted) {
+          stoppedCompleter.complete(event);
+        }
+      });
+      addTearDown(eventSubscription.cancel);
 
       final CompanionOnboardingSession session = (await service.startSession(
         StartCompanionOnboardingRequest(

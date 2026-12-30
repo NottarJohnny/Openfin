@@ -422,31 +422,31 @@ PersistentKeepalive = 25
           companionOnboardingProvider,
         );
         expect(onboardingState.hasPartialFailures, isTrue);
-        final CompanionApplyStepSnapshot wgStep = onboardingState.steps
+        final CompanionApplyStepSnapshot wireguardStep = onboardingState.steps
             .firstWhere(
-              (CompanionApplyStepSnapshot s) =>
-                  s.stepId == CompanionApplyStepId.wireguard,
+              (CompanionApplyStepSnapshot step) =>
+                  step.stepId == CompanionApplyStepId.wireguard,
             );
-        final CompanionApplyStepSnapshot jfStep = onboardingState.steps
+        final CompanionApplyStepSnapshot jellyfinStep = onboardingState.steps
             .firstWhere(
-              (CompanionApplyStepSnapshot s) =>
-                  s.stepId == CompanionApplyStepId.jellyfin,
+              (CompanionApplyStepSnapshot step) =>
+                  step.stepId == CompanionApplyStepId.jellyfin,
             );
-        final CompanionApplyStepSnapshot srStep = onboardingState.steps
+        final CompanionApplyStepSnapshot seerrStep = onboardingState.steps
             .firstWhere(
-              (CompanionApplyStepSnapshot s) =>
-                  s.stepId == CompanionApplyStepId.seerr,
+              (CompanionApplyStepSnapshot step) =>
+                  step.stepId == CompanionApplyStepId.seerr,
             );
 
-        expect(wgStep.status, CompanionApplyStepStatus.failed);
+        expect(wireguardStep.status, CompanionApplyStepStatus.failed);
         expect(
-          wgStep.errorLocalizationKey,
+          wireguardStep.errorLocalizationKey,
           OpenfinErrorLocalizationKeys.wireguardHandshakeTimeout,
         );
-        expect(jfStep.status, CompanionApplyStepStatus.skipped);
-        expect(jfStep.messageKey, 'companionOnboardingStepSkippedVpn');
-        expect(srStep.status, CompanionApplyStepStatus.skipped);
-        expect(srStep.messageKey, 'companionOnboardingStepSkippedVpn');
+        expect(jellyfinStep.status, CompanionApplyStepStatus.skipped);
+        expect(jellyfinStep.messageKey, 'companionOnboardingStepSkippedVpn');
+        expect(seerrStep.status, CompanionApplyStepStatus.skipped);
+        expect(seerrStep.messageKey, 'companionOnboardingStepSkippedVpn');
 
         // Fail-closed: zero network auth traffic leaked over public network.
         expect(jellyfinService.authenticateCalls, isEmpty);
@@ -537,23 +537,23 @@ PersistentKeepalive = 25
         final CompanionOnboardingViewState onboardingState = container.read(
           companionOnboardingProvider,
         );
-        final CompanionApplyStepSnapshot wgStep = onboardingState.steps
+        final CompanionApplyStepSnapshot wireguardStep = onboardingState.steps
             .firstWhere(
-              (CompanionApplyStepSnapshot s) =>
-                  s.stepId == CompanionApplyStepId.wireguard,
+              (CompanionApplyStepSnapshot step) =>
+                  step.stepId == CompanionApplyStepId.wireguard,
             );
-        final CompanionApplyStepSnapshot jfStep = onboardingState.steps
+        final CompanionApplyStepSnapshot jellyfinStep = onboardingState.steps
             .firstWhere(
-              (CompanionApplyStepSnapshot s) =>
-                  s.stepId == CompanionApplyStepId.jellyfin,
+              (CompanionApplyStepSnapshot step) =>
+                  step.stepId == CompanionApplyStepId.jellyfin,
             );
 
-        expect(wgStep.status, CompanionApplyStepStatus.failed);
+        expect(wireguardStep.status, CompanionApplyStepStatus.failed);
         expect(
-          wgStep.errorLocalizationKey,
+          wireguardStep.errorLocalizationKey,
           OpenfinErrorLocalizationKeys.wireguardProfileNotConfigured,
         );
-        expect(jfStep.status, CompanionApplyStepStatus.skipped);
+        expect(jellyfinStep.status, CompanionApplyStepStatus.skipped);
         expect(jellyfinService.authenticateCalls, isEmpty);
         expect(
           container

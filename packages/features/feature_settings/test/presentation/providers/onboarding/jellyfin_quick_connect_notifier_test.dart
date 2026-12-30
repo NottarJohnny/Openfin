@@ -83,39 +83,42 @@ void main() {
               ),
             );
           },
-          pollQuickConnectHandler: (PollJellyfinQuickConnectRequest req) async {
-            pollAttempt++;
-            if (pollAttempt == 1) {
-              return const ObjectResult<JellyfinQuickConnectPollState>.failure(
-                actionType: ResultActionType.fetch,
-                status: ResultStatus.offline,
-                error: OpenfinError(
-                  code: OpenfinErrorCodes.jellyfinServerUnreachable,
-                  localizationKey:
-                      OpenfinErrorLocalizationKeys.jellyfinServerUnreachable,
-                  technicalMessage: 'Transient poll timeout',
-                ),
-              );
-            }
-            if (pollAttempt == 2) {
-              return ObjectResult<JellyfinQuickConnectPollState>.success(
-                actionType: req.actionType,
-                data: JellyfinQuickConnectPollState(
-                  code: '482915',
-                  secret: req.secret,
-                  isAuthenticated: false,
-                ),
-              );
-            }
-            return ObjectResult<JellyfinQuickConnectPollState>.success(
-              actionType: req.actionType,
-              data: JellyfinQuickConnectPollState(
-                code: '482915',
-                secret: req.secret,
-                isAuthenticated: true,
-              ),
-            );
-          },
+          pollQuickConnectHandler:
+              (PollJellyfinQuickConnectRequest pollRequest) async {
+                pollAttempt++;
+                if (pollAttempt == 1) {
+                  return const ObjectResult<
+                    JellyfinQuickConnectPollState
+                  >.failure(
+                    actionType: ResultActionType.fetch,
+                    status: ResultStatus.offline,
+                    error: OpenfinError(
+                      code: OpenfinErrorCodes.jellyfinServerUnreachable,
+                      localizationKey: OpenfinErrorLocalizationKeys
+                          .jellyfinServerUnreachable,
+                      technicalMessage: 'Transient poll timeout',
+                    ),
+                  );
+                }
+                if (pollAttempt == 2) {
+                  return ObjectResult<JellyfinQuickConnectPollState>.success(
+                    actionType: pollRequest.actionType,
+                    data: JellyfinQuickConnectPollState(
+                      code: '482915',
+                      secret: pollRequest.secret,
+                      isAuthenticated: false,
+                    ),
+                  );
+                }
+                return ObjectResult<JellyfinQuickConnectPollState>.success(
+                  actionType: pollRequest.actionType,
+                  data: JellyfinQuickConnectPollState(
+                    code: '482915',
+                    secret: pollRequest.secret,
+                    isAuthenticated: true,
+                  ),
+                );
+              },
         );
         final EncryptedServerCredentialsVaultService vaultService =
             EncryptedServerCredentialsVaultService(
@@ -138,13 +141,16 @@ void main() {
         addTearDown(container.dispose);
 
         bool sawRetryingState = false;
-        final ProviderSubscription<JellyfinQuickConnectViewState> sub =
-            container.listen(jellyfinQuickConnectProvider, (_, next) {
-              if (next.isTransientPollRetrying) {
-                sawRetryingState = true;
-              }
-            });
-        addTearDown(sub.close);
+        final ProviderSubscription<JellyfinQuickConnectViewState>
+        stateSubscription = container.listen(jellyfinQuickConnectProvider, (
+          JellyfinQuickConnectViewState? previousState,
+          JellyfinQuickConnectViewState nextState,
+        ) {
+          if (nextState.isTransientPollRetrying) {
+            sawRetryingState = true;
+          }
+        });
+        addTearDown(stateSubscription.close);
 
         final JellyfinQuickConnectNotifier notifier = container.read(
           jellyfinQuickConnectProvider.notifier,
