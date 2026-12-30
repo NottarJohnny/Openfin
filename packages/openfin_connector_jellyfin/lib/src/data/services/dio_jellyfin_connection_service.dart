@@ -8,8 +8,10 @@ import '../client/jellyfin_dio_client_factory.dart';
 import '../client/jellyfin_dio_error_mapper.dart';
 import '../dtos/jellyfin_authenticate_response_dto.dart';
 import '../dtos/jellyfin_public_system_info_dto.dart';
+import '../dtos/jellyfin_quick_connect_result_dto.dart';
 import '../dtos/jellyfin_user_dto.dart';
 import '../mappers/jellyfin_public_system_info_mapper.dart';
+import '../mappers/jellyfin_quick_connect_mapper.dart';
 import '../mappers/jellyfin_user_mapper.dart';
 
 /// `dio`-backed implementation of [JellyfinConnectionService] targeting
@@ -38,6 +40,9 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
        );
 
   static const String _authorizationHeaderName = 'Authorization';
+  static const int _httpUnauthorized = 401;
+  static const int _httpForbidden = 403;
+  static const int _httpNotFound = 404;
 
   final JellyfinHttpClientConfig _clientConfig;
   final JellyfinDioClientFactory _clientFactory;
@@ -217,6 +222,397 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
           JellyfinDioErrorMapper.mapDioException(
             dioException,
             isAuthenticationAttempt: true,
+            stackTrace: stackTrace,
+          );
+      return ObjectResult<JellyfinAuthenticationResult>.failure(
+        actionType: request.actionType,
+        status: mappedFailure.status,
+        error: mappedFailure.error,
+      );
+    } on FormatException catch (formatException, stackTrace) {
+      return ObjectResult<JellyfinAuthenticationResult>.failure(
+        actionType: request.actionType,
+        error: _buildMalformedPayloadError(formatException, stackTrace),
+      );
+    }
+  }
+
+  @override
+  Future<ObjectResult<JellyfinQuickConnectInitiation>> initiateQuickConnect(
+    InitiateJellyfinQuickConnectRequest request,
+  ) async {
+    final ({String? normalizedUrl, OpenfinError? validationError})
+    urlValidation = _validateUserInputServerUrl(request.rawServerUrl);
+    if (urlValidation.validationError != null ||
+        urlValidation.normalizedUrl == null) {
+      return ObjectResult<JellyfinQuickConnectInitiation>.failure(
+        actionType: request.actionType,
+        status: ResultStatus.validationError,
+        error: urlValidation.validationError!,
+      );
+    }
+
+    final String trimmedDeviceId = request.deviceId.trim();
+    if (trimmedDeviceId.isEmpty) {
+      return ObjectResult<JellyfinQuickConnectInitiation>.failure(
+        actionType: request.actionType,
+        status: ResultStatus.validationError,
+        error: const OpenfinError(
+          code: OpenfinErrorCodes.invalidServerCredentials,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.invalidServerCredentials,
+          technicalMessage:
+              'Jellyfin Quick Connect initiation requires a non-empty '
+              'deviceId.',
+        ),
+      );
+    }
+
+    final String canonicalServerUrl = urlValidation.normalizedUrl!;
+    final Dio dioClient = _clientFactory.createClient(canonicalServerUrl);
+    final String authorizationHeader =
+        JellyfinAuthorizationHeaderBuilder.buildHeader(
+          clientName: _clientConfig.clientName,
+          deviceName: _clientConfig.deviceName,
+          deviceId: trimmedDeviceId,
+          clientVersion: _clientConfig.clientVersion,
+        );
+
+    try {
+      // Step 1: Verify the Jellyfin server is reachable and has completed its
+      // startup wizard before initiating Quick Connect.
+      final JellyfinPublicSystemInfo serverInfo = await _fetchPublicSystemInfo(
+        dioClient,
+      );
+      if (!serverInfo.isStartupWizardCompleted) {
+        return ObjectResult<JellyfinQuickConnectInitiation>.failure(
+          actionType: request.actionType,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.jellyfinServerNotInitialized,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.jellyfinServerNotInitialized,
+            technicalMessage:
+                'Target Jellyfin server reported StartupWizardCompleted=false '
+                'and has not completed initial setup.',
+          ),
+        );
+      }
+
+      // Step 2: Explicitly probe `GET QuickConnect/Enabled` so servers with
+      // Quick Connect turned off surface a clear localized fallback notice.
+      final bool isQuickConnectEnabled = await _probeQuickConnectEnabled(
+        dioClient,
+        authorizationHeader,
+      );
+      if (!isQuickConnectEnabled) {
+        return ObjectResult<JellyfinQuickConnectInitiation>.failure(
+          actionType: request.actionType,
+          error: _buildQuickConnectDisabledError(),
+        );
+      }
+
+      // Step 3: Initiate the pairing session using a relative path so any
+      // reverse-proxy subpath (e.g. `/jellyfin/`) is preserved intact.
+      final Response<Object?> initiateResponse = await dioClient.post<Object?>(
+        JellyfinApiPaths.quickConnectInitiate,
+        options: Options(
+          headers: <String, Object?>{
+            _authorizationHeaderName: authorizationHeader,
+          },
+        ),
+      );
+      final JellyfinQuickConnectResultDto resultDto =
+          JellyfinQuickConnectResultDto.fromJson(initiateResponse.data);
+
+      return ObjectResult<JellyfinQuickConnectInitiation>.success(
+        actionType: request.actionType,
+        data: JellyfinQuickConnectMapper.toInitiation(
+          resultDto,
+          serverInfo: serverInfo,
+        ),
+      );
+    } on DioException catch (dioException, stackTrace) {
+      final int? statusCode = dioException.response?.statusCode;
+      if (statusCode == _httpUnauthorized ||
+          statusCode == _httpForbidden ||
+          statusCode == _httpNotFound) {
+        return ObjectResult<JellyfinQuickConnectInitiation>.failure(
+          actionType: request.actionType,
+          error: _buildQuickConnectDisabledError(
+            cause: dioException,
+            stackTrace: stackTrace,
+          ),
+        );
+      }
+      final ({ResultStatus status, OpenfinError error}) mappedFailure =
+          JellyfinDioErrorMapper.mapDioException(
+            dioException,
+            isAuthenticationAttempt: false,
+            stackTrace: stackTrace,
+          );
+      return ObjectResult<JellyfinQuickConnectInitiation>.failure(
+        actionType: request.actionType,
+        status: mappedFailure.status,
+        error: mappedFailure.error,
+      );
+    } on FormatException catch (formatException, stackTrace) {
+      return ObjectResult<JellyfinQuickConnectInitiation>.failure(
+        actionType: request.actionType,
+        error: _buildMalformedPayloadError(formatException, stackTrace),
+      );
+    }
+  }
+
+  @override
+  Future<ObjectResult<JellyfinQuickConnectPollState>> pollQuickConnect(
+    PollJellyfinQuickConnectRequest request,
+  ) async {
+    final ({String? normalizedUrl, OpenfinError? validationError})
+    urlValidation = _validateUserInputServerUrl(request.rawServerUrl);
+    if (urlValidation.validationError != null ||
+        urlValidation.normalizedUrl == null) {
+      return ObjectResult<JellyfinQuickConnectPollState>.failure(
+        actionType: request.actionType,
+        status: ResultStatus.validationError,
+        error: urlValidation.validationError!,
+      );
+    }
+
+    final String trimmedSecret = request.secret.trim();
+    final String trimmedDeviceId = request.deviceId.trim();
+    if (trimmedSecret.isEmpty || trimmedDeviceId.isEmpty) {
+      return ObjectResult<JellyfinQuickConnectPollState>.failure(
+        actionType: request.actionType,
+        status: ResultStatus.validationError,
+        error: const OpenfinError(
+          code: OpenfinErrorCodes.invalidServerCredentials,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.invalidServerCredentials,
+          technicalMessage:
+              'Jellyfin Quick Connect polling requires non-empty secret and '
+              'deviceId.',
+        ),
+      );
+    }
+
+    final String canonicalServerUrl = urlValidation.normalizedUrl!;
+    final Dio dioClient = _clientFactory.createClient(canonicalServerUrl);
+    final String authorizationHeader =
+        JellyfinAuthorizationHeaderBuilder.buildHeader(
+          clientName: _clientConfig.clientName,
+          deviceName: _clientConfig.deviceName,
+          deviceId: trimmedDeviceId,
+          clientVersion: _clientConfig.clientVersion,
+        );
+
+    try {
+      final Response<Object?> pollResponse = await dioClient.get<Object?>(
+        JellyfinApiPaths.quickConnectConnect,
+        queryParameters: <String, Object?>{'secret': trimmedSecret},
+        options: Options(
+          headers: <String, Object?>{
+            _authorizationHeaderName: authorizationHeader,
+          },
+        ),
+      );
+      final JellyfinQuickConnectResultDto resultDto =
+          JellyfinQuickConnectResultDto.fromJson(pollResponse.data);
+      return ObjectResult<JellyfinQuickConnectPollState>.success(
+        actionType: request.actionType,
+        data: JellyfinQuickConnectMapper.toPollState(resultDto),
+      );
+    } on DioException catch (dioException, stackTrace) {
+      final int? statusCode = dioException.response?.statusCode;
+      if (statusCode == _httpNotFound) {
+        return ObjectResult<JellyfinQuickConnectPollState>.failure(
+          actionType: request.actionType,
+          status: ResultStatus.notFound,
+          error: OpenfinError(
+            code: OpenfinErrorCodes.jellyfinQuickConnectExpired,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.jellyfinQuickConnectExpired,
+            technicalMessage:
+                'Jellyfin Quick Connect code expired on the server (HTTP 404).',
+            cause: dioException,
+            stackTrace: stackTrace,
+          ),
+        );
+      }
+      if (statusCode == _httpUnauthorized || statusCode == _httpForbidden) {
+        return ObjectResult<JellyfinQuickConnectPollState>.failure(
+          actionType: request.actionType,
+          error: _buildQuickConnectDisabledError(
+            cause: dioException,
+            stackTrace: stackTrace,
+          ),
+        );
+      }
+      final ({ResultStatus status, OpenfinError error}) mappedFailure =
+          JellyfinDioErrorMapper.mapDioException(
+            dioException,
+            isAuthenticationAttempt: false,
+            stackTrace: stackTrace,
+          );
+      return ObjectResult<JellyfinQuickConnectPollState>.failure(
+        actionType: request.actionType,
+        status: mappedFailure.status,
+        error: mappedFailure.error,
+      );
+    } on FormatException catch (formatException, stackTrace) {
+      return ObjectResult<JellyfinQuickConnectPollState>.failure(
+        actionType: request.actionType,
+        error: _buildMalformedPayloadError(formatException, stackTrace),
+      );
+    }
+  }
+
+  @override
+  Future<ObjectResult<JellyfinAuthenticationResult>>
+  authenticateWithQuickConnect(
+    AuthenticateJellyfinQuickConnectRequest request,
+  ) async {
+    final ({String? normalizedUrl, OpenfinError? validationError})
+    urlValidation = _validateUserInputServerUrl(request.rawServerUrl);
+    if (urlValidation.validationError != null ||
+        urlValidation.normalizedUrl == null) {
+      return ObjectResult<JellyfinAuthenticationResult>.failure(
+        actionType: request.actionType,
+        status: ResultStatus.validationError,
+        error: urlValidation.validationError!,
+      );
+    }
+
+    final String trimmedSecret = request.secret.trim();
+    final String trimmedDeviceId = request.deviceId.trim();
+    if (trimmedSecret.isEmpty || trimmedDeviceId.isEmpty) {
+      return ObjectResult<JellyfinAuthenticationResult>.failure(
+        actionType: request.actionType,
+        status: ResultStatus.validationError,
+        error: const OpenfinError(
+          code: OpenfinErrorCodes.invalidServerCredentials,
+          localizationKey:
+              OpenfinErrorLocalizationKeys.invalidServerCredentials,
+          technicalMessage:
+              'Jellyfin Quick Connect authentication requires non-empty secret '
+              'and deviceId.',
+        ),
+      );
+    }
+
+    final String canonicalServerUrl = urlValidation.normalizedUrl!;
+    final Dio dioClient = _clientFactory.createClient(canonicalServerUrl);
+    final String authorizationHeader =
+        JellyfinAuthorizationHeaderBuilder.buildHeader(
+          clientName: _clientConfig.clientName,
+          deviceName: _clientConfig.deviceName,
+          deviceId: trimmedDeviceId,
+          clientVersion: _clientConfig.clientVersion,
+        );
+
+    try {
+      final JellyfinPublicSystemInfo serverInfo = await _fetchPublicSystemInfo(
+        dioClient,
+      );
+      if (!serverInfo.isStartupWizardCompleted) {
+        return ObjectResult<JellyfinAuthenticationResult>.failure(
+          actionType: request.actionType,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.jellyfinServerNotInitialized,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.jellyfinServerNotInitialized,
+            technicalMessage:
+                'Target Jellyfin server reported StartupWizardCompleted=false '
+                'and has not completed initial setup.',
+          ),
+        );
+      }
+
+      final Response<Object?> authResponse = await dioClient.post<Object?>(
+        JellyfinApiPaths.authenticateWithQuickConnect,
+        data: <String, String>{'Secret': trimmedSecret},
+        options: Options(
+          headers: <String, Object?>{
+            _authorizationHeaderName: authorizationHeader,
+          },
+        ),
+      );
+
+      final JellyfinAuthenticateResponseDto authDto =
+          JellyfinAuthenticateResponseDto.fromJson(authResponse.data);
+      final String? accessToken = authDto.accessToken;
+      if (accessToken == null || accessToken.isEmpty) {
+        return ObjectResult<JellyfinAuthenticationResult>.failure(
+          actionType: request.actionType,
+          error: const OpenfinError(
+            code: OpenfinErrorCodes.jellyfinMissingAccessToken,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.jellyfinMissingAccessToken,
+            technicalMessage:
+                'Jellyfin Quick Connect sign-in succeeded without returning a '
+                'non-empty AccessToken.',
+          ),
+        );
+      }
+
+      final JellyfinUserProfile userProfile = JellyfinUserMapper.toDomain(
+        authDto.user,
+      );
+      final String resolvedServerId = authDto.serverId ?? serverInfo.serverId;
+      final JellyfinSessionCredentials credentials = JellyfinSessionCredentials(
+        serverUrl: canonicalServerUrl,
+        serverId: resolvedServerId,
+        userId: userProfile.userId,
+        deviceId: trimmedDeviceId,
+        username: userProfile.username,
+        accessToken: accessToken,
+      );
+
+      return ObjectResult<JellyfinAuthenticationResult>.success(
+        actionType: request.actionType,
+        data: JellyfinAuthenticationResult(
+          credentials: credentials,
+          serverInfo: serverInfo,
+          userProfile: userProfile,
+        ),
+      );
+    } on DioException catch (dioException, stackTrace) {
+      final int? statusCode = dioException.response?.statusCode;
+      if (statusCode == _httpNotFound) {
+        return ObjectResult<JellyfinAuthenticationResult>.failure(
+          actionType: request.actionType,
+          status: ResultStatus.notFound,
+          error: OpenfinError(
+            code: OpenfinErrorCodes.jellyfinQuickConnectExpired,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.jellyfinQuickConnectExpired,
+            technicalMessage:
+                'Jellyfin Quick Connect secret expired prior to token '
+                'exchange (HTTP 404).',
+            cause: dioException,
+            stackTrace: stackTrace,
+          ),
+        );
+      }
+      if (statusCode == _httpUnauthorized) {
+        return ObjectResult<JellyfinAuthenticationResult>.failure(
+          actionType: request.actionType,
+          status: ResultStatus.unauthorized,
+          error: OpenfinError(
+            code: OpenfinErrorCodes.jellyfinQuickConnectFailed,
+            localizationKey:
+                OpenfinErrorLocalizationKeys.jellyfinQuickConnectFailed,
+            technicalMessage:
+                'Jellyfin rejected the Quick Connect secret during token '
+                'exchange (HTTP 401).',
+            cause: dioException,
+            stackTrace: stackTrace,
+          ),
+        );
+      }
+      final ({ResultStatus status, OpenfinError error}) mappedFailure =
+          JellyfinDioErrorMapper.mapDioException(
+            dioException,
+            isAuthenticationAttempt: false,
             stackTrace: stackTrace,
           );
       return ObjectResult<JellyfinAuthenticationResult>.failure(
@@ -454,6 +850,51 @@ final class DioJellyfinConnectionService implements JellyfinConnectionService {
     } on Object catch (caughtError, stackTrace) {
       return (value: null, error: caughtError, stackTrace: stackTrace);
     }
+  }
+
+  Future<bool> _probeQuickConnectEnabled(
+    Dio dioClient,
+    String authorizationHeader,
+  ) async {
+    final Response<Object?> response = await dioClient.get<Object?>(
+      JellyfinApiPaths.quickConnectEnabled,
+      options: Options(
+        headers: <String, Object?>{
+          _authorizationHeaderName: authorizationHeader,
+        },
+      ),
+    );
+    final Object? payload = response.data;
+    if (payload is bool) {
+      return payload;
+    }
+    if (payload is String) {
+      final String normalized = payload.trim().toLowerCase();
+      if (normalized == 'true') {
+        return true;
+      }
+      if (normalized == 'false') {
+        return false;
+      }
+    }
+    throw const FormatException(
+      'Jellyfin QuickConnect/Enabled response was not a boolean.',
+    );
+  }
+
+  OpenfinError _buildQuickConnectDisabledError({
+    Object? cause,
+    StackTrace? stackTrace,
+  }) {
+    return OpenfinError(
+      code: OpenfinErrorCodes.jellyfinQuickConnectDisabled,
+      localizationKey:
+          OpenfinErrorLocalizationKeys.jellyfinQuickConnectDisabled,
+      technicalMessage:
+          'Quick Connect is disabled on the target Jellyfin server.',
+      cause: cause,
+      stackTrace: stackTrace,
+    );
   }
 
   Future<JellyfinPublicSystemInfo> _fetchPublicSystemInfo(Dio dioClient) async {
