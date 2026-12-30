@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../theme/openfin_theme_context_extension.dart';
 import '../../tokens/glass_status_tone.dart';
 import '../../tokens/openfin_spacing.dart';
 import '../surfaces/glass_surface_widget.dart';
@@ -86,11 +87,20 @@ final class GlassPairingCodeDisplayWidget extends StatelessWidget {
             ],
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: SelectableText(
-                formattedCode,
-                textAlign: TextAlign.center,
-                style: codeStyle,
-              ),
+              child: context.isTvFormFactor
+                  // WHY: `SelectableText` creates an internal focusable
+                  // editable node that absorbs 10-foot TV D-Pad navigation;
+                  // plain `Text` keeps D-Pad focus strictly on modal actions.
+                  ? Text(
+                      formattedCode,
+                      textAlign: TextAlign.center,
+                      style: codeStyle,
+                    )
+                  : SelectableText(
+                      formattedCode,
+                      textAlign: TextAlign.center,
+                      style: codeStyle,
+                    ),
             ),
             if (countdownLabel != null &&
                 countdownLabel!.trim().isNotEmpty) ...<Widget>[
