@@ -307,5 +307,92 @@ void main() {
       container.read(jellyfinQuickConnectProvider.notifier).cancelSession();
       await tester.pump();
     });
+
+    // Context: Jellyfin Quick Connect modal is pushed onto a Navigator and waiting for approval, then an external reset (live capability.jellyfin.quick_connect toggle OFF) transitions phase to idle.
+    // Expected result: The modal automatically pops cleanly, wipes the ephemeral secret from memory, and throws zero widget exceptions.
+    testWidgets(
+      'build_externalIdleResetWhileWaiting_autoDismissesDialogCleanly',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 720);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final FakeJellyfinConnectionService connectionService =
+            FakeJellyfinConnectionService();
+        final ProviderContainer container = createContainer(
+          connectionService: connectionService,
+          notifierBuilder: () => JellyfinQuickConnectNotifier(
+            pollInterval: const Duration(seconds: 60),
+            countdownTickInterval: const Duration(seconds: 60),
+          ),
+        );
+        addTearDown(container.dispose);
+
+        await container.read(featureFlagsProvider.notifier).loadFlags();
+
+        await tester.pumpWidget(
+          createDialogHarness(
+            container: container,
+            child: Builder(
+              builder: (BuildContext context) => ElevatedButton(
+                onPressed: () {
+                  unawaited(
+                    JellyfinQuickConnectDialogWidget.show(
+                      context: context,
+                      rawWebServerUrl: 'https://jellyfin.example.com',
+                    ),
+                  );
+                },
+                child: const Text('Open Quick Connect'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Open Quick Connect'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('jellyfin_quick_connect_dialog')),
+          findsOneWidget,
+        );
+        expect(
+          container.read(jellyfinQuickConnectProvider).phase,
+          JellyfinQuickConnectPhase.waitingForApproval,
+        );
+        expect(
+          container
+              .read(jellyfinQuickConnectProvider.notifier)
+              .hasActiveSecretInMemory,
+          isTrue,
+        );
+
+        // Trigger external cancellation via live feature-flag toggle OFF.
+        await container
+            .read(featureFlagsProvider.notifier)
+            .setFlag(
+              flagId: FeatureFlagIds.capabilityJellyfinQuickConnect,
+              isEnabled: false,
+            );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(
+          container.read(jellyfinQuickConnectProvider).phase,
+          JellyfinQuickConnectPhase.idle,
+        );
+        expect(
+          container
+              .read(jellyfinQuickConnectProvider.notifier)
+              .hasActiveSecretInMemory,
+          isFalse,
+        );
+        expect(
+          find.byKey(const ValueKey<String>('jellyfin_quick_connect_dialog')),
+          findsNothing,
+        );
+      },
+    );
   });
 }

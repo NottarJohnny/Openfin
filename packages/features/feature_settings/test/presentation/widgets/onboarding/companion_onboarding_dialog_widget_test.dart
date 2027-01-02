@@ -301,5 +301,152 @@ void main() {
       expect(find.text('Section unavailable'), findsOneWidget);
       expect(find.text('Healthy Settings Footer Sibling'), findsOneWidget);
     });
+
+    // Context: Phone Companion modal is pushed onto a Navigator and actively waiting for phone submission, then an external reset (live feature-flag OFF) transitions phase back to idle.
+    // Expected result: The dialog automatically pops itself cleanly instead of stranding the user on a spinner, stops the LAN server, and throws zero exceptions.
+    testWidgets(
+      'build_externalIdleResetWhileWaiting_autoDismissesDialogCleanly',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 720);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final FakeCompanionOnboardingServerService serverService =
+            FakeCompanionOnboardingServerService();
+        addTearDown(serverService.dispose);
+        final ProviderContainer container = createContainer(
+          serverService: serverService,
+        );
+        addTearDown(container.dispose);
+
+        await container.read(featureFlagsProvider.notifier).loadFlags();
+
+        await tester.pumpWidget(
+          createDialogHarness(
+            container: container,
+            child: Builder(
+              builder: (BuildContext context) => ElevatedButton(
+                onPressed: () {
+                  unawaited(
+                    CompanionOnboardingDialogWidget.show(context: context),
+                  );
+                },
+                child: const Text('Launch Companion'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Launch Companion'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey<String>('companion_onboarding_dialog')),
+          findsOneWidget,
+        );
+        expect(
+          container.read(companionOnboardingProvider).phase,
+          CompanionOnboardingPhase.waitingForPhone,
+        );
+
+        // Trigger external cancellation via live feature-flag toggle OFF.
+        await container
+            .read(featureFlagsProvider.notifier)
+            .setFlag(
+              flagId: FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+              isEnabled: false,
+            );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(
+          container.read(companionOnboardingProvider).phase,
+          CompanionOnboardingPhase.idle,
+        );
+        expect(serverService.activeSession, isNull);
+        expect(
+          find.byKey(const ValueKey<String>('companion_onboarding_dialog')),
+          findsNothing,
+        );
+      },
+    );
+
+    // Context: Phone submits a Seerr Web URL only (without credentials) while TV is unconfigured.
+    // Expected result: Renders the Seerr GlassStepProgressRowWidget with concise "URL Saved" badge and Seerr sign-in detail copy, never displaying "Ready for Quick Connect" or the Quick Connect handoff button.
+    testWidgets(
+      'build_completedWithStagedSeerrUrlOnly_rendersUrlSavedBadgeAndSignInDetail',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(1280, 720);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final FakeCompanionOnboardingServerService serverService =
+            FakeCompanionOnboardingServerService();
+        addTearDown(serverService.dispose);
+        final ProviderContainer container = createContainer(
+          serverService: serverService,
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          createDialogHarness(
+            container: container,
+            child: Builder(
+              builder: (BuildContext context) => ElevatedButton(
+                onPressed: () {
+                  unawaited(
+                    CompanionOnboardingDialogWidget.show(context: context),
+                  );
+                },
+                child: const Text('Launch Companion'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Launch Companion'));
+        await tester.pumpAndSettle();
+
+        final String sessionId = container
+            .read(companionOnboardingProvider)
+            .session!
+            .sessionId;
+        serverService.emitEvent(
+          CompanionPayloadSubmittedEvent(
+            sessionId: sessionId,
+            payload: const CompanionSubmittedPayload(
+              seerr: CompanionSeerrSubmission(
+                webServerUrl: 'https://seerr.example.com',
+                useSameUrlForVpn: true,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final Finder seerrStepFinder = find.byKey(
+          const ValueKey<String>('companion_apply_step_seerr'),
+        );
+        expect(seerrStepFinder, findsOneWidget);
+        final GlassStepProgressRowWidget seerrStepRow = tester
+            .widget<GlassStepProgressRowWidget>(seerrStepFinder);
+        expect(seerrStepRow.statusLabel, 'URL Saved');
+        expect(seerrStepRow.detail, 'URL Saved — Sign-in Required');
+        expect(find.textContaining('Ready for Quick Connect'), findsNothing);
+        expect(
+          find.byKey(
+            const ValueKey<String>('companion_continue_quick_connect_button'),
+          ),
+          findsNothing,
+        );
+
+        await container
+            .read(companionOnboardingProvider.notifier)
+            .cancelSession();
+        await tester.pumpAndSettle();
+      },
+    );
   });
 }

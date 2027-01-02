@@ -1,3 +1,4 @@
+import 'package:feature_settings/src/data/companion/companion_html_localization_bundle.dart';
 import 'package:feature_settings/src/data/companion/companion_onboarding_html_renderer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:openfin_core/openfin_core.dart';
@@ -61,6 +62,93 @@ void main() {
       expect(html, isNot(contains('id="wg-config"')));
       expect(html, contains('id="section-jellyfin"'));
       expect(html, contains('id="section-seerr"'));
+    });
+
+    // Context: Renderer embeds runtime error localization dictionaries and the status polling loop into the offline HTML page.
+    // Expected result: Both EN and FR dictionaries include key runtime WireGuard, Jellyfin, Seerr, keyring, and VPN error entries with full key parity and zero external URLs, while the inline script defines hasTranslationKey and arms setInterval only when the initial poll is non-terminal.
+    test('render_includesRuntimeErrorLocalizationKeysAndTerminalPollGuard', () {
+      final Map<String, Map<String, String>> translations =
+          CompanionHtmlLocalizationBundle.buildTranslationsMap();
+      final Map<String, String> englishDictionary = translations['en']!;
+      final Map<String, String> frenchDictionary = translations['fr']!;
+
+      expect(
+        frenchDictionary.keys.toSet(),
+        equals(englishDictionary.keys.toSet()),
+      );
+
+      const List<String> requiredRuntimeErrorKeys = <String>[
+        OpenfinErrorLocalizationKeys.wireguardHandshakeTimeout,
+        OpenfinErrorLocalizationKeys.wireguardProfileNotConfigured,
+        OpenfinErrorLocalizationKeys.wireguardNotConnected,
+        OpenfinErrorLocalizationKeys.wireguardNativeEngineUnavailable,
+        OpenfinErrorLocalizationKeys.wireguardTunnelConnectionFailed,
+        OpenfinErrorLocalizationKeys.wireguardTunnelDnsResolutionFailed,
+        OpenfinErrorLocalizationKeys.wireguardUnsupportedOnWeb,
+        OpenfinErrorLocalizationKeys.jellyfinInvalidCredentials,
+        OpenfinErrorLocalizationKeys.jellyfinServerUnreachable,
+        OpenfinErrorLocalizationKeys.jellyfinServerTimeout,
+        OpenfinErrorLocalizationKeys.jellyfinTlsCertificateError,
+        OpenfinErrorLocalizationKeys.jellyfinServerNotInitialized,
+        OpenfinErrorLocalizationKeys.jellyfinUnexpectedResponse,
+        OpenfinErrorLocalizationKeys.jellyfinInsufficientPermissions,
+        OpenfinErrorLocalizationKeys.jellyfinMissingAccessToken,
+        OpenfinErrorLocalizationKeys.jellyfinSessionExpired,
+        OpenfinErrorLocalizationKeys.jellyfinConnectorNotConfigured,
+        OpenfinErrorLocalizationKeys.seerrInvalidCredentials,
+        OpenfinErrorLocalizationKeys.seerrServerUnreachable,
+        OpenfinErrorLocalizationKeys.seerrServerTimeout,
+        OpenfinErrorLocalizationKeys.seerrTlsCertificateError,
+        OpenfinErrorLocalizationKeys.seerrServerNotInitialized,
+        OpenfinErrorLocalizationKeys.seerrLocalLoginDisabled,
+        OpenfinErrorLocalizationKeys.seerrJellyfinLoginUnavailable,
+        OpenfinErrorLocalizationKeys.seerrUnexpectedResponse,
+        OpenfinErrorLocalizationKeys.seerrInsufficientPermissions,
+        OpenfinErrorLocalizationKeys.seerrMissingSessionCookie,
+        OpenfinErrorLocalizationKeys.seerrSessionExpired,
+        OpenfinErrorLocalizationKeys.seerrConnectorNotConfigured,
+        OpenfinErrorLocalizationKeys.secureStorageWriteFailed,
+        OpenfinErrorLocalizationKeys.secureStorageReadFailed,
+        OpenfinErrorLocalizationKeys.secureCredentialsCorrupted,
+        OpenfinErrorLocalizationKeys.missingVpnModeServerUrl,
+        OpenfinErrorLocalizationKeys.unexpected,
+      ];
+
+      final String html = CompanionOnboardingHtmlRenderer.render(
+        const CompanionOnboardingCapabilities(
+          isWireguardEnabled: true,
+          isJellyfinEnabled: true,
+          isSeerrEnabled: true,
+        ),
+      );
+
+      expect(html, isNot(contains('http://')));
+      expect(html, isNot(contains('https://')));
+
+      for (final String errorKey in requiredRuntimeErrorKeys) {
+        expect(
+          englishDictionary[errorKey],
+          isNotNull,
+          reason: 'Missing EN translation for $errorKey',
+        );
+        expect(englishDictionary[errorKey]!.trim(), isNotEmpty);
+        expect(
+          frenchDictionary[errorKey],
+          isNotNull,
+          reason: 'Missing FR translation for $errorKey',
+        );
+        expect(frenchDictionary[errorKey]!.trim(), isNotEmpty);
+        expect(html, contains('"$errorKey":'));
+      }
+
+      // Guarded key lookup prevents raw internal keys from leaking into UI.
+      expect(html, contains('function hasTranslationKey(key)'));
+      expect(html, contains('hasTranslationKey(step.errorLocalizationKey)'));
+
+      // Polling interval is armed only when initial pollStatusOnce() is not terminal.
+      expect(html, contains('const isTerminal = await pollStatusOnce();'));
+      expect(html, contains('if (!isTerminal) {'));
+      expect(html, contains('pollHandle = setInterval(pollStatusOnce, 500);'));
     });
   });
 }

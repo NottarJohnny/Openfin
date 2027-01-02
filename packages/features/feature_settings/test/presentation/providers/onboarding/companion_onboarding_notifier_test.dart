@@ -651,5 +651,225 @@ PersistentKeepalive = 25
         expect(serverService.stopRequests.last.reason, 'feature_flag_disabled');
       },
     );
+
+    // Context: Phone submits Web-only Jellyfin and Seerr credentials with useSameUrlForVpn=false and blank/null vpnServerUrl (regression test for Issue #62 Blocking Issue #1).
+    // Expected result: Both Jellyfin and Seerr sign in cleanly with zero OPENFIN_MISSING_VPN_MODE_SERVER_URL failures, normalizing useSameUrlForVpn to true.
+    test(
+      'applySubmission_webOnlyCredentialsWithUseSameUrlFalseAndBlankVpn_succeedsWithoutMissingVpnUrlError',
+      () async {
+        final InMemorySecureKeyValueStore sharedSecureStore =
+            InMemorySecureKeyValueStore();
+        final EncryptedServerCredentialsVaultService credentialsVault =
+            EncryptedServerCredentialsVaultService(
+              secureKeyValueStore: sharedSecureStore,
+            );
+        final EncryptedWireguardProfileVaultService wireguardVault =
+            EncryptedWireguardProfileVaultService(
+              secureKeyValueStore: sharedSecureStore,
+            );
+        final FakeCompanionOnboardingServerService serverService =
+            FakeCompanionOnboardingServerService();
+        final FakeWireguardTunnelService tunnelService =
+            FakeWireguardTunnelService();
+        final FakeJellyfinConnectionService jellyfinService =
+            FakeJellyfinConnectionService();
+        final FakeSeerrConnectionService seerrService =
+            FakeSeerrConnectionService();
+        addTearDown(() async {
+          await serverService.dispose();
+          await tunnelService.dispose();
+        });
+
+        final ProviderContainer container = createContainer(
+          serverService: serverService,
+          tunnelService: tunnelService,
+          jellyfinService: jellyfinService,
+          seerrService: seerrService,
+          credentialsVault: credentialsVault,
+          wireguardVault: wireguardVault,
+        );
+        addTearDown(container.dispose);
+
+        await container.read(featureFlagsProvider.notifier).loadFlags();
+        final CompanionOnboardingNotifier notifier = container.read(
+          companionOnboardingProvider.notifier,
+        );
+        await notifier.startSession();
+        final String sessionId = container
+            .read(companionOnboardingProvider)
+            .session!
+            .sessionId;
+
+        const CompanionJellyfinSubmission jellyfinSubmission =
+            CompanionJellyfinSubmission(
+              webServerUrl: 'https://jellyfin.example.com',
+              vpnServerUrl: '   ',
+              username: 'alice',
+              password: 'jellyfin-password',
+            );
+        const CompanionSeerrSubmission seerrSubmission =
+            CompanionSeerrSubmission(
+              webServerUrl: 'https://seerr.example.com',
+              authMode: SeerrAuthMode.local,
+              identifier: 'alice@example.com',
+              password: 'seerr-password',
+            );
+        expect(jellyfinSubmission.useSameUrlForVpn, isFalse);
+        expect(seerrSubmission.useSameUrlForVpn, isFalse);
+
+        serverService.emitEvent(
+          CompanionPayloadSubmittedEvent(
+            sessionId: sessionId,
+            payload: const CompanionSubmittedPayload(
+              jellyfin: jellyfinSubmission,
+              seerr: seerrSubmission,
+            ),
+          ),
+        );
+
+        await waitUntil(
+          () =>
+              container.read(companionOnboardingProvider).phase ==
+              CompanionOnboardingPhase.completed,
+        );
+
+        final CompanionOnboardingViewState onboardingState = container.read(
+          companionOnboardingProvider,
+        );
+        expect(onboardingState.hasPartialFailures, isFalse);
+        expect(onboardingState.steps.length, 2);
+        for (final CompanionApplyStepSnapshot step in onboardingState.steps) {
+          expect(step.status, CompanionApplyStepStatus.succeeded);
+          expect(
+            step.errorLocalizationKey,
+            isNot(OpenfinErrorLocalizationKeys.missingVpnModeServerUrl),
+          );
+        }
+
+        final JellyfinConnectionViewState jellyfinState = container.read(
+          jellyfinConnectionProvider,
+        );
+        expect(jellyfinState.status, JellyfinConnectionStatus.connected);
+        expect(jellyfinState.lastError, isNull);
+        expect(jellyfinState.credentials?.useSameUrlForVpn, isTrue);
+
+        final SeerrConnectionViewState seerrState = container.read(
+          seerrConnectionProvider,
+        );
+        expect(seerrState.status, SeerrConnectionStatus.connected);
+        expect(seerrState.lastError, isNull);
+        expect(seerrState.credentials?.useSameUrlForVpn, isTrue);
+      },
+    );
+
+    // Context: Phone submits a Web-only Jellyfin URL without credentials while useSameUrlForVpn=false and vpnServerUrl is blank/null, then TV user triggers Quick Connect handoff.
+    // Expected result: Stages endpoints with useSameUrlForVpn normalized to true and starts Jellyfin Quick Connect cleanly without failing with OPENFIN_MISSING_VPN_MODE_SERVER_URL.
+    test(
+      'applySubmission_webOnlyUrlStagingWithUseSameUrlFalseAndBlankVpn_handoffsToQuickConnectCleanly',
+      () async {
+        final InMemorySecureKeyValueStore sharedSecureStore =
+            InMemorySecureKeyValueStore();
+        final EncryptedServerCredentialsVaultService credentialsVault =
+            EncryptedServerCredentialsVaultService(
+              secureKeyValueStore: sharedSecureStore,
+            );
+        final EncryptedWireguardProfileVaultService wireguardVault =
+            EncryptedWireguardProfileVaultService(
+              secureKeyValueStore: sharedSecureStore,
+            );
+        final FakeCompanionOnboardingServerService serverService =
+            FakeCompanionOnboardingServerService();
+        final FakeWireguardTunnelService tunnelService =
+            FakeWireguardTunnelService();
+        final FakeJellyfinConnectionService jellyfinService =
+            FakeJellyfinConnectionService();
+        final FakeSeerrConnectionService seerrService =
+            FakeSeerrConnectionService();
+        addTearDown(() async {
+          await serverService.dispose();
+          await tunnelService.dispose();
+        });
+
+        final ProviderContainer container = createContainer(
+          serverService: serverService,
+          tunnelService: tunnelService,
+          jellyfinService: jellyfinService,
+          seerrService: seerrService,
+          credentialsVault: credentialsVault,
+          wireguardVault: wireguardVault,
+        );
+        addTearDown(container.dispose);
+
+        await container.read(featureFlagsProvider.notifier).loadFlags();
+        final CompanionOnboardingNotifier notifier = container.read(
+          companionOnboardingProvider.notifier,
+        );
+        await notifier.startSession();
+        final String sessionId = container
+            .read(companionOnboardingProvider)
+            .session!
+            .sessionId;
+
+        const CompanionJellyfinSubmission jellyfinSubmission =
+            CompanionJellyfinSubmission(
+              webServerUrl: 'https://jellyfin.example.com/media',
+              vpnServerUrl: '  ',
+            );
+        expect(jellyfinSubmission.useSameUrlForVpn, isFalse);
+
+        serverService.emitEvent(
+          CompanionPayloadSubmittedEvent(
+            sessionId: sessionId,
+            payload: const CompanionSubmittedPayload(
+              jellyfin: jellyfinSubmission,
+            ),
+          ),
+        );
+
+        await waitUntil(
+          () =>
+              container.read(companionOnboardingProvider).phase ==
+              CompanionOnboardingPhase.completed,
+        );
+
+        final CompanionOnboardingViewState onboardingState = container.read(
+          companionOnboardingProvider,
+        );
+        expect(onboardingState.hasPartialFailures, isFalse);
+        expect(onboardingState.hasStagedJellyfinForQuickConnect, isTrue);
+
+        final StagedServerEndpoints? stagedEndpoints = container
+            .read(jellyfinConnectionProvider)
+            .stagedEndpoints;
+        expect(stagedEndpoints, isNotNull);
+        expect(
+          stagedEndpoints?.webServerUrl,
+          'https://jellyfin.example.com/media',
+        );
+        expect(stagedEndpoints?.useSameUrlForVpn, isTrue);
+
+        final JellyfinQuickConnectNotifier quickConnectNotifier = container
+            .read(jellyfinQuickConnectProvider.notifier);
+        addTearDown(quickConnectNotifier.cancelSession);
+        await quickConnectNotifier.startQuickConnect(
+          rawWebServerUrl: stagedEndpoints!.webServerUrl,
+          rawVpnServerUrl: stagedEndpoints.vpnServerUrl,
+          useSameUrlForVpn: stagedEndpoints.useSameUrlForVpn,
+        );
+
+        final JellyfinQuickConnectViewState quickConnectState = container.read(
+          jellyfinQuickConnectProvider,
+        );
+        expect(
+          quickConnectState.phase,
+          JellyfinQuickConnectPhase.waitingForApproval,
+        );
+        expect(quickConnectState.lastError, isNull);
+        expect(
+          quickConnectState.lastError?.code,
+          isNot(OpenfinErrorCodes.missingVpnModeServerUrl),
+        );
+      },
+    );
   });
 }
