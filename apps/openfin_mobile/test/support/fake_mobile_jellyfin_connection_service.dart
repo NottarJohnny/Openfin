@@ -65,6 +65,74 @@ final class FakeMobileJellyfinConnectionService
   }
 
   @override
+  Future<ObjectResult<JellyfinQuickConnectInitiation>> initiateQuickConnect(
+    InitiateJellyfinQuickConnectRequest request,
+  ) async {
+    return ObjectResult<JellyfinQuickConnectInitiation>.success(
+      actionType: request.actionType,
+      data: const JellyfinQuickConnectInitiation(
+        code: '482915',
+        secret: 'qc-mobile-secret',
+        isAuthenticated: false,
+        serverInfo: JellyfinPublicSystemInfo(
+          serverId: 'jf-server-1',
+          serverName: 'Home Jellyfin',
+          version: '10.10.3',
+          productName: 'Jellyfin Server',
+          isStartupWizardCompleted: true,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<ObjectResult<JellyfinQuickConnectPollState>> pollQuickConnect(
+    PollJellyfinQuickConnectRequest request,
+  ) async {
+    return ObjectResult<JellyfinQuickConnectPollState>.success(
+      actionType: request.actionType,
+      data: JellyfinQuickConnectPollState(
+        code: '482915',
+        secret: request.secret,
+        isAuthenticated: false,
+      ),
+    );
+  }
+
+  @override
+  Future<ObjectResult<JellyfinAuthenticationResult>>
+  authenticateWithQuickConnect(
+    AuthenticateJellyfinQuickConnectRequest request,
+  ) async {
+    return const ObjectResult<JellyfinAuthenticationResult>.success(
+      actionType: ResultActionType.authenticate,
+      data: JellyfinAuthenticationResult(
+        credentials: JellyfinSessionCredentials(
+          serverUrl: 'https://jellyfin.example.com',
+          serverId: 'jf-server-1',
+          userId: 'jf-user-1',
+          deviceId: 'mobile-device-id',
+          username: 'alice',
+          accessToken: 'jf-mobile-qc-token',
+        ),
+        serverInfo: JellyfinPublicSystemInfo(
+          serverId: 'jf-server-1',
+          serverName: 'Home Jellyfin',
+          version: '10.10.3',
+          productName: 'Jellyfin Server',
+          isStartupWizardCompleted: true,
+        ),
+        userProfile: JellyfinUserProfile(
+          userId: 'jf-user-1',
+          username: 'alice',
+          isAdministrator: false,
+          hasPassword: true,
+        ),
+      ),
+    );
+  }
+
+  @override
   Future<ObjectResult<JellyfinSessionValidationResult>> validateSession(
     ValidateJellyfinSessionRequest request,
   ) async {

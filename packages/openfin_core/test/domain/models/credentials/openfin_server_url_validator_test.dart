@@ -591,5 +591,70 @@ void main() {
         );
       },
     );
+
+    // Context: A log string contains a 256-bit Phone Companion pairing URL with `/pair/<64-hex>` and subroutes.
+    // Expected result: redactCompanionPairingToken masks every 64-hex pairing token into `<redacted-pairing-token>` while preserving host, port, and subroute.
+    test('redactCompanionPairingToken_masks64HexPairingSegment', () {
+      const String pairingToken =
+          '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+      final String redactedRoot =
+          OpenfinServerUrlValidator.redactCompanionPairingToken(
+            'Pairing at http://192.168.1.42:54321/pair/$pairingToken',
+          );
+      final String redactedStatus =
+          OpenfinServerUrlValidator.redactCompanionPairingToken(
+            'GET http://192.168.1.42:54321/pair/$pairingToken/status',
+          );
+
+      expect(redactedRoot, isNot(contains(pairingToken)));
+      expect(
+        redactedRoot,
+        'Pairing at http://192.168.1.42:54321/pair/${OpenfinServerUrlValidator.redactedCompanionPairingTokenPlaceholder}',
+      );
+      expect(redactedStatus, isNot(contains(pairingToken)));
+      expect(
+        redactedStatus,
+        'GET http://192.168.1.42:54321/pair/${OpenfinServerUrlValidator.redactedCompanionPairingTokenPlaceholder}/status',
+      );
+    });
+
+    // Context: A diagnostic message contains loopback bridge (`/t/`), Cast relay (`/c/`), and Phone Companion (`/pair/`) 64-hex tokens together.
+    // Expected result: redactCapabilityTokens masks all three tokens into their respective redacted placeholders.
+    test('redactCapabilityTokens_masksBridgeCastAndPairingTokens', () {
+      const String bridgeToken =
+          'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+      const String castToken =
+          'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+      const String pairingToken =
+          'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc';
+
+      final String redacted = OpenfinServerUrlValidator.redactCapabilityTokens(
+        'bridge=http://127.0.0.1:50000/t/$bridgeToken/jellyfin '
+        'cast=http://192.168.1.42:54321/c/$castToken/Videos/1/stream.mp4 '
+        'pair=http://192.168.1.42:54322/pair/$pairingToken/submit',
+      );
+
+      expect(redacted, isNot(contains(bridgeToken)));
+      expect(redacted, isNot(contains(castToken)));
+      expect(redacted, isNot(contains(pairingToken)));
+      expect(
+        redacted,
+        contains(
+          '/t/${OpenfinServerUrlValidator.redactedBridgeTokenPlaceholder}/',
+        ),
+      );
+      expect(
+        redacted,
+        contains(
+          '/c/${OpenfinServerUrlValidator.redactedCastRelayTokenPlaceholder}/',
+        ),
+      );
+      expect(
+        redacted,
+        contains(
+          '/pair/${OpenfinServerUrlValidator.redactedCompanionPairingTokenPlaceholder}/',
+        ),
+      );
+    });
   });
 }

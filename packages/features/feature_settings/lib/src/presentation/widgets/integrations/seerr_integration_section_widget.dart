@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
@@ -5,11 +7,16 @@ import 'package:openfin_design_system/openfin_design_system.dart';
 
 import '../../../l10n/generated/feature_settings_localizations.dart';
 import '../../../l10n/settings_error_message_resolver.dart';
+import '../../providers/feature_flags/feature_flags_notifier.dart';
+import '../../providers/feature_flags/openfin_app_platform_provider.dart';
 import '../../providers/integrations/network_transport_notifier.dart';
 import '../../providers/integrations/seerr_connection_notifier.dart';
+import '../../state/feature_flags_view_state.dart';
 import '../../state/network_transport_view_state.dart';
 import '../../state/seerr_connection_view_state.dart';
 import '../../state/seerr_status_badge_descriptor.dart';
+import '../onboarding/companion_onboarding_banner_card_widget.dart';
+import '../onboarding/companion_onboarding_dialog_widget.dart';
 import 'network/integration_active_transport_banner_widget.dart';
 import 'network/server_endpoint_edit_dialog_widget.dart';
 import 'seerr_connected_summary_widget.dart';
@@ -22,10 +29,23 @@ import 'seerr_status_badge_resolver.dart';
 /// disconnect their Seerr server.
 final class SeerrIntegrationSectionWidget extends ConsumerWidget {
   /// Creates a [SeerrIntegrationSectionWidget].
-  const SeerrIntegrationSectionWidget({this.onNavigateToNetworkTab, super.key});
+  const SeerrIntegrationSectionWidget({
+    this.onNavigateToNetworkTab,
+    this.onOpenCompanionOnboarding,
+    this.showUnconfiguredCompanionBanner = true,
+    super.key,
+  });
 
   /// Optional callback jumping directly to Tab #1 (`Network & VPN`).
   final VoidCallback? onNavigateToNetworkTab;
+
+  /// Optional callback opening the Phone Companion QR onboarding modal.
+  final VoidCallback? onOpenCompanionOnboarding;
+
+  /// Whether to show an inline TV unconfigured Phone Companion banner inside
+  /// this card (disabled when `SettingsIntegrationsDetailView` already mounts
+  /// the top Integrations banner).
+  final bool showUnconfiguredCompanionBanner;
 
   Future<void> _confirmDisconnect(BuildContext context, WidgetRef ref) async {
     final FeatureSettingsLocalizations localizations =
@@ -89,6 +109,17 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
     final List<IpCidrBlock> allowedIpBlocks =
         transportSummary.storedProfile?.parsedAllowedIpBlocks ??
         const <IpCidrBlock>[];
+    final OpenfinAppPlatform activePlatform = ref.watch(
+      openfinAppPlatformProvider,
+    );
+    final bool isPhoneCompanionEnabled = ref.watch(
+      featureFlagsProvider.select(
+        (FeatureFlagsViewState flagsState) => flagsState.isEffectiveEnabled(
+          FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+        ),
+      ),
+    );
+    final bool isTvPlatform = activePlatform == OpenfinAppPlatform.tv;
     final SeerrStatusBadgeDescriptor badgeDescriptor =
         SeerrStatusBadgeResolver.resolve(
           status: connectionState.status,
@@ -216,7 +247,26 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
               ),
               onDisconnectConfirmed: connectionNotifier.disconnect,
             )
-          else
+          else ...<Widget>[
+            if (isTvPlatform &&
+                showUnconfiguredCompanionBanner &&
+                isPhoneCompanionEnabled) ...<Widget>[
+              CompanionOnboardingBannerCardWidget(
+                cardKey: const ValueKey<String>(
+                  'seerr_unconfigured_companion_banner_card',
+                ),
+                onOpenPairingPressed: () {
+                  if (onOpenCompanionOnboarding != null) {
+                    onOpenCompanionOnboarding!();
+                    return;
+                  }
+                  unawaited(
+                    CompanionOnboardingDialogWidget.show(context: context),
+                  );
+                },
+              ),
+              const SizedBox(height: OpenfinSpacing.medium),
+            ],
             SeerrConnectionFormWidget(
               isReconnectMode:
                   connectionState.status ==
@@ -227,12 +277,14 @@ final class SeerrIntegrationSectionWidget extends ConsumerWidget {
                   transportSummary.isWireguardCapabilityEnabled,
               allowedIpBlocks: allowedIpBlocks,
               initialCredentials: connectionState.credentials,
+              stagedEndpoints: connectionState.stagedEndpoints,
               onSubmit: connectionNotifier.connect,
               onDisconnectPressed:
                   connectionState.status == SeerrConnectionStatus.sessionExpired
                   ? () => _confirmDisconnect(context, ref)
                   : null,
             ),
+          ],
         ],
       ),
     );

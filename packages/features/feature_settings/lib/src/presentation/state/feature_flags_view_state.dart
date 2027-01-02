@@ -45,14 +45,14 @@ final class FeatureFlagsViewState {
   }
 
   /// Returns `true` when all flags supported on the active platform match their
-  /// `defaultEnabled` value.
+  /// platform-resolved default (`defaultEnabledOnActivePlatform`).
   ///
   /// Out-of-platform flags are intentionally excluded so forced-false
   /// unsupported flags never make "Reset to Defaults" appear dirty.
   bool get areAllDefaults {
     for (final FeatureFlagState flagState in visibleFlags) {
       if (!flagState.definition.isCoreRequired &&
-          flagState.storedEnabled != flagState.definition.defaultEnabled) {
+          flagState.storedEnabled != flagState.defaultEnabledOnActivePlatform) {
         return false;
       }
     }

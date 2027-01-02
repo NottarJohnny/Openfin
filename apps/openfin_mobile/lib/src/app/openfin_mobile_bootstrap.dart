@@ -49,6 +49,7 @@ abstract final class OpenfinMobileBootstrap {
     WireguardTunnelService? wireguardTunnelService,
     WireguardProfileImportService? wireguardProfileImportService,
     NetworkConnectivityObserver? networkConnectivityObserver,
+    CompanionOnboardingServerService? companionOnboardingServerService,
     JellyfinConnectionService? jellyfinConnectionService,
     JellyfinMoviesService? jellyfinMoviesService,
     JellyfinSeriesService? jellyfinSeriesService,
@@ -113,6 +114,12 @@ abstract final class OpenfinMobileBootstrap {
     final NetworkConnectivityObserver resolvedNetworkConnectivityObserver =
         networkConnectivityObserver ??
         MethodChannelNetworkConnectivityObserver();
+    final bool ownsCompanionOnboardingServerService =
+        companionOnboardingServerService == null;
+    final CompanionOnboardingServerService
+    resolvedCompanionOnboardingServerService =
+        companionOnboardingServerService ??
+        createDefaultCompanionOnboardingServerService();
     final bool ownsVpnCastRelayService = vpnCastRelayService == null;
     final VpnCastRelayService resolvedVpnCastRelayService =
         vpnCastRelayService ??
@@ -324,6 +331,18 @@ abstract final class OpenfinMobileBootstrap {
             });
           }
           return resolvedNetworkConnectivityObserver;
+        }),
+        companionOnboardingServerServiceProvider.overrideWith((Ref ref) {
+          if (ownsCompanionOnboardingServerService) {
+            ref.onDispose(() {
+              unawaited(
+                resolvedCompanionOnboardingServerService.stopSession(
+                  const StopCompanionOnboardingRequest(reason: 'app_disposed'),
+                ),
+              );
+            });
+          }
+          return resolvedCompanionOnboardingServerService;
         }),
         jellyfinConnectionServiceProvider.overrideWithValue(
           resolvedJellyfinConnectionService,

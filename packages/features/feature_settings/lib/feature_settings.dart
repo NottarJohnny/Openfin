@@ -7,6 +7,9 @@
 /// `package:feature_settings/src/...` directly.
 library;
 
+export 'src/data/companion/companion_onboarding_server_service_factory.dart';
+export 'src/domain/models/jellyfin_quick_connect_code_formatter.dart';
+export 'src/domain/models/staged_server_endpoints.dart';
 export 'src/domain/models/wireguard_byte_count_formatter.dart';
 export 'src/l10n/generated/feature_settings_localizations.dart';
 export 'src/l10n/settings_error_message_resolver.dart';
@@ -36,6 +39,9 @@ export 'src/presentation/providers/integrations/seerr_connection_service_provide
 export 'src/presentation/providers/integrations/wireguard_profile_import_service_provider.dart';
 export 'src/presentation/providers/integrations/wireguard_profile_vault_service_provider.dart';
 export 'src/presentation/providers/integrations/wireguard_tunnel_service_provider.dart';
+export 'src/presentation/providers/onboarding/companion_onboarding_notifier.dart';
+export 'src/presentation/providers/onboarding/companion_onboarding_server_service_provider.dart';
+export 'src/presentation/providers/onboarding/jellyfin_quick_connect_notifier.dart';
 export 'src/presentation/providers/preferences/language_preference_notifier.dart';
 export 'src/presentation/providers/preferences/language_preference_service_provider.dart';
 export 'src/presentation/providers/preferences/media_detail_preferences_notifier.dart';
@@ -47,9 +53,13 @@ export 'src/presentation/providers/preferences/theme_preferences_service_provide
 export 'src/presentation/providers/storage/local_key_value_store_provider.dart';
 export 'src/presentation/providers/storage/secure_key_value_store_provider.dart';
 export 'src/presentation/providers/storage/server_credentials_vault_service_provider.dart';
+export 'src/presentation/state/companion_onboarding_phase.dart';
+export 'src/presentation/state/companion_onboarding_view_state.dart';
 export 'src/presentation/state/component_variant_preferences_view_state.dart';
 export 'src/presentation/state/feature_flags_view_state.dart';
 export 'src/presentation/state/jellyfin_connection_view_state.dart';
+export 'src/presentation/state/jellyfin_quick_connect_phase.dart';
+export 'src/presentation/state/jellyfin_quick_connect_view_state.dart';
 export 'src/presentation/state/language_preference_view_state.dart';
 export 'src/presentation/state/media_detail_preferences_view_state.dart';
 export 'src/presentation/state/network_transport_view_state.dart';
@@ -64,3 +74,6 @@ export 'src/presentation/widgets/diagnostics/runtime_diagnostics_section_widget.
 export 'src/presentation/widgets/integrations/jellyfin_integration_section_widget.dart';
 export 'src/presentation/widgets/integrations/network/network_transport_integration_section_widget.dart';
 export 'src/presentation/widgets/integrations/seerr_integration_section_widget.dart';
+export 'src/presentation/widgets/onboarding/companion_onboarding_banner_card_widget.dart';
+export 'src/presentation/widgets/onboarding/companion_onboarding_dialog_widget.dart';
+export 'src/presentation/widgets/onboarding/jellyfin_quick_connect_dialog_widget.dart';

@@ -17,9 +17,15 @@ final class FeatureFlagState {
     required this.effectiveEnabled,
     Iterable<String> disabledByParentFlagIds = const <String>[],
     this.isSupportedOnActivePlatform = true,
+    bool? defaultEnabledOnActivePlatform,
   }) : disabledByParentFlagIds = List<String>.unmodifiable(
          disabledByParentFlagIds,
-       );
+       ),
+       defaultEnabledOnActivePlatform =
+           defaultEnabledOnActivePlatform ??
+           (isSupportedOnActivePlatform
+               ? (definition.isCoreRequired || definition.defaultEnabled)
+               : false);
 
   /// Registered metadata definition for this feature flag.
   final FeatureFlagDefinition definition;
@@ -44,6 +50,15 @@ final class FeatureFlagState {
   /// `effectiveEnabled == false`).
   final bool isSupportedOnActivePlatform;
 
+  /// Resolved default enabled value for the currently active
+  /// `OpenfinAppPlatform` after applying
+  /// `definition.platformDefaultOverrides`.
+  ///
+  /// Used by Settings ("Reset to Defaults" dirty detection) so platform-aware
+  /// defaults (such as `capability.onboarding.phone_companion` defaulting to
+  /// `true` on TV and `false` on mobile) never appear modified on first launch.
+  final bool defaultEnabledOnActivePlatform;
+
   /// Returns `true` when this flag is locked inactive because at least one
   /// parent flag in `definition.dependsOnFlags` is effectively disabled.
   bool get isLockedByParentDependency => disabledByParentFlagIds.isNotEmpty;
@@ -64,6 +79,8 @@ final class FeatureFlagState {
         other.storedEnabled != storedEnabled ||
         other.effectiveEnabled != effectiveEnabled ||
         other.isSupportedOnActivePlatform != isSupportedOnActivePlatform ||
+        other.defaultEnabledOnActivePlatform !=
+            defaultEnabledOnActivePlatform ||
         other.disabledByParentFlagIds.length !=
             disabledByParentFlagIds.length) {
       return false;
@@ -84,6 +101,7 @@ final class FeatureFlagState {
     effectiveEnabled,
     Object.hashAll(disabledByParentFlagIds),
     isSupportedOnActivePlatform,
+    defaultEnabledOnActivePlatform,
   );
 
   @override
@@ -93,6 +111,7 @@ final class FeatureFlagState {
         'storedEnabled: $storedEnabled, '
         'effectiveEnabled: $effectiveEnabled, '
         'isSupportedOnActivePlatform: $isSupportedOnActivePlatform, '
+        'defaultEnabledOnActivePlatform: $defaultEnabledOnActivePlatform, '
         'disabledByParentFlagIds: $disabledByParentFlagIds'
         ')';
   }

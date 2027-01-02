@@ -83,6 +83,24 @@ abstract final class SettingsErrorMessageResolver {
         localizations.errorJellyfinUnexpectedResponse,
       OpenfinErrorLocalizationKeys.jellyfinConnectorNotConfigured =>
         localizations.errorJellyfinConnectorNotConfigured,
+      OpenfinErrorLocalizationKeys.jellyfinQuickConnectDisabled =>
+        localizations.errorJellyfinQuickConnectDisabled,
+      OpenfinErrorLocalizationKeys.jellyfinQuickConnectExpired =>
+        localizations.errorJellyfinQuickConnectExpired,
+      OpenfinErrorLocalizationKeys.jellyfinQuickConnectFailed =>
+        localizations.errorJellyfinQuickConnectFailed,
+      OpenfinErrorLocalizationKeys.companionOnboardingUnsupported =>
+        localizations.errorCompanionOnboardingUnsupported,
+      OpenfinErrorLocalizationKeys.companionOnboardingNoLocalNetwork =>
+        localizations.errorCompanionOnboardingNoLocalNetwork,
+      OpenfinErrorLocalizationKeys.companionOnboardingServerStartFailed =>
+        localizations.errorCompanionOnboardingServerStartFailed,
+      OpenfinErrorLocalizationKeys.companionOnboardingSessionExpired =>
+        localizations.errorCompanionOnboardingSessionExpired,
+      OpenfinErrorLocalizationKeys.companionOnboardingNetworkChanged =>
+        localizations.errorCompanionOnboardingNetworkChanged,
+      OpenfinErrorLocalizationKeys.companionOnboardingInvalidPayload =>
+        localizations.errorCompanionOnboardingInvalidPayload,
       OpenfinErrorLocalizationKeys.invalidComponentSlotId =>
         localizations.errorInvalidComponentSlotId,
       OpenfinErrorLocalizationKeys.invalidComponentVariantId =>

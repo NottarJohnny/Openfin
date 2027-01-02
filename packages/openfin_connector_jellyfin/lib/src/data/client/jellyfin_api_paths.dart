@@ -12,6 +12,20 @@ abstract final class JellyfinApiPaths {
   /// Username/password authentication endpoint.
   static const String authenticateByName = 'Users/AuthenticateByName';
 
+  /// Quick Connect server feature-availability probe (`GET QuickConnect/Enabled`).
+  static const String quickConnectEnabled = 'QuickConnect/Enabled';
+
+  /// Quick Connect session initiation endpoint (`POST QuickConnect/Initiate`).
+  static const String quickConnectInitiate = 'QuickConnect/Initiate';
+
+  /// Quick Connect approval polling endpoint (`GET QuickConnect/Connect`).
+  static const String quickConnectConnect = 'QuickConnect/Connect';
+
+  /// Quick Connect secret-to-token exchange endpoint
+  /// (`POST Users/AuthenticateWithQuickConnect`).
+  static const String authenticateWithQuickConnect =
+      'Users/AuthenticateWithQuickConnect';
+
   /// Authenticated current-user profile endpoint used to verify live tokens.
   static const String currentUser = 'Users/Me';
 

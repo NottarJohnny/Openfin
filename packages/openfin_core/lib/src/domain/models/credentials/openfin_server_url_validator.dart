@@ -31,6 +31,11 @@ abstract final class OpenfinServerUrlValidator {
   static const String redactedCastRelayTokenPlaceholder =
       '<redacted-cast-token>';
 
+  /// Placeholder replacing 256-bit Phone Companion LAN pairing tokens in logs
+  /// and `toString()` diagnostics.
+  static const String redactedCompanionPairingTokenPlaceholder =
+      '<redacted-pairing-token>';
+
   static const int _minimumTcpPort = 1;
   static const int _maximumTcpPort = 65535;
   static final RegExp _whitespacePattern = RegExp(r'\s');
@@ -40,6 +45,9 @@ abstract final class OpenfinServerUrlValidator {
   );
   static final RegExp _inlineCastRelayTokenRedactionPattern = RegExp(
     r'/c/[0-9a-fA-F]{64}(?=/|$|\?|#)',
+  );
+  static final RegExp _inlineCompanionPairingTokenRedactionPattern = RegExp(
+    r'/pair/[0-9a-fA-F]{64}(?=/|$|\?|#)',
   );
 
   /// Returns `true` when [rawUrl] is a valid `https` server base URL with a
@@ -426,10 +434,23 @@ abstract final class OpenfinServerUrlValidator {
     );
   }
 
-  /// Redacts both loopback bridge (`/t/<64-hex>`) and LAN Cast relay
-  /// (`/c/<64-hex>`) capability tokens from [input].
+  /// Replaces any `/pair/<64-hex-token>` Phone Companion LAN pairing path
+  /// segment inside [input] with `/pair/<redacted-pairing-token>` so logs and
+  /// `toString()` diagnostics never leak active pairing tokens.
+  static String redactCompanionPairingToken(String input) {
+    return input.replaceAll(
+      _inlineCompanionPairingTokenRedactionPattern,
+      '/pair/$redactedCompanionPairingTokenPlaceholder',
+    );
+  }
+
+  /// Redacts loopback bridge (`/t/<64-hex>`), LAN Cast relay (`/c/<64-hex>`),
+  /// and Phone Companion pairing (`/pair/<64-hex>`) capability tokens from
+  /// [input].
   static String redactCapabilityTokens(String input) {
-    return redactCastRelayToken(redactLoopbackBridgeToken(input));
+    return redactCompanionPairingToken(
+      redactCastRelayToken(redactLoopbackBridgeToken(input)),
+    );
   }
 
   /// Returns `true` when [candidateUrl] is a strictly authorized URL belonging

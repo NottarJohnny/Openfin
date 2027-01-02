@@ -17,6 +17,8 @@ import 'package:openfin_mobile/src/l10n/generated/openfin_mobile_localizations.d
 import 'package:openfin_mobile/src/module/mobile_module_catalog.dart';
 import 'package:openfin_mobile/src/navigation/openfin_mobile_router_provider.dart';
 
+import '../support/fake_mobile_companion_onboarding_server_service.dart';
+
 void main() {
   group('OpenfinMobileBootstrapTest', () {
     const Size compactViewport = Size(390, 844);
@@ -59,12 +61,14 @@ void main() {
       WidgetTester tester, {
       required InMemoryKeyValueStore localStore,
       required InMemorySecureKeyValueStore secureStore,
+      CompanionOnboardingServerService? companionOnboardingServerService,
       Locale? simulatedOsLocale,
     }) async {
       final ProviderScope rootScope = (await tester.runAsync(
         () => OpenfinMobileBootstrap.createRootScope(
           localKeyValueStore: localStore,
           secureKeyValueStore: secureStore,
+          companionOnboardingServerService: companionOnboardingServerService,
           seerrConnectionService: const UnconfiguredSeerrConnectionService(),
           seerrCatalogueService: const UnconfiguredSeerrCatalogueService(),
           simulatedOsLocale: simulatedOsLocale,
@@ -648,6 +652,71 @@ void main() {
         expect(
           container.read(catalogueFeatureFlagsProvider).isDetailCreditsEnabled,
           isTrue,
+        );
+      },
+    );
+
+    // Context: OpenfinMobileBootstrap cold-starts with default flags, user opts into capability.onboarding.phone_companion and starts a session, then the app enters AppLifecycleState.paused.
+    // Expected result: capability.onboarding.phone_companion defaults to false on mobile with clean default state, and pausing tears down any active opt-in companion listener immediately.
+    testWidgets(
+      'bootstrap_phoneCompanionDefaultFalseAndAppPaused_tearsDownOptInSession',
+      (WidgetTester tester) async {
+        useViewport(tester, compactViewport);
+        final FakeMobileCompanionOnboardingServerService companionServer =
+            FakeMobileCompanionOnboardingServerService();
+        addTearDown(companionServer.dispose);
+
+        await mountFrameOne(
+          tester,
+          localStore: InMemoryKeyValueStore(),
+          secureStore: InMemorySecureKeyValueStore(),
+          companionOnboardingServerService: companionServer,
+        );
+        await tester.pumpAndSettle();
+
+        final ProviderContainer container = readContainer(tester);
+        final FeatureFlagsViewState flagsState = container.read(
+          featureFlagsProvider,
+        );
+        expect(
+          flagsState.isEffectiveEnabled(
+            FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+          ),
+          isFalse,
+        );
+        expect(flagsState.areAllDefaults, isTrue);
+
+        // Opt-in enable Phone Companion on mobile and start pairing session.
+        await tester.runAsync(
+          () => container
+              .read(featureFlagsProvider.notifier)
+              .setFlag(
+                flagId: FeatureFlagIds.capabilityOnboardingPhoneCompanion,
+                isEnabled: true,
+              ),
+        );
+        await tester.runAsync(
+          () => container
+              .read(companionOnboardingProvider.notifier)
+              .startSession(),
+        );
+        await tester.pump();
+
+        expect(
+          container.read(companionOnboardingProvider).phase,
+          CompanionOnboardingPhase.waitingForPhone,
+        );
+        expect(companionServer.activeSession, isNotNull);
+
+        tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+        await tester.pumpAndSettle();
+
+        expect(companionServer.activeSession, isNull);
+        expect(companionServer.stopRequests, isNotEmpty);
+        expect(companionServer.stopRequests.last.reason, 'app_backgrounded');
+        expect(
+          container.read(companionOnboardingProvider).phase,
+          CompanionOnboardingPhase.idle,
         );
       },
     );

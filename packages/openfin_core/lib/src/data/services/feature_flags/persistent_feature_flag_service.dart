@@ -152,7 +152,14 @@ final class PersistentFeatureFlagService implements FeatureFlagService {
       loadedState.overrides,
     );
 
-    if (request.isEnabled == targetDefinition.defaultEnabled) {
+    // WHY: Compare against the platform-resolved default (honoring
+    // `platformDefaultOverrides`) rather than raw `defaultEnabled`. When a user
+    // toggles a flag back to its active-platform default (for example turning
+    // Phone Companion back ON on TV), pruning the redundant override keeps
+    // storage minimal and prevents false "Reset to Defaults" dirty states.
+    final bool defaultEnabledOnPlatform = targetDefinition
+        .resolveDefaultEnabled(activePlatform);
+    if (request.isEnabled == defaultEnabledOnPlatform) {
       nextOverrides.remove(request.flagId);
     } else {
       nextOverrides[request.flagId] = request.isEnabled;
@@ -362,7 +369,8 @@ final class PersistentFeatureFlagService implements FeatureFlagService {
         return false;
       }
 
-      final bool storedValue = overrides[flagId] ?? definition.defaultEnabled;
+      final bool storedValue =
+          overrides[flagId] ?? definition.resolveDefaultEnabled(activePlatform);
       bool allParentsEnabled = true;
       for (final String parentFlagId in definition.dependsOnFlags) {
         if (!resolveEffective(parentFlagId)) {
@@ -382,6 +390,8 @@ final class PersistentFeatureFlagService implements FeatureFlagService {
       final bool isSupportedOnActivePlatform = definition.supportsPlatform(
         activePlatform,
       );
+      final bool defaultEnabledOnActivePlatform = definition
+          .resolveDefaultEnabled(activePlatform);
       // Force both storedEnabled and effectiveEnabled to false when a flag is
       // outside the active platform scope so downstream consumers and Settings
       // default checks never treat an unsupported flag as active or dirty.
@@ -389,7 +399,7 @@ final class PersistentFeatureFlagService implements FeatureFlagService {
           ? false
           : (definition.isCoreRequired
                 ? true
-                : (overrides[definition.id] ?? definition.defaultEnabled));
+                : (overrides[definition.id] ?? defaultEnabledOnActivePlatform));
       final bool effectiveEnabled = isSupportedOnActivePlatform
           ? resolveEffective(definition.id)
           : false;
@@ -405,6 +415,7 @@ final class PersistentFeatureFlagService implements FeatureFlagService {
           effectiveEnabled: effectiveEnabled,
           disabledByParentFlagIds: disabledParents,
           isSupportedOnActivePlatform: isSupportedOnActivePlatform,
+          defaultEnabledOnActivePlatform: defaultEnabledOnActivePlatform,
         ),
       );
     }

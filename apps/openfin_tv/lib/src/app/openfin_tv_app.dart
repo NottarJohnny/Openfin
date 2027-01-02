@@ -58,8 +58,22 @@ final class _OpenfinTvAppState extends ConsumerState<OpenfinTvApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
-    if (lifecycleState == AppLifecycleState.resumed && mounted) {
+    if (!mounted) {
+      return;
+    }
+    if (lifecycleState == AppLifecycleState.resumed) {
       unawaited(ref.read(networkTransportProvider.notifier).handleAppResumed());
+      return;
+    }
+    if (lifecycleState == AppLifecycleState.paused ||
+        lifecycleState == AppLifecycleState.detached) {
+      // WHY: Immediately close any active ephemeral LAN onboarding listener
+      // (revoking its 256-bit token) and wipe any in-memory Quick Connect
+      // secret when the TV app leaves the foreground (ADR-0017).
+      unawaited(
+        ref.read(companionOnboardingProvider.notifier).handleAppBackgrounded(),
+      );
+      ref.read(jellyfinQuickConnectProvider.notifier).handleAppBackgrounded();
     }
   }
 

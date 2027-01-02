@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:openfin_core/openfin_core.dart';
 
+import '../../../domain/models/staged_server_endpoints.dart';
 import '../../state/network_transport_view_state.dart';
 import '../../state/seerr_connection_view_state.dart';
 import '../storage/server_credentials_vault_service_provider.dart';
@@ -26,6 +27,7 @@ final class SeerrConnectionNotifier extends Notifier<SeerrConnectionViewState> {
   /// every async lifecycle transition (`restoreSession`, `connect`,
   /// `updateServerEndpoints`, `testConnection`, and `disconnect`).
   int _sessionEpoch = 0;
+  int _stagedRevision = 0;
 
   @override
   SeerrConnectionViewState build() {
@@ -79,7 +81,10 @@ final class SeerrConnectionNotifier extends Notifier<SeerrConnectionViewState> {
 
     final SeerrSessionCredentials? storedCredentials = vaultResult.data;
     if (storedCredentials == null) {
-      state = const SeerrConnectionViewState(hasHydrated: true);
+      state = SeerrConnectionViewState(
+        stagedEndpoints: state.stagedEndpoints,
+        hasHydrated: true,
+      );
       return;
     }
 
@@ -394,6 +399,30 @@ final class SeerrConnectionNotifier extends Notifier<SeerrConnectionViewState> {
   /// Clears the currently displayed inline diagnostic error banner.
   void dismissError() {
     state = state.copyWith(clearError: true);
+  }
+
+  /// Stages validated Seerr Web and/or VPN server endpoints strictly in memory
+  /// (never persisting fake credentials to the encrypted vault) so the Seerr
+  /// sign-in form pre-fills cleanly after Phone Companion onboarding.
+  void stageOnboardingEndpoints({
+    required String webServerUrl,
+    required bool useSameUrlForVpn,
+    String? vpnServerUrl,
+  }) {
+    state = state.copyWith(
+      stagedEndpoints: StagedServerEndpoints(
+        webServerUrl: webServerUrl.trim(),
+        vpnServerUrl: useSameUrlForVpn ? null : vpnServerUrl?.trim(),
+        useSameUrlForVpn: useSameUrlForVpn,
+        revision: ++_stagedRevision,
+      ),
+      clearError: true,
+    );
+  }
+
+  /// Clears any in-memory staged onboarding endpoints.
+  void clearStagedEndpoints() {
+    state = state.copyWith(clearStagedEndpoints: true);
   }
 
   Future<void> _validateStoredCredentialsForEpoch({

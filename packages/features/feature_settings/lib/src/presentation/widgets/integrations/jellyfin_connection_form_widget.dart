@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:openfin_core/openfin_core.dart';
 import 'package:openfin_design_system/openfin_design_system.dart';
 
+import '../../../domain/models/staged_server_endpoints.dart';
 import '../../../l10n/generated/feature_settings_localizations.dart';
 import 'network/dual_server_url_fields_widget.dart';
 
@@ -27,8 +28,12 @@ final class JellyfinConnectionFormWidget extends StatefulWidget {
     required this.onSubmit,
     this.activeTransportMode = NetworkTransportMode.web,
     this.isVpnCapabilityEnabled = true,
+    this.isQuickConnectEnabled = false,
+    this.isTvPlatform = false,
     this.allowedIpBlocks = const <IpCidrBlock>[],
     this.initialCredentials,
+    this.stagedEndpoints,
+    this.onQuickConnectRequested,
     this.onDisconnectPressed,
     super.key,
   });
@@ -45,6 +50,13 @@ final class JellyfinConnectionFormWidget extends StatefulWidget {
   /// Whether `capability.vpn.wireguard.enabled` is currently enabled.
   final bool isVpnCapabilityEnabled;
 
+  /// Whether `capability.jellyfin.quick_connect` is currently enabled.
+  final bool isQuickConnectEnabled;
+
+  /// Whether the host platform is `OpenfinAppPlatform.tv` (making Quick Connect
+  /// the primary D-Pad-focused sign-in button).
+  final bool isTvPlatform;
+
   /// Active WireGuard `AllowedIPs` CIDR blocks for VPN URL validation.
   final List<IpCidrBlock> allowedIpBlocks;
 
@@ -52,8 +64,21 @@ final class JellyfinConnectionFormWidget extends StatefulWidget {
   /// and username on reconnection.
   final JellyfinSessionCredentials? initialCredentials;
 
+  /// Optional in-memory validated server URLs staged from Phone Companion
+  /// onboarding awaiting sign-in.
+  final StagedServerEndpoints? stagedEndpoints;
+
   /// Callback invoked after client-side URL and required-field validation pass.
   final JellyfinConnectFormSubmitCallback onSubmit;
+
+  /// Optional callback invoked when the user activates **Sign in with Quick
+  /// Connect** after URL validation succeeds.
+  final void Function({
+    required String rawWebServerUrl,
+    required bool useSameUrlForVpn,
+    String? rawVpnServerUrl,
+  })?
+  onQuickConnectRequested;
 
   /// Optional callback allowing the user to clear an expired configuration
   /// instead of reconnecting.
@@ -81,15 +106,17 @@ final class _JellyfinConnectionFormWidgetState
   void initState() {
     super.initState();
     final JellyfinSessionCredentials? initial = widget.initialCredentials;
+    final StagedServerEndpoints? staged = widget.stagedEndpoints;
     _serverUrlController = TextEditingController(
-      text: initial?.serverUrl ?? '',
+      text: staged?.webServerUrl ?? initial?.serverUrl ?? '',
     );
     _vpnServerUrlController = TextEditingController(
-      text: initial?.vpnServerUrl ?? '',
+      text: staged?.vpnServerUrl ?? initial?.vpnServerUrl ?? '',
     );
     _usernameController = TextEditingController(text: initial?.username ?? '');
     _passwordController = TextEditingController();
     _useSameUrlForVpn =
+        staged?.useSameUrlForVpn ??
         initial?.useSameUrlForVpn ??
         (widget.activeTransportMode != NetworkTransportMode.vpn);
   }
@@ -97,6 +124,17 @@ final class _JellyfinConnectionFormWidgetState
   @override
   void didUpdateWidget(covariant JellyfinConnectionFormWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    final StagedServerEndpoints? previousStaged = oldWidget.stagedEndpoints;
+    final StagedServerEndpoints? currentStaged = widget.stagedEndpoints;
+    if (previousStaged != currentStaged && currentStaged != null) {
+      _serverUrlController.text = currentStaged.webServerUrl;
+      _vpnServerUrlController.text = currentStaged.vpnServerUrl ?? '';
+      _useSameUrlForVpn = currentStaged.useSameUrlForVpn;
+      _serverUrlError = null;
+      _vpnServerUrlError = null;
+      return;
+    }
+
     final JellyfinSessionCredentials? previous = oldWidget.initialCredentials;
     final JellyfinSessionCredentials? current = widget.initialCredentials;
     if (previous != current && current != null) {
@@ -202,6 +240,74 @@ final class _JellyfinConnectionFormWidgetState
     }
   }
 
+  void _handleQuickConnectPressed(FeatureSettingsLocalizations localizations) {
+    if (widget.isSubmitting || widget.onQuickConnectRequested == null) {
+      return;
+    }
+
+    final String rawWebUrl = _serverUrlController.text.trim();
+    final String rawVpnUrl = _vpnServerUrlController.text.trim();
+    final bool effectiveSameUrl =
+        !widget.isVpnCapabilityEnabled || _useSameUrlForVpn;
+
+    String? nextWebUrlError;
+    String? nextVpnUrlError;
+
+    if (effectiveSameUrl) {
+      if (rawWebUrl.isEmpty && widget.isTvPlatform) {
+        nextWebUrlError = localizations.jellyfinQuickConnectUrlRequiredHintTv;
+      } else if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(
+        rawWebUrl,
+      )) {
+        nextWebUrlError = localizations.errorInsecureHttpUrlRejected;
+      } else if (OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
+            rawWebUrl,
+          ) ==
+          null) {
+        nextWebUrlError = localizations.errorInvalidServerUrl;
+      }
+    } else {
+      if (rawWebUrl.isNotEmpty) {
+        if (OpenfinServerUrlValidator.isExplicitCleartextHttpUrl(rawWebUrl)) {
+          nextWebUrlError = localizations.errorInsecureHttpUrlRejected;
+        } else if (OpenfinServerUrlValidator.tryNormalizeUserInputUrl(
+              rawWebUrl,
+            ) ==
+            null) {
+          nextWebUrlError = localizations.errorInvalidServerUrl;
+        }
+      }
+      if (rawVpnUrl.isEmpty) {
+        nextVpnUrlError = widget.isTvPlatform && rawWebUrl.isEmpty
+            ? localizations.jellyfinQuickConnectUrlRequiredHintTv
+            : localizations.errorMissingVpnModeServerUrl;
+      } else if (OpenfinServerUrlValidator.tryNormalizeVpnUserInputUrl(
+            rawVpnUrl,
+            allowedIpBlocks: widget.allowedIpBlocks,
+          ) ==
+          null) {
+        nextVpnUrlError = localizations.errorDisallowedVpnServerUrl;
+      }
+    }
+
+    setState(() {
+      _serverUrlError = nextWebUrlError;
+      _vpnServerUrlError = nextVpnUrlError;
+      _usernameError = null;
+      _passwordError = null;
+    });
+
+    if (nextWebUrlError != null || nextVpnUrlError != null) {
+      return;
+    }
+
+    widget.onQuickConnectRequested!(
+      rawWebServerUrl: rawWebUrl,
+      rawVpnServerUrl: effectiveSameUrl ? null : rawVpnUrl,
+      useSameUrlForVpn: effectiveSameUrl,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final FeatureSettingsLocalizations localizations =
@@ -304,16 +410,46 @@ final class _JellyfinConnectionFormWidgetState
           spacing: OpenfinSpacing.small,
           runSpacing: OpenfinSpacing.small,
           children: <Widget>[
+            if (widget.isQuickConnectEnabled &&
+                widget.onQuickConnectRequested != null &&
+                widget.isTvPlatform)
+              GlassActionButtonWidget(
+                key: const ValueKey<String>('jellyfin_quick_connect_button'),
+                label: localizations.jellyfinQuickConnectButton,
+                icon: Icons.pin_rounded,
+                autofocus: true,
+                onPressed: widget.isSubmitting
+                    ? null
+                    : () => _handleQuickConnectPressed(localizations),
+              ),
             GlassActionButtonWidget(
               key: const ValueKey<String>('jellyfin_submit_button'),
               label: submitLabel,
               icon: widget.isReconnectMode
                   ? Icons.refresh_rounded
                   : Icons.login_rounded,
+              variant:
+                  widget.isQuickConnectEnabled &&
+                      widget.onQuickConnectRequested != null &&
+                      widget.isTvPlatform
+                  ? GlassButtonVariant.secondary
+                  : GlassButtonVariant.primary,
               onPressed: widget.isSubmitting
                   ? null
                   : () => _handleSubmit(localizations),
             ),
+            if (widget.isQuickConnectEnabled &&
+                widget.onQuickConnectRequested != null &&
+                !widget.isTvPlatform)
+              GlassActionButtonWidget(
+                key: const ValueKey<String>('jellyfin_quick_connect_button'),
+                label: localizations.jellyfinQuickConnectButton,
+                icon: Icons.pin_rounded,
+                variant: GlassButtonVariant.secondary,
+                onPressed: widget.isSubmitting
+                    ? null
+                    : () => _handleQuickConnectPressed(localizations),
+              ),
             if (widget.onDisconnectPressed != null)
               GlassActionButtonWidget(
                 key: const ValueKey<String>('jellyfin_form_disconnect_button'),

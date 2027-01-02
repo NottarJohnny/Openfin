@@ -161,6 +161,47 @@ abstract final class OpenfinErrorLocalizationKeys {
   static const String jellyfinNoPlayableMediaSource =
       'errorJellyfinNoPlayableMediaSource';
 
+  /// Localization key when Quick Connect is disabled on the Jellyfin server.
+  static const String jellyfinQuickConnectDisabled =
+      'errorJellyfinQuickConnectDisabled';
+
+  /// Localization key when a Jellyfin Quick Connect code expires before
+  /// approval.
+  static const String jellyfinQuickConnectExpired =
+      'errorJellyfinQuickConnectExpired';
+
+  /// Localization key when Jellyfin Quick Connect fails unexpectedly.
+  static const String jellyfinQuickConnectFailed =
+      'errorJellyfinQuickConnectFailed';
+
+  /// Localization key when Phone Companion LAN onboarding is unsupported on
+  /// the current platform.
+  static const String companionOnboardingUnsupported =
+      'errorCompanionOnboardingUnsupported';
+
+  /// Localization key when no private RFC 1918 Wi-Fi/Ethernet LAN IPv4 address
+  /// is available for Phone Companion pairing.
+  static const String companionOnboardingNoLocalNetwork =
+      'errorCompanionOnboardingNoLocalNetwork';
+
+  /// Localization key when starting the Phone Companion LAN HTTP listener
+  /// fails.
+  static const String companionOnboardingServerStartFailed =
+      'errorCompanionOnboardingServerStartFailed';
+
+  /// Localization key when a Phone Companion pairing session expires.
+  static const String companionOnboardingSessionExpired =
+      'errorCompanionOnboardingSessionExpired';
+
+  /// Localization key when the TV's local network changes during Phone
+  /// Companion pairing.
+  static const String companionOnboardingNetworkChanged =
+      'errorCompanionOnboardingNetworkChanged';
+
+  /// Localization key when a Phone Companion submission payload is invalid.
+  static const String companionOnboardingInvalidPayload =
+      'errorCompanionOnboardingInvalidPayload';
+
   /// Localization key when no video playback engine is wired in the composition
   /// root.
   static const String playerEngineNotConfigured =
