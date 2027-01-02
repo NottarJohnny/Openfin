@@ -50,5 +50,64 @@ void main() {
         contains(const FontFeature.tabularFigures()),
       );
     });
+
+    // Context: GlassPairingCodeDisplayWidget renders inside a TV layout scope vs a touch layout scope.
+    // Expected result: TV form factor renders non-focusable Text (zero SelectableText) with tabular figures to prevent D-Pad focus traps, whereas touch form factor renders SelectableText.
+    testWidgets(
+      'build_tvFormFactor_rendersNonFocusableTextInsteadOfSelectableText',
+      (WidgetTester tester) async {
+        final ThemeData darkTheme = OpenfinThemeBuilder.buildThemeData(
+          configuration: const OpenfinThemeConfiguration(),
+          brightness: Brightness.dark,
+        );
+
+        await tester.pumpWidget(
+          OpenfinLayoutScope(
+            formFactor: OpenfinFormFactor.tv,
+            child: MaterialApp(
+              theme: darkTheme,
+              home: const Scaffold(
+                body: Center(
+                  child: GlassPairingCodeDisplayWidget(
+                    formattedCode: '482 915',
+                    countdownLabel: 'Expires in 04:32',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.byType(SelectableText), findsNothing);
+        final Text tvCodeText = tester.widget<Text>(find.text('482 915'));
+        expect(
+          tvCodeText.style?.fontFeatures,
+          contains(const FontFeature.tabularFigures()),
+        );
+
+        await tester.pumpWidget(
+          OpenfinLayoutScope(
+            formFactor: OpenfinFormFactor.touch,
+            child: MaterialApp(
+              theme: darkTheme,
+              home: const Scaffold(
+                body: Center(
+                  child: GlassPairingCodeDisplayWidget(
+                    formattedCode: '482 915',
+                    countdownLabel: 'Expires in 04:32',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.byType(SelectableText), findsOneWidget);
+        final SelectableText touchCodeText = tester.widget<SelectableText>(
+          find.byType(SelectableText),
+        );
+        expect(touchCodeText.data, '482 915');
+      },
+    );
   });
 }
