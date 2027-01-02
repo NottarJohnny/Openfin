@@ -687,6 +687,81 @@ void main() {
       },
     );
 
+    // Context: Pre-flight GET System/Info/Public fails with HTTP 404 (wrong reverse-proxy subpath) or HTTP 401 (upstream proxy auth gate) during Quick Connect initiation.
+    // Expected result: Isolates Step 1 from Quick Connect disabled mapping so neither returns jellyfinQuickConnectDisabled; maps HTTP 404 to jellyfinUnexpectedResponse and HTTP 401 to jellyfinSessionExpired without probing QuickConnect/Enabled.
+    test(
+      'initiateQuickConnect_publicSystemInfoHttp404Or401_doesNotReportQuickConnectDisabled',
+      () async {
+        final StubJellyfinHttpClientAdapter notFoundAdapter =
+            StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+              return StubJellyfinHttpClientAdapter.emptyResponse(
+                statusCode: 404,
+              );
+            });
+        final DioJellyfinConnectionService notFoundService =
+            DioJellyfinConnectionService(httpClientAdapter: notFoundAdapter);
+
+        final ObjectResult<JellyfinQuickConnectInitiation> notFoundResult =
+            await notFoundService.initiateQuickConnect(
+              const InitiateJellyfinQuickConnectRequest(
+                rawServerUrl: 'https://jellyfin.example.com/wrong-base-path',
+                deviceId: 'tv-device-001',
+              ),
+            );
+
+        expect(notFoundResult.isFailure, isTrue);
+        expect(notFoundResult.status, ResultStatus.failure);
+        expect(
+          notFoundResult.error?.code,
+          isNot(OpenfinErrorCodes.jellyfinQuickConnectDisabled),
+        );
+        expect(
+          notFoundResult.error?.code,
+          OpenfinErrorCodes.jellyfinUnexpectedResponse,
+        );
+        expect(notFoundAdapter.recordedRequests.length, 1);
+        expect(
+          notFoundAdapter.recordedRequests.single.uri.path,
+          endsWith('/System/Info/Public'),
+        );
+
+        final StubJellyfinHttpClientAdapter unauthorizedAdapter =
+            StubJellyfinHttpClientAdapter((RequestOptions options, _) async {
+              return StubJellyfinHttpClientAdapter.emptyResponse(
+                statusCode: 401,
+              );
+            });
+        final DioJellyfinConnectionService unauthorizedService =
+            DioJellyfinConnectionService(
+              httpClientAdapter: unauthorizedAdapter,
+            );
+
+        final ObjectResult<JellyfinQuickConnectInitiation> unauthorizedResult =
+            await unauthorizedService.initiateQuickConnect(
+              const InitiateJellyfinQuickConnectRequest(
+                rawServerUrl: 'https://jellyfin.example.com',
+                deviceId: 'tv-device-001',
+              ),
+            );
+
+        expect(unauthorizedResult.isFailure, isTrue);
+        expect(unauthorizedResult.status, ResultStatus.unauthorized);
+        expect(
+          unauthorizedResult.error?.code,
+          isNot(OpenfinErrorCodes.jellyfinQuickConnectDisabled),
+        );
+        expect(
+          unauthorizedResult.error?.code,
+          OpenfinErrorCodes.jellyfinSessionExpired,
+        );
+        expect(unauthorizedAdapter.recordedRequests.length, 1);
+        expect(
+          unauthorizedAdapter.recordedRequests.single.uri.path,
+          endsWith('/System/Info/Public'),
+        );
+      },
+    );
+
     // Context: Caller attempts Quick Connect initiation against an explicit cleartext http:// server URL.
     // Expected result: Returns validationError with insecureHttpUrlRejected and issues zero HTTP calls.
     test(
