@@ -328,5 +328,46 @@ PersistentKeepalive = 25
         expect(debugString, contains('<redacted>'));
       },
     );
+
+    // Context: Phone submits Jellyfin and Seerr Web-only URLs with useSameUrlForVpn set to false and blank or omitted vpnServerUrl.
+    // Expected result: Both sections validate cleanly and normalize useSameUrlForVpn to true with vpnServerUrl set to null so downstream dual-endpoint checks never fail.
+    test(
+      'validate_webOnlySubmissionWithUseSameUrlFalseAndBlankVpn_normalizesUseSameUrlToTrue',
+      () async {
+        final CompanionPayloadValidationResult result =
+            await CompanionSubmissionValidator.validate(
+              decodedJson: const <String, Object?>{
+                'jellyfin': <String, Object?>{
+                  'webServerUrl': 'https://jellyfin.example.com/media/',
+                  'vpnServerUrl': '   ',
+                  'useSameUrlForVpn': false,
+                },
+                'seerr': <String, Object?>{
+                  'webServerUrl': 'seerr.example.com/',
+                  'vpnServerUrl': null,
+                  'useSameUrlForVpn': false,
+                },
+              },
+              capabilities: allCapabilitiesEnabled,
+            );
+
+        expect(result.isValid, isTrue);
+        expect(result.errors, isEmpty);
+        final CompanionSubmittedPayload payload = result.payload!;
+
+        expect(
+          payload.jellyfin?.webServerUrl,
+          'https://jellyfin.example.com/media',
+        );
+        expect(payload.jellyfin?.vpnServerUrl, isNull);
+        expect(payload.jellyfin?.useSameUrlForVpn, isTrue);
+        expect(payload.jellyfin?.isVpnOnly, isFalse);
+
+        expect(payload.seerr?.webServerUrl, 'https://seerr.example.com');
+        expect(payload.seerr?.vpnServerUrl, isNull);
+        expect(payload.seerr?.useSameUrlForVpn, isTrue);
+        expect(payload.seerr?.isVpnOnly, isFalse);
+      },
+    );
   });
 }
